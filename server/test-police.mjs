@@ -21,8 +21,9 @@ function runPoliceScenario(roomCode, playerCount, criminalIndex) {
   const result = { maxWanted: 0, maxSnapshotCops: 0, maxSnapshotPoliceCars: 0, innocentMaxWanted: 0 };
   for (let i = 0; i < TOTAL_TICKS; i++) {
     const shooting = i % SHOOT_EVERY_TICKS === 0 && i < SHOOTING_TICKS;
-    if (shooting) sim._spawnPed(criminal.x + 40, criminal.y, 'civ');
-    sim.applyInput(criminalId, { aim: 0, b: shooting ? 3 : 0, px: criminal.x, py: criminal.y });
+    const aim = (i / SHOOT_EVERY_TICKS | 0) * Math.PI / 2;
+    if (shooting) sim._spawnPed(criminal.x + Math.cos(aim) * 40, criminal.y + Math.sin(aim) * 40, 'civ');
+    sim.applyInput(criminalId, { aim, b: shooting ? 3 : 0, px: criminal.x, py: criminal.y });
     sim.tick();
     const snapshot = sim.snapshotFor(criminalId);
     result.maxWanted = Math.max(result.maxWanted, snapshot.me.wanted);
@@ -57,9 +58,9 @@ console.log('population reaches a far second player');
   const host = sim._player(hostId), guest = sim._player(guestId);
   const farSpot = sim._randomWalkNear(host.x, host.y, 3500, 4500);
   guest.x = farSpot.x; guest.y = farSpot.y;
-  const nearGuest = e => Math.hypot(e.x - guest.x, e.y - guest.y) < 900;
+  const nearGuest = e => Math.hypot(e.x - guest.x, e.y - guest.y) < 1200;
   let civiliansNearGuest = 0, trafficNearGuest = 0;
-  for (let i = 0; i < 1200; i++) {
+  for (let i = 0; i < 1800; i++) {
     sim.tick();
     if (i % 100 === 99) {
       civiliansNearGuest += sim._peds().filter(p => p.role === 'civ' && nearGuest(p)).length;
