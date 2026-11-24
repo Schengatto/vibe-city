@@ -37,3 +37,4 @@ server/sim/
 
 # classifica condivisa: dati di runtime del server (in produzione è un volume)
 server/data/
+.playwright-mcp/
