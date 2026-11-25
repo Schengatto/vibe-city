@@ -20,6 +20,7 @@ coverage/
 .nyc_output/
 test-results/
 playwright-report/
+.playwright-mcp/
 reports/
 *.lcov
 junit*.xml
