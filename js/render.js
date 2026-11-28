@@ -2117,7 +2117,7 @@ function drawCar(c) {
   if (c.livery === 'bus') drawBusCabin(c, hw, hh);
   else if (c.livery === 'lorry') drawLorryCabin(c, hw, hh);
   else if (c.livery === 'spider') drawSpiderCockpit(c, hw, hh);
-  else if (c.livery && c.livery !== 'army') drawVanCabin(c, hw, hh);
+  else if (c.livery && c.livery !== 'army' && c.livery !== 'race') drawVanCabin(c, hw, hh);
   else drawSaloonCabin(c, hw, hh, (c.role === 'police' || c.wasPolice) ? '#20407a' : paint);
   drawCarLights(c, hw, hh);
   if (c.isTaxi) {                                   // taxi livery: chequers + roof sign
@@ -2415,7 +2415,8 @@ function render() {
   drawRescueGuide();
   drawPatrolGuide();
   drawFireGuide();
-  drawPlayerArrows();                            // multiplayer: arrows towards the rivals
+  if (typeof drawRace === 'function') drawRace();
+  drawPlayerArrows();                           // multiplayer: arrows towards the rivals
   drawGunshopMenu();
   // Red flash when hit.
   if (flashT > 0) { ctx.fillStyle = `rgba(200,20,20,${flashT / 30})`; ctx.fillRect(0, 0, vw, vh); }

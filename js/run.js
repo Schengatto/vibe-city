@@ -49,21 +49,27 @@ function buildRunResult(state, outcome) {
 
 const formatRunScore = value => Number(value).toLocaleString('en-US');
 
-const formatRunDelta = delta => (delta < 0 ? '−' : '+') + formatRunScore(Math.abs(delta));
+const formatRunDelta = (delta, formatMagnitude = formatRunScore) => (delta < 0 ? '−' : '+') + formatMagnitude(Math.abs(delta));
+
+const runModeOf = modeName => runModes[modeName] || {};
+
+const formatRunValue = (modeName, value) => (runModeOf(modeName).formatScore || formatRunScore)(value);
+
+const runBeats = (modeName, score, other) => runModeOf(modeName).lowerIsBetter ? score < other : score > other;
 
 const hasRunMutators = () => !!runConfig.mutators && runConfig.mutators.length > 0;
 
 function runBestLine(result) {
   if (!result.complete) return '';
-  if (result.bestBefore === null) return t('shift.firstRun');
-  const delta = formatRunDelta(result.score - result.bestBefore);
-  return result.newBest ? t('shift.newBest') + ' (' + delta + ')' : t('shift.bestDelta', { best: formatRunScore(result.bestBefore), delta });
+  if (result.bestBefore === null) return t(result.firstRunKey || 'shift.firstRun');
+  const delta = formatRunDelta(result.score - result.bestBefore, runModeOf(result.mode).formatDelta);
+  return result.newBest ? t('shift.newBest') + ' (' + delta + ')' : t('shift.bestDelta', { best: formatRunValue(result.mode, result.bestBefore), delta });
 }
 
-function runTargetLine(target) {
+function runTargetLine(target, modeName) {
   if (!target) return '';
   const key = target.beaten ? RUN_TARGET_KEYS.beaten : RUN_TARGET_KEYS.missed;
-  const text = t(key, { score: formatRunScore(target.score), from: target.from });
+  const text = t(key, { score: formatRunValue(modeName, target.score), from: target.from });
   return text === key ? '' : text;
 }
 
@@ -83,12 +89,12 @@ function showRunResult(result) {
   const hud = $('#shiftHud'); if (hud) hud.classList.add('hidden');
   const jobName = result.job ? t('shift.job.' + result.job).toUpperCase() : '';
   $('#runResultTitle').textContent = t(result.titleKey || (result.complete ? 'go.time' : 'go.quit'), { job: jobName });
-  $('#runResultScore').textContent = '🏆 ' + formatRunScore(result.score);
+  $('#runResultScore').textContent = runModeOf(result.mode).formatScore ? formatRunValue(result.mode, result.score) : '🏆 ' + formatRunScore(result.score);
   $('#runResultMedal').textContent = RUN_MEDAL_GLYPHS[result.medal] ? t('shift.medal.' + result.medal) : RUN_NO_MEDAL_GLYPH;
   const bestLine = runBestLine(result);
   $('#runResultBest').textContent = bestLine;
   $('#runResultBest').classList.toggle('hidden', !bestLine);
-  const targetLine = runTargetLine(result.target);
+  const targetLine = runTargetLine(result.target, result.mode);
   $('#runResultTarget').textContent = targetLine;
   $('#runResultTarget').classList.toggle('hidden', !targetLine);
   renderRunStats($('#runResultStats'), result.stats);
@@ -103,7 +109,8 @@ function finishRun(outcome) {
   if (!runState || runState.ended) return;
   const result = buildRunResult(runState, outcome);
   const target = runConfig && runConfig.target;
-  result.target = target ? { score: target.score, from: target.from, beaten: result.score > target.score } : null;
+  const lowerIsBetter = !!runModeOf(result.mode).lowerIsBetter;
+  result.target = target ? { score: target.score, from: target.from, beaten: (!lowerIsBetter || result.complete) && runBeats(result.mode, result.score, target.score) } : null;
   gameEvents.emit('run:end', {
     mode: result.mode, job: result.job, score: result.score, medal: result.medal, complete: result.complete,
     newBest: result.newBest, bestBefore: result.bestBefore, jobsDone: runState.jobsDone, jobsFailed: runState.jobsFailed,

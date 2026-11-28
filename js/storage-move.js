@@ -101,6 +101,27 @@ function isImportedShiftBests(value) {
     && Object.keys(value).every(job => IMPORT_SHIFT_JOBS.includes(job) && isImportedShiftBest(value[job]));
 }
 
+const IMPORT_RACE_ID_PATTERN = /^race:(PRACE1|MRACE1|GRACE1):[0-3]$/;
+const IMPORT_RACE_BESTS_MAX = 24;
+const IMPORT_RACE_FRAMES_MAX = 21600;
+const IMPORT_RACE_MS_MAX = 360000;
+const IMPORT_RACE_SPLITS_MAX = 12;
+
+function isImportedRaceBest(value) {
+  return isPlainObject(value)
+    && isIntegerInRange(value.ms, 1, IMPORT_RACE_MS_MAX)
+    && Array.isArray(value.splits) && value.splits.length <= IMPORT_RACE_SPLITS_MAX
+    && value.splits.every(frames => isIntegerInRange(frames, 0, IMPORT_RACE_FRAMES_MAX))
+    && (value.medal === undefined || IMPORT_SHIFT_MEDALS.includes(value.medal))
+    && Number.isFinite(value.at);
+}
+
+function isImportedRaceBests(value) {
+  return isPlainObject(value)
+    && Object.keys(value).length <= IMPORT_RACE_BESTS_MAX
+    && Object.keys(value).every(id => IMPORT_RACE_ID_PATTERN.test(id) && isImportedRaceBest(value[id]));
+}
+
 const IMPORT_MUTATORS_PICK_MAX = 6;
 const IMPORT_MUTATOR_ID_MAX_LENGTH = 16;
 
@@ -119,6 +140,7 @@ const IMPORT_VALIDATORS = {
   [STORAGE_PREFIX + 'scores']: value => sanitizeImportedScores(value) !== null,
   [STORAGE_PREFIX + 'save']: value => isPlainObject(value) && typeof value.code === 'string' && (value.name === undefined || typeof value.name === 'string'),
   [STORAGE_PREFIX + 'shiftBests']: isImportedShiftBests,
+  [STORAGE_PREFIX + 'raceBests']: isImportedRaceBests,
   [STORAGE_PREFIX + 'mutatorsPick']: isImportedMutatorsPick,
 };
 
