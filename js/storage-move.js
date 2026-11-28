@@ -10,6 +10,7 @@ const IMPORT_MAX_ENCODED_LENGTH = 200000;
 const IMPORT_NAME_MAX_LENGTH = 14;
 const IMPORT_SCORES_MAX_ENTRIES = 10;
 const IMPORT_LANGUAGES = ['it', 'en'];
+const CHALLENGE_LINK_PATTERN = /^[A-Za-z0-9_-]{1,512}$/;
 
 function listStorageKeys(storage, prefix) {
   const keys = [];
