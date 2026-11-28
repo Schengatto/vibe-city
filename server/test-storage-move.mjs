@@ -121,6 +121,15 @@ ok(decodeMutatorsPick([1]) === undefined, 'mutatorsPick with a non-string entry 
 ok(decodeMutatorsPick(['a', 'b', 'c', 'd', 'e', 'f', 'g']) === undefined, 'mutatorsPick with seven entries dropped');
 ok(decodeMutatorsPick(['x'.repeat(17)]) === undefined, 'mutatorsPick with an overlong id dropped');
 ok(decodeMutatorsPick({ 0: 'night' }) === undefined, 'mutatorsPick that is an object dropped');
+const decodeCareerXp = value => decodeEntries({ 'vibeCity.careerXp': JSON.stringify(value) })['vibeCity.careerXp'];
+ok(decodeCareerXp({ v: 1, xp: 0 }) === '{"v":1,"xp":0}', 'careerXp at zero imported');
+ok(decodeCareerXp({ v: 1, xp: 10000000 }) === '{"v":1,"xp":10000000}', 'careerXp at the cap imported');
+ok(decodeCareerXp({ v: 2, xp: 1 }) === undefined, 'careerXp with an unknown version dropped');
+ok(decodeCareerXp({ v: 1, xp: -1 }) === undefined, 'negative careerXp dropped');
+ok(decodeCareerXp({ v: 1, xp: 1.5 }) === undefined, 'fractional careerXp dropped');
+ok(decodeCareerXp({ v: 1, xp: 10000001 }) === undefined, 'careerXp over the cap dropped');
+ok(decodeCareerXp({ v: 1 }) === undefined, 'careerXp without xp dropped');
+ok(decodeCareerXp([]) === undefined && decodeCareerXp('x') === undefined, 'careerXp that is not a plain object dropped');
 const capPayload =JSON.stringify({ 'vibeCity.minutes': '5' });
 const paddedPayload = byteLength => b64url(capPayload.padEnd(byteLength));
 ok(decodeStorageImport(paddedPayload(149999))['vibeCity.minutes'] === '5', 'valid payload just under the cap accepted');
