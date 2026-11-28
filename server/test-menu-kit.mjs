@@ -1,0 +1,135 @@
+import vm from 'node:vm';
+import fs from 'node:fs';
+import path from 'node:path';
+
+const rootDir = path.join(import.meta.dirname, '..');
+const html = fs.readFileSync(path.join(rootDir, 'index.html'), 'utf8');
+const kitSource = fs.readFileSync(path.join(rootDir, 'js', 'menu-kit.js'), 'utf8');
+
+let pass = 0, fail = 0;
+const ok = (cond, msg) => { if (cond) { pass++; console.log('  OK ', msg); } else { fail++; console.log('  XX FAIL:', msg); } };
+
+const makeElement = tag => {
+  const attributes = new Map();
+  const listeners = new Map();
+  const element = {
+    tag,
+    children: [],
+    dataset: {},
+    events: [],
+    value: '',
+    setAttribute(name, value) { attributes.set(name, String(value)); },
+    getAttribute(name) { return attributes.has(name) ? attributes.get(name) : null; },
+    appendChild(child) { element.children.push(child); return child; },
+    addEventListener(type, handler) { listeners.set(type, handler); },
+    click() { const handler = listeners.get('click'); if (handler) handler(); },
+    dispatchEvent(event) { element.events.push(event.type); return true; },
+    closest() { return element.segment; },
+  };
+  return element;
+};
+
+const buildPage = (inputId, values, initialValue) => {
+  const input = makeElement('input');
+  input.value = initialValue;
+  const buttons = values.map(value => {
+    const button = makeElement('button');
+    button.dataset.value = value;
+    button.setAttribute('aria-pressed', value === initialValue ? 'true' : 'false');
+    return button;
+  });
+  const segment = makeElement('div');
+  segment.dataset.input = inputId;
+  for (const button of buttons) button.segment = segment;
+  const document = {
+    getElementById: id => (id === inputId ? input : null),
+    querySelectorAll: selector => (selector.includes('.seg[data-input="' + inputId + '"]') ? buttons : []),
+    createElementNS: (namespace, tag) => makeElement(tag),
+  };
+  return { document, input, buttons };
+};
+
+const loadKit = document => {
+  const context = vm.createContext({ document, Event: class { constructor(type) { this.type = type; } } });
+  vm.runInContext(kitSource, context, { filename: 'menu-kit.js' });
+  return vm.runInContext('({ makeIcon, setSegmentValue, syncSegmentedControl, bindSegmentedControls })', context);
+};
+
+const pressedStates = buttons => buttons.map(button => button.getAttribute('aria-pressed')).join(',');
+
+console.log('setSegmentValue');
+{
+  const page = buildPage('spSize', ['P', 'M', 'G'], 'P');
+  const kit = loadKit(page.document);
+  kit.setSegmentValue('spSize', 'M');
+  ok(page.input.value === 'M', 'input value set');
+  ok(pressedStates(page.buttons) === 'false,true,false', 'only M pressed');
+  ok(page.input.events.length === 1 && page.input.events[0] === 'change', 'exactly one change event');
+}
+
+console.log('setSegmentValue with a value no button has');
+{
+  const page = buildPage('spSize', ['P', 'M', 'G'], 'M');
+  const kit = loadKit(page.document);
+  let threw = false;
+  try { kit.setSegmentValue('spSize', 'XL'); } catch { threw = true; }
+  ok(!threw, 'does not throw');
+  ok(page.input.value === 'XL', 'input value set');
+  ok(pressedStates(page.buttons) === 'false,false,false', 'no button pressed');
+}
+
+console.log('syncSegmentedControl');
+{
+  const page = buildPage('spSize', ['P', 'M', 'G'], 'P');
+  const kit = loadKit(page.document);
+  page.input.value = 'G';
+  kit.syncSegmentedControl('spSize');
+  ok(pressedStates(page.buttons) === 'false,false,true', 'G pressed from the input value');
+  ok(page.input.events.length === 0, 'no event dispatched');
+  let threw = false;
+  try { kit.syncSegmentedControl('missing'); } catch { threw = true; }
+  ok(!threw, 'unknown input id is ignored');
+}
+
+console.log('bindSegmentedControls');
+{
+  const page = buildPage('spSize', ['P', 'M', 'G'], 'P');
+  page.document.querySelectorAll = selector => (selector.startsWith('.seg[data-input') ? page.buttons : []);
+  const kit = loadKit(page.document);
+  kit.bindSegmentedControls();
+  page.buttons[2].click();
+  ok(page.input.value === 'G' && pressedStates(page.buttons) === 'false,false,true', 'click selects the button value');
+  ok(page.input.events.length === 1, 'click dispatches one change event');
+}
+
+console.log('makeIcon');
+{
+  const kit = loadKit(buildPage('x', [], '').document);
+  const icon = kit.makeIcon('taxi', 'job-ico');
+  ok(icon.getAttribute('class') === 'ico job-ico', 'class is ico plus the extra class');
+  ok(icon.getAttribute('aria-hidden') === 'true', 'aria-hidden true');
+  ok(icon.children.length === 1 && icon.children[0].tag === 'use' && icon.children[0].getAttribute('href') === '#ph-taxi', 'child use points at the sprite symbol');
+  ok(kit.makeIcon('taxi').getAttribute('class') === 'ico', 'class is just ico without an extra class');
+}
+
+console.log('index.html guards');
+{
+  const fontsUrl = 'https://fonts.googleapis.com/css2?family=Bungee&family=Rubik:wght@400;500&family=JetBrains+Mono:wght@500&display=swap';
+  ok(html.includes('<link href="' + fontsUrl + '" rel="stylesheet">'), 'fonts link is Bungee, Rubik and JetBrains Mono');
+  ok(!html.includes('unpkg.com'), 'no unpkg.com');
+  const regularIcons = ['arrow-left', 'caret-right', 'check', 'moon-stars', 'sun', 'key', 'globe-hemisphere-west', 'users-three', 'trophy', 'traffic-signal', 'timer', 'taxi', 'siren', 'shield-chevron', 'question', 'police-car', 'plus', 'pizza', 'lock-simple', 'infinity', 'gear-six', 'fire-truck', 'download-simple', 'door-open', 'clock-counter-clockwise', 'car-profile', 'ambulance', 'medal', 'flag-checkered'];
+  const missingIcons = [...regularIcons.map(name => 'ph-' + name), 'ph-medal-fill', 'ph-play-fill'].filter(id => !html.includes('id="' + id + '"'));
+  ok(missingIcons.length === 0, 'sprite has every icon' + (missingIcons.length ? ' (missing ' + missingIcons.join(', ') + ')' : ''));
+  const startOpening = html.indexOf('<div id="start">');
+  const spriteOpening = html.indexOf('<svg id="iconSprite"');
+  ok(spriteOpening > startOpening && html.slice(startOpening + 16, spriteOpening).trim() === '', 'sprite is the first child of #start');
+  const kitTag = html.indexOf('<script src="js/menu-kit.js">');
+  ok(kitTag > 0 && kitTag < html.indexOf('<script src="js/shift.js">') && kitTag < html.indexOf('<script src="js/ui.js">'), 'menu-kit.js loads before shift.js and ui.js');
+  const startRuleStart = html.indexOf('\n  #start {');
+  const startRule = html.slice(startRuleStart, html.indexOf('}', startRuleStart));
+  ok(startRule.includes('justify-content:safe center'), '#start centres with safe center');
+  ok(/\n\s*#start > \* \{ flex-shrink:0; \}/.test(html), '#start children do not shrink');
+}
+
+console.log(`\n${pass} passed, ${fail} failed`);
+process.exit(fail ? 1 : 0);

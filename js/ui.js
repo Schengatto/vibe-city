@@ -685,6 +685,7 @@ function confirmName() {
 onClick('nameOk', confirmName);
 const nameInput = $('#nameInput');
 if (nameInput) nameInput.addEventListener('keydown', e => { if (e.key === 'Enter') confirmName(); });
+bindSegmentedControls();
 
 // ---- First run: language choice (before anything else) ----
 // After choosing, we continue with the name (or straight to the menu if a name already exists).

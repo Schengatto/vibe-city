@@ -245,6 +245,11 @@ time. That directory is gitignored and the script that populated it is not in th
 in `SIM_FILES` (`server/sim-runtime.js`) from `js/` into `server/sim/`. Running the server directly
 from a clone needs none of this: it falls back to reading `js/` in place.
 
+## Third-party notices
+
+The menu icons are inlined from [Phosphor Icons](https://phosphoricons.com) (`@phosphor-icons/core` 2.1.1),
+used under the MIT License. Copyright (c) 2020 Phosphor Icons.
+
 ## Credits
 
 Made by [Enrico Schintu](https://enricoschintu.com) · © 2026
