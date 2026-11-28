@@ -284,8 +284,10 @@ const STR = {
     'name.required': 'Serve un nome!',
 
     // ---- Main menu ----
-    'menu.hello': 'Ciao, <b id="menuName"></b>',
+    'menu.playingAs': 'Giochi come <b id="menuName"></b>',
     'menu.play': 'Giocatore singolo',
+    'menu.playSub': 'Gira libero o corri contro il tempo',
+    'menu.mpSub': 'Partite pubbliche, stanze e inviti',
     'menu.mutatorWeek': 'Mutatore della settimana',
     'menu.mutatorWeekPlay': 'Gioca con questo',
     'menu.load': 'Riprendi partita',
@@ -845,8 +847,10 @@ const STR = {
     'name.next': 'Next ➜',
     'name.required': 'A name is required!',
 
-    'menu.hello': 'Hi, <b id="menuName"></b>',
+    'menu.playingAs': 'Playing as <b id="menuName"></b>',
     'menu.play': 'Single player',
+    'menu.playSub': 'Roam free or race the clock',
+    'menu.mpSub': 'Public games, rooms and invites',
     'menu.mutatorWeek': 'Mutator of the week',
     'menu.mutatorWeekPlay': 'Play with it',
     'menu.load': 'Resume game',

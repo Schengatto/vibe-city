@@ -316,7 +316,7 @@
   .seg button:hover { color:var(--menu-text); background:var(--menu-ink-800); }
   .seg button[aria-pressed="true"] { background:var(--menu-text); color:var(--menu-ink-900); font-weight:500; }
   @media (prefers-reduced-motion:reduce) {
-    .back-arrow, .seg button, .btn-gold { transition:none !important; }
+    .back-arrow, .seg button, .btn-gold, #menuPanel .big, #menuPanel .fame-row, #menuPanel .minor-row button { transition:none !important; }
     #start h1, #start .tag, .panel, .mbtn::before, #ticker span, #scene .palm, #scene .sea::before,
     #pause h2, #goTitle, #runResultTitle, .roomcode { animation:none !important; } }
   .mbtn { position:relative; font-family:'Bungee','Trebuchet MS',sans-serif; font-weight:normal;
@@ -329,17 +329,44 @@
   .mbtn.back { font-family:inherit; font-weight:bold; background:none; border-color:transparent;
     box-shadow:none; opacity:.75; font-size:14px; padding:8px 0; }
   .mbtn.back:hover { opacity:1; transform:none; box-shadow:none; }
-  #menuPanel { display:grid; grid-template-columns:1fr 1fr; gap:12px; width:min(400px,92vw); min-width:0;
-    padding:24px; border-color:rgba(51,224,255,.4); box-shadow:inset 0 0 40px rgba(0,0,0,.35); }
-  #menuPanel > * { grid-column:1 / -1; }
-  #menuPanel .mbtn { width:100%; box-shadow:0 4px 0 #7c1150; }
+  #menuPanel { position:relative; margin-top:24px; display:flex; flex-direction:column; gap:10px;
+    width:min(420px,100%); min-width:0; padding:24px; animation:panelIn .35s ease both; }
+  #menuPanel .mbtn { width:100%; text-align:center; box-shadow:0 4px 0 #7c1150; }
   #menuPanel .mbtn:hover { box-shadow:0 2px 0 #7c1150; }
   #menuPanel .mbtn:active { box-shadow:0 0 0 #7c1150; }
-  #menuPanel #playBtn { padding:16px 0; font-size:17px; color:#2a0830; border-color:#fff1c2;
-    background:linear-gradient(#ffe27a, #ffab4c 55%, #ff7a5c); box-shadow:0 4px 0 #a8324f; }
-  #menuPanel #playBtn:hover { box-shadow:0 2px 0 #a8324f; }
-  #menuPanel #playBtn:active { box-shadow:0 0 0 #a8324f; }
-  #playBtn::before { color:#2a0830; text-shadow:none; }
+  #menuPanel .who { font-size:14px; color:var(--menu-text-3); text-align:center; margin-bottom:6px; }
+  #menuPanel .who b { color:var(--menu-text); font-weight:500; }
+  #menuPanel .big { position:relative; display:grid; grid-template-columns:1fr auto; align-items:center; gap:2px 12px; width:100%;
+    padding:16px 20px; border-radius:14px; overflow:hidden; text-align:left;
+    transition:transform .12s var(--menu-ease), background-color .15s var(--menu-ease), filter .15s var(--menu-ease); }
+  #menuPanel .big .big-t { font-family:'Bungee','Trebuchet MS',sans-serif; font-size:20px; overflow-wrap:anywhere; }
+  #menuPanel .big .big-s { grid-row:2; font-size:13px; }
+  #menuPanel .big .ico { grid-row:1 / span 2; grid-column:2; font-size:20px; }
+  #menuPanel .big:active { transform:scale(.985); }
+  #menuPanel .big.primary { background:linear-gradient(180deg, var(--menu-gold-hi), var(--menu-gold)); color:var(--menu-gold-ink); }
+  #menuPanel .big.primary::after { content:''; position:absolute; left:0; right:0; bottom:0; height:9px; pointer-events:none;
+    background:linear-gradient(transparent 0 2px, rgba(42,22,6,.16) 2px 3px, transparent 3px 6px, rgba(42,22,6,.22) 6px 7px, transparent 7px); }
+  #menuPanel .big.primary .big-s { color:rgba(42,22,6,.72); }
+  #menuPanel .big.primary:hover { filter:brightness(1.05); }
+  #menuPanel .big.secondary { background:var(--menu-ink-800); border:1px solid var(--menu-line-strong); }
+  #menuPanel .big.secondary .big-s { color:var(--menu-text-3); }
+  #menuPanel .big.secondary:hover { background:var(--menu-ink-700); }
+  #menuPanel .fame-row { position:relative; display:grid; grid-template-columns:20px 1fr 20px; align-items:center; gap:10px;
+    padding:12px 20px; border-radius:14px; border:1px solid var(--menu-line);
+    transition:background-color .15s var(--menu-ease), border-color .15s var(--menu-ease); }
+  #menuPanel .fame-row:hover { background:var(--menu-ink-800); border-color:var(--menu-line-strong); }
+  #menuPanel .fame-row:has(button:focus-visible) { outline:2px solid var(--menu-gold); outline-offset:2px; }
+  #menuPanel .fame-row button { font-weight:500; font-size:15px; text-align:left; }
+  #menuPanel .fame-row button:focus-visible { outline:none; }
+  #menuPanel .fame-row button::after { content:''; position:absolute; inset:0; border-radius:inherit; }
+  #menuPanel .fame-row .ico { font-size:20px; color:var(--menu-text-2); }
+  #menuPanel .minor-row { display:grid; grid-auto-flow:column; grid-auto-columns:1fr; gap:8px; margin-top:10px; padding-top:16px;
+    border-top:1px solid var(--menu-line); }
+  #menuPanel .minor-row button { display:grid; justify-items:center; gap:6px; padding:10px 4px; border-radius:var(--menu-r-ctl);
+    font-size:13px; color:var(--menu-text-2); text-align:center;
+    transition:background-color .15s var(--menu-ease), color .15s var(--menu-ease); }
+  #menuPanel .minor-row button:hover { background:var(--menu-ink-800); color:var(--menu-text); }
+  #menuPanel .minor-row .ico { font-size:20px; }
   #mutatorWeek { display:flex; flex-direction:column; gap:8px; min-width:0; padding:10px 12px;
     border:2px solid rgba(255,210,58,.45); border-radius:10px; background:rgba(14,8,30,.55); }
   #mutatorWeek .mw-label { font-size:11px; font-weight:bold; letter-spacing:.12em; text-transform:uppercase;
@@ -357,9 +384,6 @@
   #menuPanel .mbtn.minor:hover { transform:none; border-color:#ff3ea5; color:#fff; box-shadow:none; }
   #menuPanel .mbtn.minor:active { transform:scale(.98); box-shadow:none; }
   #menuPanel .mbtn.minor::before { display:none; }
-  #menuPanel #installBtn { grid-column:1 / -1; }
-  #menuHello { font:bold 14px 'Courier New',monospace; letter-spacing:.12em; opacity:.95; }
-  #menuHello b { color:#33e0ff; }
   .field { display:flex; flex-direction:column; gap:6px; align-items:flex-start; width:min(320px,84vw); }
   .field label { font:bold 10px 'Courier New',monospace; letter-spacing:.24em; text-transform:uppercase;
     color:#33e0ff; text-shadow:0 0 6px rgba(51,224,255,.5); }
@@ -482,6 +506,9 @@
   }
   #start { overflow-y:auto; }
   /* On short screens (phone in landscape) skip the centring: scroll from the top. */
+  @media (max-width:760px) {
+    #menuPanel { padding:16px; }
+  }
   @media (max-height:560px) {
     #start { justify-content:flex-start; padding:44px 10px 64px; }
     #start p { margin-top:10px; }
@@ -798,9 +825,13 @@
     </div>
 
     <!-- Main menu -->
-    <div id="menuPanel" class="panel hidden">
-      <div id="menuHello" data-i18n-html="menu.hello">Ciao, <b id="menuName"></b></div>
-      <button id="playBtn" class="mbtn" data-i18n="menu.play">Giocatore singolo</button>
+    <div id="menuPanel" class="menu-screen hidden">
+      <div class="who" data-i18n-html="menu.playingAs">Giochi come <b id="menuName"></b></div>
+      <button id="playBtn" class="big primary">
+        <span class="big-t" data-i18n="menu.play">Giocatore singolo</span>
+        <span class="big-s" data-i18n="menu.playSub">Gira libero o corri contro il tempo</span>
+        <svg class="ico" aria-hidden="true"><use href="#ph-caret-right"></use></svg>
+      </button>
       <div id="mutatorWeek">
         <div class="mw-label" data-i18n="menu.mutatorWeek">Mutatore della settimana</div>
         <div class="mw-body">
@@ -812,12 +843,21 @@
       <button id="loadBtn" class="mbtn hidden" data-i18n="menu.load">Riprendi partita</button>
       <button id="shiftBtn" class="mbtn" data-i18n="menu.shifts">Turni di lavoro</button>
       <button id="raceBtn" class="mbtn" data-i18n="race.menu">Gare</button>
-      <button id="mpBtn" class="mbtn" data-i18n="menu.mp">Multigiocatore</button>
-      <button id="boardBtn" class="mbtn" data-i18n="menu.board">Classifica</button>
-      <button id="settingsBtn" class="mbtn minor" data-i18n="menu.settings">Impostazioni</button>
-      <button id="howtoBtn" class="mbtn minor" data-i18n="menu.howto">Come si gioca</button>
-      <!-- Only appears when the browser offers installation (beforeinstallprompt) -->
-      <button id="installBtn" class="mbtn minor hidden" data-i18n="menu.install">Installa l'app</button>
+      <button id="mpBtn" class="big secondary">
+        <span class="big-t" data-i18n="menu.mp">Multigiocatore</span>
+        <span class="big-s" data-i18n="menu.mpSub">Partite pubbliche, stanze e inviti</span>
+        <svg class="ico" aria-hidden="true"><use href="#ph-caret-right"></use></svg>
+      </button>
+      <div class="fame-row">
+        <svg class="ico" aria-hidden="true"><use href="#ph-trophy"></use></svg>
+        <button id="boardBtn" data-i18n="menu.board">Classifica</button>
+        <svg class="ico" aria-hidden="true"><use href="#ph-caret-right"></use></svg>
+      </div>
+      <div class="minor-row">
+        <button id="settingsBtn"><svg class="ico" aria-hidden="true"><use href="#ph-gear-six"></use></svg><span data-i18n="menu.settings">Impostazioni</span></button>
+        <button id="howtoBtn"><svg class="ico" aria-hidden="true"><use href="#ph-question"></use></svg><span data-i18n="menu.howto">Come si gioca</span></button>
+        <button id="installBtn" class="hidden"><svg class="ico" aria-hidden="true"><use href="#ph-download-simple"></use></svg><span data-i18n="menu.install">Installa l'app</span></button>
+      </div>
     </div>
 
     <!-- Single-player: create the match (violence, duration, map size) -->
