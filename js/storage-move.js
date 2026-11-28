@@ -5,6 +5,7 @@ const LEGACY_HOST = 'libre-city.schengatto.com';
 const CANONICAL_ORIGIN = 'https://vibecity.schengatto.com';
 const IMPORT_FRAGMENT_KEY = 'vc-import';
 const ROOM_FRAGMENT_KEY = 'room';
+const CHALLENGE_FRAGMENT_KEY = 'ch';
 const ROOM_CODE_PATTERN = /^[a-z0-9]{4,12}$/i;
 const IMPORT_MAX_ENCODED_LENGTH = 200000;
 const IMPORT_NAME_MAX_LENGTH = 14;
@@ -193,13 +194,31 @@ function roomCodeFromHash(hash) {
   return room !== null && ROOM_CODE_PATTERN.test(room) ? room : null;
 }
 
+function challengeLinkFromHash(hash) {
+  const challengeLink = parseHashParams(hash).get(CHALLENGE_FRAGMENT_KEY);
+  return challengeLink !== null && CHALLENGE_LINK_PATTERN.test(challengeLink) ? challengeLink : null;
+}
+
+function hashWithout(hash, key) {
+  const keptParts = (hash || '').replace(/^#/, '').split('&')
+    .filter(part => part !== '' && part.split('=')[0] !== key);
+  return keptParts.length ? `#${keptParts.join('&')}` : '';
+}
+
+function carriedHashParts(hash) {
+  const room = roomCodeFromHash(hash);
+  const challengeLink = challengeLinkFromHash(hash);
+  const parts = [];
+  if (room) parts.push(`${ROOM_FRAGMENT_KEY}=${room}`);
+  if (challengeLink) parts.push(`${CHALLENGE_FRAGMENT_KEY}=${challengeLink}`);
+  return parts;
+}
+
 function legacyHostRedirectUrl(locationLike, storage) {
   if (locationLike.hostname !== LEGACY_HOST) return null;
   const encoded = encodeStorageExport(storage);
-  const room = roomCodeFromHash(locationLike.hash);
-  const fragmentParts = [];
-  if (encoded) fragmentParts.push(`${IMPORT_FRAGMENT_KEY}=${encoded}`);
-  if (room) fragmentParts.push(`${ROOM_FRAGMENT_KEY}=${room}`);
+  const fragmentParts = encoded ? [`${IMPORT_FRAGMENT_KEY}=${encoded}`] : [];
+  fragmentParts.push(...carriedHashParts(locationLike.hash));
   return `${CANONICAL_ORIGIN}/${locationLike.search}${fragmentParts.length ? `#${fragmentParts.join('&')}` : ''}`;
 }
 
@@ -211,8 +230,8 @@ function bootStorageMove(storage, locationLike, historyLike) {
       if (encodedImport !== null) {
         const entries = decodeStorageImport(encodedImport);
         if (entries) importStorage(storage, entries);
-        const room = roomCodeFromHash(locationLike.hash);
-        historyLike.replaceState(null, '', locationLike.pathname + locationLike.search + (room ? `#${ROOM_FRAGMENT_KEY}=${room}` : ''));
+        const carriedParts = carriedHashParts(locationLike.hash);
+        historyLike.replaceState(null, '', locationLike.pathname + locationLike.search + (carriedParts.length ? `#${carriedParts.join('&')}` : ''));
       }
     } catch {}
   }
