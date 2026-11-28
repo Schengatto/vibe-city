@@ -85,7 +85,7 @@ function loop(nowT) {
 // =========================================================
 //  MAIN MENU · SETTINGS · HIGH SCORES · PAUSE
 // =========================================================
-const PANELS = ['langPanel', 'namePanel', 'menuPanel', 'spPanel', 'shiftPanel', 'settingsPanel', 'boardPanel',
+const PANELS = ['langPanel', 'namePanel', 'menuPanel', 'spPanel', 'shiftPanel', 'racePanel', 'settingsPanel', 'boardPanel',
                 'howtoPanel', 'mpPanel', 'publicPanel', 'hostPanel', 'queuePanel', 'invitePanel', 'joinPanel'];
 const PUBLIC_GAMES_POLL_MS = 5000;
 const PUBLIC_GAMES_TICK_MS = 1000;
@@ -108,6 +108,7 @@ function showMenu() {
   const nm = $('#menuName'); if (nm) nm.textContent = playerName;
   const lb = $('#loadBtn'); if (lb) lb.classList.toggle('hidden', !hasSave());   // 💾 only when a save exists
   updateHiScore();                                                              // must be rewritten after a language change
+  const raceButton = $('#raceBtn'); if (raceButton) raceButton.classList.toggle('hidden', netActive());
   resetMutators();
   renderMutatorOfWeek(Date.now());
   showPanel('menuPanel');
@@ -208,7 +209,7 @@ function togglePause() {
   const pc = $('#pauseShare'); if (pc) pc.classList.toggle('hidden', !netActive());   // invite, in multiplayer
   const ps = $('#pauseSave');                                                         // 💾 save: single-player only
   if (ps) { ps.classList.toggle('hidden', netActive() || !!runConfig); ps.textContent = t('pause.save'); ps.disabled = false; }
-  const qb = $('#quitBtn'); if (qb) qb.textContent = t(runConfig ? 'shift.quit' : 'pause.quit');
+  const qb = $('#quitBtn'); if (qb) qb.textContent = t(runConfig ? (runConfig.mode === 'race' ? 'race.quit' : 'shift.quit') : 'pause.quit');
   if (paused) { engineGain(0); for (const k in keys) keys[k] = false; mDownL = false; }
 }
 
@@ -340,6 +341,9 @@ onClick('mutatorWeekPlay', () => openSpPanel([mutatorOfWeek(Date.now())]));
 onClick('spBack', showMenu);
 onClick('shiftBtn', () => { renderShiftPanel(); showPanel('shiftPanel'); });
 onClick('shiftBack', showMenu);
+onClick('raceBtn', () => { renderRacePanel(); showPanel('racePanel'); });
+onClick('raceStart', launchSelectedRace);
+onClick('raceBack', showMenu);
 onClick('spGo', () => {
   const mins = $('#spDuration') ? +$('#spDuration').value : 0;
   const viol = $('#spViolence') ? $('#spViolence').value === 'on' : true;

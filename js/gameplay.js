@@ -1437,6 +1437,7 @@ function update() {
   updatePatrol();
   updateFirejob();
   if (typeof runConfig !== 'undefined' && runConfig && runConfig.mode === 'shift') updateShiftRecovery();
+  if (typeof runConfig !== 'undefined' && runConfig && runConfig.mode === 'race') updateRace();
   if (survivalRun) survivalTick();
   updateArmy();
   updateFires();

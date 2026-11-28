@@ -141,6 +141,30 @@ const targets = evaluate(makeContext(), `(() => {
 })()`);
 ok(targets[0].beaten === true && targets[1] === null, 'beaten when the score is higher; target is null without a target');
 
+const lowerRuns = evaluate(makeContext(), `(() => {
+  const outcomes = { fast: { score: 90000, complete: true }, slow: { score: 110000, complete: true }, dnf: { score: 30000, complete: false } };
+  runModes.timed = {
+    lowerIsBetter: true, start() {},
+    result: (state, outcome) => Object.assign({ mode: 'timed', job: null, bestBefore: 100000, newBest: outcomes[outcome].complete && runBeats('timed', outcomes[outcome].score, 100000) }, outcomes[outcome]),
+  };
+  const shown = [];
+  globalThis.showRunResult = result => shown.push(result);
+  for (const outcome of Object.keys(outcomes)) {
+    gameEvents.enabled = true;
+    runConfig = { mode: 'timed', roomCode: 'PRACE1', target: { score: 100000, from: 'Bo' } };
+    startRun();
+    finishRun(outcome);
+  }
+  return {
+    results: shown.map(result => ({ beaten: result.target.beaten, newBest: result.newBest, line: runBestLine(result) })),
+    shiftHigherWins: runBeats('shift', 101, 100) && !runBeats('shift', 99, 100),
+  };
+})()`);
+ok(lowerRuns.results[0].newBest === true && lowerRuns.results[0].beaten === true && lowerRuns.results[0].line.includes('(−10,000)'), 'lowerIsBetter: a faster time is a new best with a negative delta and beats a higher target');
+ok(lowerRuns.results[1].newBest === false && lowerRuns.results[1].beaten === false, 'lowerIsBetter: a slower time is not a best and misses the target');
+ok(lowerRuns.results[2].beaten === false && lowerRuns.results[2].line === '', 'lowerIsBetter: a DNF never beats the target and has no best line');
+ok(lowerRuns.shiftHigherWins, 'higher score still wins for modes without lowerIsBetter');
+
 console.log('5) results screen and unregistered modes');
 const resultScreenSetup = `
   const makeElement = () => {
@@ -228,7 +252,7 @@ ok(endGameBody.indexOf('if (runConfig) { finishRun(reason); return; }') > 0
 ok(/saveScore\(\)/.test(endGameBody), 'endGame still calls saveScore for free play');
 ok(ui.includes('runConfig = _spIntent.runConfig || null;') && ui.indexOf('runConfig = _spIntent.runConfig || null;') < ui.indexOf('startMatch(false);', ui.indexOf('runConfig = _spIntent.runConfig')), 'startup branch sets runConfig before startMatch(false)');
 ok(/if \(runConfig\) startRun\(\);/.test(ui), 'startMatch starts the run');
-ok(ui.includes("ps.classList.toggle('hidden', netActive() || !!runConfig)") && ui.includes("t(runConfig ? 'shift.quit' : 'pause.quit')"), 'pause hides Save and relabels Quit in a run');
+ok(ui.includes("ps.classList.toggle('hidden', netActive() || !!runConfig)") && ui.includes("t(runConfig ? (runConfig.mode === 'race' ? 'race.quit' : 'shift.quit') : 'pause.quit')"), 'pause hides Save and relabels Quit in a run');
 ok(read('save.js').includes('function canSave() { return started && !netActive() && !runConfig && !survivalRun; }'), 'canSave is false in a run');
 const html = read('../index.html');
 ok(html.indexOf('js/job-score.js') < html.indexOf('js/run.js') && html.indexOf('js/run.js') < html.indexOf('js/ui.js'), 'index.html loads run.js after job-score.js and before ui.js');
