@@ -229,7 +229,7 @@ ok(/saveScore\(\)/.test(endGameBody), 'endGame still calls saveScore for free pl
 ok(ui.includes('runConfig = _spIntent.runConfig || null;') && ui.indexOf('runConfig = _spIntent.runConfig || null;') < ui.indexOf('startMatch(false);', ui.indexOf('runConfig = _spIntent.runConfig')), 'startup branch sets runConfig before startMatch(false)');
 ok(/if \(runConfig\) startRun\(\);/.test(ui), 'startMatch starts the run');
 ok(ui.includes("ps.classList.toggle('hidden', netActive() || !!runConfig)") && ui.includes("t(runConfig ? 'shift.quit' : 'pause.quit')"), 'pause hides Save and relabels Quit in a run');
-ok(read('save.js').includes('function canSave() { return started && !netActive() && !runConfig; }'), 'canSave is false in a run');
+ok(read('save.js').includes('function canSave() { return started && !netActive() && !runConfig && !survivalRun; }'), 'canSave is false in a run');
 const html = read('../index.html');
 ok(html.indexOf('js/job-score.js') < html.indexOf('js/run.js') && html.indexOf('js/run.js') < html.indexOf('js/ui.js'), 'index.html loads run.js after job-score.js and before ui.js');
 

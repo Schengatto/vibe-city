@@ -171,7 +171,7 @@ function updateSoldier(p) {
   p.walk += advance > 0.5 ? 0.25 : 0;
   if (p.shootCd > 0) p.shootCd--;
   if (d < 360 && p.shootCd === 0 && lineClear(p.x, p.y, tp.x, tp.y)) {
-    soldierShoot(p, tp); p.shootCd = rndi(30, 50);
+    soldierShoot(p, tp); p.shootCd = survivalCooldown(rndi(30, 50));
   }
 }
 // Idle duty: the sentry holds the gate post, the patrol walks the perimeter road and
@@ -223,7 +223,7 @@ function updateArmyCar(c) {
                    vx: Math.cos(a) * 12, vy: Math.sin(a) * 12, life: 55, fromPlayer: false });
     spawnMuzzle(c.x + Math.cos(a) * 26, c.y + Math.sin(a) * 26, a);
     sfx.copShoot(hear(c.x, c.y, 700));
-    c.shootCd = rndi(34, 58);
+    c.shootCd = survivalCooldown(rndi(34, 58));
   }
   runOverPlayer(c, true);                             // the jeep can run down a player on foot
   runOver(c, false);
