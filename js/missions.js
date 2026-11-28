@@ -42,7 +42,7 @@ function completeRide() {
   taxi.rides++;
   toast(tip > 0 ? t('taxi.doneTip', { pay: taxi.pay, tip }) : t('taxi.done', { pay: taxi.pay }));
   const c = player.car;                                           // the fare gets out and walks off
-  peds.push(makePed(c.x + Math.cos(c.angle + Math.PI / 2) * 30, c.y + Math.sin(c.angle + Math.PI / 2) * 30, 'civ'));
+  peds.push(makePed(c.x + dcos(c.angle + Math.PI / 2) * 30, c.y + dsin(c.angle + Math.PI / 2) * 30, 'civ'));
   taxi.phase = 'idle'; taxi.dest = null; taxi.waitCd = 150;       // another fare along shortly
 }
 function cancelTaxi(msg, reason) {
@@ -309,11 +309,11 @@ function updateFirejob() {
 }
 // Fire-engine hydrant: sprays a jet of water towards the mouse.
 function sprayWater(c) {
-  const a = Math.atan2(mouseWY() - c.y, mouseWX() - c.x);
+  const a = datan2(mouseWY() - c.y, mouseWX() - c.x);
   for (let i = 0; i < 3; i++) {
     const aa = a + rnd(-0.09, 0.09), sp = rnd(6.5, 8.5);
-    water.push({ x: c.x + Math.cos(a) * 26, y: c.y + Math.sin(a) * 26,
-                 vx: Math.cos(aa) * sp, vy: Math.sin(aa) * sp, life: rndi(20, 30) });
+    water.push({ x: c.x + dcos(a) * 26, y: c.y + dsin(a) * 26,
+                 vx: dcos(aa) * sp, vy: dsin(aa) * sp, life: rndi(20, 30) });
   }
   if (frame % 7 === 0) sfx.spray();
 }

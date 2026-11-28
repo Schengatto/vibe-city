@@ -68,7 +68,7 @@ function updatePlayerFoot() {
   player.moving = dx !== 0 || dy !== 0;
   if (player.moving) player.walk += 0.3; else player.walk = 0;
   // Aim towards the mouse.
-  player.aim = Math.atan2(mouseWY() - player.y, mouseWX() - player.x);
+  player.aim = datan2(mouseWY() - player.y, mouseWX() - player.x);
   // Firing: automatic weapons fire while held, the rest one shot per click.
   if (player.shootCd > 0) player.shootCd--;
   if (player.punchT > 0) player.punchT--;
@@ -85,11 +85,11 @@ function playerShoot(w) {
   const lagTicks = lagMsToTicks(player.input && player.input.lagMs);
   for (let i = 0; i < (w.pellets || 1); i++) {        // the shotgun fires a spread of pellets
     const a = player.aim + rnd(-w.spread, w.spread);
-    const bx = player.x + Math.cos(a) * 14, by = player.y + Math.sin(a) * 14;
-    bullets.push({ x: bx, y: by, vx: Math.cos(a) * w.spd, vy: Math.sin(a) * w.spd,
+    const bx = player.x + dcos(a) * 14, by = player.y + dsin(a) * 14;
+    bullets.push({ x: bx, y: by, vx: dcos(a) * w.spd, vy: dsin(a) * w.spd,
                    life: w.life, fromPlayer: true, dmg: w.dmgCar, knock: w.knock, owner: player, pvp: w.pvp || 8, flame: w.fire, lagTicks });
   }
-  spawnMuzzle(player.x + Math.cos(player.aim) * 14, player.y + Math.sin(player.aim) * 14, player.aim);
+  spawnMuzzle(player.x + dcos(player.aim) * 14, player.y + dsin(player.aim) * 14, player.aim);
   shake(w.shake || 2, 3);
   (sfx[w.sfx] || sfx.shoot)();
   netShotFired(w);                                    // in multiplayer rivals see (and take) the shots
@@ -98,8 +98,8 @@ function playerShoot(w) {
 // (updateRockets/explodeRocket). `owner` signs the shot for PvP points/bounties.
 function playerFireRocket(w) {
   const a = player.aim;
-  const bx = player.x + Math.cos(a) * 16, by = player.y + Math.sin(a) * 16;
-  rockets.push({ x: bx, y: by, vx: Math.cos(a) * (w.spd || 7), vy: Math.sin(a) * (w.spd || 7),
+  const bx = player.x + dcos(a) * 16, by = player.y + dsin(a) * 16;
+  rockets.push({ x: bx, y: by, vx: dcos(a) * (w.spd || 7), vy: dsin(a) * (w.spd || 7),
                  life: w.life || 120, src: player.car || player, owner: player });
   spawnMuzzle(bx, by, a);
   shake(w.shake || 6, 6);
@@ -111,8 +111,8 @@ function playerFireRocket(w) {
 // reduced blast via `pw` (< 1). `owner` signs the shot for points/bounties.
 function playerThrowGrenade(w) {
   const a = player.aim, spd = w.spd || 7.5, life = w.life || 26, pw = w.pw || 0.72;
-  const bx = player.x + Math.cos(a) * 16, by = player.y + Math.sin(a) * 16;
-  rockets.push({ x: bx, y: by, vx: Math.cos(a) * spd, vy: Math.sin(a) * spd,
+  const bx = player.x + dcos(a) * 16, by = player.y + dsin(a) * 16;
+  rockets.push({ x: bx, y: by, vx: dcos(a) * spd, vy: dsin(a) * spd,
                  life, pw, grenade: true, src: player.car || player, owner: player });
   shake(w.shake || 4, 5);
   (sfx[w.sfx] || sfx.whoosh)();
@@ -129,7 +129,7 @@ function playerPunch(w) {
     for (const v of MP) {
       if (v === puncher || v.downT > 0 || v.car) continue;
       if (dist(puncher.x, puncher.y, v.x, v.y) < w.range &&
-          Math.abs(angDiff(puncher.aim, Math.atan2(v.y - puncher.y, v.x - puncher.x))) < 1.0) {
+          Math.abs(angDiff(puncher.aim, datan2(v.y - puncher.y, v.x - puncher.x))) < 1.0) {
         const wasDown = v.downT > 0, vb = v.bounty | 0;
         asPlayer(v, () => hurtPlayer(12, puncher.aim));
         if (!wasDown && v.downT > 0) creditKill(puncher, v, vb);
@@ -142,11 +142,11 @@ function playerPunch(w) {
   for (const p of peds) {
     if (p.ko || p.dead) continue;
     const d = dist(player.x, player.y, p.x, p.y);
-    if (d < bd && Math.abs(angDiff(player.aim, Math.atan2(p.y - player.y, p.x - player.x))) < 1.0) { bd = d; best = p; }
+    if (d < bd && Math.abs(angDiff(player.aim, datan2(p.y - player.y, p.x - player.x))) < 1.0) { bd = d; best = p; }
   }
   if (best) { punchPed(best, w); return; }
   // Nobody in range: the punch can still dent a car within reach.
-  const fx = player.x + Math.cos(player.aim) * 18, fy = player.y + Math.sin(player.aim) * 18;
+  const fx = player.x + dcos(player.aim) * 18, fy = player.y + dsin(player.aim) * 18;
   for (const c of cars) {
     if (Math.abs(fx - c.x) < c.w / 2 + 4 && Math.abs(fy - c.y) < c.h / 2 + 6) {
       damageCar(c, w.dmgCar, player.aim); spawnSparks(fx, fy, 2); sfx.clank(hear(fx, fy, 700));
@@ -169,8 +169,8 @@ function punchPed(p, w) {
     return;
   }
   // Hurt but still standing: staggers away in a panic.
-  const a = Math.atan2(p.y - player.y, p.x - player.x);
-  p.dir = { x: Math.cos(a), y: Math.sin(a) };
+  const a = datan2(p.y - player.y, p.x - player.x);
+  p.dir = { x: dcos(a), y: dsin(a) };
   p.speed = 2.4; p.panic = 60; p.thinkCd = 20;
   pedSay(p, SAY_PANIC, '#c22822', true);
   if (p.role === 'cop') commitCrime(0.6, 'crime.hitCop');
@@ -179,7 +179,13 @@ function punchPed(p, w) {
 
 // ---------- Driving ----------
 // Gear ratios: how fast gear g pulls to (first is short, the top gears long).
-function gearTop(c, g) { return c.top * Math.pow(g / (c.gears || 4), 1.15); }
+const GEAR_CURVE = {
+  2: [0, 0.45062523130541515, 1],
+  3: [0, 0.2826900724045612, 0.6273285487934996, 1],
+  4: [0, 0.2030630990890589, 0.45062523130541515, 0.7183241256468774, 1],
+  5: [0, 0.1571030060463529, 0.34863339895824647, 0.5557429191270674, 0.7736659528546398, 1],
+};
+function gearTop(c, g) { return c.top * GEAR_CURVE[c.gears || 4][g]; }
 function updateDrive(c) {
   unstick(c, c.colH, c.colH);                           // never stay wedged inside a wall
   let up = held('KeyW','ArrowUp'), down = held('KeyS','ArrowDown');
@@ -216,7 +222,7 @@ function updateDrive(c) {
   c.speed = clamp(c.speed, -c.top * 0.45, c.top);
   if (Math.abs(c.speed) > 0.25)
     c.angle += steer * (c.isBike ? 0.075 : c.isTank ? 0.045 : 0.06) * Math.sign(c.speed) * clamp(Math.abs(c.speed) / 3, 0.45, 1);
-  moveBox(c, Math.cos(c.angle) * c.speed, Math.sin(c.angle) * c.speed, c.colH, c.colH);
+  moveBox(c, dcos(c.angle) * c.speed, dsin(c.angle) * c.speed, c.colH, c.colH);
   if ((c.hitX || c.hitY) && Math.abs(c.speed) > 2.6) { crashCar(c); c.speed *= 0.28; }
   applyKnockback(c);                                    // residual bounce from collisions
   // Authoritative effects (running people over, hydrant, gun/tracks): on an authoritative
@@ -237,7 +243,7 @@ function updateDrive(c) {
              52 + rev * (c.isBike ? 175 : 125) + Math.abs(c.speed) * 5);
 }
 function crashCar(c) {
-  spawnSparks(c.x + Math.cos(c.angle) * 22, c.y + Math.sin(c.angle) * 22, 6);
+  spawnSparks(c.x + dcos(c.angle) * 22, c.y + dsin(c.angle) * 22, 6);
   shake(4, 5); sfx.crash();
 }
 
@@ -245,7 +251,7 @@ function crashCar(c) {
 function runOver(c, byPlayer) {
   const sp = Math.abs(c.speed);
   if (sp < 1.6) return;
-  const ca = Math.cos(c.angle), sa = Math.sin(c.angle);
+  const ca = dcos(c.angle), sa = dsin(c.angle);
   for (const p of peds) {
     if (p.ko) continue;
     const dx = p.x - c.x, dy = p.y - c.y;
@@ -275,7 +281,7 @@ function runOver(c, byPlayer) {
 function shovePed(p, angle) {
   if (p.ko || p.dead) return;
   const side = angle + (random() < 0.5 ? Math.PI / 2 : -Math.PI / 2);
-  p.dir = { x: Math.cos(side), y: Math.sin(side) };
+  p.dir = { x: dcos(side), y: dsin(side) };
   p.speed = 2.6; p.panic = 60; p.thinkCd = 20;
   pedSay(p, SAY_PANIC, '#c22822', true);
   sfx.scream(hear(p.x, p.y, 800));
@@ -284,8 +290,8 @@ function knockPed(p, angle, force) {
   p.ko = true; p.koT = 60 * 7;
   p.getsUp = false; p.angryT = 0;                   // a real hit is unforgiving: no getting up
   p.sayT = 0;                                       // no small talk on the ground
-  p.kx = Math.cos(angle) * clamp(force, 2, 8);
-  p.ky = Math.sin(angle) * clamp(force, 2, 8);
+  p.kx = dcos(angle) * clamp(force, 2, 8);
+  p.ky = dsin(angle) * clamp(force, 2, 8);
   p.spin = fxRnd(-0.4, 0.4);
   spawnBlood(p.x, p.y);
   decals.push({ x: p.x, y: p.y, r: fxRnd(9, 15), life: 60 * 20 });
@@ -363,7 +369,7 @@ function updatePed(p) {
   if (p.angryT > 0) { updateAngryDriver(p); return; }
   if (p.role === 'fare' || p.role === 'hungry') {   // customer (taxi or pizza): waits on the pavement
     p.walk = 0; p.speed = 0;
-    p.facing = Math.atan2(player.y - p.y, player.x - p.x);
+    p.facing = datan2(player.y - p.y, player.x - p.x);
     // When they see you coming they call out, each for their own service.
     if (dist(p.x, p.y, player.x, player.y) < 220 && fxRandom() < 0.02)
       pedSay(p, p.role === 'fare' ? SAY_FARE : SAY_HUNGRY, p.role === 'fare' ? '#8a6410' : '#b04a1e');
@@ -380,7 +386,7 @@ function updatePed(p) {
   // Civilian: strolls the pavements; flees fast cars and — while panicking — veers into
   // the road.
   const threat = nearestThreatCar(p.x, p.y, 150);
-  if (threat) { if (p.panic === 0) { sfx.yell(hear(p.x, p.y, 700)); pedSay(p, SAY_PANIC, '#c22822', true); } const a = Math.atan2(p.y - threat.y, p.x - threat.x); p.dir = { x: Math.cos(a), y: Math.sin(a) }; p.speed = 2.4; p.panic = 40; p.thinkCd = 20; }
+  if (threat) { if (p.panic === 0) { sfx.yell(hear(p.x, p.y, 700)); pedSay(p, SAY_PANIC, '#c22822', true); } const a = datan2(p.y - threat.y, p.x - threat.x); p.dir = { x: dcos(a), y: dsin(a) }; p.speed = 2.4; p.panic = 40; p.thinkCd = 20; }
   else if (p.panic > 0) { p.panic--; p.speed = 2.0; }   // still scared: runs anywhere, asphalt included
   else {
     // If a calm pedestrian has ended up in the road, head back to the pavement.
@@ -403,7 +409,7 @@ function updatePed(p) {
   moveBox(p, p.dir.x * p.speed, p.dir.y * p.speed, p.r, p.r);
   if (p.hitX || p.hitY) p.dir = { x: p.hitX ? -p.dir.x : p.dir.x, y: p.hitY ? -p.dir.y : p.dir.y };
   const mv = Math.abs(p.dir.x) + Math.abs(p.dir.y);
-  if (mv > 0.01 && p.speed > 0.1) { p.walk += 0.25; p.facing = Math.atan2(p.dir.y, p.dir.x); } else p.walk = 0;
+  if (mv > 0.01 && p.speed > 0.1) { p.walk += 0.25; p.facing = datan2(p.dir.y, p.dir.x); } else p.walk = 0;
 }
 // The robbed driver, just back on their feet: chases the player (or their former
 // vehicle) shouting, then cools off and strolls on as if nothing had happened.
@@ -414,10 +420,10 @@ function updateAngryDriver(p) {
   const ty = tp.car ? tp.car.y : tp.y;
   const d = dist(p.x, p.y, tx, ty);
   if (p.angryT <= 0 || d > 620) { p.angryT = 0; p.speed = 0; p.thinkCd = 0; return; }   // gives up
-  const a = Math.atan2(ty - p.y, tx - p.x);
+  const a = datan2(ty - p.y, tx - p.x);
   p.facing = a;
   if (d > 40) {
-    p.dir = { x: Math.cos(a), y: Math.sin(a) }; p.speed = 2.1;
+    p.dir = { x: dcos(a), y: dsin(a) }; p.speed = 2.1;
     moveBox(p, p.dir.x * p.speed, p.dir.y * p.speed, p.r, p.r);
     p.walk += 0.3;
   } else { p.speed = 0; p.walk += 0.45; }           // right on top of you: stamping with rage
@@ -444,8 +450,8 @@ function updateRobber(p) {
   p.thinkCd--;
   if (p.thinkCd <= 0) {
     const tp = nearestPlayer(p.x, p.y);
-    const away = Math.atan2(p.y - tp.y, p.x - tp.x) + rnd(-0.7, 0.7);
-    p.dir = { x: Math.cos(away), y: Math.sin(away) };
+    const away = datan2(p.y - tp.y, p.x - tp.x) + rnd(-0.7, 0.7);
+    p.dir = { x: dcos(away), y: dsin(away) };
     p.thinkCd = rndi(18, 42);
   }
   p.speed = 2.15;
@@ -454,7 +460,7 @@ function updateRobber(p) {
     p.dir = { x: p.hitX ? -p.dir.x : p.dir.x, y: p.hitY ? -p.dir.y : p.dir.y };
     p.thinkCd = Math.min(p.thinkCd, 10);
   }
-  p.walk += 0.3; p.facing = Math.atan2(p.dir.y, p.dir.x);
+  p.walk += 0.3; p.facing = datan2(p.dir.y, p.dir.x);
   // Now and then they taunt you as they run.
   if (fxRandom() < 0.006) pedSay(p, SAY_ROBBER, '#c22822');
 }
@@ -462,9 +468,9 @@ function updateRobber(p) {
 // ---------- Cop on foot ----------
 function updateCop(p) {
   const tp = nearestWantedPlayer(p.x, p.y);      // hunts the nearest wanted player
-  const tx = tp.x - p.x, ty = tp.y - p.y, d = Math.hypot(tx, ty) || 1;
+  const tx = tp.x - p.x, ty = tp.y - p.y, d = dhypot(tx, ty) || 1;
   p.dir = { x: tx / d, y: ty / d }; p.speed = 2.0;
-  p.facing = Math.atan2(ty, tx);
+  p.facing = datan2(ty, tx);
   if (frame % 120 === 0 && fxRandom() < 0.5) sfx.whistle(hear(p.x, p.y, 900));   // chase whistle
   if (d < 420 && fxRandom() < 0.02) pedSay(p, SAY_COP, '#20407a');   // shouts at you to halt mid-chase
 
@@ -487,9 +493,9 @@ function updateCop(p) {
 function copShoot(p, tp) {
   if (peaceMode()) return;                          // violence filter: police do not shoot (they arrest in person)
   tp = tp || nearestPlayer(p.x, p.y);
-  const a = Math.atan2(tp.y - p.y, tp.x - p.x) + rnd(-0.13, 0.13);
-  const bx = p.x + Math.cos(a) * 12, by = p.y + Math.sin(a) * 12;
-  bullets.push({ x: bx, y: by, vx: Math.cos(a) * 11, vy: Math.sin(a) * 11, life: 60, fromPlayer: false });
+  const a = datan2(tp.y - p.y, tp.x - p.x) + rnd(-0.13, 0.13);
+  const bx = p.x + dcos(a) * 12, by = p.y + dsin(a) * 12;
+  bullets.push({ x: bx, y: by, vx: dcos(a) * 11, vy: dsin(a) * 11, life: 60, fromPlayer: false });
   spawnMuzzle(bx, by, a);
   sfx.copShoot(hear(p.x, p.y, 700));
 }
@@ -513,7 +519,7 @@ const TRAFFIC_BRAKE = 0.6;
 // box's half-extent along a unit axis (u): used both to measure gaps (where the bumper
 // ends) and for the collision test.
 function carProj(c, ux, uy) {
-  const ca = Math.cos(c.angle), sa = Math.sin(c.angle);
+  const ca = dcos(c.angle), sa = dsin(c.angle);
   return (c.w || 46) / 2 * Math.abs(ux * ca + uy * sa)
        + (c.h || 24) / 2 * Math.abs(uy * ca - ux * sa);
 }
@@ -619,7 +625,7 @@ function updateCar(c) {
   let cap = c.maxSpeed;
   // Slow into bends (like a real driver): look at how much the road turns just ahead.
   const tA = edgeTangent(e, c.t), tB = edgeTangent(e, clamp(c.t + c.ed * 0.06, 0, 1));
-  const turn = Math.abs(angDiff(Math.atan2(tA.y, tA.x), Math.atan2(tB.y, tB.x)));
+  const turn = Math.abs(angDiff(datan2(tA.y, tA.x), datan2(tB.y, tB.x)));
   cap = Math.min(cap, c.maxSpeed * (1 - clamp(turn * 1.6, 0, 0.6)));
   // Red light.
   const sg = signalStop(c);
@@ -678,7 +684,7 @@ function updateCar(c) {
 function updatePoliceCar(c) {
   c.lightPhase += 0.2;
   const tp = nearestWantedPlayer(c.x, c.y);
-  const target = Math.atan2(tp.y - c.y, tp.x - c.x);
+  const target = datan2(tp.y - c.y, tp.x - c.x);
   c.angle = steerToward(c.angle, target, 0.07);
   const d = dist(c.x, c.y, tp.x, tp.y);
   // Target in reach (on foot, or stopped in a car): the patrol car pulls over and the
@@ -686,17 +692,17 @@ function updatePoliceCar(c) {
   const playerStopped = !tp.car || Math.abs(tp.car.speed) < 1.2;
   if (d < 150 && playerStopped && wanted > 0) { copStepsOut(c); return; }
   c.speed = d > 90 ? c.maxSpeed : c.maxSpeed * 0.4;
-  moveBox(c, Math.cos(c.angle) * c.speed, Math.sin(c.angle) * c.speed, c.colH, c.colH);
+  moveBox(c, dcos(c.angle) * c.speed, dsin(c.angle) * c.speed, c.colH, c.colH);
   if (c.hitX || c.hitY) c.angle += rnd(-0.7, 0.7);
   applyKnockback(c);                                    // residual bounce from collisions
-  c.dir = { x: Math.cos(c.angle), y: Math.sin(c.angle) };
+  c.dir = { x: dcos(c.angle), y: dsin(c.angle) };
   runOverPlayer(c, true);                               // the patrol car can run down (and kill) a player on foot
   runOver(c, false);
 }
 // The officer gets out of the patrol car: the car stays put, they continue on foot (from
 // then on they shoot via updateCop and, if you are in a car, open your door).
 function copStepsOut(c) {
-  const nx = Math.cos(c.angle + Math.PI / 2), ny = Math.sin(c.angle + Math.PI / 2);
+  const nx = dcos(c.angle + Math.PI / 2), ny = dsin(c.angle + Math.PI / 2);
   let ex = c.x + nx * (c.h / 2 + 14), ey = c.y + ny * (c.h / 2 + 14);
   if (boxHits(ex, ey, 7, 7)) { ex = c.x - nx * (c.h / 2 + 14); ey = c.y - ny * (c.h / 2 + 14); }
   if (boxHits(ex, ey, 7, 7)) { ex = c.x; ey = c.y; }
@@ -713,7 +719,7 @@ function copStepsOut(c) {
 function runOverPlayer(c, strong, by) {
   const sp = Math.abs(c.speed);
   if (sp < (by ? 2.2 : strong ? 2.4 : 3)) return;
-  const ca = Math.cos(c.angle), sa = Math.sin(c.angle);
+  const ca = dcos(c.angle), sa = dsin(c.angle);
   eachActivePlayer(v => {
     if (v === by || v.car || v.downT > 0) return;       // the driver, in a car, or already down: not run over on foot
     const dx = v.x - c.x, dy = v.y - c.y;
@@ -742,8 +748,8 @@ function runOverPlayer(c, strong, by) {
 // Returns null if they do not touch, otherwise the minimum separation: normal (nx, ny)
 // pointing from a towards b, penetration `pen`, and the contact point on the edge.
 function carHit(a, b) {
-  const ca = Math.cos(a.angle), sa = Math.sin(a.angle);
-  const cb = Math.cos(b.angle), sb = Math.sin(b.angle);
+  const ca = dcos(a.angle), sa = dsin(a.angle);
+  const cb = dcos(b.angle), sb = dsin(b.angle);
   const ahw = (a.w || 46) / 2, ahh = (a.h || 24) / 2;
   const bhw = (b.w || 46) / 2, bhh = (b.h || 24) / 2;
   const dx = b.x - a.x, dy = b.y - a.y;
@@ -764,7 +770,7 @@ function carHit(a, b) {
 }
 // Distance beyond which two vehicles cannot touch (broad-phase): half the diagonal of the
 // largest box in play (VEHICLE_MAX_W×VEHICLE_MAX_H, the bus), i.e. its diagonal.
-const CAR_REACH = Math.ceil(Math.hypot(VEHICLE_MAX_W, VEHICLE_MAX_H));
+const CAR_REACH = Math.ceil(dhypot(VEHICLE_MAX_W, VEHICLE_MAX_H));
 // Applies a displacement to a car, respecting its kind of motion.
 function shoveCar(c, dx, dy) {
   if (c.role === 'traffic' && c.edge != null) {         // railed car: backs up along its lane
@@ -776,14 +782,14 @@ function shoveCar(c, dx, dy) {
   }
 }
 // A vehicle's velocity vector: drive + residual shove from collisions.
-const carVel = c => ({ x: Math.cos(c.angle) * c.speed + c.kvx, y: Math.sin(c.angle) * c.speed + c.kvy });
+const carVel = c => ({ x: dcos(c.angle) * c.speed + c.kvx, y: dsin(c.angle) * c.speed + c.kvy });
 // Transfers a velocity change into the vehicle's motion model: the component along the
 // direction of travel acts on throttle/brake, the rest is a slide (kv).
 function applyImpulse(c, dvx, dvy) {
   // Parked cars (no throttle) and police (the chase sets the throttle, and c.speed is
   // rewritten every frame): the whole shove becomes a slide.
   if (c.role === 'parked' || c.role === 'police' || c.role === 'armycar') { c.kvx += dvx; c.kvy += dvy; return; }
-  const ca = Math.cos(c.angle), sa = Math.sin(c.angle);
+  const ca = dcos(c.angle), sa = dsin(c.angle);
   const along = dvx * ca + dvy * sa;
   c.speed += along;
   c.kvx += dvx - ca * along;
@@ -834,7 +840,7 @@ function resolveCarCollisions() {
           if (a.driver === 'player' || b.driver === 'player') {
             shake(Math.min(8, 2 + imp * 0.8), Math.min(9, 3 + imp * 0.7)); sfx.crash();
             const other = a.driver === 'player' ? b : a;
-            if (other.role !== 'parked') damageCar(other, Math.min(16, 2 + imp * 2.2), other === b ? Math.atan2(ny, nx) : Math.atan2(-ny, -nx));   // ramming the traffic
+            if (other.role !== 'parked') damageCar(other, Math.min(16, 2 + imp * 2.2), other === b ? datan2(ny, nx) : datan2(-ny, -nx));   // ramming the traffic
           }
         }
       }
@@ -869,7 +875,7 @@ function resolveRemoteCarCollisions() {
       if (imp > 1.6) {                                  // a real hit: sparks, shake, damage
         spawnSparks(hit.px, hit.py, Math.min(10, Math.round(2 + imp * 1.4)));
         shake(Math.min(8, 2 + imp * 0.8), Math.min(9, 3 + imp * 0.7)); sfx.crash();
-        damageCar(a, Math.min(16, 2 + imp * 2.2), Math.atan2(-ny, -nx));
+        damageCar(a, Math.min(16, 2 + imp * 2.2), datan2(-ny, -nx));
       }
     }
   }
@@ -888,7 +894,7 @@ function updateBullets() {
       for (const p of peds) {
         if (p.ko) continue;
         if (dist(b.x, b.y, p.x, p.y) < p.r + 3) {
-          knockPed(p, Math.atan2(b.vy, b.vx), b.knock || 4);
+          knockPed(p, datan2(b.vy, b.vx), b.knock || 4);
           asPlayer(b.owner || player, () => addScore(pedScore(p), p.x, p.y));
           gameEvents.emit('kill', { victimKind: victimKindOf(p) });
           // The crime (stars) is attributed to WHOEVER FIRED, not to the current global
@@ -909,13 +915,13 @@ function updateBullets() {
           const c = v.car;
           if (Math.abs(b.x - spotX) < c.w / 2 && Math.abs(b.y - spotY) < c.h / 2 + 4) {
             const wasDown = v.downT > 0, vb = v.bounty | 0;
-            asPlayer(v, () => { damageCar(c, b.dmg || 10, Math.atan2(b.vy, b.vx)); hurtPlayer(3); });
+            asPlayer(v, () => { damageCar(c, b.dmg || 10, datan2(b.vy, b.vx)); hurtPlayer(3); });
             if (!wasDown && v.downT > 0 && b.owner) creditKill(b.owner, v, vb);
             spawnSparks(b.x, b.y, 2); hit = true; break;
           }
         } else if (dist(b.x, b.y, spotX, spotY) < v.r + 3) {
           const wasDown = v.downT > 0, vb = v.bounty | 0;
-          asPlayer(v, () => hurtPlayer(b.pvp || 8, Math.atan2(b.vy, b.vx)));
+          asPlayer(v, () => hurtPlayer(b.pvp || 8, datan2(b.vy, b.vx)));
           if (!wasDown && v.downT > 0 && b.owner) creditKill(b.owner, v, vb);
           hit = true; break;
         }
@@ -923,7 +929,7 @@ function updateBullets() {
       if (!hit) for (const c of cars) {
         if (c.driver === 'player') continue;
         if (Math.abs(b.x - c.x) < c.w / 2 && Math.abs(b.y - c.y) < c.h / 2 + 4) {
-          damageCar(c, b.dmg || 10, Math.atan2(b.vy, b.vx)); spawnSparks(b.x, b.y, 3); sfx.clank(hear(b.x, b.y, 700));
+          damageCar(c, b.dmg || 10, datan2(b.vy, b.vx)); spawnSparks(b.x, b.y, 3); sfx.clank(hear(b.x, b.y, 700));
           if (b.flame && !c.burning && random() < 0.25) igniteCar(c);   // the flamethrower sets vehicles alight
           hit = true; break;
         }
@@ -939,13 +945,13 @@ function updateBullets() {
           const c = v.car;
           if (Math.abs(b.x - c.x) < c.w / 2 + 2 && Math.abs(b.y - c.y) < c.h / 2 + 4) {
             if (b.fromNet) netRegisterHit(b.fromNet);
-            if (c.isTank) { damageCar(c, 1, Math.atan2(b.vy, b.vx)); sfx.ricochet(hear(b.x, b.y, 620)); }   // the armour laughs off bullets
-            else asPlayer(v, () => { damageCar(c, b.fromNet ? (b.dmg || 4) : 4, Math.atan2(b.vy, b.vx)); hurtPlayer(3); });
+            if (c.isTank) { damageCar(c, 1, datan2(b.vy, b.vx)); sfx.ricochet(hear(b.x, b.y, 620)); }   // the armour laughs off bullets
+            else asPlayer(v, () => { damageCar(c, b.fromNet ? (b.dmg || 4) : 4, datan2(b.vy, b.vx)); hurtPlayer(3); });
             spawnSparks(b.x, b.y, 2); hit = true;
           }
         } else if (dist(b.x, b.y, v.x, v.y) < v.r + 3) {
           if (b.fromNet) netRegisterHit(b.fromNet);
-          asPlayer(v, () => hurtPlayer(b.fromNet ? (b.pdmg || 8) : 8, Math.atan2(b.vy, b.vx))); hit = true;
+          asPlayer(v, () => hurtPlayer(b.fromNet ? (b.pdmg || 8) : 8, datan2(b.vy, b.vx))); hit = true;
         }
       });
     }
@@ -1007,8 +1013,8 @@ function updateBurningCars() {
     if (frame % 6 === 0) for (const p of peds) {
       if (p.ko || dist(p.x, p.y, c.x, c.y) >= 90) continue;
       if (p.panic === 0) { sfx.yell(hear(p.x, p.y, 700)); pedSay(p, SAY_PANIC, '#c22822', true); }
-      const a = Math.atan2(p.y - c.y, p.x - c.x);
-      p.dir = { x: Math.cos(a), y: Math.sin(a) }; p.speed = 2.4; p.panic = 40; p.thinkCd = 20;
+      const a = datan2(p.y - c.y, p.x - c.x);
+      p.dir = { x: dcos(a), y: dsin(a) }; p.speed = 2.4; p.panic = 40; p.thinkCd = 20;
     }
     // The fire eats through the bodywork: a ~4-5 second fuse, then the bang.
     c.health -= 0.09;
@@ -1028,16 +1034,16 @@ function explodeCar(c, chain = 0) {
   // Blast wave: throws nearby pedestrians and players (passers-by caught in it score
   // separately).
   for (const p of peds) if (!p.ko && dist(p.x, p.y, c.x, c.y) < 90) {
-    knockPed(p, Math.atan2(p.y - c.y, p.x - c.x), 7);
+    knockPed(p, datan2(p.y - c.y, p.x - c.x), 7);
     if (scoring) { addScore(pedScore(p), p.x, p.y); gameEvents.emit('kill', { victimKind: victimKindOf(p) }); }
   }
   // Inside the tank you are shielded from the blast (unless the tank is what exploded).
   eachActivePlayer(v => {
     if (v.car && v.car.isTank && v.car !== c) return;
-    if (dist(v.x, v.y, c.x, c.y) < 90) asPlayer(v, () => hurtPlayer(28, Math.atan2(v.y - c.y, v.x - c.x)));
+    if (dist(v.x, v.y, c.x, c.y) < 90) asPlayer(v, () => hurtPlayer(28, datan2(v.y - c.y, v.x - c.x)));
   });
   // ...and it damages the cars alongside, which can catch fire in turn: chain reaction!
-  for (const o of [...cars]) if (dist(o.x, o.y, c.x, c.y) < 95) damageCar(o, 26, Math.atan2(o.y - c.y, o.x - c.x), chain + 1);
+  for (const o of [...cars]) if (dist(o.x, o.y, c.x, c.y) < 95) damageCar(o, 26, datan2(o.y - c.y, o.x - c.x), chain + 1);
   if (player.car === c) { player.car = null; engineGain(0); }
 }
 
@@ -1135,7 +1141,7 @@ function hurtPlayer(dmg, angle) {
   player.hurtCd = 6;
   player.health -= dmg;
   flashT = 8; shake(3, 4);
-  if (angle != null && !player.car) moveBox(player, Math.cos(angle) * 4, Math.sin(angle) * 4, player.r, player.r);
+  if (angle != null && !player.car) moveBox(player, dcos(angle) * 4, dsin(angle) * 4, player.r, player.r);
   sfx.ouch();
   updateHealth();
   if (player.health <= 0) die();
@@ -1266,14 +1272,14 @@ function respawnPlayer() {
 // coincides with the player. Spawning around THIS centre, beyond the view's half
 // diagonal, guarantees no entity is born inside the visible rectangle: no pop-in on screen.
 function spawnCentre(focus = spawnFocus()) {
-  return cameraActive ? { x: camX + vw / 2, y: camY + vh / 2 } : focus;
+  return cameraActive ? { x: camBaseX + simViewW / 2, y: camBaseY + simViewH / 2 } : focus;
 }
 function managePopulation() {
-  const despawnR = Math.max(vw, vh) * 1.3 + 300;
+  const despawnR = Math.max(simViewW, simViewH) * 1.3 + 300;
   const nP = MP ? Math.max(1, MP.length) : 1;    // scale density with the number of players
-  const viewDiag = Math.hypot(vw, vh) / 2;         // distance from centre to the furthest visible corner
+  const viewDiag = dhypot(simViewW, simViewH) / 2; // distance from centre to the furthest visible corner
   const inMin = viewDiag + 80;                     // just OUTSIDE the corner of the viewport
-  const inMax = viewDiag + Math.max(vw, vh) * 0.5; // spawn band just past the edge (within the despawn radius)
+  const inMax = viewDiag + Math.max(simViewW, simViewH) * 0.5; // spawn band just past the edge (within the despawn radius)
   // Removes entities that are dead or too far from EVERY player.
   for (let i = peds.length - 1; i >= 0; i--) {
     const p = peds[i];
@@ -1350,10 +1356,10 @@ function managePopulation() {
 }
 
 // ---------- Particles / effects ----------
-function spawnBlood(x, y) { for (let i = 0; i < 10; i++) { const a = fxRnd(0, TAU), s = fxRnd(1, 4); parts.push({ x, y, vx: Math.cos(a) * s, vy: Math.sin(a) * s, life: fxRndi(16, 30), color: '#b0202a', size: fxRnd(3, 6), kind: 'blood' }); } }
-function spawnSparks(x, y, n) { for (let i = 0; i < n; i++) { const a = fxRnd(0, TAU), s = fxRnd(1, 4); parts.push({ x, y, vx: Math.cos(a) * s, vy: Math.sin(a) * s, life: fxRndi(8, 18), color: fxRandom() < .5 ? '#ffd23a' : '#ff8a2a', size: fxRnd(2, 4), kind: 'spark' }); } }
-function spawnMuzzle(x, y, a) { for (let i = 0; i < 4; i++) parts.push({ x, y, vx: Math.cos(a) * fxRnd(1, 4) + fxRnd(-1, 1), vy: Math.sin(a) * fxRnd(1, 4) + fxRnd(-1, 1), life: fxRndi(4, 9), color: '#ffe89a', size: fxRnd(2, 5), kind: 'spark' }); }
-function spawnExplosion(x, y) { for (let i = 0; i < 30; i++) { const a = fxRnd(0, TAU), s = fxRnd(1.5, 7); const c = fxRandom() < .4 ? '#ffe14a' : (fxRandom() < .6 ? '#ff5a2a' : '#555'); parts.push({ x, y, vx: Math.cos(a) * s, vy: Math.sin(a) * s, life: fxRndi(16, 42), color: c, size: fxRnd(4, 12), kind: 'smoke' }); } }
+function spawnBlood(x, y) { for (let i = 0; i < 10; i++) { const a = fxRnd(0, TAU), s = fxRnd(1, 4); parts.push({ x, y, vx: dcos(a) * s, vy: dsin(a) * s, life: fxRndi(16, 30), color: '#b0202a', size: fxRnd(3, 6), kind: 'blood' }); } }
+function spawnSparks(x, y, n) { for (let i = 0; i < n; i++) { const a = fxRnd(0, TAU), s = fxRnd(1, 4); parts.push({ x, y, vx: dcos(a) * s, vy: dsin(a) * s, life: fxRndi(8, 18), color: fxRandom() < .5 ? '#ffd23a' : '#ff8a2a', size: fxRnd(2, 4), kind: 'spark' }); } }
+function spawnMuzzle(x, y, a) { for (let i = 0; i < 4; i++) parts.push({ x, y, vx: dcos(a) * fxRnd(1, 4) + fxRnd(-1, 1), vy: dsin(a) * fxRnd(1, 4) + fxRnd(-1, 1), life: fxRndi(4, 9), color: '#ffe89a', size: fxRnd(2, 5), kind: 'spark' }); }
+function spawnExplosion(x, y) { for (let i = 0; i < 30; i++) { const a = fxRnd(0, TAU), s = fxRnd(1.5, 7); const c = fxRandom() < .4 ? '#ffe14a' : (fxRandom() < .6 ? '#ff5a2a' : '#555'); parts.push({ x, y, vx: dcos(a) * s, vy: dsin(a) * s, life: fxRndi(16, 42), color: c, size: fxRnd(4, 12), kind: 'smoke' }); } }
 function updateParts() {
   for (let i = parts.length - 1; i >= 0; i--) {
     const p = parts[i];
@@ -1378,7 +1384,7 @@ function updateCoins() {
     const got = playerTouching(k.x, k.y, 24);
     if (got) {
       asPlayer(got, () => { cash += k.val; updateCash(); }); sfx.coin();
-      for (let j = 0; j < 7; j++) { const a = fxRnd(0, TAU), s = fxRnd(1, 3); parts.push({ x: k.x, y: k.y, vx: Math.cos(a) * s, vy: Math.sin(a) * s - 1, life: fxRndi(10, 20), color: fxRandom() < .5 ? '#ffe14a' : '#fff2a0', size: fxRnd(2, 4), kind: 'spark' }); }
+      for (let j = 0; j < 7; j++) { const a = fxRnd(0, TAU), s = fxRnd(1, 3); parts.push({ x: k.x, y: k.y, vx: dcos(a) * s, vy: dsin(a) * s - 1, life: fxRndi(10, 20), color: fxRandom() < .5 ? '#ffe14a' : '#fff2a0', size: fxRnd(2, 4), kind: 'spark' }); }
       coins.splice(i, 1);
     }
   }
@@ -1389,11 +1395,14 @@ function shake(mag, t) { if (mag > shakeMag) { shakeMag = mag; shakeT = t; } }
 function updateCamera() {
   cameraActive = true;
   const tx = player.x, ty = player.y;
-  camX = clamp(tx - vw / 2, 0, Math.max(0, WORLD_W - vw));
-  camY = clamp(ty - vh / 2, 0, Math.max(0, WORLD_H - vh));
-  if (WORLD_W < vw) camX = (WORLD_W - vw) / 2;
-  if (WORLD_H < vh) camY = (WORLD_H - vh) / 2;
-  if (shakeT > 0) { shakeT--; camX += fxRnd(-shakeMag, shakeMag); camY += fxRnd(-shakeMag, shakeMag); if (shakeT === 0) shakeMag = 0; }
+  simViewW = vw; simViewH = vh;
+  camBaseX = clamp(tx - vw / 2, 0, Math.max(0, WORLD_W - vw));
+  camBaseY = clamp(ty - vh / 2, 0, Math.max(0, WORLD_H - vh));
+  if (WORLD_W < vw) camBaseX = (WORLD_W - vw) / 2;
+  if (WORLD_H < vh) camBaseY = (WORLD_H - vh) / 2;
+  if (shakeT > 0) { shakeT--; shakeOffX = fxRnd(-shakeMag, shakeMag); shakeOffY = fxRnd(-shakeMag, shakeMag); if (shakeT === 0) shakeMag = 0; }
+  else { shakeOffX = 0; shakeOffY = 0; }
+  camX = camBaseX + shakeOffX; camY = camBaseY + shakeOffY;
 }
 
 // ---------- Main update ----------

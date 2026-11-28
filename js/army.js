@@ -7,14 +7,14 @@
 function updateTankGun(c) {
   if (c.turretA == null) c.turretA = c.angle;
   // The turret is heavy: it swings slowly towards the crosshair.
-  c.turretA = steerToward(c.turretA, Math.atan2(mouseWY() - c.y, mouseWX() - c.x), 0.055);
+  c.turretA = steerToward(c.turretA, datan2(mouseWY() - c.y, mouseWX() - c.x), 0.055);
   if (c.gunCd > 0) c.gunCd--;
   if (!peaceMode() && mDownL && c.gunCd === 0) {    // violence filter: the tank gun does not fire
     const a = c.turretA;
-    rockets.push({ x: c.x + Math.cos(a) * 44, y: c.y + Math.sin(a) * 44,
-                   vx: Math.cos(a) * 6.5, vy: Math.sin(a) * 6.5, life: 120, src: c });
+    rockets.push({ x: c.x + dcos(a) * 44, y: c.y + dsin(a) * 44,
+                   vx: dcos(a) * 6.5, vy: dsin(a) * 6.5, life: 120, src: c });
     c.gunCd = 100;                                    // slow reload: one shot at a time
-    spawnMuzzle(c.x + Math.cos(a) * 48, c.y + Math.sin(a) * 48, a);
+    spawnMuzzle(c.x + dcos(a) * 48, c.y + dsin(a) * 48, a);
     shake(4, 5); sfx.rocket();
     netRocketFired(c);                                // multiplayer: the rocket flies for rivals too
   }
@@ -32,7 +32,7 @@ function updateRockets() {
       if (c === r.src) continue;
       if (Math.abs(r.x - c.x) < c.w / 2 && Math.abs(r.y - c.y) < c.h / 2 + 5) {
         if (r.fromNet && c.driver === 'player') netRegisterHit(r.fromNet);   // a rival's rocket on our vehicle
-        damageCar(c, 95 * (r.pw || 1), Math.atan2(r.vy, r.vx));     // direct hit: nearly always fatal (less so for grenades, pw<1)
+        damageCar(c, 95 * (r.pw || 1), datan2(r.vy, r.vx));     // direct hit: nearly always fatal (less so for grenades, pw<1)
         boom = true; break;
       }
     }
@@ -55,7 +55,7 @@ function explodeRocket(r) {
   // (If the rocket belongs to a RIVAL in multiplayer — r.fromNet — their crimes are not
   //  our business: no stars and no military alert for us.)
   for (const p of peds) if (!p.ko && dist(p.x, p.y, r.x, r.y) < pedR) {
-    knockPed(p, Math.atan2(p.y - r.y, p.x - r.x), 8 * pw);
+    knockPed(p, datan2(p.y - r.y, p.x - r.x), 8 * pw);
     if (r.fromNet) continue;
     addScore(pedScore(p), p.x, p.y);
     gameEvents.emit('kill', { victimKind: victimKindOf(p) });
@@ -71,12 +71,12 @@ function explodeRocket(r) {
     if (dd < pedR) {
       const dmg = Math.round((120 - 85 * (dd / pedR)) * pw);   // ~120·pw dead-centre → ~35·pw at the edge
       const wasDown = v.downT > 0, vb = v.bounty | 0;
-      asPlayer(v, () => hurtPlayer(dmg, Math.atan2(v.y - r.y, v.x - r.x)));
+      asPlayer(v, () => hurtPlayer(dmg, datan2(v.y - r.y, v.x - r.x)));
       // A player's rocket/grenade: killing ANOTHER player earns points and a bounty.
       if (!wasDown && v.downT > 0 && r.owner && v !== r.owner && typeof creditKill === 'function') creditKill(r.owner, v, vb);
     }
   });
-  for (const o of [...cars]) if (o !== r.src && dist(o.x, o.y, r.x, r.y) < carR) damageCar(o, 45 * pw, Math.atan2(o.y - r.y, o.x - r.x));
+  for (const o of [...cars]) if (o !== r.src && dist(o.x, o.y, r.x, r.y) < carR) damageCar(o, 45 * pw, datan2(o.y - r.y, o.x - r.x));
 }
 // The tracks are unforgiving: a car caught under the tank explodes on the spot.
 function tankCrush(c) {
@@ -162,9 +162,9 @@ function updateArmy() {
 function updateSoldier(p) {
   if (armyAlertT === 0) { updateGuardIdle(p); return; }
   const tp = nearestPlayer(p.x, p.y);
-  const tx = tp.x - p.x, ty = tp.y - p.y, d = Math.hypot(tx, ty) || 1;
+  const tx = tp.x - p.x, ty = tp.y - p.y, d = dhypot(tx, ty) || 1;
   p.dir = { x: tx / d, y: ty / d }; p.speed = 2.1;
-  p.facing = Math.atan2(ty, tx);
+  p.facing = datan2(ty, tx);
   if (d < 460 && fxRandom() < 0.02) pedSay(p, SAY_ARMY, '#3d5226');
   const advance = d > 100 ? p.speed : 0.3;            // in firing range they slow down and aim
   moveBox(p, p.dir.x * advance, p.dir.y * advance, p.r, p.r);
@@ -182,11 +182,11 @@ function updateGuardIdle(p) {
   if (!lm) return;
   const onDuty = p.duty.post || p.duty.route[p.routeIndex];
   const target = playerInBase(lm, p) ? onDuty : lm.gate;
-  const dx = target.x - p.x, dy = target.y - p.y, d = Math.hypot(dx, dy);
+  const dx = target.x - p.x, dy = target.y - p.y, d = dhypot(dx, dy);
   if (d > 4) {
-    const a = Math.atan2(dy, dx);
+    const a = datan2(dy, dx);
     p.speed = d > 4 * T ? 1.6 : 0.9;
-    p.dir = { x: Math.cos(a), y: Math.sin(a) };
+    p.dir = { x: dcos(a), y: dsin(a) };
     moveBox(p, p.dir.x * p.speed, p.dir.y * p.speed, p.r, p.r);
     p.facing = a; p.walk += 0.2;
     return;
@@ -200,28 +200,28 @@ function updateGuardIdle(p) {
 function soldierShoot(p, tp) {
   if (peaceMode()) return;                          // violence filter: guards do not shoot
   tp = tp || nearestPlayer(p.x, p.y);
-  const a = Math.atan2(tp.y - p.y, tp.x - p.x) + rnd(-0.1, 0.1);
-  bullets.push({ x: p.x + Math.cos(a) * 12, y: p.y + Math.sin(a) * 12,
-                 vx: Math.cos(a) * 12, vy: Math.sin(a) * 12, life: 58, fromPlayer: false });
-  spawnMuzzle(p.x + Math.cos(a) * 12, p.y + Math.sin(a) * 12, a);
+  const a = datan2(tp.y - p.y, tp.x - p.x) + rnd(-0.1, 0.1);
+  bullets.push({ x: p.x + dcos(a) * 12, y: p.y + dsin(a) * 12,
+                 vx: dcos(a) * 12, vy: dsin(a) * 12, life: 58, fromPlayer: false });
+  spawnMuzzle(p.x + dcos(a) * 12, p.y + dsin(a) * 12, a);
   sfx.copShoot(hear(p.x, p.y, 700));
 }
 function updateArmyCar(c) {
   c.lightPhase += 0.2;
   const tp = nearestPlayer(c.x, c.y);
-  c.angle = steerToward(c.angle, Math.atan2(tp.y - c.y, tp.x - c.x), 0.06);
+  c.angle = steerToward(c.angle, datan2(tp.y - c.y, tp.x - c.x), 0.06);
   const d = dist(c.x, c.y, tp.x, tp.y);
   c.speed = d > 130 ? c.maxSpeed : c.maxSpeed * 0.35;
-  moveBox(c, Math.cos(c.angle) * c.speed, Math.sin(c.angle) * c.speed, c.colH, c.colH);
+  moveBox(c, dcos(c.angle) * c.speed, dsin(c.angle) * c.speed, c.colH, c.colH);
   if (c.hitX || c.hitY) c.angle += rnd(-0.7, 0.7);
   applyKnockback(c);                                  // residual bounce from collisions
-  c.dir = { x: Math.cos(c.angle), y: Math.sin(c.angle) };
+  c.dir = { x: dcos(c.angle), y: dsin(c.angle) };
   if (c.shootCd > 0) c.shootCd--;
   if (!peaceMode() && d < 380 && c.shootCd === 0 && lineClear(c.x, c.y, tp.x, tp.y)) {   // violence filter: the jeep does not shoot
-    const a = Math.atan2(tp.y - c.y, tp.x - c.x) + rnd(-0.11, 0.11);
-    bullets.push({ x: c.x + Math.cos(a) * 26, y: c.y + Math.sin(a) * 26,
-                   vx: Math.cos(a) * 12, vy: Math.sin(a) * 12, life: 55, fromPlayer: false });
-    spawnMuzzle(c.x + Math.cos(a) * 26, c.y + Math.sin(a) * 26, a);
+    const a = datan2(tp.y - c.y, tp.x - c.x) + rnd(-0.11, 0.11);
+    bullets.push({ x: c.x + dcos(a) * 26, y: c.y + dsin(a) * 26,
+                   vx: dcos(a) * 12, vy: dsin(a) * 12, life: 55, fromPlayer: false });
+    spawnMuzzle(c.x + dcos(a) * 26, c.y + dsin(a) * 26, a);
     sfx.copShoot(hear(c.x, c.y, 700));
     c.shootCd = survivalCooldown(rndi(34, 58));
   }
@@ -246,7 +246,7 @@ function buildTurrets() {
     for (const [tx, ty] of corners) {
       const x = (tx + 0.5) * T, y = (ty + 0.5) * T;
       turrets.push({ x, y, baseLm: i, cd: rndi(20, 60),
-                     ang: Math.atan2(lm.cy - y, lm.cx - x) });   // at rest it faces the yard
+                     ang: datan2(lm.cy - y, lm.cx - x) });   // at rest it faces the yard
     }
   }
 }
@@ -266,7 +266,7 @@ function updateTurrets() {
     if (tr.cd > 0) tr.cd--;
     const tp = turretTarget(tr);
     if (!tp) continue;                                // no intruder: the turret stays quiet
-    const aim = Math.atan2(tp.y - tr.y, tp.x - tr.x);
+    const aim = datan2(tp.y - tr.y, tp.x - tr.x);
     tr.ang = steerToward(tr.ang, aim, 0.16);          // the machine gun swings onto the target
     if (tr.cd === 0 && Math.abs(angDiff(tr.ang, aim)) < 0.3 && lineClear(tr.x, tr.y, tp.x, tp.y)) {
       turretShoot(tr); tr.cd = rndi(24, 40);
@@ -276,9 +276,9 @@ function updateTurrets() {
 function turretShoot(tr) {
   if (peaceMode()) return;                          // violence filter: turrets do not fire
   const a = tr.ang + rnd(-0.05, 0.05);
-  bullets.push({ x: tr.x + Math.cos(a) * 16, y: tr.y + Math.sin(a) * 16,
-                 vx: Math.cos(a) * 13, vy: Math.sin(a) * 13, life: 46, fromPlayer: false });
-  spawnMuzzle(tr.x + Math.cos(a) * 16, tr.y + Math.sin(a) * 16, a);
+  bullets.push({ x: tr.x + dcos(a) * 16, y: tr.y + dsin(a) * 16,
+                 vx: dcos(a) * 13, vy: dsin(a) * 13, life: 46, fromPlayer: false });
+  spawnMuzzle(tr.x + dcos(a) * 16, tr.y + dsin(a) * 16, a);
   sfx.copShoot(hear(tr.x, tr.y, 760));
 }
 buildTurrets();                                       // posts derived from the base corners

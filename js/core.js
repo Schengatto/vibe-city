@@ -93,7 +93,7 @@ const jobRandom = makeRandomStream(hashStr(ROOM_CODE + ':JOBS'));
 function resetJobRandom() { jobRandom.reset(hashStr(ROOM_CODE + ':JOBS')); }
 const jobRnd = (a, b) => a + jobRandom() * (b - a);
 const jobPick = arr => arr[Math.floor(jobRandom() * arr.length)];
-const dist = (ax, ay, bx, by) => Math.hypot(ax - bx, ay - by);
+const dist = (ax, ay, bx, by) => dhypot(ax - bx, ay - by);
 const TAU = Math.PI * 2;
 // Angular difference normalised to [-PI, PI].
 function angDiff(a, b) { let d = (b - a) % TAU; if (d > Math.PI) d -= TAU; if (d < -Math.PI) d += TAU; return d; }
