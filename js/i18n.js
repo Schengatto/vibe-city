@@ -665,6 +665,9 @@ const STR = {
     'say.stolenPolice': ['Ehi! La volante!'],
     'say.stolenBike': ['Ehi! La mia moto!'],
     'say.stolenCar': ['Ehi! La mia auto!'],
+    'ch.invalid': 'Link sfida non valido o scaduto',
+    'ch.targetBeaten': 'Sfida vinta: hai battuto i {score} di {from}',
+    'ch.targetMissed': 'Sfida persa: i {score} di {from} resistono',
   },
 
   // =======================================================================
@@ -1213,6 +1216,9 @@ const STR = {
     'say.stolenPolice': ['Hey! The patrol car!'],
     'say.stolenBike': ['Hey! My bike!'],
     'say.stolenCar': ['Hey! My car!'],
+    'ch.invalid': 'Invalid or expired challenge link',
+    'ch.targetBeaten': 'Challenge won: you beat {from}\'s {score}',
+    'ch.targetMissed': 'Challenge lost: {from}\'s {score} still stands',
   },
 };
 
