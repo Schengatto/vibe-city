@@ -268,6 +268,7 @@ function startMatch(resume) {
     if (netActive() && net.clockLeft != null && gameMinutes > 0) matchElapsedFrames = gameMinutes * 60 * 60 - net.clockLeft;
     player.score = 0;                            // new match: score reset (in MP net.score is what counts)
   }
+  resetSurvivalRun();
   if (runConfig) startRun();
   // Violence filter (single-player): no weapons in hand → hide the weapon readout and the
   // weapon bar.
