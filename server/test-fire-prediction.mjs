@@ -241,7 +241,7 @@ function createPredictionContext() {
     net, calls, downT: 0, mDownL: false, mClicked: false, now: 1000, mouseX: 1000, mouseY: 700,
     mouseWX: () => sandbox.mouseX, mouseWY: () => sandbox.mouseY,
     player: { x: 500, y: 700, aim: 0, shootCd: 0, car: null, weaponIdx: 1 },
-    peaceMode: () => false, T: 32, solidTile: () => false, rnd: () => 0,
+    peaceMode: () => false, T: 32, solidTile: () => false, rnd: () => 0, fxRnd: () => 0,
     WEAPONS: [
       { k: 'fists', melee: true, cd: 22 },
       { k: 'pistol', cd: 20, auto: false, spd: 13, life: 52, spread: 0.03, sfx: 'shoot' },

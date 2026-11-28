@@ -24,8 +24,8 @@ function updateRockets() {
   for (let i = rockets.length - 1; i >= 0; i--) {
     const r = rockets[i];
     r.x += r.vx; r.y += r.vy; r.life--;
-    if (!r.grenade) parts.push({ x: r.x - r.vx, y: r.y - r.vy, vx: rnd(-0.3, 0.3), vy: rnd(-0.6, -0.1),
-                 life: rndi(10, 22), color: '#9aa0a8', size: rnd(2.5, 5), kind: 'smoke' });   // smoke trail (rockets only)
+    if (!r.grenade) parts.push({ x: r.x - r.vx, y: r.y - r.vy, vx: fxRnd(-0.3, 0.3), vy: fxRnd(-0.6, -0.1),
+                 life: fxRndi(10, 22), color: '#9aa0a8', size: fxRnd(2.5, 5), kind: 'smoke' });   // smoke trail (rockets only)
     let boom = r.life <= 0 || r.x < 0 || r.y < 0 || r.x > WORLD_W || r.y > WORLD_H;
     if (!boom && solidTile(Math.floor(r.x / T), Math.floor(r.y / T))) boom = true;
     if (!boom) for (const c of cars) {
@@ -165,7 +165,7 @@ function updateSoldier(p) {
   const tx = tp.x - p.x, ty = tp.y - p.y, d = Math.hypot(tx, ty) || 1;
   p.dir = { x: tx / d, y: ty / d }; p.speed = 2.1;
   p.facing = Math.atan2(ty, tx);
-  if (d < 460 && Math.random() < 0.02) pedSay(p, SAY_ARMY, '#3d5226');
+  if (d < 460 && fxRandom() < 0.02) pedSay(p, SAY_ARMY, '#3d5226');
   const advance = d > 100 ? p.speed : 0.3;            // in firing range they slow down and aim
   moveBox(p, p.dir.x * advance, p.dir.y * advance, p.r, p.r);
   p.walk += advance > 0.5 ? 0.25 : 0;

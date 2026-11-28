@@ -134,7 +134,7 @@ ok(!isChallengeRetained('nonsense', now), 'a bad id is not retained');
 
 console.log('9) hash and PRNG parity with js/core.js');
 const coreContext = vm.createContext({});
-vm.runInContext(`${extractTopLevel(coreSource, 'hashStr')}\n${extractTopLevel(coreSource, 'mulberry32')}`, coreContext);
+vm.runInContext(`${extractTopLevel(coreSource, 'hashStr')}\n${extractTopLevel(coreSource, 'makeRandomStream')}\n${extractTopLevel(coreSource, 'mulberry32')}`, coreContext);
 const moduleSource = fs.readFileSync(modulePath, 'utf8');
 const challengeContext = vm.createContext({});
 vm.runInContext(moduleSource, challengeContext);

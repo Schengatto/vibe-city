@@ -40,7 +40,7 @@ function noise(dur, vol, filter, when, pan) {
   const t0 = AC.currentTime + (when || 0);
   const n = AC.createBufferSource(), len = Math.max(1, Math.floor(AC.sampleRate * dur));
   const buf = AC.createBuffer(1, len, AC.sampleRate), d = buf.getChannelData(0);
-  for (let i = 0; i < len; i++) d[i] = Math.random() * 2 - 1;
+  for (let i = 0; i < len; i++) d[i] = fxRandom() * 2 - 1;
   n.buffer = buf;
   const f = AC.createBiquadFilter(); f.type = 'lowpass'; f.frequency.value = filter;
   const g = AC.createGain(); g.gain.setValueAtTime(vol, t0); g.gain.exponentialRampToValueAtTime(0.001, t0 + dur);
@@ -66,7 +66,7 @@ function makeEngine(out) {
   // Combustion noise: a looping white buffer — the engine's "grain".
   const len = Math.max(1, Math.floor(AC.sampleRate * 1.5));
   const buf = AC.createBuffer(1, len, AC.sampleRate), d = buf.getChannelData(0);
-  for (let i = 0; i < len; i++) d[i] = Math.random() * 2 - 1;
+  for (let i = 0; i < len; i++) d[i] = fxRandom() * 2 - 1;
   const src = AC.createBufferSource(); src.buffer = buf; src.loop = true;
   const nbp = AC.createBiquadFilter(); nbp.type = 'bandpass'; nbp.frequency.value = 180; nbp.Q.value = 0.6;
   const nAmt = AC.createGain(); nAmt.gain.value = 0.4;           // little hiss: the rumble is muffled
@@ -133,13 +133,13 @@ const sfx = {
   copShoot(h){ const v = h ? h.v : 1, pan = h ? h.pan : 0;
                noise(0.05, 0.2 * v, 1400, 0, pan); tone(300, 0.09, 'square', 0.12 * v, 100, 0, pan); },
   ricochet(h){ if (!h || sfxCd.rico) return; sfxCd.rico = 4;
-               tone(rnd(1200, 1900), 0.09, 'triangle', 0.12 * h.v, 300, 0, h.pan); noise(0.03, 0.07 * h.v, 3000, 0, h.pan); },
+               tone(fxRnd(1200, 1900), 0.09, 'triangle', 0.12 * h.v, 300, 0, h.pan); noise(0.03, 0.07 * h.v, 3000, 0, h.pan); },
   clank(h)   { if (!h || sfxCd.clank) return; sfxCd.clank = 3;
-               tone(rnd(190, 260), 0.07, 'square', 0.16 * h.v, 90, 0, h.pan); noise(0.05, 0.1 * h.v, 1200, 0, h.pan); },
+               tone(fxRnd(190, 260), 0.07, 'square', 0.16 * h.v, 90, 0, h.pan); noise(0.05, 0.1 * h.v, 1200, 0, h.pan); },
   ignition() { noise(0.14, 0.1, 420, 0.1); tone(46, 0.5, 'sawtooth', 0.18, 130, 0.12); },
   // Horn: each vehicle sounds with its own voice (frequency and character).
   horn(h, c) { if (!h || sfxCd.horn) return; sfxCd.horn = 40;
-               const f = (c && c.hornF) || pick([300, 340, 375]);
+               const f = (c && c.hornF) || fxPick([300, 340, 375]);
                const kind = (c && c.hornKind) || 'car';
                if (kind === 'bike') {                                         // the motorbike's shrill beep-beep
                  tone(f, 0.09, 'square', 0.09 * h.v, null, 0, h.pan);
@@ -149,19 +149,19 @@ const sfx = {
                  tone(f * 1.2, 0.55, 'sawtooth', 0.1 * h.v, null, 0, h.pan);
                } else {
                  tone(f, 0.2, 'square', 0.1 * h.v, null, 0, h.pan); tone(f * 1.26, 0.2, 'square', 0.07 * h.v, null, 0, h.pan);
-                 if (Math.random() < 0.4) {                                   // sometimes they insist: a double blast
+                 if (fxRandom() < 0.4) {                                   // sometimes they insist: a double blast
                    tone(f, 0.26, 'square', 0.1 * h.v, null, 0.28, h.pan); tone(f * 1.26, 0.26, 'square', 0.07 * h.v, null, 0.28, h.pan);
                  }
                } },
   scream(h)  { if (!h || sfxCd.scream) return; sfxCd.scream = 12;
-               const f = rnd(600, 1050);
+               const f = fxRnd(600, 1050);
                tone(f, 0.3, 'sawtooth', 0.11 * h.v, f * 0.5, 0, h.pan); tone(f * 1.5, 0.18, 'square', 0.04 * h.v, f * 0.7, 0.04, h.pan); },
   yell(h)    { if (!h || sfxCd.yell) return; sfxCd.yell = 10;
-               const f = rnd(300, 460);
+               const f = fxRnd(300, 460);
                tone(f, 0.1, 'square', 0.08 * h.v, f * 1.6, 0, h.pan); tone(f * 1.1, 0.12, 'square', 0.06 * h.v, f * 1.7, 0.09, h.pan); },
   chat(h)    { if (!h || sfxCd.chat) return; sfxCd.chat = 50;
-               const f = rnd(130, 230);
-               for (let i = 0; i < 3; i++) tone(f * rnd(0.85, 1.2), 0.05, 'triangle', 0.045 * h.v, null, i * 0.08, h.pan); },
+               const f = fxRnd(130, 230);
+               for (let i = 0; i < 3; i++) tone(f * fxRnd(0.85, 1.2), 0.05, 'triangle', 0.045 * h.v, null, i * 0.08, h.pan); },
   whistle(h) { if (!h || sfxCd.whistle) return; sfxCd.whistle = 90;
                tone(2050, 0.09, 'sine', 0.07 * h.v, 2350, 0, h.pan); tone(2050, 0.11, 'sine', 0.07 * h.v, 2400, 0.12, h.pan); },
   // Train: the deep, continuous rumble of wheels on rails; `horn` on arrival.

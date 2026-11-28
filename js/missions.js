@@ -289,8 +289,8 @@ function completeFirejob() {
   toast(bonus ? t('fire.doneBonus', { pay: firejob.pay, bonus }) : t('fire.done', { pay: firejob.pay }));
   const i = fires.indexOf(firejob.site); if (i >= 0) fires.splice(i, 1);
   // Final puff of steam.
-  for (let k = 0; k < 14; k++) parts.push({ x: firejob.site.x + rnd(-18, 18), y: firejob.site.y + rnd(-14, 14),
-    vx: rnd(-0.5, 0.5), vy: rnd(-1.6, -0.6), life: rndi(18, 36), color: '#cfd6dd', size: rnd(4, 9), kind: 'smoke' });
+  for (let k = 0; k < 14; k++) parts.push({ x: firejob.site.x + fxRnd(-18, 18), y: firejob.site.y + fxRnd(-14, 14),
+    vx: fxRnd(-0.5, 0.5), vy: fxRnd(-1.6, -0.6), life: fxRndi(18, 36), color: '#cfd6dd', size: fxRnd(4, 9), kind: 'smoke' });
   firejob.phase = 'idle'; firejob.site = null; firejob.waitCd = 200;
 }
 function cancelFirejob(msg, reason) {
@@ -325,8 +325,8 @@ function updateWater() {
     if (!gone) for (const f of fires) {
       if (dist(w.x, w.y, f.x, f.y) < f.r + 6) {       // water puts the fire out (steam!)
         f.hp -= 1.1; gone = true;
-        if (frame % 2 === 0) parts.push({ x: w.x, y: w.y, vx: rnd(-0.5, 0.5), vy: rnd(-1.3, -0.4),
-          life: rndi(10, 22), color: '#cfd6dd', size: rnd(3, 6), kind: 'smoke' });
+        if (frame % 2 === 0) parts.push({ x: w.x, y: w.y, vx: fxRnd(-0.5, 0.5), vy: fxRnd(-1.3, -0.4),
+          life: fxRndi(10, 22), color: '#cfd6dd', size: fxRnd(3, 6), kind: 'smoke' });
         break;
       }
     }
@@ -334,8 +334,8 @@ function updateWater() {
       if (c.burning && dist(w.x, w.y, c.x, c.y) < 26) {
         gone = true;
         if (++c.burnWet >= 26) { c.burning = false; toast(t('fire.out')); }
-        if (frame % 2 === 0) parts.push({ x: w.x, y: w.y, vx: rnd(-0.5, 0.5), vy: rnd(-1.3, -0.4),
-          life: rndi(10, 22), color: '#cfd6dd', size: rnd(3, 6), kind: 'smoke' });
+        if (frame % 2 === 0) parts.push({ x: w.x, y: w.y, vx: fxRnd(-0.5, 0.5), vy: fxRnd(-1.3, -0.4),
+          life: fxRndi(10, 22), color: '#cfd6dd', size: fxRnd(3, 6), kind: 'smoke' });
         break;
       }
     }
@@ -351,11 +351,11 @@ function updateWater() {
 // Live flames: particles, smoke, and damage if you walk into them on foot.
 function updateFires() {
   for (const f of fires) {
-    if (frame % 3 === 0) parts.push({ x: f.x + rnd(-f.r, f.r) * 0.7, y: f.y + rnd(-f.r, f.r) * 0.6,
-      vx: rnd(-0.3, 0.3), vy: rnd(-1.7, -0.7), life: rndi(12, 26),
-      color: pick(['#ff5a2a', '#ff8a2a', '#ffd23a']), size: rnd(3, 7), kind: 'smoke' });
-    if (frame % 9 === 0) parts.push({ x: f.x + rnd(-10, 10), y: f.y - 6,
-      vx: rnd(-0.3, 0.3), vy: rnd(-1.6, -0.9), life: rndi(24, 44), color: '#555', size: rnd(5, 9), kind: 'smoke' });
+    if (frame % 3 === 0) parts.push({ x: f.x + fxRnd(-f.r, f.r) * 0.7, y: f.y + fxRnd(-f.r, f.r) * 0.6,
+      vx: fxRnd(-0.3, 0.3), vy: fxRnd(-1.7, -0.7), life: fxRndi(12, 26),
+      color: fxPick(['#ff5a2a', '#ff8a2a', '#ffd23a']), size: fxRnd(3, 7), kind: 'smoke' });
+    if (frame % 9 === 0) parts.push({ x: f.x + fxRnd(-10, 10), y: f.y - 6,
+      vx: fxRnd(-0.3, 0.3), vy: fxRnd(-1.6, -0.9), life: fxRndi(24, 44), color: '#555', size: fxRnd(5, 9), kind: 'smoke' });
     if (!player.car && frame % 12 === 0 && dist(player.x, player.y, f.x, f.y) < f.r + 16) hurtPlayer(4);
   }
 }

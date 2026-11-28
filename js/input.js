@@ -237,7 +237,7 @@ function tossDriver(c) {
   const a = Math.atan2(ey - c.y, ex - c.x);                        // flung away from the vehicle
   p.ko = true; p.getsUp = true; p.koT = rndi(55, 85);              // stunned, but they will get up
   p.kx = Math.cos(a) * 3.4; p.ky = Math.sin(a) * 3.4;
-  p.spin = rnd(-0.5, 0.5);
+  p.spin = fxRnd(-0.5, 0.5);
   peds.push(p);
   sfx.thud(); sfx.yell(hear(ex, ey, 700));
 }
