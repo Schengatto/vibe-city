@@ -274,7 +274,7 @@ function runOver(c, byPlayer) {
 // is unharmed (no knockout, no blood, no death).
 function shovePed(p, angle) {
   if (p.ko || p.dead) return;
-  const side = angle + (Math.random() < 0.5 ? Math.PI / 2 : -Math.PI / 2);
+  const side = angle + (random() < 0.5 ? Math.PI / 2 : -Math.PI / 2);
   p.dir = { x: Math.cos(side), y: Math.sin(side) };
   p.speed = 2.6; p.panic = 60; p.thinkCd = 20;
   pedSay(p, SAY_PANIC, '#c22822', true);
@@ -286,12 +286,12 @@ function knockPed(p, angle, force) {
   p.sayT = 0;                                       // no small talk on the ground
   p.kx = Math.cos(angle) * clamp(force, 2, 8);
   p.ky = Math.sin(angle) * clamp(force, 2, 8);
-  p.spin = rnd(-0.4, 0.4);
+  p.spin = fxRnd(-0.4, 0.4);
   spawnBlood(p.x, p.y);
-  decals.push({ x: p.x, y: p.y, r: rnd(9, 15), life: 60 * 20 });
+  decals.push({ x: p.x, y: p.y, r: fxRnd(9, 15), life: 60 * 20 });
   if (decals.length > 70) decals.shift();
   // Sometimes they drop cash.
-  if (Math.random() < 0.6) pickups.push({ x: p.x + rnd(-6, 6), y: p.y + rnd(-6, 6), v: rndi(10, 60), life: 60 * 22, t: 0 });
+  if (random() < 0.6) pickups.push({ x: p.x + rnd(-6, 6), y: p.y + rnd(-6, 6), v: rndi(10, 60), life: 60 * 22, t: 0 });
   sfx.scream(hear(p.x, p.y, 800));
   sfx.thud();
 }
@@ -310,8 +310,8 @@ const SAY_CARJACK = 'say.carjack';
 // `key` is the key of a phrase list (tList) — see js/i18n.js.
 function pedSay(p, key, col, force) {
   if (!force && p.sayCd > 0) return;
-  p.say = pick(tList(key)).split('{name}').join(playerName || t('pvp.rival')); p.sayCol = col || '#20242e';
-  p.sayT = 110; p.sayCd = rndi(300, 600);
+  p.say = fxPick(tList(key)).split('{name}').join(playerName || t('pvp.rival')); p.sayCol = col || '#20242e';
+  p.sayT = 110; p.sayCd = fxRndi(300, 600);
 }
 // When calm, pedestrians prefer pavements, lawns and alleys over the asphalt. Picks a
 // direction that avoids the road where possible, without walking into walls.
@@ -323,7 +323,7 @@ function calmWalkDir(p) {
     (t === ROAD ? road : soft).push(d);
   }
   // Occasionally cross the road anyway, otherwise stay on the pavement.
-  if (soft.length && !(road.length && Math.random() < 0.12)) return pick(soft);
+  if (soft.length && !(road.length && random() < 0.12)) return pick(soft);
   if (road.length) return pick(road);
   return pick(DIRS);
 }
@@ -365,13 +365,13 @@ function updatePed(p) {
     p.walk = 0; p.speed = 0;
     p.facing = Math.atan2(player.y - p.y, player.x - p.x);
     // When they see you coming they call out, each for their own service.
-    if (dist(p.x, p.y, player.x, player.y) < 220 && Math.random() < 0.02)
+    if (dist(p.x, p.y, player.x, player.y) < 220 && fxRandom() < 0.02)
       pedSay(p, p.role === 'fare' ? SAY_FARE : SAY_HUNGRY, p.role === 'fare' ? '#8a6410' : '#b04a1e');
     return;
   }
   if (p.role === 'injured') {                       // casualty: stays down and calls for help
     p.walk = 0; p.speed = 0;
-    if (Math.random() < 0.012) pedSay(p, SAY_INJURED, '#c22822');
+    if (fxRandom() < 0.012) pedSay(p, SAY_INJURED, '#c22822');
     return;
   }
   if (p.role === 'robber') { updateRobber(p); return; }
@@ -390,13 +390,13 @@ function updatePed(p) {
     }
     p.thinkCd--;
     if (p.thinkCd <= 0) {
-      if (Math.random() < 0.18) { p.dir = { x: 0, y: 0 }; p.speed = 0; }
+      if (random() < 0.18) { p.dir = { x: 0, y: 0 }; p.speed = 0; }
       else { p.dir = pickWalkDir(p); p.speed = rnd(0.8, 1.5); }
-      if (Math.random() < 0.15) sfx.chat(hear(p.x, p.y, 420));   // chatter from nearby passers-by
+      if (fxRandom() < 0.15) sfx.chat(hear(p.x, p.y, 420));   // chatter from nearby passers-by
       p.thinkCd = rndi(40, 150);
     }
     // They comment as the player walks past: a greeting, or alarm if they are wanted.
-    if (dist(p.x, p.y, player.x, player.y) < 90 && Math.random() < 0.02)
+    if (dist(p.x, p.y, player.x, player.y) < 90 && fxRandom() < 0.02)
       pedSay(p, wanted > 0 ? SAY_WANTED : SAY_GREET, wanted > 0 ? '#c22822' : '#20242e');
   }
   if (walkEntersArmyIsland(p, p.dir)) p.dir = pickWalkDir(p);
@@ -421,7 +421,7 @@ function updateAngryDriver(p) {
     moveBox(p, p.dir.x * p.speed, p.dir.y * p.speed, p.r, p.r);
     p.walk += 0.3;
   } else { p.speed = 0; p.walk += 0.45; }           // right on top of you: stamping with rage
-  if (p.sayT === 0 && Math.random() < 0.03) pedSay(p, SAY_CARJACK, '#c22822', true);
+  if (p.sayT === 0 && fxRandom() < 0.03) pedSay(p, SAY_CARJACK, '#c22822', true);
 }
 function nearestThreatCar(x, y, range) {
   let best = null, bestDistSq = range * range;
@@ -456,7 +456,7 @@ function updateRobber(p) {
   }
   p.walk += 0.3; p.facing = Math.atan2(p.dir.y, p.dir.x);
   // Now and then they taunt you as they run.
-  if (Math.random() < 0.006) pedSay(p, SAY_ROBBER, '#c22822');
+  if (fxRandom() < 0.006) pedSay(p, SAY_ROBBER, '#c22822');
 }
 
 // ---------- Cop on foot ----------
@@ -465,8 +465,8 @@ function updateCop(p) {
   const tx = tp.x - p.x, ty = tp.y - p.y, d = Math.hypot(tx, ty) || 1;
   p.dir = { x: tx / d, y: ty / d }; p.speed = 2.0;
   p.facing = Math.atan2(ty, tx);
-  if (frame % 120 === 0 && Math.random() < 0.5) sfx.whistle(hear(p.x, p.y, 900));   // chase whistle
-  if (d < 420 && Math.random() < 0.02) pedSay(p, SAY_COP, '#20407a');   // shouts at you to halt mid-chase
+  if (frame % 120 === 0 && fxRandom() < 0.5) sfx.whistle(hear(p.x, p.y, 900));   // chase whistle
+  if (d < 420 && fxRandom() < 0.02) pedSay(p, SAY_COP, '#20407a');   // shouts at you to halt mid-chase
 
   // Player in a (nearly) stopped car: the officer runs to the door, opens it and arrests them.
   const canBust = tp.car && Math.abs(tp.car.speed) < 1.0;
@@ -573,7 +573,7 @@ function enterNode(c, nodeIdx) {
   else {
     outs.sort((p, q) => q.align - p.align);
     while (outs.length > 1 && outs[outs.length - 1].align < -0.99) outs.pop();
-    ch = Math.random() < 0.6 ? outs[0] : pick(outs);
+    ch = random() < 0.6 ? outs[0] : pick(outs);
   }
   c.edge = ch.ei; c.ed = ch.ed; c.t = ch.ed > 0 ? 0 : 1;
   railPlace(c);
@@ -648,7 +648,7 @@ function updateCar(c) {
   // Horn: blocked by someone (not by the lights) → after a while, a protest.
   if (gap < T * 1.6 && c.speed < 0.7 && sg === Infinity) {
     c.stuckT = (c.stuckT || 0) + 1;
-    if (c.stuckT > 70 && Math.random() < 0.03) sfx.horn(hear(c.x, c.y, 850), c);
+    if (c.stuckT > 70 && fxRandom() < 0.03) sfx.horn(hear(c.x, c.y, 850), c);
     // Long stall: two cars endlessly yielding to each other at a junction, or a player's
     // car parked across the road. The driver runs out of patience and squeezes past for a
     // while (without this, yielding to a yielder would stay stuck forever).
@@ -924,7 +924,7 @@ function updateBullets() {
         if (c.driver === 'player') continue;
         if (Math.abs(b.x - c.x) < c.w / 2 && Math.abs(b.y - c.y) < c.h / 2 + 4) {
           damageCar(c, b.dmg || 10, Math.atan2(b.vy, b.vx)); spawnSparks(b.x, b.y, 3); sfx.clank(hear(b.x, b.y, 700));
-          if (b.flame && !c.burning && Math.random() < 0.25) igniteCar(c);   // the flamethrower sets vehicles alight
+          if (b.flame && !c.burning && random() < 0.25) igniteCar(c);   // the flamethrower sets vehicles alight
           hit = true; break;
         }
       }
@@ -979,14 +979,14 @@ function damageCar(c, dmg, angle, chain = 0) {
   c.health -= dmg;
   if (c.driver === 'player') gameEvents.emit('vehicle:damage', { amount: dmg, vehicleKind: vehicleKindOf(c) });
   if (c.health <= 30 && !c.smoking) c.smoking = true;
-  if (c.smoking && frame % 4 === 0) parts.push({ x: c.x + rnd(-10, 10), y: c.y + rnd(-8, 8), vx: rnd(-0.4, 0.4), vy: rnd(-1.4, -0.5), life: rndi(20, 40), color: '#555', size: rnd(4, 8), kind: 'smoke' });
+  if (c.smoking && frame % 4 === 0) parts.push({ x: c.x + fxRnd(-10, 10), y: c.y + fxRnd(-8, 8), vx: fxRnd(-0.4, 0.4), vy: fxRnd(-1.4, -0.5), life: fxRndi(20, 40), color: '#555', size: fxRnd(4, 8), kind: 'smoke' });
   // Badly damaged: it can catch fire — from then on it burns itself out (updateBurningCars).
-  if (!c.burning && c.health > 0 && c.health <= 25 && (c.health <= 12 || Math.random() < 0.35)) igniteCar(c);
+  if (!c.burning && c.health > 0 && c.health <= 25 && (c.health <= 12 || random() < 0.35)) igniteCar(c);
   if (c.health <= 0) explodeCar(c, chain);
 }
 // The vehicle catches fire: the fuse is lit, best to get clear.
 function igniteCar(c) {
-  c.burning = true; c.burnSeed = rnd(0, TAU); c.burnWet = 0;
+  c.burning = true; c.burnSeed = fxRnd(0, TAU); c.burnWet = 0;
   if (c.driver === 'player') toast(t('veh.burning'));
 }
 // Burning vehicles: the fire eats away at them until they explode; passers-by flee the
@@ -996,13 +996,13 @@ function updateBurningCars() {
     const c = cars[i];
     // Dented cars (not yet alight) puff out a wisp of smoke.
     if (c.smoking && !c.burning && frame % 10 === 0)
-      parts.push({ x: c.x + rnd(-8, 8), y: c.y + rnd(-6, 6), vx: rnd(-0.3, 0.3), vy: rnd(-1.1, -0.4), life: rndi(16, 30), color: '#666', size: rnd(3, 6), kind: 'smoke' });
+      parts.push({ x: c.x + fxRnd(-8, 8), y: c.y + fxRnd(-6, 6), vx: fxRnd(-0.3, 0.3), vy: fxRnd(-1.1, -0.4), life: fxRndi(16, 30), color: '#666', size: fxRnd(3, 6), kind: 'smoke' });
     if (!c.burning) continue;
-    if (frame % 3 === 0) parts.push({ x: c.x + rnd(-c.w / 3, c.w / 3), y: c.y + rnd(-c.h / 3, c.h / 3),
-      vx: rnd(-0.3, 0.3), vy: rnd(-1.7, -0.7), life: rndi(12, 26),
-      color: pick(['#ff5a2a', '#ff8a2a', '#ffd23a']), size: rnd(3, 7), kind: 'smoke' });
-    if (frame % 8 === 0) parts.push({ x: c.x + rnd(-10, 10), y: c.y - 6,
-      vx: rnd(-0.3, 0.3), vy: rnd(-1.6, -0.9), life: rndi(24, 44), color: '#444', size: rnd(5, 9), kind: 'smoke' });
+    if (frame % 3 === 0) parts.push({ x: c.x + fxRnd(-c.w / 3, c.w / 3), y: c.y + fxRnd(-c.h / 3, c.h / 3),
+      vx: fxRnd(-0.3, 0.3), vy: fxRnd(-1.7, -0.7), life: fxRndi(12, 26),
+      color: fxPick(['#ff5a2a', '#ff8a2a', '#ffd23a']), size: fxRnd(3, 7), kind: 'smoke' });
+    if (frame % 8 === 0) parts.push({ x: c.x + fxRnd(-10, 10), y: c.y - 6,
+      vx: fxRnd(-0.3, 0.3), vy: fxRnd(-1.6, -0.9), life: fxRndi(24, 44), color: '#444', size: fxRnd(5, 9), kind: 'smoke' });
     // Passers-by flee the blaze.
     if (frame % 6 === 0) for (const p of peds) {
       if (p.ko || dist(p.x, p.y, c.x, c.y) >= 90) continue;
@@ -1350,10 +1350,10 @@ function managePopulation() {
 }
 
 // ---------- Particles / effects ----------
-function spawnBlood(x, y) { for (let i = 0; i < 10; i++) { const a = rnd(0, TAU), s = rnd(1, 4); parts.push({ x, y, vx: Math.cos(a) * s, vy: Math.sin(a) * s, life: rndi(16, 30), color: '#b0202a', size: rnd(3, 6), kind: 'blood' }); } }
-function spawnSparks(x, y, n) { for (let i = 0; i < n; i++) { const a = rnd(0, TAU), s = rnd(1, 4); parts.push({ x, y, vx: Math.cos(a) * s, vy: Math.sin(a) * s, life: rndi(8, 18), color: Math.random() < .5 ? '#ffd23a' : '#ff8a2a', size: rnd(2, 4), kind: 'spark' }); } }
-function spawnMuzzle(x, y, a) { for (let i = 0; i < 4; i++) parts.push({ x, y, vx: Math.cos(a) * rnd(1, 4) + rnd(-1, 1), vy: Math.sin(a) * rnd(1, 4) + rnd(-1, 1), life: rndi(4, 9), color: '#ffe89a', size: rnd(2, 5), kind: 'spark' }); }
-function spawnExplosion(x, y) { for (let i = 0; i < 30; i++) { const a = rnd(0, TAU), s = rnd(1.5, 7); const c = Math.random() < .4 ? '#ffe14a' : (Math.random() < .6 ? '#ff5a2a' : '#555'); parts.push({ x, y, vx: Math.cos(a) * s, vy: Math.sin(a) * s, life: rndi(16, 42), color: c, size: rnd(4, 12), kind: 'smoke' }); } }
+function spawnBlood(x, y) { for (let i = 0; i < 10; i++) { const a = fxRnd(0, TAU), s = fxRnd(1, 4); parts.push({ x, y, vx: Math.cos(a) * s, vy: Math.sin(a) * s, life: fxRndi(16, 30), color: '#b0202a', size: fxRnd(3, 6), kind: 'blood' }); } }
+function spawnSparks(x, y, n) { for (let i = 0; i < n; i++) { const a = fxRnd(0, TAU), s = fxRnd(1, 4); parts.push({ x, y, vx: Math.cos(a) * s, vy: Math.sin(a) * s, life: fxRndi(8, 18), color: fxRandom() < .5 ? '#ffd23a' : '#ff8a2a', size: fxRnd(2, 4), kind: 'spark' }); } }
+function spawnMuzzle(x, y, a) { for (let i = 0; i < 4; i++) parts.push({ x, y, vx: Math.cos(a) * fxRnd(1, 4) + fxRnd(-1, 1), vy: Math.sin(a) * fxRnd(1, 4) + fxRnd(-1, 1), life: fxRndi(4, 9), color: '#ffe89a', size: fxRnd(2, 5), kind: 'spark' }); }
+function spawnExplosion(x, y) { for (let i = 0; i < 30; i++) { const a = fxRnd(0, TAU), s = fxRnd(1.5, 7); const c = fxRandom() < .4 ? '#ffe14a' : (fxRandom() < .6 ? '#ff5a2a' : '#555'); parts.push({ x, y, vx: Math.cos(a) * s, vy: Math.sin(a) * s, life: fxRndi(16, 42), color: c, size: fxRnd(4, 12), kind: 'smoke' }); } }
 function updateParts() {
   for (let i = parts.length - 1; i >= 0; i--) {
     const p = parts[i];
@@ -1378,7 +1378,7 @@ function updateCoins() {
     const got = playerTouching(k.x, k.y, 24);
     if (got) {
       asPlayer(got, () => { cash += k.val; updateCash(); }); sfx.coin();
-      for (let j = 0; j < 7; j++) { const a = rnd(0, TAU), s = rnd(1, 3); parts.push({ x: k.x, y: k.y, vx: Math.cos(a) * s, vy: Math.sin(a) * s - 1, life: rndi(10, 20), color: Math.random() < .5 ? '#ffe14a' : '#fff2a0', size: rnd(2, 4), kind: 'spark' }); }
+      for (let j = 0; j < 7; j++) { const a = fxRnd(0, TAU), s = fxRnd(1, 3); parts.push({ x: k.x, y: k.y, vx: Math.cos(a) * s, vy: Math.sin(a) * s - 1, life: fxRndi(10, 20), color: fxRandom() < .5 ? '#ffe14a' : '#fff2a0', size: fxRnd(2, 4), kind: 'spark' }); }
       coins.splice(i, 1);
     }
   }
@@ -1393,7 +1393,7 @@ function updateCamera() {
   camY = clamp(ty - vh / 2, 0, Math.max(0, WORLD_H - vh));
   if (WORLD_W < vw) camX = (WORLD_W - vw) / 2;
   if (WORLD_H < vh) camY = (WORLD_H - vh) / 2;
-  if (shakeT > 0) { shakeT--; camX += rnd(-shakeMag, shakeMag); camY += rnd(-shakeMag, shakeMag); if (shakeT === 0) shakeMag = 0; }
+  if (shakeT > 0) { shakeT--; camX += fxRnd(-shakeMag, shakeMag); camY += fxRnd(-shakeMag, shakeMag); if (shakeT === 0) shakeMag = 0; }
 }
 
 // ---------- Main update ----------

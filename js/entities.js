@@ -56,7 +56,7 @@ function pickWalkDir(p) {
     (t === ROAD ? road : soft).push(d);
   }
   if (exits.length) return pick(exits);
-  if (soft.length && (road.length === 0 || Math.random() < 0.9)) return pick(soft);
+  if (soft.length && (road.length === 0 || random() < 0.9)) return pick(soft);
   if (road.length) return pick(road);
   return open.length ? pick(open) : { x: 0, y: 0 };
 }
@@ -333,12 +333,12 @@ function makeSpider(c) {
   return c;
 }
 function dressTrafficCar(c) {
-  const roll = Math.random();
+  const roll = random();
   if (roll < 0.04) return makeBus(c);
   if (roll < 0.10) return makeLorry(c);
   if (roll < 0.12) return makeSpider(c);
-  if (Math.random() < 0.18) return makeTaxi(c);
-  if (Math.random() < 0.14) return makeMoto(c);
+  if (random() < 0.18) return makeTaxi(c);
+  if (random() < 0.14) return makeMoto(c);
   return c;
 }
 // Delivery bike 🍕: red top box and pizzeria livery.
@@ -449,7 +449,7 @@ function spawnTrafficNear(cx, cy, rmin, rmax) {
     const ei = rndi(0, edges.length - 1), mp = edgePos(edges[ei], 0.5);
     const d = dist(mp.x, mp.y, cx, cy);
     if (d < rmin || d > rmax) continue;
-    const ed = Math.random() < 0.5 ? 1 : -1;
+    const ed = random() < 0.5 ? 1 : -1;
     const c = dressTrafficCar(makeTrafficCar(ei, ed, ed > 0 ? rnd(0.05, 0.5) : rnd(0.5, 0.95)));
     // Never spawn a car on top of another: they would stay glued together until the
     // safe-distance logic managed to prise them apart.
@@ -481,7 +481,7 @@ function randomParkingNear(cx, cy, rmin, rmax) {
     const ei = pick(near), e = edges[ei], t = rnd(0.15, 0.85);
     const p = edgePos(e, t);
     if (dist(p.x, p.y, cx, cy) < rmin || dist(p.x, p.y, cx, cy) > rmax) continue;
-    const tan = edgeTangent(e, t), side = Math.random() < 0.5 ? 1 : -1;
+    const tan = edgeTangent(e, t), side = random() < 0.5 ? 1 : -1;
     const off = HALF_ROAD - 12;                                    // close to the kerb
     const wx = p.x - tan.y * off * side, wy = p.y + tan.x * off * side;
     const tx = Math.floor(wx / T), ty = Math.floor(wy / T);
@@ -496,13 +496,13 @@ function randomParkingNear(cx, cy, rmin, rmax) {
 function spawnCoinNear(cx, cy, rmin, rmax) {
   const p = randomTileNear(cx, cy, rmin, rmax,
     (tx, ty) => { const t = tileAt(tx, ty); return (t === SIDEWALK || t === ROAD || t === GRASS) && !inArmyIsland(tx, ty); });
-  if (p) coins.push({ x: p.x + rnd(-9, 9), y: p.y + rnd(-9, 9), spin: rnd(0, TAU), bob: rnd(0, TAU), val: 10 });
+  if (p) coins.push({ x: p.x + rnd(-9, 9), y: p.y + rnd(-9, 9), spin: fxRnd(0, TAU), bob: fxRnd(0, TAU), val: 10 });
 }
 // A higher-value coin tucked away in an alley.
 function spawnAlleyCoin(cx, cy, rmax) {
   const p = randomTileNear(cx, cy, 0, rmax || Math.max(vw, vh),
     (tx, ty) => tileAt(tx, ty) === ALLEY);
-  if (p) coins.push({ x: p.x + rnd(-7, 7), y: p.y + rnd(-7, 7), spin: rnd(0, TAU), bob: rnd(0, TAU), val: 25 });
+  if (p) coins.push({ x: p.x + rnd(-7, 7), y: p.y + rnd(-7, 7), spin: fxRnd(0, TAU), bob: fxRnd(0, TAU), val: 25 });
 }
 
 // Initial population + a starter vehicle next to the player.

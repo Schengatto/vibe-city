@@ -50,6 +50,7 @@ const started = evaluate(context, `(() => {
   const modeCalls = [];
   runModes.shift = { start(config) { modeCalls.push(config.job); order.push('mode.start'); }, result() {}, hud() {} };
   globalThis.resetJobRandom = () => order.push('reset');
+  globalThis.resetSimRandom = () => order.push('sim-reset');
   gameEvents.on('run:start', () => order.push('run:start'));
   gameEvents.enabled = true;
   matchElapsedFrames = 90;
@@ -57,7 +58,7 @@ const started = evaluate(context, `(() => {
   startRun();
   return { order, modeCalls, state: { ...runState, log: undefined }, first: runState.log[0] };
 })()`);
-ok(started.order.join(',') === 'reset,run:start,mode.start', `resetJobRandom, then run:start, then the mode start (${started.order.join(',')})`);
+ok(started.order.join(',') === 'reset,sim-reset,run:start,mode.start', `resetJobRandom, resetSimRandom, then run:start, then the mode start (${started.order.join(',')})`);
 ok(started.state.mode === 'shift' && started.state.job === 'taxi' && started.state.score === 0 && started.state.jobsDone === 0
   && started.state.jobsFailed === 0 && started.state.startFrame === 90 && started.state.logTruncated === false && started.state.ended === false, 'runState shape');
 ok(started.first.type === 'run:start' && started.first.rules === 1 && started.first.frame === 90 && started.first.mutators.join() === 'm1', 'run:start is logged with rules, frame and mutators');

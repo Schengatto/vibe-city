@@ -973,7 +973,7 @@ function netOnSnapshot(m) {
   net.wbullets = netWorldBulletsFrom(m.bul, net.myId);
   net.wrockets = m.rkt.map(r => ({ x: r.x, y: r.y, vx: Math.cos(r.a) * 6.5, vy: Math.sin(r.a) * 6.5, grenade: !!r.gr }));
   // --- Coins and fires (static: rebuilt on every snapshot) ---
-  coins.length = 0; for (const k of m.coins) coins.push({ x: k.x, y: k.y, val: k.v, spin: rnd(0, TAU), bob: rnd(0, TAU) });
+  coins.length = 0; for (const k of m.coins) coins.push({ x: k.x, y: k.y, val: k.v, spin: fxRnd(0, TAU), bob: fxRnd(0, TAU) });
   fires.length = 0; for (const f of m.fires) fires.push({ x: f.x, y: f.y, r: 20, hp: 100 });
   netApplyWorldEvents(m.fx, m.me && m.me.ev);
   // --- Remote players' ghosts (AOI positions; the roster still comes from join/leave) ---
@@ -1020,7 +1020,7 @@ function netPredictFire() {
   if (w.melee) { player.punchT = 10; return; }
   const aim = Math.atan2(mouseWY() - player.y, mouseWX() - player.x);
   for (let i = 0; i < (w.pellets || 1); i++) {
-    const a = aim + rnd(-w.spread, w.spread);
+    const a = aim + fxRnd(-w.spread, w.spread);
     net.predBullets.push({ x: player.x + Math.cos(a) * 14, y: player.y + Math.sin(a) * 14,
                            vx: Math.cos(a) * w.spd, vy: Math.sin(a) * w.spd, life: w.life, fromPlayer: true, flame: w.fire });
   }

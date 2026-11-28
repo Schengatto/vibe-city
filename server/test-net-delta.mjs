@@ -33,7 +33,7 @@ const net = {
   wcars: new Map(), wpeds: new Map(), players: new Map(), stats: {},
 };
 const context = vm.createContext({
-  net, performance, coins: [], fires: [], TAU: Math.PI * 2, rnd: () => 0, NET_SHIRTS: ['shirt'],
+  net, performance, coins: [], fires: [], TAU: Math.PI * 2, rnd: () => 0, fxRnd: () => 0, NET_SHIRTS: ['shirt'],
   netNoteTrainTick: () => {}, netStatsOnSnapshot: () => {}, netMakeWorldCar: () => ({}), netApplyCar: () => {},
   interpFeed: () => {}, netWorldBulletsFrom: () => [], makeGhost: () => ({}),
   netApplyWorldEvents: (fx, ev) => recordedEvents.push({ fx, ev }),

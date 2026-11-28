@@ -31,14 +31,19 @@ function hashStr(s) {
   for (let i = 0; i < s.length; i++) { h ^= s.charCodeAt(i); h = Math.imul(h, 16777619); }
   return h >>> 0;
 }
-function mulberry32(a) {
-  return () => {
-    a |= 0; a = a + 0x6D2B79F5 | 0;
-    let t = Math.imul(a ^ a >>> 15, 1 | a);
+function makeRandomStream(seed) {
+  let streamState = seed;
+  const next = () => {
+    streamState |= 0; streamState = streamState + 0x6D2B79F5 | 0;
+    let t = Math.imul(streamState ^ streamState >>> 15, 1 | streamState);
     t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t;
     return ((t ^ t >>> 14) >>> 0) / 4294967296;
   };
+  next.state = () => streamState >>> 0;
+  next.reset = nextSeed => { streamState = nextSeed; };
+  return next;
 }
+const mulberry32 = seed => makeRandomStream(seed);
 const ROOM_FROM_URL = (() => {
   const m = /room=([a-z0-9]{4,12})/i.exec(location.hash || '');
   return m ? m[1].toUpperCase() : null;
@@ -52,7 +57,9 @@ const ROOM_CODE = ROOM_FROM_URL || (() => {
   for (let i = 1; i < 6; i++) c += A[Math.floor(Math.random() * A.length)];
   return c;
 })();
-const random = mulberry32(hashStr(ROOM_CODE));
+const random = makeRandomStream(hashStr(ROOM_CODE));
+function resetSimRandom() { random.reset(hashStr(ROOM_CODE + ':SIM')); }
+const fxRandom = makeRandomStream(hashStr(ROOM_CODE + ':FX'));
 
 // ---------- Violence filter: needed BEFORE the city is generated ----------
 // With violence off (SINGLE-PLAYER only) the city is peaceful and has NO military
@@ -79,9 +86,11 @@ const PEACE_CITY = (() => {
 const rnd  = (a, b) => a + random() * (b - a);
 const rndi = (a, b) => Math.floor(rnd(a, b + 1));
 const pick = arr => arr[rndi(0, arr.length - 1)];
-let jobRandom;
-function resetJobRandom() { jobRandom = mulberry32(hashStr(ROOM_CODE + ':JOBS')); }
-resetJobRandom();
+const fxRnd = (a, b) => a + fxRandom() * (b - a);
+const fxRndi = (a, b) => Math.floor(fxRnd(a, b + 1));
+const fxPick = arr => arr[fxRndi(0, arr.length - 1)];
+const jobRandom = makeRandomStream(hashStr(ROOM_CODE + ':JOBS'));
+function resetJobRandom() { jobRandom.reset(hashStr(ROOM_CODE + ':JOBS')); }
 const jobRnd = (a, b) => a + jobRandom() * (b - a);
 const jobPick = arr => arr[Math.floor(jobRandom() * arr.length)];
 const dist = (ax, ay, bx, by) => Math.hypot(ax - bx, ay - by);

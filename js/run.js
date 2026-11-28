@@ -25,6 +25,7 @@ function startRun() {
     startFrame: matchElapsedFrames, log: [], logTruncated: false, ended: false,
   };
   if (typeof resetJobRandom === 'function') resetJobRandom();
+  if (typeof resetSimRandom === 'function') resetSimRandom();
   gameEvents.emit('run:start', {
     mode: runState.mode, job: runState.job, rules: SHIFT_RULES_VERSION, mutators: (runConfig.mutators || []).slice(),
   });
