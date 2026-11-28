@@ -704,6 +704,14 @@ const _save = store.get('save', null);
 const _hostIntent = store.get('hostIntent', null);
 const _spIntent = store.get('spIntent', null);
 const _joinIntent = store.get('joinIntent', null);
+let pendingChallengeLink = null;
+if (parseHashParams(location.hash).has(CHALLENGE_FRAGMENT_KEY)) {
+  const rawChallengeLink = challengeLinkFromHash(location.hash);
+  history.replaceState(null, '', location.pathname + location.search + hashWithout(location.hash, CHALLENGE_FRAGMENT_KEY));
+  const decodedChallengeLink = rawChallengeLink ? decodeChallengeLink(rawChallengeLink, Date.now()) : null;
+  if (decodedChallengeLink && decodedChallengeLink.ok) pendingChallengeLink = decodedChallengeLink.link;
+  else toast(t('ch.invalid'));
+}
 if (_spIntent && ROOM_FROM_URL === _spIntent.code) {
   // Back from the SINGLE-PLAYER creation reload: the map of the chosen size has now been
   // generated from the code's seed → apply violence/duration and start. Clears the hash so a

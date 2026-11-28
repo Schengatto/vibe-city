@@ -155,6 +155,30 @@ ok(JSON.stringify(decodeStorageImport(encodeStorageExport(s))) === JSON.stringif
 ok(encodeStorageExport(makeStorage({ 'vibeCity.spIntent': '{}' })) === '', 'export of intent keys only is empty');
 ok(legacyHostRedirectUrl({ hostname: 'libre-city.schengatto.com', search: '' }, makeStorage({})) === 'https://vibecity.schengatto.com/', 'legacy host without data redirects without fragment');
 ok(legacyHostRedirectUrl({ hostname: 'vibecity.schengatto.com', search: '' }, s) === null, 'new host never redirects');
+const validChallengeLink = 'eyJ2IjoxLCJtIjoic2hpZnQifQ_-';
+const legacyChallengeStorage = makeStorage({ 'vibeCity.lang': '"en"' });
+ok(legacyHostRedirectUrl({ hostname: 'libre-city.schengatto.com', search: '', hash: `#ch=${validChallengeLink}&room=ABCD` }, legacyChallengeStorage) === `https://vibecity.schengatto.com/#vc-import=${encodeStorageExport(legacyChallengeStorage)}&room=ABCD&ch=${validChallengeLink}`, 'legacy redirect carries a valid challenge link after import and room');
+ok(legacyHostRedirectUrl({ hostname: 'libre-city.schengatto.com', search: '', hash: `#ch=${validChallengeLink}` }, makeStorage({})) === `https://vibecity.schengatto.com/#ch=${validChallengeLink}`, 'legacy redirect carries a challenge link without data');
+ok(legacyHostRedirectUrl({ hostname: 'libre-city.schengatto.com', search: '', hash: '#room=ABCD&ch=bad!value' }, makeStorage({})) === 'https://vibecity.schengatto.com/#room=ABCD', 'legacy redirect drops a challenge link with forbidden characters');
+ok(legacyHostRedirectUrl({ hostname: 'libre-city.schengatto.com', search: '', hash: `#ch=${'a'.repeat(513)}` }, makeStorage({})) === 'https://vibecity.schengatto.com/', 'legacy redirect drops an oversize challenge link');
+
+console.log('challenge fragment helpers');
+const challengeLinkFromHash = hash => { context.__x = hash; return run('challengeLinkFromHash(__x)'); };
+const hashWithout = (hash, key) => { context.__x = hash; context.__k = key; return run('hashWithout(__x, __k)'); };
+ok(challengeLinkFromHash(`#room=ABCD&ch=${validChallengeLink}`) === validChallengeLink, 'challenge link read from the fragment');
+ok(challengeLinkFromHash('#ch=bad!value') === null, 'challenge link with forbidden characters rejected');
+ok(challengeLinkFromHash(`#ch=${'a'.repeat(513)}`) === null, 'oversize challenge link rejected');
+ok(challengeLinkFromHash(`#ch=${'a'.repeat(512)}`) === 'a'.repeat(512), 'challenge link at the length limit accepted');
+ok(challengeLinkFromHash('#ch=') === null, 'empty challenge link rejected');
+ok(challengeLinkFromHash('#room=ABCD') === null && challengeLinkFromHash('') === null && challengeLinkFromHash(undefined) === null, 'missing challenge link gives null');
+const importPayload = encodeStorageExport(makeStorage({ 'vibeCity.lang': '"en"' }));
+ok(hashWithout(`#vc-import=${importPayload}&room=ABCD&ch=${validChallengeLink}&other=a%26b`, 'ch') === `#vc-import=${importPayload}&room=ABCD&other=a%26b`, 'hashWithout strips only the key and keeps the rest verbatim and in order');
+ok(hashWithout(`#ch=${validChallengeLink}&room=ABCD`, 'ch') === '#room=ABCD', 'hashWithout strips a leading key');
+ok(hashWithout('#ch=x', 'ch') === '', 'hashWithout gives an empty hash when nothing is left');
+ok(hashWithout('', 'ch') === '' && hashWithout(undefined, 'ch') === '', 'hashWithout of an empty hash is empty');
+ok(hashWithout('#chx=1&ch', 'ch') === '#chx=1', 'hashWithout matches the exact key, also without a value');
+const roomFromUrlPattern = /room=([a-z0-9]{4,12})/i;
+ok(!roomFromUrlPattern.test('#ch=roomABCD123') && challengeLinkFromHash('#ch=roomABCD123') === 'roomABCD123', 'a challenge link with room letters never looks like a room code');
 
 console.log('boot');
 const fragment = `#vc-import=${encodeStorageExport(makeStorage({ 'vibeCity.lang': '"en"' }))}`;
@@ -183,6 +207,31 @@ location = makeLocation('vibecity.schengatto.com', '', `${fragment}&room=ABCD`);
 history = makeHistory();
 bootStorageMove(s, location, history);
 ok(s.getItem('vibeCity.lang') === '"it"' && history.calls[0][2] === '/#room=ABCD', 'room code preserved when import is refused');
+
+s = makeStorage({});
+location = makeLocation('vibecity.schengatto.com', '', `${fragment}&ch=${validChallengeLink}&room=ABCD`);
+history = makeHistory();
+bootStorageMove(s, location, history);
+ok(s.getItem('vibeCity.lang') === '"en"' && history.calls[0][2] === `/#room=ABCD&ch=${validChallengeLink}`, 'import strip keeps room and a valid challenge link in order');
+
+location = makeLocation('vibecity.schengatto.com', '', `${fragment}&ch=${validChallengeLink}`);
+history = makeHistory();
+bootStorageMove(makeStorage({}), location, history);
+ok(history.calls[0][2] === `/#ch=${validChallengeLink}`, 'import strip keeps a valid challenge link without room');
+
+location = makeLocation('vibecity.schengatto.com', '', `${fragment}&room=ABCD&ch=bad!value`);
+history = makeHistory();
+bootStorageMove(makeStorage({}), location, history);
+ok(history.calls[0][2] === '/#room=ABCD', 'import strip drops an invalid challenge link');
+
+s = makeStorage({ 'libreCity.lang': '"en"' });
+location = makeLocation('libre-city.schengatto.com', '', `#room=ABCD&ch=${validChallengeLink}`);
+bootStorageMove(s, location, makeHistory());
+const challengeRoundTripLocation = makeLocation('vibecity.schengatto.com', '', new URL(location.replaced).hash);
+const challengeRoundTripStorage = makeStorage({});
+history = makeHistory();
+bootStorageMove(challengeRoundTripStorage, challengeRoundTripLocation, history);
+ok(challengeRoundTripStorage.getItem('vibeCity.lang') === '"en"' && history.calls[0][2] === `/#room=ABCD&ch=${validChallengeLink}`, 'legacy challenge link survives the full handoff');
 
 s = makeStorage({ 'libreCity.lang': '"en"' });
 location = makeLocation('libre-city.schengatto.com', '', '#room=ABCD');
