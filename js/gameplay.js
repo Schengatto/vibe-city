@@ -481,7 +481,7 @@ function updateCop(p) {
   p.walk += advance > 0.5 ? 0.25 : 0;
   if (p.shootCd > 0) p.shootCd--;
   if (d < TUNING.copRange && p.shootCd === 0 && lineClear(p.x, p.y, tp.x, tp.y)) {
-    copShoot(p, tp); p.shootCd = rndi(TUNING.copFireCdMin, TUNING.copFireCdMax);
+    copShoot(p, tp); p.shootCd = survivalCooldown(rndi(TUNING.copFireCdMin, TUNING.copFireCdMax));
   }
 }
 function copShoot(p, tp) {
@@ -1140,12 +1140,71 @@ function hurtPlayer(dmg, angle) {
   updateHealth();
   if (player.health <= 0) die();
 }
+let survivalRun = null;
+let survivalKillHandler = null;
+function survivalFactor(name) {
+  return survivalRun ? survivalKnobs(survivalRun.wave)[name] : SURVIVAL_NEUTRAL_KNOBS[name];
+}
+function survivalCooldown(cooldown) {
+  return survivalRun ? survivalScaleCooldown(cooldown, survivalFactor('shootCdScale')) : cooldown;
+}
+function survivalLockHeat() {
+  wantedHeat = 5.99;
+  if (wanted === 5) return;
+  const from = wanted;
+  wanted = 5;
+  updateStars();
+  gameEvents.emit('wanted:change', { from, to: 5 });
+}
+function survivalArmyAlert() {
+  const base = nearestArmyBase();
+  if (base) triggerArmyAlert(base);
+}
+function startSurvivalRun() {
+  if (survivalKillHandler) gameEvents.off('kill', survivalKillHandler);
+  survivalRun = { startFrame: matchElapsedFrames, wave: 1, kills: { cop: 0, soldier: 0 }, ended: false, endKind: null, endFrame: null };
+  player.owned[1] = true;
+  player.weaponIdx = 1;
+  player.health = 100;
+  updateHealth();
+  survivalLockHeat();
+  survivalKillHandler = event => {
+    if (!survivalRun || survivalRun.ended) return;
+    if (event.victimKind === 'cop' || event.victimKind === 'soldier') survivalRun.kills[event.victimKind]++;
+  };
+  gameEvents.on('kill', survivalKillHandler);
+}
+function survivalTick() {
+  if (!survivalRun || survivalRun.ended) return;
+  survivalLockHeat();
+  const wave = survivalWave(matchElapsedFrames - survivalRun.startFrame);
+  if (wave !== survivalRun.wave) {
+    survivalRun.wave = wave;
+    if (survivalFactor('armyAlert') === 'onWaveStart') survivalArmyAlert();
+  }
+  if (survivalFactor('armyAlert') === 'continuous' && armyAlertT === 0) survivalArmyAlert();
+}
+function endSurvivalRun(kind) {
+  if (!survivalRun || survivalRun.ended) return;
+  survivalRun.ended = true;
+  survivalRun.endKind = survivalRun.endKind || kind;
+  if (survivalRun.endFrame === null) survivalRun.endFrame = matchElapsedFrames;
+  if (survivalKillHandler) gameEvents.off('kill', survivalKillHandler);
+  survivalKillHandler = null;
+  if (typeof finishRun === 'function') finishRun('down');
+}
+function resetSurvivalRun() {
+  if (survivalKillHandler) gameEvents.off('kill', survivalKillHandler);
+  survivalKillHandler = null;
+  survivalRun = null;
+}
 function die() { startDown('dead'); }
 function arrestPlayer() { startDown('busted'); }
 // The player is out of play: a "You were killed" / "Busted" screen with a 3-second
 // countdown, then they respawn (hospital if killed, station if busted).
 function startDown(kind) {
   if (downT > 0) return;                          // already down: no duplicates
+  if (survivalRun && !survivalRun.ended && survivalRun.endFrame === null) { survivalRun.endFrame = matchElapsedFrames; survivalRun.endKind = kind; }
   downT = 180; downKind = kind;
   player.streak = 0; player.bounty = 0;           // die or get busted: streak and bounty reset
   netReportDown(kind);                            // multiplayer: count the death and credit the killer
@@ -1183,7 +1242,10 @@ function updateDown() {
   downT--;
   const el = $('#bigCount');
   if (el) el.textContent = Math.max(1, Math.ceil(downT / 60));
-  if (downT <= 0) respawnPlayer();
+  if (downT <= 0) {
+    if (survivalRun) { downT = 1; endSurvivalRun(downKind); }
+    else respawnPlayer();
+  }
 }
 function respawnPlayer() {
   player.health = 100; player.hurtCd = 0; updateHealth();
@@ -1281,10 +1343,10 @@ function managePopulation() {
     if (nArmy < 2 * nP && frame % 60 === 0) { const centre = spawnCentre(); const p = randomRoadNear(centre.x, centre.y, inMin, inMax); if (p) cars.push(makeArmyCar(p.x, p.y)); }
   }
   // POLICE according to the wanted level (room-wide heat, shared in multiplayer).
-  const wantCops = Math.ceil(wanted * nP * TUNING.copsPerStar);                  // cops on foot
-  const wantCopCars = Math.ceil(Math.max(0, wanted - 1) * nP * TUNING.copsPerStar);   // patrol cars
-  if (wanted > 0 && nCop < wantCops && frame % 30 === 0) { const centre = spawnCentre(policeSpawnFocus()); const p = randomWalkNear(centre.x, centre.y, inMin, inMax); if (p) peds.push(makePed(p.x, p.y, 'cop')); }
-  if (wanted >= 2 && nPolice < wantCopCars && frame % 50 === 0) { const centre = spawnCentre(policeSpawnFocus()); const p = randomRoadNear(centre.x, centre.y, inMin, inMax); if (p) { const c = makeCar(p.x, p.y, 'police'); c.wasPolice = true; cars.push(c); } }
+  const wantCops = Math.floor(Math.ceil(wanted * nP * TUNING.copsPerStar) * survivalFactor('copMul'));                  // cops on foot
+  const wantCopCars = Math.floor(Math.ceil(Math.max(0, wanted - 1) * nP * TUNING.copsPerStar) * survivalFactor('copMul'));   // patrol cars
+  if (wanted > 0 && nCop < wantCops && frame % survivalFactor('copSpawnEvery') === 0) { const centre = spawnCentre(policeSpawnFocus()); const p = randomWalkNear(centre.x, centre.y, inMin, inMax); if (p) peds.push(makePed(p.x, p.y, 'cop')); }
+  if (wanted >= 2 && nPolice < wantCopCars && frame % survivalFactor('copCarSpawnEvery') === 0) { const centre = spawnCentre(policeSpawnFocus()); const p = randomRoadNear(centre.x, centre.y, inMin, inMax); if (p) { const c = makeCar(p.x, p.y, 'police'); c.wasPolice = true; cars.push(c); } }
 }
 
 // ---------- Particles / effects ----------
@@ -1375,6 +1437,7 @@ function update() {
   updatePatrol();
   updateFirejob();
   if (typeof runConfig !== 'undefined' && runConfig && runConfig.mode === 'shift') updateShiftRecovery();
+  if (survivalRun) survivalTick();
   updateArmy();
   updateFires();
   updateBurningCars();
@@ -1382,8 +1445,10 @@ function update() {
   updateHealPads();
   managePopulation();
   // Wanted-level decay.
-  if (crimeCd > 0) crimeCd--;
-  else if (wantedHeat > 0) { wantedHeat = Math.max(0, wantedHeat - TUNING.heatDecay); const w = Math.floor(wantedHeat); if (w !== wanted) { const from = wanted; wanted = w; updateStars(); gameEvents.emit('wanted:change', { from, to: w }); } }
+  if (!survivalRun) {
+    if (crimeCd > 0) crimeCd--;
+    else if (wantedHeat > 0) { wantedHeat = Math.max(0, wantedHeat - TUNING.heatDecay); const w = Math.floor(wantedHeat); if (w !== wanted) { const from = wanted; wanted = w; updateStars(); gameEvents.emit('wanted:change', { from, to: w }); } }
+  }
   // Siren of the police hunting you.
   if (wanted > 0 && frame % 26 === 0) sfx.siren((frame / 26) % 2 < 1);
   // Siren on your own service vehicle (mission running, or switched on with Space).
