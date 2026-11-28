@@ -234,6 +234,7 @@ function endGame(reason) {
     renderLadder();
     if (glw) glw.classList.remove('hidden');
     const rows = ladderRows(), my = rows.findIndex(x => x.me) + 1;
+    awardMatchXp({ reason, playedFrames: matchElapsedFrames, place: my, players: rows.length, kills: net.kills });
     if (r) r.textContent = t('go.mpRank', { name: playerName, rank: my, tot: rows.length,
                                             kills: net.kills, deaths: net.deaths });
   } else {
