@@ -47,4 +47,12 @@ function matchSummaryParts(options) {
   return parts;
 }
 
-if (typeof module !== 'undefined') module.exports = { makeIcon, setSegmentValue, syncSegmentedControl, bindSegmentedControls, matchSummaryParts };
+const INVITE_CODE_PATTERN = /^[A-Z0-9]{4,12}$/;
+
+function parseInviteCode(text) {
+  const roomMatch = /room=([^&#\s]*)/i.exec(text);
+  const code = (roomMatch ? roomMatch[1] : text).replace(/\s+/g, '').toUpperCase();
+  return INVITE_CODE_PATTERN.test(code) ? code : null;
+}
+
+if (typeof module !== 'undefined') module.exports = { makeIcon, parseInviteCode, setSegmentValue, syncSegmentedControl, bindSegmentedControls, matchSummaryParts };

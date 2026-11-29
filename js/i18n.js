@@ -371,12 +371,13 @@ const STR = {
     'dur.30': '30 minuti', 'dur.60': '60 minuti',
 
     // ---- Multiplayer ----
-    'mp.title': '🌐 Multigiocatore',
-    'mp.note': 'Ospita una partita e condividi il link (con password facoltativa e numero massimo di ' +
-      'giocatori), oppure entra nella stanza di un amico. In partita la <b>classifica</b> ' +
-      '(stesi / morti / soldi) si apre con <b>Tab</b> o col pulsante 🏆. Nelle <b>partite pubbliche</b> trovi ' +
-      'quelle aperte a tutti: un clic e sei dentro.',
-    'mp.public': '🌍 Partite pubbliche',
+    'mp.title': 'Multigiocatore',
+    'mp.public': 'Esplora partite pubbliche',
+    'mp.publicSub': 'Stanze aperte a tutti, entra al volo',
+    'mp.hostSub': 'Privata o pubblica, fino a 8 giocatori',
+    'mp.joinSub': 'Il codice che ti ha mandato chi ospita',
+    'mp.joinGo': 'Entra',
+    'mp.tabNote': 'In partita, Tab o il pulsante trofeo aprono la classifica della stanza',
     'pub.title': '🌍 Partite pubbliche',
     'pub.count': '{n} partite · aggiornata ogni 5 s',
     'pub.countOne': '1 partita · aggiornata ogni 5 s',
@@ -391,8 +392,8 @@ const STR = {
     'pub.full': 'Piena',
     'pub.empty': 'Nessuna partita pubblica in corso. Creane una e falla trovare agli altri!',
     'pub.error': 'Elenco non raggiungibile: riprova fra un momento.',
-    'mp.host': '🏠 Crea una partita',
-    'mp.join': '🔗 Entra con un codice',
+    'mp.host': 'Crea una partita',
+    'mp.join': 'Entra con codice invito',
     'mp.noServer': '🌐 Server multigiocatore non configurato',
     'mp.noMissions': '🌐 In multigiocatore non ci sono missioni — dai la caccia agli altri!',
 
@@ -976,11 +977,13 @@ const STR = {
     'dur.5': '5 minutes', 'dur.10': '10 minutes', 'dur.15': '15 minutes',
     'dur.30': '30 minutes', 'dur.60': '60 minutes',
 
-    'mp.title': '🌐 Multiplayer',
-    'mp.note': 'Host a game and share the link (with an optional password and a maximum number of players), ' +
-      'or join a friend\'s room. In game the <b>scoreboard</b> (downs / deaths / cash) opens with <b>Tab</b> ' +
-      'or the 🏆 button. In <b>Public games</b> you find the ones open to everyone: one click and you are in.',
-    'mp.public': '🌍 Public games',
+    'mp.title': 'Multiplayer',
+    'mp.public': 'Browse public games',
+    'mp.publicSub': 'Rooms open to everyone, jump right in',
+    'mp.hostSub': 'Private or public, up to 8 players',
+    'mp.joinSub': 'The code your host sent you',
+    'mp.joinGo': 'Join',
+    'mp.tabNote': 'In a match, Tab or the trophy button opens the room leaderboard',
     'pub.title': '🌍 Public games',
     'pub.count': '{n} games · refreshed every 5 s',
     'pub.countOne': '1 game · refreshed every 5 s',
@@ -995,8 +998,8 @@ const STR = {
     'pub.full': 'Full',
     'pub.empty': 'No public game in progress. Create one and let the others find it!',
     'pub.error': 'Cannot reach the games list: try again in a moment.',
-    'mp.host': '🏠 Create a game',
-    'mp.join': '🔗 Join with a code',
+    'mp.host': 'Create a game',
+    'mp.join': 'Join with an invite code',
     'mp.noServer': '🌐 Multiplayer server not configured',
     'mp.noMissions': '🌐 No missions in multiplayer — hunt the other players instead!',
 

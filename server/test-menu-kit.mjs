@@ -52,7 +52,7 @@ const buildPage = (inputId, values, initialValue) => {
 const loadKit = document => {
   const context = vm.createContext({ document, Event: class { constructor(type) { this.type = type; } } });
   vm.runInContext(kitSource, context, { filename: 'menu-kit.js' });
-  return vm.runInContext('({ makeIcon, setSegmentValue, syncSegmentedControl, bindSegmentedControls })', context);
+  return vm.runInContext('({ makeIcon, parseInviteCode, setSegmentValue, syncSegmentedControl, bindSegmentedControls })', context);
 };
 
 const pressedStates = buttons => buttons.map(button => button.getAttribute('aria-pressed')).join(',');
@@ -110,6 +110,20 @@ console.log('makeIcon');
   ok(icon.getAttribute('aria-hidden') === 'true', 'aria-hidden true');
   ok(icon.children.length === 1 && icon.children[0].tag === 'use' && icon.children[0].getAttribute('href') === '#ph-taxi', 'child use points at the sprite symbol');
   ok(kit.makeIcon('taxi').getAttribute('class') === 'ico', 'class is just ico without an extra class');
+}
+
+console.log('parseInviteCode');
+{
+  const kit = loadKit(buildPage('x', [], '').document);
+  ok(kit.parseInviteCode(' abc123 ') === 'ABC123', 'trims and uppercases');
+  ok(kit.parseInviteCode('https://libre.city/#room=abc123') === 'ABC123', 'takes the code after room= in a link');
+  ok(kit.parseInviteCode('#room=PSHIFT&x=1') === 'PSHIFT', 'stops at the next parameter');
+  ok(kit.parseInviteCode('A B C 1 2 3') === 'ABC123', 'removes inner whitespace');
+  ok(kit.parseInviteCode('ab') === null, 'too short is null');
+  ok(kit.parseInviteCode('ABC-12') === null, 'a dash is null');
+  ok(kit.parseInviteCode('') === null, 'empty is null');
+  ok(kit.parseInviteCode('ABCDEFGHIJKLM') === null, 'thirteen characters is null');
+  ok(kit.parseInviteCode('#room=') === null, 'empty room value is null');
 }
 
 console.log('matchSummaryParts');

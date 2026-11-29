@@ -1,5 +1,6 @@
 import fs from 'node:fs';
 import path from 'node:path';
+import vm from 'node:vm';
 
 const rootDir = path.join(import.meta.dirname, '..');
 const html = fs.readFileSync(path.join(rootDir, 'index.html'), 'utf8');
@@ -142,6 +143,55 @@ console.log('free play setup');
   const transitionSelectors = html.slice(mediaOpenBrace + 1, ruleOpenBrace).split(',').map(selector => selector.trim());
   const transitionRules = [...html.matchAll(/\n\s*([^{}\n]*#spPanel[^{}]*)\{[^}]*transition:/g)].flatMap(match => match[1].split(',').map(selector => selector.trim()));
   ok(transitionRules.length > 0 && transitionRules.every(selector => transitionSelectors.includes(selector)), 'every #spPanel transition is listed under reduced motion');
+}
+
+console.log('multiplayer hub');
+{
+  const uiSource = fs.readFileSync(path.join(rootDir, 'js', 'ui.js'), 'utf8');
+  const kitSource = fs.readFileSync(path.join(rootDir, 'js', 'menu-kit.js'), 'utf8');
+  const mpStart = html.indexOf('<div id="mpPanel"');
+  const mpMarkup = html.slice(mpStart, html.indexOf('<div id="publicPanel"', mpStart));
+  const tagOf = id => { const at = mpMarkup.indexOf('id="' + id + '"'); return mpMarkup.slice(mpMarkup.lastIndexOf('<', at), mpMarkup.indexOf('>', at) + 1); };
+  ok(mpStart > 0 && /PANELS = \[[^\]]*'mpPanel'/.test(uiSource) && /^<div id="mpPanel" class="menu-screen hidden">/.test(mpMarkup), '#mpPanel is a menu screen listed in PANELS');
+  ok(inOrder(mpMarkup, ['id="mpBack"', 'id="mpPublicBtn"', 'id="mpHostBtn"', 'id="mpJoinCode"', 'id="mpJoinGo"', 'data-i18n="mp.tabNote"']), 'back, public, host, code field, join button, tab note in order');
+  const codeTag = tagOf('mpJoinCode');
+  ok(codeTag.includes('maxlength="12"') && codeTag.includes('autocomplete="off"') && codeTag.includes('spellcheck="false"') && /class="[^"]*\bjoin-code\b/.test(codeTag), 'code field has maxlength 12, no autocomplete, no spellcheck, the join-code class');
+  const codeRuleStart = html.indexOf('#mpPanel .join-code {');
+  ok(codeRuleStart > 0 && html.slice(codeRuleStart, html.indexOf('}', codeRuleStart)).includes("'JetBrains Mono'"), 'join-code uses the mono font');
+  ok(!html.includes('mpJoinBtn') && !uiSource.includes('mpJoinBtn'), 'the old join button is gone');
+  ok(!i18nSource.includes("'mp.note'") && !html.includes('mp.note'), 'the old multiplayer note is gone');
+  ok(html.indexOf('id="mpPublicBtn"') < html.indexOf('id="mpHostBtn"'), 'public button stays before host button');
+  ok(['mp.publicSub', 'mp.hostSub', 'mp.joinSub', 'mp.joinGo', 'mp.tabNote'].every(key => mpMarkup.includes('data-i18n="' + key + '"')), 'every hub text carries its i18n key');
+  const reducedMotionStart = html.indexOf('@media (prefers-reduced-motion:reduce)');
+  const reducedSelectors = html.slice(reducedMotionStart, html.indexOf('transition:none !important', reducedMotionStart)).split(',').map(entry => entry.trim());
+  ok(reducedSelectors.includes('#mpPanel .hub-card'), 'multiplayer hub card transitions are disabled under reduced motion');
+  const mpCardRule = html.slice(html.indexOf('#mpPanel .hub-card, #spHubPanel .hub-card {'), html.indexOf('}', html.indexOf('#mpPanel .hub-card, #spHubPanel .hub-card {')));
+  ok(mpCardRule.includes('transition:') && /\.hub-card\s*\{/.test(mpCardRule), 'the shared card rule that carries the transition covers #mpPanel');
+
+  const hubFunctionStart = uiSource.indexOf('function joinFromHub()');
+  const hubFunctionSource = uiSource.slice(hubFunctionStart, uiSource.indexOf('\n}', hubFunctionStart) + 2);
+  ok(hubFunctionStart > 0 && hubFunctionSource.indexOf('showJoinPanel()') > 0 && hubFunctionSource.indexOf('showJoinPanel()') < hubFunctionSource.indexOf("$('#joinGo').onclick()"), 'joinFromHub shows the join panel before it runs the join');
+  ok(!/innerHTML|insertAdjacentHTML/.test(hubFunctionSource) && !/innerHTML|insertAdjacentHTML/.test(uiSource.slice(uiSource.indexOf("const hubCodeInput"), uiSource.indexOf("// Enter in the \"join\" panel"))), 'the invite field never goes through HTML');
+  ok(uiSource.includes("onClick('mpJoinGo', joinFromHub);") && /hubCodeInput\.addEventListener\('keydown', e => \{ if \(e\.key === 'Enter'\) joinFromHub\(\); \}\);/.test(uiSource) && uiSource.includes("hubCodeInput.value = parseInviteCode(pasted) || pasted;"), 'button, Enter and paste are wired');
+
+  const runJoinFromHub = typedCode => {
+    const calls = [];
+    const elements = { '#mpJoinCode': { value: typedCode }, '#joinCode': { value: '' }, '#joinStatus': { textContent: '' }, '#joinGo': { onclick() { calls.push('joinGo'); } } };
+    const context = vm.createContext({
+      $: selector => elements[selector],
+      t: key => '<' + key + '>',
+      showJoinPanel() { calls.push('showJoinPanel'); },
+    });
+    vm.runInContext(kitSource + hubFunctionSource, context);
+    context.joinFromHub();
+    return { calls: calls.join(','), joinCode: elements['#joinCode'].value, status: elements['#joinStatus'].textContent };
+  };
+  const good = runJoinFromHub(' abc123 ');
+  ok(good.calls === 'showJoinPanel,joinGo' && good.joinCode === 'ABC123' && good.status === '', 'a valid code fills the join panel and runs the join');
+  const link = runJoinFromHub('https://x/#room=abc123');
+  ok(link.joinCode === 'ABC123' && link.calls === 'showJoinPanel,joinGo', 'an invite link is reduced to its code');
+  const bad = runJoinFromHub('junk!');
+  ok(bad.calls === 'showJoinPanel' && bad.joinCode === 'junk!' && bad.status === '<join.badCode>', 'a bad code opens the join panel with the raw text and the bad code status, without joining');
 }
 
 console.log(`\n${pass} passed, ${fail} failed`);

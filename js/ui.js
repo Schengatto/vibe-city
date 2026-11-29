@@ -605,7 +605,6 @@ onClick('mpHostBtn', () => {
   syncHostPassField();
   showPanel('hostPanel');
 });
-onClick('mpJoinBtn', () => showJoinPanel());
 onClick('hostBack', () => showPanel('mpPanel'));
 onClick('joinBack', () => showPanel('mpPanel'));
 
@@ -704,6 +703,30 @@ onClick('joinGo', () => {
     startMatch();
   });
 });
+function joinFromHub() {
+  const rawCode = $('#mpJoinCode').value;
+  const code = parseInviteCode(rawCode);
+  showJoinPanel();
+  if (code === null) {
+    $('#joinCode').value = rawCode;
+    $('#joinStatus').textContent = t('join.badCode');
+    return;
+  }
+  $('#joinCode').value = code;
+  $('#joinGo').onclick();
+}
+onClick('mpJoinGo', joinFromHub);
+{
+  const hubCodeInput = $('#mpJoinCode');
+  if (hubCodeInput) {
+    hubCodeInput.addEventListener('keydown', e => { if (e.key === 'Enter') joinFromHub(); });
+    hubCodeInput.addEventListener('paste', e => {
+      e.preventDefault();
+      const pasted = e.clipboardData.getData('text');
+      hubCodeInput.value = parseInviteCode(pasted) || pasted;
+    });
+  }
+}
 // Enter in the "join" panel's fields = the Join button.
 for (const id of ['joinCode', 'joinPass', 'joinName']) {
   const el = $('#' + id);
