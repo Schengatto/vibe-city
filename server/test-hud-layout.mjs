@@ -1,0 +1,80 @@
+import vm from 'node:vm';
+import { readSource } from './render-test-kit.mjs';
+
+let pass = 0, fail = 0;
+const ok = (cond, msg) => { if (cond) { pass++; console.log('  OK ', msg); } else { fail++; console.log('  XX FAIL:', msg); } };
+
+const html = readSource('../index.html');
+const renderSource = readSource('render.js');
+const uiSource = readSource('ui.js');
+const inputSource = readSource('input.js');
+const i18nSource = readSource('i18n.js');
+
+const hudTopMarkupStart = html.indexOf('<div id="hudTop">');
+const hudTopMarkupEnd = html.indexOf('<div id="mpBadge"');
+const hudTopMarkup = html.slice(hudTopMarkupStart, hudTopMarkupEnd);
+const pauseMarkup = html.slice(html.indexOf('<div id="pause"'), html.indexOf('<div id="gameOver"'));
+const hudTopRule = html.match(/#hudTop \{[^}]*\}/)[0];
+
+ok(hudTopMarkupStart > 0 && hudTopMarkupEnd > hudTopMarkupStart, 'hudTop markup block exists');
+for (const edge of ['top', 'left', 'right']) ok(hudTopRule.includes(`env(safe-area-inset-${edge}`), `#hudTop padding uses the ${edge} safe-area inset`);
+for (const id of ['hudLeft', 'hudCentre', 'hudRight', 'missionLine', 'wanted', 'status', 'shiftHud', 'hudSecondary', 'btnPause', 'mini']) {
+  ok(hudTopMarkup.includes(`id="${id}"`), `#${id} sits inside #hudTop`);
+}
+const secondaryMarkup = hudTopMarkup.slice(hudTopMarkup.indexOf('id="hudSecondary"'), hudTopMarkup.indexOf('<canvas'));
+for (const id of ['score', 'gear', 'mutatorBadges']) ok(secondaryMarkup.includes(`id="${id}"`), `#${id} is in the secondary row`);
+ok(hudTopMarkup.indexOf('id="mini"') > hudTopMarkup.indexOf('id="status"'), 'minimap follows the status block in the right zone');
+
+ok(!html.includes('id="btnMissions"') && !html.includes('id="btnLadder"'), 'touch missions and ladder buttons are gone');
+ok(pauseMarkup.includes('id="pauseMissions"') && pauseMarkup.includes('id="pauseLadder"'), 'pause panel holds the missions and ladder buttons');
+ok(!inputSource.includes("bindBtn('btnMissions'") && !inputSource.includes("bindBtn('btnLadder'"), 'input.js no longer binds the removed buttons');
+ok(/\$\('#pauseLadder'\);[^\n]*netActive\(\)/.test(uiSource), 'togglePause shows the ladder button only in multiplayer');
+ok(/onClick\('pauseMissions'/.test(uiSource) && /onClick\('pauseLadder'/.test(uiSource), 'pause buttons are wired');
+
+ok(!renderSource.includes('roundRect(vw / 2 - tw / 2 - 12, 10,'), 'render.js no longer draws the mission box on the canvas');
+ok(renderSource.includes('setMissionLine('), 'render.js feeds the DOM mission line');
+ok(/hudBandBottom\(\)/.test(renderSource), 'gunshop box offsets itself with hudBandBottom()');
+
+ok(i18nSource.split("'pause.missions'").length === 3 && i18nSource.split("'pause.ladder'").length === 3, 'pause.missions and pause.ladder exist in both languages');
+
+const makeElement = () => ({
+  textContent: '',
+  hiddenState: true,
+  classList: { toggle(name, force) { this.owner.hiddenState = force; }, owner: null },
+});
+const missionLine = makeElement();
+missionLine.classList.owner = missionLine;
+let rectReads = 0;
+let rightPosition = 'static';
+const bottoms = { '#hudLeft': 50, '#hudCentre': 80, '#hudRight': 200 };
+const resizeListeners = [];
+const context = {
+  $: selector => selector === '#missionLine' ? missionLine : { getBoundingClientRect: () => { rectReads++; return { bottom: bottoms[selector] }; } },
+  getComputedStyle: () => ({ position: rightPosition }),
+  addEventListener: (type, listener) => { if (type === 'resize') resizeListeners.push(listener); },
+};
+vm.createContext(context);
+const band = vm.runInContext(
+  uiSource.slice(uiSource.indexOf('const missionLineEl'), uiSource.indexOf('// ---- Pause')) +
+  '\n({ setMissionLine, hudBandBottom });',
+  context
+);
+
+band.setMissionLine('Deliver');
+ok(missionLine.textContent === 'Deliver' && missionLine.hiddenState === false, 'setMissionLine writes text and shows the line');
+missionLine.textContent = 'sentinel';
+band.setMissionLine('Deliver');
+ok(missionLine.textContent === 'sentinel', 'setMissionLine skips the write when the text is unchanged');
+band.setMissionLine('');
+ok(missionLine.hiddenState === true, 'empty text hides the line');
+
+ok(band.hudBandBottom() === 80, 'band bottom is the lowest of the left and centre zones');
+const readsAfterFirst = rectReads;
+band.hudBandBottom(); band.hudBandBottom();
+ok(rectReads === readsAfterFirst, 'band bottom is cached between calls');
+rightPosition = 'absolute';
+resizeListeners.forEach(listener => listener());
+ok(band.hudBandBottom() === 200, 'band bottom includes the pinned right zone after a resize');
+
+console.log(`\n${pass} passed, ${fail} failed`);
+process.exit(fail ? 1 : 0);

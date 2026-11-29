@@ -139,9 +139,7 @@ function bindBtn(id, fn) {
 }
 bindBtn('btnCar', toggleCar);
 bindBtn('btnHorn', hornOrSiren);
-bindBtn('btnMissions', toggleMissions);
 bindBtn('btnEmote', toggleEmoteBar);
-bindBtn('btnLadder', () => toggleLadder());   // multiplayer scoreboard (only visible in a 🌐 match)
 // Weapon bar: tap an icon to equip (or to buy at the gun shop).
 const wpnBar = document.getElementById('wpnBar');
 if (wpnBar) WEAPONS.forEach((w, i) => {

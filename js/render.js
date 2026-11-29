@@ -1682,7 +1682,8 @@ function drawGunshopMenu() {
     (player.owned[i] ? t(i === player.weaponIdx ? 'shop.inUse' : 'shop.owned') : `$${w.price}`));
   let wmax = ctx.measureText(title).width;
   for (const r of rows) wmax = Math.max(wmax, ctx.measureText(r).width);
-  const bw = wmax + 36, bh = 40 + rows.length * 22 + 8, bx = vw / 2 - bw / 2, by = 96;
+  const bw = wmax + 36, bh = 40 + rows.length * 22 + 8, bx = vw / 2 - bw / 2;
+  const by = Math.min(Math.max(96, hudBandBottom() + 8), Math.max(8, vh - bh - 8));
   ctx.fillStyle = 'rgba(10,12,18,.82)'; roundRect(bx, by, bw, bh, 12); ctx.fill();
   ctx.strokeStyle = 'rgba(255,210,58,.55)'; ctx.lineWidth = 2; roundRect(bx, by, bw, bh, 12); ctx.stroke();
   ctx.textAlign = 'center';
@@ -1756,6 +1757,7 @@ function drawPatrolGuide() {
   const msg = t('patrol.box', { pay: patrol.pay, s: Math.ceil(patrol.timer / 60) });
   drawGuide(patrol.robber, '#4a8aff', msg);
 }
+let missionLineFrameText = '';
 function drawGuide(tgt, col, msg) {
   if (!tgt) return;
   const pxs = player.x - camX, pys = player.y - camY;
@@ -1783,14 +1785,7 @@ function drawGuide(tgt, col, msg) {
     ctx.beginPath(); ctx.arc(bx, by, pr, 0, TAU); ctx.fill();
     ctx.globalAlpha = 1;
   }
-  // Mission panel, top centre.
-  if (msg) {
-    ctx.font = 'bold 14px Trebuchet MS'; ctx.textAlign = 'center';
-    const tw = ctx.measureText(msg).width;
-    ctx.fillStyle = 'rgba(0,0,0,.55)'; roundRect(vw / 2 - tw / 2 - 12, 10, tw + 24, 26, 13); ctx.fill();
-    ctx.fillStyle = '#ffd23a'; ctx.fillText(msg, vw / 2, 28);
-    ctx.textAlign = 'left';
-  }
+  missionLineFrameText = msg || '';
 }
 // ---------- Multiplayer: arrows pointing at the other players ----------
 // There are no jobs in multiplayer: in their place an always-visible coloured arrow points
@@ -2415,6 +2410,8 @@ function render() {
   drawRescueGuide();
   drawPatrolGuide();
   drawFireGuide();
+  setMissionLine(missionLineFrameText);
+  missionLineFrameText = '';
   if (typeof drawRace === 'function') drawRace();
   drawPlayerArrows();                           // multiplayer: arrows towards the rivals
   drawGunshopMenu();

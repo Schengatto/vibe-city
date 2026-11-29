@@ -205,12 +205,33 @@ async function renderLeaderboard(container) {
   }
 }
 
+const missionLineEl = $('#missionLine');
+let missionLineText = '';
+function setMissionLine(text) {
+  if (!missionLineEl || text === missionLineText) return;
+  missionLineText = text;
+  missionLineEl.textContent = text;
+  missionLineEl.classList.toggle('hidden', !text);
+}
+let hudBandBottomCache = null;
+function hudBandBottom() {
+  if (hudBandBottomCache !== null) return hudBandBottomCache;
+  const rightPinned = getComputedStyle($('#hudRight')).position === 'absolute';
+  const zones = ['#hudLeft', '#hudCentre'].concat(rightPinned ? ['#hudRight'] : []);
+  hudBandBottomCache = Math.max(0, ...zones.map(selector => $(selector).getBoundingClientRect().bottom));
+  return hudBandBottomCache;
+}
+const invalidateHudBandBottom = () => { hudBandBottomCache = null; };
+addEventListener('resize', invalidateHudBandBottom);
+if (typeof ResizeObserver === 'function') new ResizeObserver(invalidateHudBandBottom).observe($('#hudTop'));
+
 // ---- Pause (Esc, or the ⏸ button on touch) ----
 function togglePause() {
   if (!started) return;
   paused = !paused;
   const el = $('#pause'); if (el) el.classList.toggle('hidden', !paused);
   const pc = $('#pauseShare'); if (pc) pc.classList.toggle('hidden', !netActive());   // invite, in multiplayer
+  const pl = $('#pauseLadder'); if (pl) pl.classList.toggle('hidden', !netActive());
   const ps = $('#pauseSave');                                                         // 💾 save: single-player only
   if (ps) { ps.classList.toggle('hidden', netActive() || !!runConfig); ps.textContent = t('pause.save'); ps.disabled = false; }
   const qb = $('#quitBtn'); if (qb) qb.textContent = t(runConfig ? (runConfig.mode === 'race' ? 'race.quit' : 'shift.quit') : 'pause.quit');
@@ -424,6 +445,8 @@ onClick('boardBack', showMenu);
 onClick('howtoBtn', () => showPanel('howtoPanel'));
 onClick('howtoBack', showMenu);
 onClick('resumeBtn', togglePause);
+onClick('pauseMissions', () => { togglePause(); toggleMissions(); });
+onClick('pauseLadder', () => { togglePause(); toggleLadder(); });
 // 💾 Saves the running match (single-player only): feedback on the button itself.
 onClick('pauseSave', () => {
   const ok = saveGame();
