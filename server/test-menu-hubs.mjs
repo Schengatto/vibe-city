@@ -107,5 +107,42 @@ console.log('5) against the clock');
   ok(transitionSelectors.includes('#shiftPanel .job') && transitionSelectors.includes('#shiftPanel .job-go'), 'job row and job-go transitions are listed under reduced motion');
 }
 
+console.log('free play setup');
+{
+  const uiSource = fs.readFileSync(path.join(rootDir, 'js', 'ui.js'), 'utf8');
+  const setupStart = html.indexOf('<div id="spPanel"');
+  const setupMarkup = html.slice(setupStart, html.indexOf('<div id="shiftPanel"', setupStart));
+  ok(setupStart > 0 && /<div id="spPanel" class="menu-screen hidden">/.test(setupMarkup), '#spPanel is a menu screen');
+  ok(setupMarkup.includes('id="spBack"') && setupMarkup.includes('class="back-arrow"') && setupMarkup.includes('data-i18n="sp.title"'), 'header has the back arrow and the title');
+  ok(['<input type="hidden" id="spViolence" value="on">', '<input type="hidden" id="spDuration" value="10">', '<input type="hidden" id="spDayNight" value="on">', '<input type="hidden" id="spSize" value="P">'].every(input => setupMarkup.includes(input)), 'the four value inputs are hidden inputs with their defaults');
+  ok(!/<select/.test(setupMarkup), 'no select is left in the setup');
+  const durationStart = setupMarkup.indexOf('data-input="spDuration"');
+  const durationSegment = setupMarkup.slice(durationStart, setupMarkup.indexOf('</div>', durationStart));
+  const durationValues = [...durationSegment.matchAll(/data-value="(\d+)"/g)].map(match => match[1]);
+  ok(durationValues.join(',') === '5,10,15,30,60,0', 'duration segment holds 5, 10, 15, 30, 60 and no limit');
+  const noLimitButton = durationSegment.slice(durationSegment.indexOf('data-value="0"'));
+  ok(noLimitButton.includes('#ph-infinity') && noLimitButton.includes('data-i18n-aria="sp.noLimit"'), 'the no limit button shows the infinity icon with a label');
+  const violenceStart = setupMarkup.indexOf('data-input="spViolence"');
+  ok([...setupMarkup.slice(violenceStart, setupMarkup.indexOf('</div>', violenceStart)).matchAll(/data-value="(on|off)"/g)].map(match => match[1]).join(',') === 'on,off', 'violence segment holds on and off');
+  const sizeStart = setupMarkup.indexOf('data-input="spSize"');
+  const sizeTiles = setupMarkup.slice(sizeStart, setupMarkup.indexOf('</div>', sizeStart));
+  ok([...sizeTiles.matchAll(/data-value="([PMG])"/g)].map(match => match[1]).join(',') === 'P,M,G' && ['sp.area1', 'sp.area2', 'sp.area4'].every(key => sizeTiles.includes(`data-i18n="${key}"`)), 'map tiles P, M, G carry the area labels');
+  ok(['id="spMutatorCount"', 'id="spSummary"', 'id="spViolenceHint"', 'id="spMutators"', 'id="spGo"'].every(marker => setupMarkup.includes(marker)) && setupMarkup.includes('#ph-play-fill'), 'count, summary, violence hint, mutator list and the start button with the play icon exist');
+  ok(inOrder(setupMarkup, ['id="spViolenceHint"', 'id="spMutators"', 'id="spSummary"', 'id="spGo"']), 'rules, mutators, then the footer in order');
+  ok(!html.includes('spMutatorDesc') && !html.includes('sp.note') && !i18nSource.includes("'sp.note'"), 'the mutator description line and the old note are gone');
+  const openBody = uiSource.slice(uiSource.indexOf('function openSpPanel('), uiSource.indexOf('\n}', uiSource.indexOf('function openSpPanel(')));
+  const syncedIds = (uiSource.match(/const FREE_PLAY_INPUT_IDS = \[([^\]]*)\];/) || ['', ''])[1].split(',').map(id => id.trim().replace(/'/g, ''));
+  ok(syncedIds.join(',') === 'spViolence,spDuration,spDayNight,spSize' && openBody.includes('for (const inputId of FREE_PLAY_INPUT_IDS) syncSegmentedControl(inputId);') && openBody.includes('fillSpMutatorPick(mutatorIds);'), 'openSpPanel syncs the four segments');
+  ok(uiSource.includes('function renderFreePlaySummary()') && uiSource.slice(uiSource.indexOf('function updateSpMutatorCount()')).split('\n}')[0].includes('renderFreePlaySummary();') && uiSource.includes("input.addEventListener('change', refreshFreePlaySetup)"), 'segment changes and mutator toggles refresh the summary');
+  ok(/MUTATOR_ICON_NAMES = \{ night: 'moon-stars', traffic2x: 'traffic-signal', copsAggro: 'siren', glassCars: 'car-profile', tightClock: 'timer', crowds: 'users-three' \}/.test(uiSource), 'mutator icon names are mapped');
+  ok(uiSource.includes("onClick('spBack', openSpHub)"), 'back returns to the hub');
+  const reducedMotionStart = html.indexOf('@media (prefers-reduced-motion:reduce)');
+  const mediaOpenBrace = html.indexOf('{', reducedMotionStart);
+  const ruleOpenBrace = html.indexOf('{', mediaOpenBrace + 1);
+  const transitionSelectors = html.slice(mediaOpenBrace + 1, ruleOpenBrace).split(',').map(selector => selector.trim());
+  const transitionRules = [...html.matchAll(/\n\s*([^{}\n]*#spPanel[^{}]*)\{[^}]*transition:/g)].flatMap(match => match[1].split(',').map(selector => selector.trim()));
+  ok(transitionRules.length > 0 && transitionRules.every(selector => transitionSelectors.includes(selector)), 'every #spPanel transition is listed under reduced motion');
+}
+
 console.log(`\n${pass} passed, ${fail} failed`);
 process.exit(fail ? 1 : 0);

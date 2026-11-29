@@ -253,20 +253,33 @@ const hasRotatedBlit = recording => {
 {
   const html = fs.readFileSync(new URL('../index.html', import.meta.url), 'utf8');
   ok(!html.includes('setDayNight'), 'the personal settings toggle is gone');
-  for (const panel of ['sp', 'host']) {
-    const field = html.match(new RegExp(`<select id="${panel}DayNight">[\\s\\S]*?<\\/select>`));
-    ok(field
-      && new RegExp(`<label for="${panel}DayNight" data-i18n="sp\\.dayNight">`).test(html)
-      && /value="on" selected[^>]*data-i18n="sp\.dayNightOn"/.test(field[0])
-      && /value="off"[^>]*data-i18n="sp\.dayNightOff"/.test(field[0]), `${panel} panel has a day/night select defaulting to on`);
-    ok(new RegExp(`id="${panel}Duration">[\\s\\S]*?<\\/select>\\s*<\\/div>\\s*<div class="field">\\s*<label for="${panel}DayNight"`).test(html), `${panel}DayNight sits right after the duration field`);
+  for (const panel of ['sp']) {
+    const segmentStart = html.indexOf(`<div class="seg" data-input="${panel}DayNight">`);
+    const segment = html.slice(segmentStart, html.indexOf('</div>', segmentStart));
+    const buttons = segment.match(/<button[\s\S]*?<\/button>/g) || [];
+    ok(segmentStart > 0 && buttons.length === 2
+      && buttons[0].includes('data-value="on"') && buttons[0].includes('aria-pressed="true"') && buttons[0].includes('data-i18n="sp.dayNightOn"')
+      && buttons[1].includes('data-value="off"') && buttons[1].includes('aria-pressed="false"') && buttons[1].includes('data-i18n="sp.dayNightOff"')
+      && html.includes(`<input type="hidden" id="${panel}DayNight" value="on">`)
+      && !html.includes(`<select id="${panel}DayNight">`), `${panel} panel has a day/night segmented control defaulting to on`);
+    const fieldOrder = [`id="${panel}Duration"`, `data-input="${panel}Size"`, `data-input="${panel}DayNight"`].map(marker => html.indexOf(marker));
+    ok(fieldOrder.every(position => position > 0) && fieldOrder[0] < fieldOrder[1] && fieldOrder[1] < fieldOrder[2], `${panel}DayNight sits after the duration and map fields`);
+  }
+
+  {
+    const hostField = html.match(/<select id="hostDayNight">[\s\S]*?<\/select>/);
+    ok(hostField
+      && /<label for="hostDayNight" data-i18n="sp\.dayNight">/.test(html)
+      && /value="on" selected[^>]*data-i18n="sp\.dayNightOn"/.test(hostField[0])
+      && /value="off"[^>]*data-i18n="sp\.dayNightOff"/.test(hostField[0]), 'host panel has a day/night select defaulting to on');
+    ok(/id="hostDuration">[\s\S]*?<\/select>\s*<\/div>\s*<div class="field">\s*<label for="hostDayNight"/.test(html), 'hostDayNight sits right after the duration field');
   }
 
   const i18n = readSource('i18n.js');
   const expected = {
-    'sp.dayNight': ['Ciclo giorno/notte', 'Day/night cycle'],
-    'sp.dayNightOn': ['Sì — giorno e notte', 'Yes — day and night'],
-    'sp.dayNightOff': ['No — sempre giorno', 'No — always day']
+    'sp.dayNight': ['Giorno e notte', 'Day and night'],
+    'sp.dayNightOn': ['Ciclo completo', 'Full cycle'],
+    'sp.dayNightOff': ['Sempre giorno', 'Always day']
   };
   const countOf = line => i18n.split(line).length - 1;
   ok(Object.entries(expected).every(([key, [it, en]]) => countOf(`'${key}': '${it}',`) === 1 && countOf(`'${key}': '${en}',`) === 1) && !i18n.includes("'set.dayNight"), 'IT and EN define the map option keys and drop the settings keys');

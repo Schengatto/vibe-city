@@ -127,10 +127,11 @@ ok(endGameBody.indexOf('finishRun(reason); return;') < endGameBody.indexOf("$('#
 const gameOverBlock = indexHtml.slice(indexHtml.indexOf('<div id="gameOver"'));
 ok(gameOverBlock.indexOf('id="goMutators"') > 0 && gameOverBlock.indexOf('id="goMutators"') < gameOverBlock.indexOf('id="goLadderWrap"'), 'index.html has #goMutators inside #gameOver');
 ok(ui.indexOf('function updateMutatorBadges()') > ui.indexOf('function startMatch(') && ui.indexOf('function updateMutatorBadges()') < ui.indexOf('// ---- Single-player: creation panel'), 'mutator UI helpers sit next to startMatch, above the single-player banner');
-const i18nKeys = ['hud.mutators', 'mut.title', ...mutatorIds.flatMap(id => ['mut.' + id, 'mut.' + id + 'Desc'])];
+const i18nKeys = ['hud.mutators', 'mut.title', 'mut.countNone', 'mut.countOne', 'mut.count', ...mutatorIds.flatMap(id => ['mut.' + id, 'mut.' + id + 'Desc'])];
 ok(i18nKeys.every(key => occurrences(i18nSource, `'${key}':`) === 2), 'every mutator i18n key exists in both catalogs');
 ok(!/mutatorOfWeek|utcWeekIndex|MS_PER_WEEK|MS_MONDAY_OFFSET/.test(mutatorsSource + ui), 'the weekly mutator code is gone');
 ok(!indexHtml.includes('mutatorWeek') && !i18nSource.includes('menu.mutatorWeek'), 'the weekly mutator markup and strings are gone');
+ok(ui.includes('function updateSpMutatorCount()') && ui.includes("$('#spMutatorCount')") && !ui.includes('updateSpMutatorDesc') && !indexHtml.includes('spMutatorDesc'), 'the mutator description line gave way to the active counter');
 ok(!/function openSpPanel\([\s\S]*?\n\}/.exec(ui)[0].includes('store.set'), 'openSpPanel never stores the pick');
 
 console.log(`\n${pass} passed, ${fail} failed`);

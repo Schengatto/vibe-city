@@ -32,4 +32,19 @@ function bindSegmentedControls() {
   }
 }
 
-if (typeof module !== 'undefined') module.exports = { makeIcon, setSegmentValue, syncSegmentedControl, bindSegmentedControls };
+const SUMMARY_SIZE_KEYS = { P: 'sum.sizeP', M: 'sum.sizeM', G: 'sum.sizeG' };
+
+function matchSummaryParts(options) {
+  const parts = [];
+  if (options.visibility !== undefined) parts.push(t(options.visibility === 'private' ? 'sum.private' : 'sum.public'));
+  if (options.maxPlayers !== undefined) parts.push(t('sum.players', { n: options.maxPlayers }));
+  if (options.police !== undefined) parts.push(t(options.police ? 'sum.policeOn' : 'sum.policeOff'));
+  if (options.violence !== undefined) parts.push(t(options.violence ? 'sum.violenceOn' : 'sum.violenceOff'));
+  if (options.minutes !== undefined) parts.push(options.minutes > 0 ? t('sum.minutes', { n: options.minutes }) : t('sum.noLimit'));
+  if (options.size !== undefined) parts.push(t(SUMMARY_SIZE_KEYS[options.size]));
+  if (options.dayNight !== undefined) parts.push(t(options.dayNight ? 'sum.dayNightOn' : 'sum.dayNightOff'));
+  if (options.mutatorCount > 0) parts.push(options.mutatorCount === 1 ? t('sum.mutatorsOne') : t('sum.mutators', { n: options.mutatorCount }));
+  return parts;
+}
+
+if (typeof module !== 'undefined') module.exports = { makeIcon, setSegmentValue, syncSegmentedControl, bindSegmentedControls, matchSummaryParts };

@@ -112,6 +112,25 @@ console.log('makeIcon');
   ok(kit.makeIcon('taxi').getAttribute('class') === 'ico', 'class is just ico without an extra class');
 }
 
+console.log('matchSummaryParts');
+{
+  const i18nSource = fs.readFileSync(path.join(rootDir, 'js', 'i18n.js'), 'utf8');
+  const context = vm.createContext({ document: undefined, navigator: { language: 'it' }, localStorage: { getItem: () => null, setItem() {} } });
+  vm.runInContext(i18nSource, context, { filename: 'i18n.js' });
+  vm.runInContext(kitSource, context, { filename: 'menu-kit.js' });
+  const summarize = (language, options) => {
+    vm.runInContext('LANG = ' + JSON.stringify(language), context);
+    context.options = options;
+    return JSON.stringify(vm.runInContext('matchSummaryParts(options)', context));
+  };
+  ok(summarize('it', { violence: true, minutes: 0, size: 'M', dayNight: false, mutatorCount: 2 }) === JSON.stringify(['con armi', 'senza limite', 'media', 'sempre giorno', '2 modificatori']), 'free play parts, italian, no limit and two mutators');
+  ok(summarize('it', { violence: false, minutes: 10, size: 'P', dayNight: true, mutatorCount: 0 }) === JSON.stringify(['senza armi', '10 min', 'piccola', 'giorno e notte']), 'no mutator part when the count is zero');
+  ok(summarize('it', { violence: true, minutes: 5, size: 'G', dayNight: true, mutatorCount: 1 }) === JSON.stringify(['con armi', '5 min', 'grande', 'giorno e notte', '1 modificatore']), 'singular mutator part');
+  ok(summarize('en', { visibility: 'public', maxPlayers: 4, police: true, minutes: 15, size: 'G', dayNight: true }) === JSON.stringify(['public', '4 players', 'with police', '15 min', 'large', 'day and night']), 'host parts, english');
+  ok(summarize('en', { visibility: 'private', police: false }) === JSON.stringify(['private', 'no police']), 'only the present keys produce parts');
+  ok(summarize('en', {}) === '[]', 'no options, no parts');
+}
+
 console.log('index.html guards');
 {
   const fontsUrl = 'https://fonts.googleapis.com/css2?family=Bungee&family=Rubik:wght@400;500&family=JetBrains+Mono:wght@500&display=swap';
