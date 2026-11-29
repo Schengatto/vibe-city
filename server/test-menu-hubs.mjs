@@ -277,5 +277,24 @@ console.log('create game');
   ok(uiSource.includes("input.addEventListener('change', refreshHostSetup)") && uiSource.includes("onClick('hostPassToggle', revealHostPass)"), 'segment changes refresh the form and the link reveals the password');
 }
 
+console.log('6) hall of fame');
+{
+  const italianBlock = i18nSource.slice(0, i18nSource.indexOf('\n  en: {'));
+  const englishBlock = i18nSource.slice(i18nSource.indexOf('\n  en: {'));
+  const entry = (block, key) => (block.match(new RegExp(`'${key.replace('.', '\\.')}': '([^']*)'`)) || [])[1];
+  const fameRow = menuMarkup.slice(menuMarkup.indexOf('class="fame-row"'), menuMarkup.indexOf('class="minor-row"'));
+  ok(/<button id="boardBtn" data-i18n="menu\.board">Hall of Fame<\/button>/.test(fameRow), 'fame row button default label is Hall of Fame');
+  ok(!/id="(scoresBtn|lbBtn)"/.test(html), 'no scoresBtn or lbBtn in the page');
+  ok(/<h2 data-i18n="board\.title">Hall of Fame<\/h2>/.test(html), 'board panel heading default is Hall of Fame');
+  ok(entry(italianBlock, 'menu.board') === 'Hall of Fame' && entry(englishBlock, 'menu.board') === 'Hall of Fame', 'menu.board is Hall of Fame in it and en');
+  ok(entry(italianBlock, 'board.title') === 'Hall of Fame' && entry(englishBlock, 'board.title') === 'Hall of Fame', 'board.title is Hall of Fame in it and en, no emoji');
+  ok(entry(italianBlock, 'board.missions') === 'Contro il tempo' && entry(englishBlock, 'board.missions') === 'Against the clock', 'board.missions tab label per language');
+  ok(entry(italianBlock, 'board.missionsEmpty') === 'Nessuna partita contro il tempo completata: il tuo primo record ti aspetta', 'it missions empty copy');
+  ok(entry(englishBlock, 'board.missionsEmpty') === 'No run against the clock yet: your first record is waiting', 'en missions empty copy');
+  const boardTabsSource = fs.readFileSync(path.join(rootDir, 'js', 'board-tabs.js'), 'utf8');
+  ok(boardTabsSource.includes("registerBoardTab({ id: 'missions', labelKey: 'board.missions'"), 'tab id missions stays');
+  ok(fs.readFileSync(path.join(rootDir, 'js', 'boards-ui.js'), 'utf8').includes("registerBoardTab({ id: 'shifts'"), 'shifts tab stays registered');
+}
+
 console.log(`\n${pass} passed, ${fail} failed`);
 process.exit(fail ? 1 : 0);
