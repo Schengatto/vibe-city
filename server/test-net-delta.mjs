@@ -33,7 +33,7 @@ const net = {
   wcars: new Map(), wpeds: new Map(), players: new Map(), stats: {},
 };
 const context = vm.createContext({
-  net, performance, coins: [], fires: [], TAU: Math.PI * 2, rnd: () => 0, fxRnd: () => 0, NET_SHIRTS: ['shirt'],
+  net, performance, coins: [], crates: [], fires: [], TAU: Math.PI * 2, rnd: () => 0, fxRnd: () => 0, NET_SHIRTS: ['shirt'],
   netNoteTrainTick: () => {}, netStatsOnSnapshot: () => {}, netMakeWorldCar: () => ({}), netApplyCar: () => {},
   interpFeed: () => {}, netWorldBulletsFrom: () => [], makeGhost: () => ({}),
   netApplyWorldEvents: (fx, ev) => recordedEvents.push({ fx, ev }),
@@ -79,7 +79,7 @@ ok(net.snapshotRing.size === 0 && net.snapshotAckTick === null && net.lastSnapTi
 
 console.log('8) hostile delta');
 netOnSnapshot(fullFrame(stateAt(tickF), null));
-const hostileDelta = JSON.parse(`{"t":"w","tick":${tickF + 2},"base":${tickF},"me":{},"cars":[{"__proto__":{"p":1},"id":1}],"peds":[],"coins":[],"fires":[]}`);
+const hostileDelta = JSON.parse(`{"t":"w","tick":${tickF + 2},"base":${tickF},"me":{},"cars":[{"__proto__":{"p":1},"id":1}],"peds":[],"coins":[],"crates":[],"fires":[]}`);
 let hostileThrew = false;
 try { netOnSnapshot(hostileDelta); } catch { hostileThrew = true; }
 ok(!hostileThrew && net.snap.tick === tickF && net.snapshotAckTick === null && ({}).p === undefined, 'hostile delta is dropped without throwing or polluting prototypes');

@@ -27,6 +27,7 @@ addEventListener('keydown', e => {
   if (e.code.startsWith('Digit')) {                  // 1-5: buy/equip weapons
     const i = +e.code.slice(5) - 1;
     if (i >= 0 && i < WEAPONS.length) { initAudio(); weaponKey(i); }
+    else if (e.code === 'Digit8' && netActive()) { initAudio(); vestKey(); }
   }
   if (['ArrowUp','ArrowDown','ArrowLeft','ArrowRight','Space'].includes(e.code)) e.preventDefault();
 });
@@ -151,12 +152,20 @@ if (wpnBar) WEAPONS.forEach((w, i) => {
   b.addEventListener('mousedown', e => { e.preventDefault(); initAudio(); weaponKey(i); });
   wpnBar.appendChild(b);
 });
+const vestBtn = wpnBar ? document.createElement('button') : null;
+if (vestBtn) {
+  vestBtn.className = 'wbtn vest'; vestBtn.textContent = '🦺';
+  vestBtn.addEventListener('touchstart', e => { e.preventDefault(); e.stopPropagation(); initAudio(); vestKey(); }, { passive: false });
+  vestBtn.addEventListener('mousedown', e => { e.preventDefault(); initAudio(); vestKey(); });
+  wpnBar.appendChild(vestBtn);
+}
 function updateWpnBar() {
   if (!wpnBar) return;
-  for (let i = 0; i < wpnBar.children.length; i++) {
+  for (let i = 0; i < WEAPONS.length; i++) {
     wpnBar.children[i].classList.toggle('equipped', i === player.weaponIdx);
     wpnBar.children[i].classList.toggle('locked', !player.owned[i]);
   }
+  if (vestBtn) vestBtn.classList.toggle('equipped', (player.armor || 0) >= ARMOR_MAX);
 }
 updateWpnBar();
 

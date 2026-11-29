@@ -191,7 +191,7 @@ console.log('client train clock');
 
   const netClient = vm.createContext({
     net: { trainOffset: null, trainOffsetTarget: 0, trainSlewFrame: 0, wcars: new Map(), wpeds: new Map(), players: new Map(), myId: 'p1' },
-    frame: 800, trainClocks: [], cars: [], peds: [], coins: [], fires: [], TAU: Math.PI * 2, rnd: () => 0, fxRnd: () => 0, performance,
+    frame: 800, trainClocks: [], cars: [], peds: [], coins: [], crates: [], fires: [], TAU: Math.PI * 2, rnd: () => 0, fxRnd: () => 0, performance,
     sfx: new Proxy({}, { get: () => () => {} }), player: { car: null }, downT: 1, wanted: 0, mClicked: false, ladderEl: null,
   });
   for (const name of ['applyTouchInput', 'netInterpWorld', 'netRebuildArrays', 'netReconcileMe', 'netSendInput', 'updateParts', 'updateCamera',
