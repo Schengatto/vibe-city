@@ -29,6 +29,11 @@ for (const file of runtimeList) {
   const source = file === 'core.js' ? coreSource.replace(roomCodeMint, '') : readSource(file);
   ok(countMathRandom(source) === 0, `${file} has no Math.random${file === 'core.js' ? ' outside the room-code mint' : ''}`);
 }
+const ENGINE_DEPENDENT_MATH = /Math\.(sin|cos|tan|atan2|hypot|exp|pow|log|asin|acos|atan|cbrt)\b/;
+ok(runtimeList[0] === 'dmath.js', 'dmath.js loads first in SIM_FILES');
+for (const file of runtimeList.filter(file => file !== 'dmath.js')) {
+  ok(!ENGINE_DEPENDENT_MATH.test(readSource(file)), `${file} uses dmath.js instead of engine-dependent Math functions`);
+}
 
 console.log('2) cosmetic code draws only from the FX stream');
 const functionBody = (source, name) => {
@@ -116,6 +121,26 @@ const isolation = run(`(() => {
 })()`);
 ok(isolation.before === isolation.after, 'speech, particles and camera shake leave the SIM stream untouched');
 ok(isolation.fxDiffers, 'the FX stream is a separate stream');
+
+console.log('4) the sim ignores the screen size and the camera shake');
+const simSignature = ({ screen = null, shaking = false, camera = false }) => {
+  const simContext = vm.createContext(stubs.makeSimStubs('VIEW01', 900, { setTimeout, clearTimeout, setInterval, clearInterval }));
+  vm.runInContext(BUNDLE, simContext, { timeout: 5000 });
+  return JSON.parse(vm.runInContext(`(() => {
+    __sim.addPlayer('viewer', 0, 'viewer');
+    ${screen ? `vw = ${screen[0]}; vh = ${screen[1]};` : ''}
+    for (let tick = 0; tick < 600; tick++) {
+      if (${shaking} && tick % 20 === 0) shake(9, 12);
+      tickWorld();
+      if (${camera}) updateCamera();
+    }
+    return JSON.stringify({ peds: peds.map(p => [p.x, p.y]), cars: cars.map(c => [c.x, c.y]), coins: coins.map(c => [c.x, c.y]), random: random.state() });
+  })()`, simContext, { timeout: 30000 }));
+};
+const defaultScreen = simSignature({});
+ok(defaultScreen.peds.length > 0 && defaultScreen.cars.length > 0, `the sim spawned peds and cars (${defaultScreen.peds.length}, ${defaultScreen.cars.length})`);
+ok(JSON.stringify(simSignature({ screen: [1920, 400] })) === JSON.stringify(defaultScreen), 'a different screen size leaves the headless sim unchanged');
+ok(JSON.stringify(simSignature({ shaking: true, camera: true })) === JSON.stringify(simSignature({ camera: true })), 'camera shake leaves the sim unchanged');
 
 console.log(`\n${pass} passed, ${fail} failed`);
 if (fail) process.exit(1);

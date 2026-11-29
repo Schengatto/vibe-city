@@ -35,7 +35,7 @@ function updateTrainKinematics(trainClock = frame) {
   let off = 0;
   const addSeg = (len, loco) => {
     const p = railPointAt(headS - (off + len / 2));
-    train.segs.push({ isTrainSegment: true, index: train.segs.length, cx: p.x, cy: p.y, y: p.y, angle: p.angle, cos: Math.cos(p.angle), sin: Math.sin(p.angle), w: len, loco });
+    train.segs.push({ isTrainSegment: true, index: train.segs.length, cx: p.x, cy: p.y, y: p.y, angle: p.angle, cos: dcos(p.angle), sin: dsin(p.angle), w: len, loco });
     off += len + TRAIN_GAP;
   };
   addSeg(LOCO_L, true);
@@ -50,10 +50,10 @@ function updateTrainKinematics(trainClock = frame) {
 // True if the train forces a traffic car to STOP (near a crossing and near the train).
 function trainBlocking(c) {
   const reach = TRAIN_STOP_BAND + c.colH + c.speed * c.speed / (2 * TRAFFIC_BRAKE), spanStart = train.s - TRAIN_LEN - TRAIN_WARN, span = TRAIN_LEN + 2 * TRAIN_WARN;
-  const headingX = Math.cos(c.angle), headingY = Math.sin(c.angle);
+  const headingX = dcos(c.angle), headingY = dsin(c.angle);
   for (const cr of railCrossings) {
     const dx = cr.x - c.x, dy = cr.y - c.y;
-    if (Math.abs(dx) > reach || Math.abs(dy) > reach || Math.hypot(dx, dy) > reach) continue;
+    if (Math.abs(dx) > reach || Math.abs(dy) > reach || dhypot(dx, dy) > reach) continue;
     if (dx * headingX + dy * headingY <= RAIL_STOP_OFFSET) continue;
     if (railWrap(cr.s - spanStart) <= span) return true;
   }
@@ -82,7 +82,7 @@ function trainCollide() {
       const pushX = alongTrack ? (lx < 0 ? -1 : 1) * (penX + 0.5) : 0, pushY = alongTrack ? 0 : (ly < 0 ? -1 : 1) * (penY + 0.5);
       moveBox(c, pushX * s.cos - pushY * s.sin, pushX * s.sin + pushY * s.cos, c.colH, c.colH);
       c.speed *= 0.3; c.kvx *= 0.5; c.kvy *= 0.5;         // hit a wall: almost stopped
-      damageCar(c, 4, Math.atan2(pushX * s.sin + pushY * s.cos, pushX * s.cos - pushY * s.sin));
+      damageCar(c, 4, datan2(pushX * s.sin + pushY * s.cos, pushX * s.cos - pushY * s.sin));
       if (c.driver === 'player') { shake(5, 6); sfx.crash(); }
       break;
     }
@@ -98,7 +98,7 @@ function trainCollide() {
       if (Math.abs(lx) >= s.w / 2 + v.r || penY <= 0) continue;
       const away = ly < 0 ? -1 : 1;
       asPlayer(v, () => {
-        hurtPlayer(s.loco ? 120 : 45, s.angle + Math.atan2(away, 1));   // locomotive = lethal
+        hurtPlayer(s.loco ? 120 : 45, s.angle + datan2(away, 1));   // locomotive = lethal
         moveBox(player, -s.sin * away * (penY + 1), s.cos * away * (penY + 1), player.r, player.r);   // pushed clear of the train
         shake(7, 9);
       });
@@ -147,14 +147,14 @@ function drawRailway() {
   forEachRailStep(9, (along, p) => {
     if (!inChunk(p)) return;
     const h = hash2(along | 0, RAIL_INSET), side = (h >> 2) % b - b / 2, jitter = h & 3;
-    ctx.fillRect(p.x - camX + Math.cos(p.angle) * jitter - Math.sin(p.angle) * side, p.y - camY + Math.sin(p.angle) * jitter + Math.cos(p.angle) * side, 2, 2);
+    ctx.fillRect(p.x - camX + dcos(p.angle) * jitter - dsin(p.angle) * side, p.y - camY + dsin(p.angle) * jitter + dcos(p.angle) * side, 2, 2);
   });
   // Sleepers.
   ctx.fillStyle = '#5a3f2a';
   ctx.beginPath();
   forEachRailStep(16, (along, p) => {
     if (!inChunk(p) || tileAt(Math.floor(p.x / T), Math.floor(p.y / T)) === ROAD) return;
-    const tx = Math.cos(p.angle) * 3, ty = Math.sin(p.angle) * 3, nx = -Math.sin(p.angle) * RAIL_TIE_H / 2, ny = Math.cos(p.angle) * RAIL_TIE_H / 2;
+    const tx = dcos(p.angle) * 3, ty = dsin(p.angle) * 3, nx = -dsin(p.angle) * RAIL_TIE_H / 2, ny = dcos(p.angle) * RAIL_TIE_H / 2;
     const sx = p.x - camX, sy = p.y - camY;
     ctx.moveTo(sx - tx - nx, sy - ty - ny); ctx.lineTo(sx + tx - nx, sy + ty - ny);
     ctx.lineTo(sx + tx + nx, sy + ty + ny); ctx.lineTo(sx - tx + nx, sy - ty + ny); ctx.closePath();
@@ -175,7 +175,7 @@ function drawRailway() {
     const angle = railPointAt(cr.s).angle;
     for (let side = -1; side <= 1; side += 2) {
       ctx.save();
-      ctx.translate(cr.x - camX - Math.sin(angle) * side * stopOff, cr.y - camY + Math.cos(angle) * side * stopOff);
+      ctx.translate(cr.x - camX - dsin(angle) * side * stopOff, cr.y - camY + dcos(angle) * side * stopOff);
       ctx.rotate(angle);
       ctx.fillRect(-stopHalf, -2, 2 * stopHalf, 4);
       ctx.restore();

@@ -98,7 +98,7 @@ function gridLines(count, span, lineSalt, axisSalt) {
 const colX = gridLines(NX, (MAP_W - 2 * MARGIN) * T, 11, 3), rowY = gridLines(NY, (MAP_H - 2 * MARGIN) * T, 5, 17);
 function addRoadEdge(a, b) {
   const A = nodes[a], B = nodes[b];
-  const e = { a, b, cx: (A.x + B.x) / 2, cy: (A.y + B.y) / 2, len: Math.hypot(B.x - A.x, B.y - A.y) };
+  const e = { a, b, cx: (A.x + B.x) / 2, cy: (A.y + B.y) / 2, len: dhypot(B.x - A.x, B.y - A.y) };
   const idx = edges.length; edges.push(e); A.edges.push(idx); B.edges.push(idx);
 }
 function buildGraph() {
@@ -156,7 +156,7 @@ function bakeSidewalksAndBlocks() {
   const shoreIsAllBuilding = (bx, by) => {
     const cxr = (bx + 0.5) * PERIOD, cyr = (by + 0.5) * PERIOD, reach = pondRadiusOf(bx, by) + 1;
     for (let y = Math.floor(cyr - reach); y <= Math.ceil(cyr + reach); y++) for (let x = Math.floor(cxr - reach); x <= Math.ceil(cxr + reach); x++) {
-      if (Math.hypot(x - cxr, y - cyr) > reach) continue;
+      if (dhypot(x - cxr, y - cyr) > reach) continue;
       if (x < 0 || y < 0 || x >= MAP_W || y >= MAP_H || grid[gi(x, y)] !== BUILDING) return false;
     }
     return true;
@@ -169,7 +169,7 @@ function bakeSidewalksAndBlocks() {
     if (grid[gi(x, y)] !== BUILDING) continue;
     const bx = Math.floor(x / PERIOD), by = Math.floor(y / PERIOD), cat = blockCat(bx, by);
     const cxr = (bx + 0.5) * PERIOD, cyr = (by + 0.5) * PERIOD;
-    const dxr = x - cxr, dyr = y - cyr, dc = Math.hypot(dxr, dyr);
+    const dxr = x - cxr, dyr = y - cyr, dc = dhypot(dxr, dyr);
     if (cat === PARK_CAT) {
       // A "designed" park: oval pond, cross-shaped paths leading to the exits,
       // dense trees along the shore and scattered copses on the lawn.
@@ -301,12 +301,12 @@ function railPointAt(s) {
     const heading = side * TAU / 4, straight = railLoop.straights[side % 2];
     if (along < straight) {
       const [sx, sy] = railLoop.sideStarts[side];
-      return { x: sx + Math.cos(heading) * along, y: sy + Math.sin(heading) * along, angle: heading };
+      return { x: sx + dcos(heading) * along, y: sy + dsin(heading) * along, angle: heading };
     }
     along -= straight;
     if (along < railLoop.arcLen || side === 3) {
       const [cx, cy] = railLoop.arcCentres[side], turn = Math.min(along, railLoop.arcLen) / RAIL_CORNER_R;
-      return { x: cx + RAIL_CORNER_R * Math.cos(heading - TAU / 4 + turn), y: cy + RAIL_CORNER_R * Math.sin(heading - TAU / 4 + turn), angle: heading + turn };
+      return { x: cx + RAIL_CORNER_R * dcos(heading - TAU / 4 + turn), y: cy + RAIL_CORNER_R * dsin(heading - TAU / 4 + turn), angle: heading + turn };
     }
     along -= railLoop.arcLen;
   }
@@ -314,7 +314,7 @@ function railPointAt(s) {
 function railCentrelineDistance(x, y) {
   const { x0, y0, x1, y1 } = railLoop, r = RAIL_CORNER_R;
   const qx = Math.abs(x - (x0 + x1) / 2) - ((x1 - x0) / 2 - r), qy = Math.abs(y - (y0 + y1) / 2) - ((y1 - y0) / 2 - r);
-  return Math.abs(Math.hypot(Math.max(qx, 0), Math.max(qy, 0)) + Math.min(Math.max(qx, qy), 0) - r);
+  return Math.abs(dhypot(Math.max(qx, 0), Math.max(qy, 0)) + Math.min(Math.max(qx, qy), 0) - r);
 }
 function bakeRailCorridor() {
   for (let y = 0; y < MAP_H; y++) for (let x = 0; x < MAP_W; x++) {
@@ -365,7 +365,7 @@ function pickDistricts() {
   if (chosen.includes(PORT)) setUpPort();
   const R = Math.round(Math.min(MAP_W, MAP_H) * DISTRICT_RADIUS_SHARE);
   const island = armyZone && armyZone.island;
-  const islandDistance = (x, y) => Math.hypot(Math.max(island.x0 - x, 0, x - island.x1 - 1), Math.max(island.y0 - y, 0, y - island.y1 - 1));
+  const islandDistance = (x, y) => dhypot(Math.max(island.x0 - x, 0, x - island.x1 - 1), Math.max(island.y0 - y, 0, y - island.y1 - 1));
   const listCandidates = () => {
     const cells = [];
     for (let by = 0; by < DISTRICT_ROWS; by++) for (let bx = 0; bx < DISTRICT_COLS; bx++) {
@@ -379,7 +379,7 @@ function pickDistricts() {
     const x = cellCentre(cell.bx), y = cellCentre(cell.by);
     let nearest = portSide >= 0 ? portEdgeDistance(cell) : Infinity;
     for (const centre of districtCentres)
-      if (centre.id !== PORT) nearest = Math.min(nearest, Math.hypot(x - cellCentre(centre.bx), y - cellCentre(centre.by)));
+      if (centre.id !== PORT) nearest = Math.min(nearest, dhypot(x - cellCentre(centre.bx), y - cellCentre(centre.by)));
     return nearest;
   };
   const tryPlace = (id, candidates, r, factor) => {
@@ -405,7 +405,7 @@ function pickDistricts() {
     let district = MIXED, nearest = Infinity;
     if (inPortBand(bx, by)) district = PORT;
     else for (const centre of inland) {
-      const distance = Math.hypot((bx - centre.bx) * PERIOD, (by - centre.by) * PERIOD);
+      const distance = dhypot((bx - centre.bx) * PERIOD, (by - centre.by) * PERIOD);
       if (distance <= centre.r && distance < nearest) { nearest = distance; district = centre.id; }
     }
     const onIsland = island && bx * PERIOD <= island.x1 && bx * PERIOD + PERIOD - 1 >= island.x0 && by * PERIOD <= island.y1 && by * PERIOD + PERIOD - 1 >= island.y0;
@@ -454,7 +454,7 @@ const solidTile = (tx, ty) => { const t = tileAt(tx, ty); return t === BUILDING 
 
 function pickChinaGate() {
   const mapCentre = { x: WORLD_W / 2, y: WORLD_H / 2 };
-  const distanceToCentre = point => Math.hypot(point.x - mapCentre.x, point.y - mapCentre.y);
+  const distanceToCentre = point => dhypot(point.x - mapCentre.x, point.y - mapCentre.y);
   const tileOfPoint = point => tileAt(Math.floor(point.x / T), Math.floor(point.y / T));
   const inChinatown = node => districtAt(Math.floor(node.x / T / PERIOD), Math.floor(node.y / T / PERIOD)) === CHINATOWN;
   const findPillar = (centre, direction) => {
@@ -471,13 +471,13 @@ function pickChinaGate() {
   for (const junction of junctions) {
     const otherEnds = junction.edges.map(index => edges[index]).map(edge => nodes[nodes[edge.a] === junction ? edge.b : edge.a]);
     const towardsCentre = otherEnds.reduce((best, end) => distanceToCentre(end) < distanceToCentre(best) ? end : best);
-    const length = Math.hypot(towardsCentre.x - junction.x, towardsCentre.y - junction.y);
+    const length = dhypot(towardsCentre.x - junction.x, towardsCentre.y - junction.y);
     const direction = { x: (towardsCentre.x - junction.x) / length, y: (towardsCentre.y - junction.y) / length };
     const centre = { x: junction.x + direction.x * 4.5 * T, y: junction.y + direction.y * 4.5 * T };
     if (tileOfPoint(centre) !== ROAD) continue;
     const left = findPillar(centre, { x: direction.y, y: -direction.x });
     const right = findPillar(centre, { x: -direction.y, y: direction.x });
-    if (left && right) return { x: centre.x, y: centre.y, angle: Math.atan2(direction.y, direction.x), left, right };
+    if (left && right) return { x: centre.x, y: centre.y, angle: datan2(direction.y, direction.x), left, right };
   }
   return null;
 }
@@ -576,7 +576,7 @@ function armyGuardDuties(lm, gateOutward) {
     x: lm.gate.x - gateOutward.x * depth * T + lateral.x * towardCentre * side * T,
     y: lm.gate.y - gateOutward.y * depth * T + lateral.y * towardCentre * side * T,
   });
-  const sentry = { ...besideGate(1.5, 3), facing: Math.atan2(gateOutward.y, gateOutward.x), booth: besideGate(1.1, 4) };
+  const sentry = { ...besideGate(1.5, 3), facing: datan2(gateOutward.y, gateOutward.x), booth: besideGate(1.1, 4) };
   const near = 2.5 * T;
   const left = lm.x0 * T + near, right = (lm.x1 + 1) * T - near;
   const top = lm.y0 * T + near, bottom = (lm.y1 + 1) * T - near;
@@ -689,7 +689,7 @@ function edgeTangent(e, t) {
   const A = nodes[e.a], B = nodes[e.b];
   let x = 2 * (1 - t) * (e.cx - A.x) + 2 * t * (B.x - e.cx);
   let y = 2 * (1 - t) * (e.cy - A.y) + 2 * t * (B.y - e.cy);
-  const m = Math.hypot(x, y) || 1; return { x: x / m, y: y / m };
+  const m = dhypot(x, y) || 1; return { x: x / m, y: y / m };
 }
 
 // ---------- Precomputed street detail: crossings, manholes, patches ----------
@@ -708,7 +708,7 @@ const roadDeco = [];     // { x, y, a, kind } — 0 manhole · 1 patch · 2 oil 
         const p = edgePos(e, t);
         if (dist(p.x, p.y, n.x, n.y) >= target) {
           const tan = edgeTangent(e, t);
-          crosswalks.push({ x: p.x, y: p.y, a: Math.atan2(tan.y, tan.x) });
+          crosswalks.push({ x: p.x, y: p.y, a: datan2(tan.y, tan.x) });
           break;
         }
       }
@@ -720,7 +720,7 @@ const roadDeco = [];     // { x, y, a, kind } — 0 manhole · 1 patch · 2 oil 
       const t = k / (count + 1), p = edgePos(e, t), tan = edgeTangent(e, t);
       const h = hash2(i * 31 + k, k * 7 + 3);
       const off = h % 3 === 0 ? 0 : ((h & 1) ? LANE : -LANE);   // on the centreline or in a lane
-      roadDeco.push({ x: p.x - tan.y * off, y: p.y + tan.x * off, a: Math.atan2(tan.y, tan.x), kind: h % 3 });
+      roadDeco.push({ x: p.x - tan.y * off, y: p.y + tan.x * off, a: datan2(tan.y, tan.x), kind: h % 3 });
     }
   }
 })();
@@ -730,7 +730,7 @@ function railPlace(c) {
   const dx = tan.x * c.ed, dy = tan.y * c.ed;      // direction of travel
   c.x = p.x - dy * LANE; c.y = p.y + dx * LANE;    // hold the right-hand lane
   c.dir = { x: dx, y: dy };
-  c.angle = Math.atan2(dy, dx);
+  c.angle = datan2(dy, dx);
 }
 
 // Box (AABB) collision against solid tiles.
@@ -784,7 +784,7 @@ function unstick(e, hw, hh) {
 function randomTileNear(cx, cy, rmin, rmax, ok, source = random) {
   for (let i = 0; i < 60; i++) {
     const a = source() * TAU, d = rmin + source() * (rmax - rmin);
-    const wx = cx + Math.cos(a) * d, wy = cy + Math.sin(a) * d;
+    const wx = cx + dcos(a) * d, wy = cy + dsin(a) * d;
     const tx = Math.floor(wx / T), ty = Math.floor(wy / T);
     if (tx < 2 || ty < 2 || tx >= MAP_W - 2 || ty >= MAP_H - 2) continue;
     if (ok(tx, ty)) return { x: (tx + 0.5) * T, y: (ty + 0.5) * T, tx, ty };

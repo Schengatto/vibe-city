@@ -38,8 +38,8 @@ function held(...codes) {
 // There is no mouse on the server: we rebuild a point in front of the player from the
 // transmitted aim angle, so that atan2(mouseWY-y, mouseWX-x) returns that angle
 // (weapons/turret/hydrant).
-function mouseWX() { return player.x + Math.cos(__curInput.aim) * 130; }
-function mouseWY() { return player.y + Math.sin(__curInput.aim) * 130; }
+function mouseWX() { return player.x + dcos(__curInput.aim) * 130; }
+function mouseWY() { return player.y + dsin(__curInput.aim) * 130; }
 function applyTouchInput() {}            // the glue drives the tick
 
 // ===== Multiplayer state =====
@@ -75,19 +75,19 @@ function saveP(pl) { pl.downT = downT; pl.downKind = downKind; pl.cash = cash;
 // EVERY tick (the enterExit flag was never cleared) and the authoritative world froze for
 // everyone. `hear`/`sfx` are already no-op stubs on the server.
 function tossDriver(c) {
-  const nx = Math.cos(c.angle + Math.PI / 2), ny = Math.sin(c.angle + Math.PI / 2);
+  const nx = dcos(c.angle + Math.PI / 2), ny = dsin(c.angle + Math.PI / 2);
   const side = (player.x - c.x) * nx + (player.y - c.y) * ny > 0 ? -1 : 1;
   let ex = c.x + nx * side * (c.h / 2 + 20), ey = c.y + ny * side * (c.h / 2 + 20);
   if (boxHits(ex, ey, 7, 7)) { ex = c.x - nx * side * (c.h / 2 + 20); ey = c.y - ny * side * (c.h / 2 + 20); }
-  if (boxHits(ex, ey, 7, 7)) { ex = c.x + Math.cos(c.angle) * (c.w / 2 + 18); ey = c.y + Math.sin(c.angle) * (c.w / 2 + 18); }
+  if (boxHits(ex, ey, 7, 7)) { ex = c.x + dcos(c.angle) * (c.w / 2 + 18); ey = c.y + dsin(c.angle) * (c.w / 2 + 18); }
   const p = makePed(ex, ey, 'civ');
   if (c.riderShirt) p.shirt = c.riderShirt;
   if (c.role === 'police' || c.wasPolice) { p.shirt = '#20407a'; p.hair = '#1a1a2a'; p.copDress = true; }
   if (c.role === 'armycar' || c.livery === 'army') { p.shirt = '#3d5226'; p.hair = '#2a2a1e'; p.soldierDress = true; }
   p.stolenBike = !!c.isBike;
-  const a = Math.atan2(ey - c.y, ex - c.x);
+  const a = datan2(ey - c.y, ex - c.x);
   p.ko = true; p.getsUp = true; p.koT = rndi(55, 85);
-  p.kx = Math.cos(a) * 3.4; p.ky = Math.sin(a) * 3.4;
+  p.kx = dcos(a) * 3.4; p.ky = dsin(a) * 3.4;
   p.spin = fxRnd(-0.5, 0.5);
   peds.push(p);
   sfx.thud(); sfx.yell(hear(ex, ey, 700));
@@ -98,7 +98,7 @@ function simEnterExit(pl) {
   if (pl.downT > 0) return;
   if (pl.car) {                          // step out beside the car, onto a free spot
     const c = pl.car;
-    const nx = Math.cos(c.angle + Math.PI / 2), ny = Math.sin(c.angle + Math.PI / 2);
+    const nx = dcos(c.angle + Math.PI / 2), ny = dsin(c.angle + Math.PI / 2);
     let ex = c.x + nx * 34, ey = c.y + ny * 34;
     if (boxHits(ex, ey, pl.r, pl.r)) { ex = c.x - nx * 34; ey = c.y - ny * 34; }
     if (boxHits(ex, ey, pl.r, pl.r)) { ex = c.x; ey = c.y; }
@@ -269,11 +269,11 @@ function snapshotFor(id) {
   for (const c of cars) if (c.driver !== 'player' && near(c.x, c.y)) out.cars.push(carPayload(c));
   for (const p of peds) if (near(p.x, p.y)) out.peds.push(pedPayload(p));
   for (const b of bullets) if (near(b.x, b.y)) {
-    const entry = { x: R2(b.x), y: R2(b.y), a: round2(Math.atan2(b.vy, b.vx)), hostile: !b.fromPlayer, fl: b.flame ? 1 : 0 };
+    const entry = { x: R2(b.x), y: R2(b.y), a: round2(datan2(b.vy, b.vx)), hostile: !b.fromPlayer, fl: b.flame ? 1 : 0 };
     if (b.fromPlayer && b.owner && b.owner.id) entry.o = b.owner.id;
     out.bul.push(entry);
   }
-  for (const r of rockets) if (near(r.x, r.y)) out.rkt.push({ x: R2(r.x), y: R2(r.y), a: round2(Math.atan2(r.vy, r.vx)), gr: r.grenade ? 1 : 0 });
+  for (const r of rockets) if (near(r.x, r.y)) out.rkt.push({ x: R2(r.x), y: R2(r.y), a: round2(datan2(r.vy, r.vx)), gr: r.grenade ? 1 : 0 });
   for (const k of coins) if (near(k.x, k.y)) out.coins.push({ id: snapshotPayloadId(k), x: R2(k.x), y: R2(k.y), v: k.val });
   for (const f of fires) if (near(f.x, f.y)) out.fires.push({ id: snapshotPayloadId(f), x: R2(f.x), y: R2(f.y) });
   return out;

@@ -49,13 +49,13 @@ function raceAttempt(graph, candidates, rand) {
       const legLength = paths.distance[node];
       if (legLength < RACE_LEG_MIN || legLength > RACE_LEG_MAX) return false;
       const point = graph.nodes[node];
-      return checkpointNodes.every(earlier => Math.hypot(graph.nodes[earlier].x - point.x, graph.nodes[earlier].y - point.y) >= RACE_CHECKPOINT_SPACING);
+      return checkpointNodes.every(earlier => dhypot(graph.nodes[earlier].x - point.x, graph.nodes[earlier].y - point.y) >= RACE_CHECKPOINT_SPACING);
     });
     if (!eligible.length) return null;
     const chosen = eligible[Math.floor(rand() * eligible.length)];
     if (leg === 0) {
       const towards = graph.nodes[raceNextNodeToward(paths.previous, startNode, chosen)];
-      startAngle = Math.atan2(towards.y - graph.nodes[startNode].y, towards.x - graph.nodes[startNode].x);
+      startAngle = datan2(towards.y - graph.nodes[startNode].y, towards.x - graph.nodes[startNode].x);
     }
     length += paths.distance[chosen];
     checkpointNodes.push(chosen);

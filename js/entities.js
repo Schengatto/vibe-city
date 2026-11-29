@@ -126,6 +126,7 @@ let camX = 0, camY = 0;
 // spawning around the centre of the viewport.
 let cameraActive = false;
 let shakeT = 0, shakeMag = 0;
+let simViewW = vw, simViewH = vh, camBaseX = 0, camBaseY = 0, shakeOffX = 0, shakeOffY = 0;
 let flashT = 0;        // red flash when the player is hit
 let downT = 0;         // frames left "out of play" (dead or busted)
 let downKind = null;   // 'dead' → respawn at the hospital · 'busted' → respawn at the station
@@ -264,7 +265,7 @@ function makeCar(x, y, role, dir) {
   const mass = isPolice ? 1.2 : rnd(0.85, 1.35);
   return {
     id: carSeq++,
-    x, y, angle: dir ? Math.atan2(dir.y, dir.x) : 0, speed: 0,
+    x, y, angle: dir ? datan2(dir.y, dir.x) : 0, speed: 0,
     w: 46, h: 24, colH: vehicleColH(false, 24), role,               // role: traffic | police | parked
     color: isPolice ? '#f2f4f8' : pick(CAR_COLORS),
     dir: dir || pick(DIRS), turnCd: rndi(20, 60),
@@ -488,7 +489,7 @@ function randomParkingNear(cx, cy, rmin, rmax) {
     if (tx < 2 || ty < 2 || tx >= MAP_W - 2 || ty >= MAP_H - 2) continue;
     if (tileAt(tx, ty) !== ROAD || inArmyIsland(tx, ty)) continue;
     if (cars.some(o => dist(o.x, o.y, wx, wy) < ((o.w || 46) + 46) / 2 + 14)) continue;
-    return { x: wx, y: wy, angle: Math.atan2(tan.y, tan.x) };      // parallel parking
+    return { x: wx, y: wy, angle: datan2(tan.y, tan.x) };      // parallel parking
   }
   return null;
 }
@@ -500,7 +501,7 @@ function spawnCoinNear(cx, cy, rmin, rmax) {
 }
 // A higher-value coin tucked away in an alley.
 function spawnAlleyCoin(cx, cy, rmax) {
-  const p = randomTileNear(cx, cy, 0, rmax || Math.max(vw, vh),
+  const p = randomTileNear(cx, cy, 0, rmax || Math.max(simViewW, simViewH),
     (tx, ty) => tileAt(tx, ty) === ALLEY);
   if (p) coins.push({ x: p.x + rnd(-7, 7), y: p.y + rnd(-7, 7), spin: fxRnd(0, TAU), bob: fxRnd(0, TAU), val: 25 });
 }
