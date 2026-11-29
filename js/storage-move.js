@@ -102,7 +102,6 @@ function isImportedShiftBests(value) {
     && Object.keys(value).every(job => IMPORT_SHIFT_JOBS.includes(job) && isImportedShiftBest(value[job]));
 }
 
-const IMPORT_RACE_ID_PATTERN = /^race:(PRACE1|MRACE1|GRACE1):[0-3]$/;
 const IMPORT_RACE_BESTS_MAX = 24;
 const IMPORT_RACE_FRAMES_MAX = 21600;
 const IMPORT_RACE_MS_MAX = 360000;
@@ -117,10 +116,14 @@ function isImportedRaceBest(value) {
     && Number.isFinite(value.at);
 }
 
+function isImportedRaceId(id) {
+  return typeof RACE_CATALOGUE !== 'undefined' && RACE_CATALOGUE.some(({ code }, index) => id === 'race:' + code + ':' + index);
+}
+
 function isImportedRaceBests(value) {
   return isPlainObject(value)
     && Object.keys(value).length <= IMPORT_RACE_BESTS_MAX
-    && Object.keys(value).every(id => IMPORT_RACE_ID_PATTERN.test(id) && isImportedRaceBest(value[id]));
+    && Object.keys(value).every(id => isImportedRaceId(id) && isImportedRaceBest(value[id]));
 }
 
 const IMPORT_MUTATORS_PICK_MAX = 6;

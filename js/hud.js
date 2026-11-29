@@ -136,21 +136,36 @@ function pickWeapon(index) {
   setPickerOpen('weapon', false);
 }
 
+function pickVest() {
+  vestKey();
+  setPickerOpen('weapon', false);
+}
+
+function appendPickerEntry(picker, html, equipped, onPick) {
+  const entry = document.createElement('button');
+  entry.className = equipped ? 'equipped' : '';
+  entry.innerHTML = html;
+  entry.addEventListener('touchstart', event => { event.preventDefault(); event.stopPropagation(); onPick(); }, { passive: false });
+  entry.addEventListener('mousedown', event => { event.preventDefault(); event.stopPropagation(); onPick(); });
+  picker.appendChild(entry);
+}
+
 function buildWeaponPicker() {
   const picker = document.getElementById('weaponPicker');
   const ownedFlags = pickerOwnedFlags();
   const shopMode = !!nearGunshop();
   const entries = pickerWeapons(ownedFlags, shopMode);
+  const vestOnSale = shopMode && netActive();
   picker.textContent = '';
-  picker.style.gridTemplateColumns = `repeat(${Math.min(entries.length, 4)}, 44px)`;
+  picker.style.gridTemplateColumns = `repeat(${Math.min(entries.length + (vestOnSale ? 1 : 0), 4)}, 44px)`;
   for (const index of entries) {
     const weapon = WEAPONS[index];
-    const entry = document.createElement('button');
-    entry.className = index === player.weaponIdx ? 'equipped' : '';
-    entry.innerHTML = weapon.icon + (shopMode && !ownedFlags[index] ? `<span class="price">$${weapon.price}</span>` : '');
-    entry.addEventListener('touchstart', event => { event.preventDefault(); event.stopPropagation(); pickWeapon(index); }, { passive: false });
-    entry.addEventListener('mousedown', event => { event.preventDefault(); event.stopPropagation(); pickWeapon(index); });
-    picker.appendChild(entry);
+    const price = shopMode && !ownedFlags[index] ? `<span class="price">$${weapon.price}</span>` : '';
+    appendPickerEntry(picker, weapon.icon + price, index === player.weaponIdx, () => pickWeapon(index));
+  }
+  if (vestOnSale) {
+    const vestWorn = (player.armor || 0) >= ARMOR_MAX;
+    appendPickerEntry(picker, '🦺' + (vestWorn ? '' : `<span class="price">$${VEST_PRICE}</span>`), vestWorn, pickVest);
   }
 }
 

@@ -30,6 +30,7 @@ const advanceTimers = ms => {
   for (const timer of [...pendingTimers]) if (timer.at <= fakeClock) { pendingTimers.delete(timer); timer.fn(); }
 };
 const weaponCalls = [];
+let vestCalls = 0;
 const ALL_OWNED_OFF = [true, false, false, false, false, false, false];
 const context = {
   dist: (ax, ay, bx, by) => Math.hypot(ax - bx, ay - by),
@@ -43,6 +44,9 @@ const context = {
   peaceMode: () => false,
   nearGunshop: () => null,
   weaponKey: index => weaponCalls.push(index),
+  vestKey: () => { vestCalls++; },
+  ARMOR_MAX: 100,
+  VEST_PRICE: 60,
   setTimeout: (fn, ms) => { const timer = { fn, at: fakeClock + ms }; pendingTimers.add(timer); return timer; },
   clearTimeout: timer => pendingTimers.delete(timer),
 };
@@ -200,6 +204,25 @@ ok(hud.PICKER_AUTOCLOSE_MS === 4000 && hud.WEAPON_WHEEL_STEP_MS === 120, 'picker
   tap(domElement('weaponPicker').children[3]);
   same(weaponCalls, [3], 'tapping an entry goes through weaponKey');
   ok(!hud.isPickerOpen('weapon'), 'tapping an entry closes the picker');
+  context.netActive = () => true;
+  context.player.armor = 0;
+  hud.toggleWeaponPicker();
+  ok(pickerIcons().length === 8 && pickerIcons()[7] === '🦺<span class="price">$60</span>', 'multiplayer gunshop picker sells the vest after the weapons');
+  tap(domElement('weaponPicker').children[7]);
+  ok(vestCalls === 1 && !hud.isPickerOpen('weapon'), 'tapping the vest goes through vestKey and closes the picker');
+  context.player.armor = 100;
+  hud.toggleWeaponPicker();
+  ok(pickerIcons()[7] === '🦺' && domElement('weaponPicker').children[7].className === 'equipped', 'a full vest shows as worn, without a price');
+  hud.closeAllPickers();
+  context.nearGunshop = () => null;
+  hud.toggleWeaponPicker();
+  ok(!pickerIcons().includes('🦺'), 'the vest is only on sale at the gunshop');
+  hud.closeAllPickers();
+  context.netActive = () => false;
+  context.nearGunshop = () => ({ type: 'gunshop' });
+  hud.toggleWeaponPicker();
+  ok(pickerIcons().length === 7, 'single player has no vest entry');
+  hud.closeAllPickers();
   context.nearGunshop = () => null;
 }
 {

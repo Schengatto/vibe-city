@@ -53,12 +53,12 @@ function makeSimPlayer(name, shirtIdx) {
     id: 'p' + (++__playerSeq), name: String(name || 'Ospite').slice(0, 14), shirtIdx: shirtIdx | 0,
     x: sp.x, y: sp.y, r: 8, health: 100, aim: 0, walk: 0, moving: false,
     car: null, shootCd: 0, hurtCd: 0, punchT: 0,
-    weaponIdx: 0, owned: WEAPONS.map(w => !w.price),
+    weaponIdx: 0, owned: WEAPONS.map(w => !w.price), armor: 0, spawnProtT: 0,
     shirt: '#e0533a', skin: '#f6c79a', hair: '#5a3a1a',
     wanted: 0, wantedHeat: 0, crimeCd: 0,         // PER-PLAYER wanted level
     cash: 0, downT: 0, downKind: null, kills: 0, deaths: 0,
     score: 0, streak: 0, bounty: 0, events: [],   // score/streak/bounty + the player's queued toast messages
-    input: { ax: 0, ay: 0, aim: 0, fireHeld: false, fireEdge: false, enterExit: false, horn: false, weapon: null, lagMs: 0 },
+    input: { ax: 0, ay: 0, aim: 0, fireHeld: false, fireEdge: false, enterExit: false, horn: false, weapon: null, vest: false, lagMs: 0 },
     hist: createBodyHistory(),
   };
 }
@@ -136,6 +136,7 @@ function tickWorld() {
     __curInput = pl.input;
     mDownL = pl.input.fireHeld; mClicked = pl.input.fireEdge;
     if (pl.hurtCd > 0) pl.hurtCd--;
+    if (pl.spawnProtT > 0) pl.spawnProtT--;
     if (downT > 0) {
       const wasDown = downT;
       updateDown();                              // on expiry respawns at hospital/station (moves player.x/y)
@@ -147,6 +148,7 @@ function tickWorld() {
       // One-shot flags must be cleared BEFORE acting: if the action throws, the flag does
       // not stay "stuck" and throw again on every tick.
       if (pl.input.weapon != null) { const w = pl.input.weapon; pl.input.weapon = null; weaponKey(w); }
+      if (pl.input.vest)      { pl.input.vest = false;      vestKey(); }
       if (pl.input.enterExit) { pl.input.enterExit = false; simEnterExit(pl); }
       if (pl.input.horn)      { pl.input.horn = false;      simHorn(pl); }
       if (pl.car) updateDrive(pl.car); else updatePlayerFoot();
@@ -190,6 +192,7 @@ function tickWorld() {
   updateRockets();
   updateParts();
   updateCoins();
+  updateCrates();
   updateArmy();
   updateFires();
   updateBurningCars();
@@ -220,7 +223,7 @@ function playerView(p) {
   return { id: p.id, name: p.name, sh: p.shirtIdx, x: R2(p.x), y: R2(p.y), aim: round2(p.aim),
            wk: round2(p.walk || 0), mov: !!p.moving,
            gun: !WEAPONS[p.weaponIdx].melee, hp: R2(p.health), down: p.downT > 0,
-           punch: p.punchT > 0, car: p.car ? carPayload(p.car) : null };
+           punch: p.punchT > 0, car: p.car ? carPayload(p.car) : null, sp: p.spawnProtT > 0 ? 1 : 0 };
 }
 const SNAPSHOT_PAYLOAD_IDS = new WeakMap();
 let snapshotPayloadIdSeq = 1;
@@ -255,10 +258,11 @@ function snapshotFor(id) {
     t: 'w', tick: frame, ack: me.input.seq || 0,
     me: { x: R2(me.x), y: R2(me.y), aim: round2(me.aim), hp: R2(me.health), cash: me.cash,
           wanted: me.wanted | 0, down: me.downT > 0, dt: me.downT, dk: me.downKind, wp: me.weaponIdx, own: me.owned.slice(),
+          ar: R2(me.armor || 0), sp: me.spawnProtT | 0,
           k: me.kills, d: me.deaths, sco: me.score | 0, stk: me.streak | 0, bty: me.bounty | 0,
           ev: (me.events && me.events.length) ? me.events.splice(0) : null,   // queued toasts → consumed here
           car: me.car ? drivenCarPayload(me.car) : null },
-    players: [], cars: [], peds: [], bul: [], rkt: [], coins: [], fires: [], fx: [],
+    players: [], cars: [], peds: [], bul: [], rkt: [], coins: [], crates: [], fires: [], fx: [],
   };
   for (const e of __fx) if (near(e.x, e.y)) out.fx.push(e);
   // PLAYERS are ALWAYS propagated, at any distance (NO AOI filter): there are very few of
@@ -275,13 +279,14 @@ function snapshotFor(id) {
   }
   for (const r of rockets) if (near(r.x, r.y)) out.rkt.push({ x: R2(r.x), y: R2(r.y), a: round2(datan2(r.vy, r.vx)), gr: r.grenade ? 1 : 0 });
   for (const k of coins) if (near(k.x, k.y)) out.coins.push({ id: snapshotPayloadId(k), x: R2(k.x), y: R2(k.y), v: k.val });
+  for (const c of crates) if (near(c.x, c.y)) out.crates.push({ id: snapshotPayloadId(c), x: R2(c.x), y: R2(c.y), k: c.k });
   for (const f of fires) if (near(f.x, f.y)) out.fires.push({ id: snapshotPayloadId(f), x: R2(f.x), y: R2(f.y) });
   return out;
 }
 
 const RESTORABLE_NUMBER_FIELDS = {
   x: () => ['x', 0, WORLD_W, false], y: () => ['y', 0, WORLD_H, false],
-  hp: () => ['health', 0, 100, false], cash: () => ['cash', 0, 1e9, true],
+  hp: () => ['health', 0, 100, false], ar: () => ['armor', 0, ARMOR_MAX, false], cash: () => ['cash', 0, 1e9, true],
   k: () => ['kills', 0, 1e9, true], d: () => ['deaths', 0, 1e9, true], s: () => ['score', 0, 1e9, true],
   stk: () => ['streak', 0, 1e9, true], b: () => ['bounty', 0, 1e9, true],
   wanted: () => ['wanted', 0, 5, true], wantedHeat: () => ['wantedHeat', 0, 5.99, false],
@@ -306,6 +311,7 @@ var __sim = {
       if (cmd.b & 2) i.fireEdge = true; if (cmd.b & 4) i.enterExit = true; if (cmd.b & 8) i.horn = true;
     }
     if (cmd.w != null) i.weapon = cmd.w;
+    if (cmd.v) i.vest = true;
     if (!stale) {
       if (cmd.ax != null) i.ax = cmd.ax; if (cmd.ay != null) i.ay = cmd.ay;
       if (cmd.aim != null) i.aim = cmd.aim; if (cmd.seq != null) i.seq = cmd.seq;
@@ -333,7 +339,7 @@ var __sim = {
   playerCount() { return players.length; },
   exportPlayers() {
     return players.map(p => ({
-      id: p.id, name: p.name, shirtIdx: p.shirtIdx, x: p.x, y: p.y, hp: p.health, cash: p.cash,
+      id: p.id, name: p.name, shirtIdx: p.shirtIdx, x: p.x, y: p.y, hp: p.health, ar: p.armor || 0, cash: p.cash,
       k: p.kills, d: p.deaths, s: p.score, stk: p.streak, b: p.bounty,
       own: p.owned.slice(), wp: p.weaponIdx, wanted: p.wanted, wantedHeat: p.wantedHeat,
     }));
@@ -352,7 +358,10 @@ var __sim = {
     if (Number.isInteger(state.wp) && state.wp >= 0 && state.wp < WEAPONS.length) pl.weaponIdx = state.wp;
     if (Array.isArray(state.own)) pl.owned = WEAPONS.map((w, i) => state.own[i] === true || !w.price);
   },
-  _player(id) { return playerById(id); },   // tests only: direct reference to the player object
+  _player(id) { return playerById(id); },
+  _crates() { return crates; },
+  _startDown(id, kind) { const pl = playerById(id); if (pl) asPlayer(pl, () => startDown(kind)); },
+  _hurt(id, dmg) { const pl = playerById(id); if (pl) asPlayer(pl, () => hurtPlayer(dmg)); },   // tests only: direct reference to the player object
   _spawnPed(x, y, role) { const p = makePed(x, y, role); peds.push(p); return p; },   // tests only
   _cars() { return cars; },                 // tests only: traffic/collisions
   _nearestThreatCar(x, y, range) { return nearestThreatCar(x, y, range); },

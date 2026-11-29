@@ -35,7 +35,7 @@ const sum = values => values.reduce((total, value) => total + value, 0);
 console.log('1) constants');
 ok(SNAPSHOT_DELTA_HISTORY_SIZE === 32, 'history size 32');
 ok(SNAPSHOT_DELTA_MAX_ENTITIES === 4096, 'max entities 4096');
-ok(isDeepStrictEqual(SNAPSHOT_DELTA_KEYED_LISTS, ['cars', 'peds', 'coins', 'fires']), 'keyed lists');
+ok(isDeepStrictEqual(SNAPSHOT_DELTA_KEYED_LISTS, ['cars', 'peds', 'coins', 'crates', 'fires']), 'keyed lists');
 
 console.log('2) sameValue');
 ok(snapshotDeltaSameValue(NaN, null), 'NaN equals null');

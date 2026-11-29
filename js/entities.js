@@ -74,6 +74,7 @@ const parts = [];      // particles (blood, sparks, smoke)
 const decals = [];     // ground stains
 const pickups = [];    // cash to collect (from run-over passers-by)
 const coins = [];      // coins scattered around the city
+const crates = [];
 const fires = [];      // fires to put out with the fire engine
 const water = [];      // water droplets from the hydrant
 const rockets = [];    // rockets fired by the tank
@@ -160,6 +161,10 @@ const WEAPONS = [
 ];
 // Weapon name in the current language (weapons are identified by `k`, see js/i18n.js).
 function wName(w) { return t('weapon.' + w.k); }
+const VEST_CRATE = -1, VEST_PRICE = 60, ARMOR_MAX = 100, SPAWN_PROTECTION_FRAMES = 300;
+const CRATE_TARGET = 10, CRATE_RESPAWN_FRAMES = 300, CRATE_PICKUP_RADIUS = 22;
+const CRATE_LOOT = [[1, 30], [2, 20], [3, 15], [VEST_CRATE, 20], [4, 8], [5, 5], [6, 2]];
+const CRATE_LOOT_TOTAL = CRATE_LOOT.reduce((sum, [, weight]) => sum + weight, 0);
 
 // `let` (not `const`): on the authoritative server the glue rebinds `player` to the
 // player currently being simulated, so the sim functions (which read the global

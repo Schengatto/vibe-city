@@ -28,6 +28,7 @@ addEventListener('keydown', e => {
   if (e.code.startsWith('Digit')) {
     const i = +e.code.slice(5) - 1;
     if (i >= 0 && i < WEAPONS.length) { initAudio(); weaponKey(i); }
+    else if (e.code === 'Digit8' && netActive()) { initAudio(); vestKey(); }
   }
   if (['ArrowUp','ArrowDown','ArrowLeft','ArrowRight','Space'].includes(e.code)) e.preventDefault();
 });

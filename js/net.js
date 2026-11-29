@@ -45,7 +45,7 @@ const net = {
   snapshotAckTick: null,
   trainOffset: null, trainOffsetTarget: 0, trainSlewFrame: 0,
   inSeq: 0,               // running id of the input sent
-  firePending: false, enterEdge: false, hornEdge: false, weaponReq: null,  // one-shot actions → server
+  firePending: false, enterEdge: false, hornEdge: false, weaponReq: null, vestReq: false,  // one-shot actions → server
   wcars: new Map(), wpeds: new Map(),   // id → world entities (interpolated)
   wbullets: [], wrockets: [],           // bullets/rockets (extrapolated between snapshots)
   predBullets: [], predictedShots: [],
@@ -332,6 +332,7 @@ function netShutdown() {
   net.mode = null; net.myId = null; net.token = null; net.clockLeft = null;
   net.trainOffset = null;
   net.predBullets.length = 0; net.predictedShots.length = 0;
+  crates.length = 0; player.armor = 0; player.spawnProtT = 0; updateHealth();
   net.stats = createNetStats();
   net.score = 0; net.streak = 0; net.bounty = 0; updateBountyHud(0);
   policeOn = true;
@@ -977,6 +978,7 @@ function netOnSnapshot(m) {
   net.wrockets = m.rkt.map(r => ({ x: r.x, y: r.y, vx: Math.cos(r.a) * 6.5, vy: Math.sin(r.a) * 6.5, grenade: !!r.gr }));
   // --- Coins and fires (static: rebuilt on every snapshot) ---
   coins.length = 0; for (const k of m.coins) coins.push({ x: k.x, y: k.y, val: k.v, spin: fxRnd(0, TAU), bob: fxRnd(0, TAU) });
+  crates.length = 0; for (const c of m.crates || []) crates.push({ x: c.x, y: c.y, k: c.k });
   fires.length = 0; for (const f of m.fires) fires.push({ x: f.x, y: f.y, r: 20, hp: 100 });
   netApplyWorldEvents(m.fx, m.me && m.me.ev);
   // --- Remote players' ghosts (AOI positions; the roster still comes from join/leave) ---
@@ -985,7 +987,7 @@ function netOnSnapshot(m) {
     if (!g) { g = makeGhost(pv.id, pv.name, pv.sh); net.players.set(pv.id, g); }
     g.seen = true; g.name = pv.name; g.shirtIdx = pv.sh; g.shirt = NET_SHIRTS[pv.sh % NET_SHIRTS.length];
     g.aim = pv.aim; g.walk = pv.wk; g.moving = pv.mov;
-    g.gun = pv.gun; g.hp = pv.hp; g.down = pv.down; netGhostPunchEdge(g, pv.punch);
+    g.gun = pv.gun; g.hp = pv.hp; g.down = pv.down; g.spawnProt = !!pv.sp; netGhostPunchEdge(g, pv.punch);
     if (pv.car) {
       if (!g.car) g.car = netMakeWorldCar(pv.car);
       else { netApplyCar(g.car, pv.car); interpFeed(g.car, pv.car.x, pv.car.y, pv.car.an); }
@@ -1089,6 +1091,8 @@ function netReconcileMe() {
   if (cash !== me.cash) { cash = me.cash; updateCash(); }
   if (me.wp != null && player.weaponIdx !== me.wp) { player.weaponIdx = me.wp; updateWeapon(); }
   if (Array.isArray(me.own)) player.owned = me.own.slice();
+  if (me.ar != null && player.armor !== me.ar) { player.armor = me.ar; updateHealth(); }
+  if (me.sp != null) player.spawnProtT = me.sp;
   if (me.wanted != null && me.wanted !== wanted) { wanted = me.wanted; updateStars(); }
   if (me.k != null) net.kills = me.k;
   if (me.d != null) net.deaths = me.d;
@@ -1141,6 +1145,7 @@ function netSendInput() {
            cmd.ca = Math.round(c.angle * 256) / 256; cmd.csp = Math.round(c.speed * 100) / 100; }
   if (typeof touchDrive !== 'undefined' && touchDrive.active) cmd.drive = { active: true, angle: touchDrive.angle };
   if (net.weaponReq != null) { cmd.w = net.weaponReq; net.weaponReq = null; }
+  if (net.vestReq) { cmd.v = 1; net.vestReq = false; }
   if (Number.isFinite(net.snapshotAckTick)) cmd.sa = net.snapshotAckTick;
   // Adaptive area of interest: ask the server ONLY for entities my screen can actually show
   // (+ a margin for interpolation/pop-in), rather than a fixed 1200 tuned for desktop. On a
@@ -1199,6 +1204,7 @@ function drawNetPlayer(g) {
   drawShadow(x, y + 6, 8, 3);
   drawPerson(x, y, g.aim, g.walk, { shirt: g.shirt, skin: g.skin, hair: g.hair,
                                     gun: g.gun, punch: g.punchT > 0 ? g.punchT / 10 : 0 });
+  if (g.spawnProt) drawSpawnShield(x, y);
   netTag(g, x, y);
 }
 // A rival's tag: name in blue + health bar.
