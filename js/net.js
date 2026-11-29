@@ -70,9 +70,12 @@ function netServerUrl() {
 }
 
 // ---------- Ghost: the shape of a remote player ----------
-function makeGhost(id, name, shirtIdx) {
+function netRankLevel(value) {
+  return Number.isInteger(value) ? Math.max(0, Math.min(RANK_LEVEL_MAX, value)) : 0;
+}
+function makeGhost(id, name, shirtIdx, rank = 0) {
   return {
-    id, name: String(name || 'Ospite').slice(0, 14),
+    id, name: String(name || 'Ospite').slice(0, 14), rank: netRankLevel(rank),
     shirtIdx: shirtIdx || 0, shirt: NET_SHIRTS[(shirtIdx || 0) % NET_SHIRTS.length],
     skin: '#f6c79a', hair: '#3a2410',
     x: player.x, y: player.y, tx: player.x, ty: player.y,   // current and target position (interpolated)
@@ -171,7 +174,7 @@ function netDial(done) {
   open();
 }
 function netClientInfo() {
-  return { dev: usingTouch ? 'touch' : 'desktop', build: window.LC_BUILD || null };
+  return { dev: usingTouch ? 'touch' : 'desktop', build: window.LC_BUILD || null, rank: currentRankLevel() };
 }
 const NET_SNAPSHOT_FRAME_PREFIX = '{"t":"w"';
 function netDecodeBinarySnapshot(data) {
@@ -236,7 +239,7 @@ function netOnJoined(m) {
     matchElapsedFrames = gameMinutes * 60 * 60 - net.clockLeft;
   }
   // Sync the roster without clearing ghosts that are already there (important on reconnect).
-  for (const p of (m.players || [])) if (!net.players.has(p.id)) net.players.set(p.id, makeGhost(p.id, p.name, p.shirtIdx));
+  for (const p of (m.players || [])) if (!net.players.has(p.id)) net.players.set(p.id, makeGhost(p.id, p.name, p.shirtIdx, p.rank));
   if (!resumed && !net.authoritative) {
     // First entry (Phase 1 only): offset the position so players do not start stacked up
     // (in authoritative mode the server decides the position).
@@ -283,7 +286,7 @@ function onServerMessage(m) {
   switch (m.t) {
     case 'ok': netOnJoined(m); break;             // reconnect succeeded
     case 'join':
-      net.players.set(m.id, makeGhost(m.id, m.name, m.shirtIdx));
+      net.players.set(m.id, makeGhost(m.id, m.name, m.shirtIdx, m.rank));
       toast(t('net.joined', { name: m.name })); sfx.coin(); netRefreshBadge();
       break;
     case 'leave': {
@@ -1219,11 +1222,16 @@ function toggleLadder() {
   if (!ladderEl.classList.contains('hidden')) renderLadder();
 }
 function ladderRows() {
-  const rows = [{ name: playerName, s: net.score, k: net.kills, d: net.deaths, b: net.bounty, me: true }];
+  const rows = [{ name: playerName, s: net.score, k: net.kills, d: net.deaths, b: net.bounty, me: true, lvl: currentRankLevel() }];
   for (const g of net.players.values())
-    rows.push({ name: g.name, s: g.stats.s | 0, k: g.stats.k, d: g.stats.d, b: g.stats.b | 0, me: false });
+    rows.push({ name: g.name, s: g.stats.s | 0, k: g.stats.k, d: g.stats.d, b: g.stats.b | 0, me: false, lvl: g.rank });
   rows.sort((a, b) => b.s - a.s || b.k - a.k || a.d - b.d);   // score, then kills, then fewest deaths
   return rows;
+}
+function ladderRankBadge(row) {
+  const badge = rankBadgeEl(netRankLevel(row.lvl), { compact: true });
+  if (!row.me) badge.removeAttribute('title');
+  return badge;
 }
 // Fills both the in-game ladder and the end-of-match screen's.
 function renderLadder() {
@@ -1235,13 +1243,14 @@ function renderLadder() {
     rows.forEach((r, i) => {
       const tr = document.createElement('tr');
       if (r.me) tr.className = 'me';
-      const rank = i === 0 ? '🥇' : i === 1 ? '🥈' : i === 2 ? '🥉' : i + 1;
+      const placeMedal = i === 0 ? '🥇' : i === 1 ? '🥈' : i === 2 ? '🥉' : i + 1;
       const name = (r.b > 0 ? '🎯 ' : '') + r.name;          // active bounty: target flagged
-      for (const txt of [rank, name, r.s, r.k, r.d, r.b > 0 ? '$' + r.b : '—']) {
+      for (const txt of [placeMedal, name, r.s, r.k, r.d, r.b > 0 ? '$' + r.b : '—']) {
         const td = document.createElement('td');
         td.textContent = txt;
         tr.appendChild(td);
       }
+      tr.children[1].appendChild(ladderRankBadge(r));
       body.appendChild(tr);
     });
   }
