@@ -82,6 +82,30 @@ for (const lang of ['en', 'it']) {
 reset();
 ok(run(`rankBadgeEl(4).className`) === 'rankBadge rank-t1' && run(`rankBadgeEl(4).textContent`) === 'Runner II', 'options default to the full badge');
 
+console.log('1b) every tier and sub-level');
+const tierNames = {
+  en: ['Rookie', 'Runner', 'Driver', 'Pro', 'Veteran', 'Ace', 'Elite', 'Legend'],
+  it: ['Recluta', 'Corridore', 'Pilota', 'Pro', 'Veterano', 'Asso', 'Élite', 'Leggenda'],
+};
+const tierAbbreviations = {
+  en: ['ROK', 'RUN', 'DRV', 'PRO', 'VET', 'ACE', 'ELT', 'LGD'],
+  it: ['REC', 'COR', 'PIL', 'PRO', 'VET', 'ASS', 'ÉLI', 'LEG'],
+};
+const romanSubLevels = ['I', 'II', 'III'];
+for (const lang of ['en', 'it']) {
+  reset(null, lang);
+  const seenClasses = new Set();
+  for (let level = 0; level <= 23; level++) {
+    const tierIndex = Math.floor(level / 3), roman = romanSubLevels[level % 3];
+    const full = badge(level, false), compact = badge(level, true);
+    seenClasses.add(full.className);
+    ok(full.className === `rankBadge rank-t${tierIndex}` && compact.className === full.className, `${lang} level ${level} class rank-t${tierIndex}`);
+    ok(full.text === `${tierNames[lang][tierIndex]} ${roman}`, `${lang} level ${level} full text`);
+    ok(compact.text === `${tierAbbreviations[lang][tierIndex]} ${roman}`, `${lang} level ${level} compact text`);
+  }
+  ok(seenClasses.size === 8, `${lang} the 24 levels use 8 distinct tier classes`);
+}
+
 console.log('2) tooltip');
 reset(1500);
 ok(badge(5, false).title === '1,500 XP, next at 2,100', 'tooltip shows career xp and the next level start');
