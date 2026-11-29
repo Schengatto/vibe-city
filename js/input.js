@@ -1,5 +1,5 @@
 // VIBE CITY · js/input.js — keyboard, mouse and touch controls; enter/exit vehicles,
-// carjacking, missions ON/OFF, horn/siren and the weapon bar.
+// carjacking, missions ON/OFF, horn/siren and weapon cycling.
 
 // ---------- Input ----------
 const keys = {};
@@ -7,7 +7,7 @@ let mouseX = 0, mouseY = 0, mDownL = false, mClicked = false;   // mClicked: cli
 addEventListener('keydown', e => {
   // In menu fields (name, settings) the keyboard types instead of playing.
   if (e.target && /^(INPUT|SELECT|TEXTAREA)$/.test(e.target.tagName)) return;
-  if (e.code === 'Escape' && emoteState.barOpen) { closeEmoteBar(); return; }
+  if (e.code === 'Escape' && (isPickerOpen('emote') || isPickerOpen('weapon'))) { closeAllPickers(); return; }
   if (e.code === 'Escape') { if (mapFullOpen) { closeMapFull(); return; } togglePause(); return; }
   if (e.code === 'KeyM' && e.shiftKey && !e.repeat && started) { openMapFull(); return; }
   if (e.code === 'Tab' && started) {                 // match scoreboard (multiplayer)
@@ -16,6 +16,7 @@ addEventListener('keydown', e => {
     return;
   }
   if (paused) return;
+  if (e.code === 'KeyQ' && !e.repeat && started) { cycleWeapon(e.shiftKey ? -1 : 1); return; }
   if (e.code === 'KeyT' && !e.repeat && net.mode && started) { toggleEmoteBar(); return; }
   if (emoteState.barOpen && /^Digit[1-8]$/.test(e.code)) { sendEmote(+e.code.slice(5) - 1); return; }
   keys[e.code] = true;
@@ -24,7 +25,7 @@ addEventListener('keydown', e => {
   if (e.code === 'KeyM' && !e.repeat) { initAudio(); toggleMissions(); }
   if (e.code === 'KeyH' && !e.repeat) toggleHelp();
 
-  if (e.code.startsWith('Digit')) {                  // 1-7: buy/equip weapons
+  if (e.code.startsWith('Digit')) {
     const i = +e.code.slice(5) - 1;
     if (i >= 0 && i < WEAPONS.length) { initAudio(); weaponKey(i); }
     else if (e.code === 'Digit8' && netActive()) { initAudio(); vestKey(); }
@@ -37,6 +38,7 @@ canvas.addEventListener('mousemove', e => { mouseX = e.clientX; mouseY = e.clien
 canvas.addEventListener('mousedown', e => { if (e.button === 0) { initAudio(); mDownL = true; mClicked = true; } });
 addEventListener('mouseup', e => { if (e.button === 0) mDownL = false; });
 canvas.addEventListener('contextmenu', e => e.preventDefault());
+canvas.addEventListener('wheel', e => { if (started && !paused) cycleWeaponByWheel(e.deltaY, performance.now()); }, { passive: true });
 const touchHeld = {};                              // "keys" held by the virtual stick
 const held = (...codes) => codes.some(c => keys[c] || touchHeld[c]);
 const mouseWX = () => mouseX + camX, mouseWY = () => mouseY + camY;
@@ -46,8 +48,6 @@ const mouseWX = () => mouseX + camX, mouseWY = () => mouseY + camY;
 // ON-SCREEN direction to head for (the vehicle lines itself up with it).
 // Right half: aiming stick — push it past half travel to fire (or to work the fire
 // engine's hydrant); a quick tap fires a single shot.
-// On-screen buttons cover E (🚗 enter/exit), Space (📣 horn/siren), M (📋 missions)
-// and 1-4 (the weapon bar at the top).
 const isTouchDevice = matchMedia('(pointer: coarse)').matches;
 let usingTouch = false;
 function enterTouchMode() {
@@ -140,34 +140,8 @@ function bindBtn(id, fn) {
 }
 bindBtn('btnCar', toggleCar);
 bindBtn('btnHorn', hornOrSiren);
-bindBtn('btnMissions', toggleMissions);
+bindBtn('btnWeapon', toggleWeaponPicker);
 bindBtn('btnEmote', toggleEmoteBar);
-bindBtn('btnLadder', () => toggleLadder());   // multiplayer scoreboard (only visible in a 🌐 match)
-// Weapon bar: tap an icon to equip (or to buy at the gun shop).
-const wpnBar = document.getElementById('wpnBar');
-if (wpnBar) WEAPONS.forEach((w, i) => {
-  const b = document.createElement('button');
-  b.className = 'wbtn'; b.textContent = w.icon;
-  b.addEventListener('touchstart', e => { e.preventDefault(); e.stopPropagation(); initAudio(); weaponKey(i); }, { passive: false });
-  b.addEventListener('mousedown', e => { e.preventDefault(); initAudio(); weaponKey(i); });
-  wpnBar.appendChild(b);
-});
-const vestBtn = wpnBar ? document.createElement('button') : null;
-if (vestBtn) {
-  vestBtn.className = 'wbtn vest'; vestBtn.textContent = '🦺';
-  vestBtn.addEventListener('touchstart', e => { e.preventDefault(); e.stopPropagation(); initAudio(); vestKey(); }, { passive: false });
-  vestBtn.addEventListener('mousedown', e => { e.preventDefault(); initAudio(); vestKey(); });
-  wpnBar.appendChild(vestBtn);
-}
-function updateWpnBar() {
-  if (!wpnBar) return;
-  for (let i = 0; i < WEAPONS.length; i++) {
-    wpnBar.children[i].classList.toggle('equipped', i === player.weaponIdx);
-    wpnBar.children[i].classList.toggle('locked', !player.owned[i]);
-  }
-  if (vestBtn) vestBtn.classList.toggle('equipped', (player.armor || 0) >= ARMOR_MAX);
-}
-updateWpnBar();
 
 // ---------- Enter / exit a vehicle ----------
 function toggleCar() {
@@ -195,12 +169,7 @@ function toggleCar() {
     else { taxi.waitCd = 0; pizza.waitCd = 0; rescue.waitCd = 0; patrol.waitCd = 0; firejob.waitCd = 0; toast(t('veh.out')); }
     return;
   }
-  let best = null, bd = 52;
-  for (const c of cars) {
-    if (c.driver) continue;
-    const d = dist(c.x, c.y, player.x, player.y);
-    if (d < bd) { bd = d; best = c; }
-  }
+  const best = nearestEnterableCar(cars, player.x, player.y, CAR_ENTER_RADIUS);
   if (best) {
     // The vehicle had a driver: they get thrown out and do not take it well.
     if (best.role === 'traffic' || best.role === 'police' || best.role === 'armycar') tossDriver(best);
@@ -289,7 +258,7 @@ function hornOrSiren() {
   if (!started || !player.car) return;
   if (net.authoritative) { net.hornEdge = true; return; }    // horn/siren: over to the server
   const c = player.car;
-  if (c.wasPolice || c.livery === 'ambulance' || c.livery === 'fire') {
+  if (isEmergencyVehicle(c)) {
     c.sirenOn = !c.sirenOn;
     toast(t(c.sirenOn ? 'veh.sirenOn' : 'veh.sirenOff'));
   } else sfx.horn({ v: 1, pan: 0 }, c);

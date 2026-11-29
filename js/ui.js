@@ -38,7 +38,7 @@ function updateTimer() {
   el.classList.toggle('low', s <= 60);
 }
 function updateWeapon() {
-  updateWpnBar();
+  updateWeaponButton();
   const el = $('#weapon'); if (!el) return;
   const w = WEAPONS[player.weaponIdx];
   el.textContent = w.melee ? `${w.icon} ${wName(w)}` : `${w.icon} ${wName(w)} · ∞`;
@@ -85,7 +85,7 @@ function loop(nowT) {
   while (_loopAcc >= LOGIC_STEP && n < LOGIC_MAX) { update(); _loopAcc -= LOGIC_STEP; n++; }
   render();                             // one draw per frame, at ANY fps
   if ((frame & 7) === 0) { updateCash(); updateScore(); }
-  if ((frame & 3) === 0) updateGear();
+  if ((frame & 3) === 0) { updateGear(); updateActionDock(t); }
   updateToast();
 }
 
@@ -212,12 +212,40 @@ async function renderLeaderboard(container) {
   }
 }
 
+const missionLineEl = $('#missionLine');
+let missionLineText = '';
+function setMissionLine(text) {
+  if (!missionLineEl || text === missionLineText) return;
+  missionLineText = text;
+  missionLineEl.textContent = text;
+  missionLineEl.classList.toggle('hidden', !text);
+}
+let hudBandBottomCache = null;
+function hudBandBottom() {
+  if (hudBandBottomCache !== null) return hudBandBottomCache;
+  const rightPinned = getComputedStyle($('#hudRight')).position === 'absolute';
+  const zones = ['#hudLeft', '#hudCentre'].concat(rightPinned ? ['#hudRight'] : []);
+  hudBandBottomCache = Math.max(0, ...zones.map(selector => $(selector).getBoundingClientRect().bottom));
+  return hudBandBottomCache;
+}
+const invalidateHudBandBottom = () => { hudBandBottomCache = null; };
+addEventListener('resize', invalidateHudBandBottom);
+if (typeof ResizeObserver === 'function') {
+  const hudBandObserver = new ResizeObserver(invalidateHudBandBottom);
+  hudBandObserver.observe($('#hudTop'));
+  hudBandObserver.observe($('#hudRight'));
+}
+
 // ---- Pause (Esc, or the ⏸ button on touch) ----
 function togglePause() {
   if (!started) return;
+  const openLadder = $('#ladder');
+  if (openLadder && !openLadder.classList.contains('hidden')) { openLadder.classList.add('hidden'); return; }
   paused = !paused;
   const el = $('#pause'); if (el) el.classList.toggle('hidden', !paused);
   const pc = $('#pauseShare'); if (pc) pc.classList.toggle('hidden', !netActive());   // invite, in multiplayer
+  const pl = $('#pauseLadder'); if (pl) pl.classList.toggle('hidden', !netActive());
+  const pm = $('#pauseMissions'); if (pm) pm.classList.toggle('hidden', netActive() || isShiftRun());
   const ps = $('#pauseSave');                                                         // 💾 save: single-player only
   if (ps) { ps.classList.toggle('hidden', netActive() || !!runConfig); ps.textContent = t('pause.save'); ps.disabled = false; }
   const qb = $('#quitBtn'); if (qb) qb.textContent = t(runConfig ? (runConfig.mode === 'race' ? 'race.quit' : 'shift.quit') : 'pause.quit');
@@ -228,6 +256,7 @@ function togglePause() {
 function endGame(reason) {
   if (!started) return;
   started = false; paused = false;
+  resetActionDock();
   engineGain(0);
   const p = $('#pause'); if (p) p.classList.add('hidden');
   const bm = $('#bigMsg'); if (bm) bm.classList.add('hidden');
@@ -285,11 +314,9 @@ function startMatch(resume) {
   }
   resetSurvivalRun();
   if (runConfig) startRun();
-  // Violence filter (single-player): no weapons in hand → hide the weapon readout and the
-  // weapon bar.
+  // Violence filter (single-player): no weapons in hand → hide the weapon readout.
   const peace = peaceMode();
   const wpn = $('#weapon'); if (wpn) wpn.style.display = peace ? 'none' : '';
-  const wb = $('#wpnBar'); if (wb) wb.style.display = peace ? 'none' : '';
   updateStars(); updateHealth(); updateCash(); updateScore(); updateWeapon(); updateTimer(); updateMutatorBadges();
   const hi = t(usingTouch ? 'game.hintTouch' : 'game.hintKb');
   const mp = netActive() ? t(usingTouch ? 'game.mpLadderTouch' : 'game.mpLadderKb') : '';
@@ -431,6 +458,8 @@ onClick('boardBack', showMenu);
 onClick('howtoBtn', () => showPanel('howtoPanel'));
 onClick('howtoBack', showMenu);
 onClick('resumeBtn', togglePause);
+onClick('pauseMissions', () => { togglePause(); toggleMissions(); });
+onClick('pauseLadder', () => { togglePause(); toggleLadder(); });
 // 💾 Saves the running match (single-player only): feedback on the button itself.
 onClick('pauseSave', () => {
   const ok = saveGame();

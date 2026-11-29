@@ -25,7 +25,7 @@ function makeSimStubs(roomCode, viewSize, timers) {
     playerSirenOn: () => false,
     toast: NOOP, $: () => fakeEl,
     updateHealth: NOOP, updateCash: NOOP, updateStars: NOOP, updateWeapon: NOOP,
-    updateTimer: NOOP, updateGear: NOOP, updateWpnBar: NOOP, updateToast: NOOP,
+    updateTimer: NOOP, updateGear: NOOP, updateToast: NOOP,
     endGame: NOOP, renderLadder: NOOP,
     netActive: () => false, netTick: NOOP, netSolidCars: out => out || [],
     netAssignCarId: NOOP, netAbandonCar: NOOP, netDestroyCar: NOOP,

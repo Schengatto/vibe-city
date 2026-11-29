@@ -25,8 +25,24 @@
     touch-action:none; -webkit-touch-callout:none; -webkit-tap-highlight-color:transparent; }
   #game { display:block; position:absolute; inset:0; cursor:none; touch-action:none; }
 
+  /* ---- Top band: left / centre / right zones, padded by the safe-area insets ---- */
+  #hudTop { position:absolute; z-index:5; top:0; left:0; right:0; pointer-events:none;
+    padding:calc(8px + env(safe-area-inset-top,0px)) calc(10px + env(safe-area-inset-right,0px)) 0 calc(10px + env(safe-area-inset-left,0px));
+    display:grid; grid-template-columns:auto minmax(0,1fr) auto; grid-template-areas:"left centre right";
+    gap:8px; align-items:start; }
+  #hudLeft { grid-area:left; display:flex; flex-direction:row; align-items:center; gap:8px; min-width:0; }
+  #hudCentre { grid-area:centre; display:flex; flex-direction:column; align-items:center; gap:6px; min-width:0; }
+  #hudRight { grid-area:right; display:flex; flex-direction:column; align-items:flex-end; gap:6px; min-width:0; }
+  #missionLine { max-width:100%; font-size:14px; font-weight:bold; color:#ffd23a; background:rgba(0,0,0,.55);
+    padding:4px 14px; border-radius:13px; text-shadow:0 2px 3px #000; text-align:center;
+    white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+  #hudPrimary { display:flex; align-items:center; gap:8px; }
+  #hudSecondary { display:flex; flex-wrap:wrap; justify-content:flex-end; align-items:center; gap:6px; }
+  #btnPause { display:none; flex:none; width:44px; height:44px; font-size:19px; pointer-events:auto; padding:0; appearance:none; outline:none; font-family:inherit; }
+  body.touch #btnPause { display:flex; }
+
   /* ---- Wanted bar (top left) ---- */
-  #wanted { position:absolute; top:12px; left:14px; z-index:5; }
+  #wanted { flex:none; }
   #wantedLabel { font-size:11px; letter-spacing:2px; color:#ff5a5a; font-weight:bold;
     text-shadow:0 1px 2px #000; margin-bottom:2px; }
   #stars { display:flex; gap:2px; }
@@ -34,7 +50,7 @@
   .star.on { color:#ffd23a; text-shadow:0 0 10px #ffb02a, 0 2px 3px #000; }
 
   /* ---- Status panel (top right) ---- */
-  #status { position:absolute; top:12px; right:14px; z-index:5; text-align:right;
+  #status { text-align:right;
     display:flex; flex-direction:column; align-items:flex-end; gap:6px; }
   #score { font-size:23px; font-weight:bold; color:#ffd23a; text-shadow:0 2px 3px #000; letter-spacing:.5px; }
   #cash { font-size:26px; font-weight:bold; color:#5ee06a; text-shadow:0 2px 3px #000; }
@@ -55,10 +71,10 @@
   #timer.low { color:#ff5a4a; animation:pulse 1s infinite; }
   #mutatorBadges { display:flex; gap:4px; font-size:15px; background:rgba(0,0,0,.4); padding:3px 9px; border-radius:8px; }
   #mutatorBadges.hidden { display:none; }
-  #shiftHud { position:absolute; top:12px; left:50%; transform:translateX(-50%); z-index:5; white-space:nowrap;
+  #shiftHud { max-width:100%; overflow:hidden; text-overflow:ellipsis; white-space:nowrap;
     font-size:18px; font-weight:bold; color:#ffd23a; background:rgba(0,0,0,.45); padding:4px 14px;
     border-radius:8px; text-shadow:0 2px 3px #000; }
-  body.touch #shiftHud { top:8px; font-size:11px; padding:2px 8px; white-space:normal; text-align:center; max-width:44vw; }
+  body.touch #shiftHud { font-size:11px; padding:2px 8px; white-space:normal; text-align:center; }
   .shiftRow { display:flex; align-items:center; gap:10px; width:min(460px,92vw); padding:7px 0;
     border-bottom:1px solid rgba(255,255,255,.08); }
   .shiftJob { flex:1; text-align:left; font-weight:bold; }
@@ -72,7 +88,7 @@
   #raceGhost label { display:flex; align-items:center; gap:6px; cursor:pointer; }
 
   /* ---- Minimap (bottom right) ---- */
-  #mini { position:absolute; bottom:14px; right:14px; z-index:5; width:160px; height:160px;
+  #mini { position:fixed; bottom:14px; right:14px; z-index:5; width:160px; height:160px; pointer-events:auto;
     border:3px solid rgba(255,255,255,.25); border-radius:12px; background:#222;
     box-shadow:0 6px 20px rgba(0,0,0,.5); cursor:pointer; }
 
@@ -518,18 +534,28 @@
     background:rgba(15,17,24,.5); border:2px solid rgba(255,255,255,.35); color:#fff;
     font-size:26px; touch-action:none; box-shadow:0 4px 12px rgba(0,0,0,.35); }
   .tbtn:active { background:rgba(255,210,58,.35); border-color:#ffd23a; }
-  #btnCar  { right:calc(14px + env(safe-area-inset-right,0px)); bottom:calc(16px + env(safe-area-inset-bottom,0px)); width:64px; height:64px; }
-  #btnHorn { right:calc(92px + env(safe-area-inset-right,0px)); bottom:calc(20px + env(safe-area-inset-bottom,0px)); width:56px; height:56px; font-size:22px; }
-  #btnMissions { left:calc(12px + env(safe-area-inset-left,0px)); top:52px; width:44px; height:44px; font-size:19px; }
-  #btnPause { left:calc(12px + env(safe-area-inset-left,0px)); top:102px; width:44px; height:44px; font-size:19px; }
-  #wpnBar { top:56px; left:50%; transform:translateX(-50%); display:flex; gap:6px; }
-  .wbtn { width:38px; height:38px; border-radius:10px; background:rgba(15,17,24,.5);
-    border:2px solid rgba(255,255,255,.3); font-size:18px; display:flex; align-items:center;
-    justify-content:center; touch-action:none; }
-  .wbtn.equipped { border-color:#ffd23a; background:rgba(255,210,58,.28); }
-  .wbtn.locked { opacity:.45; }
-  .wbtn.vest { display:none; }
-  body.mp .wbtn.vest { display:flex; }
+  #actionDock { right:calc(14px + env(safe-area-inset-right,0px)); bottom:calc(14px + env(safe-area-inset-bottom,0px));
+    display:flex; flex-direction:row-reverse; align-items:flex-end; gap:12px; }
+  #actionDock .tbtn { position:relative; width:56px; height:56px; font-size:23px; animation:dockIn .12s ease-out; }
+  #actionDock .tbtn.primary { width:68px; height:68px; font-size:28px; border-color:#ffd23a; background:rgba(255,210,58,.22); }
+  #actionDock .lbl { position:absolute; bottom:-15px; left:50%; transform:translateX(-50%); font-size:10px; font-weight:700;
+    white-space:nowrap; text-shadow:0 1px 2px #000; pointer-events:none; }
+  #actionDock #btnEmote { position:absolute; right:0; bottom:calc(100% + 12px); font-size:22px; }
+  #actionDock.carLead #btnEmote { right:6px; }
+  @keyframes dockIn { from { opacity:0; } to { opacity:1; } }
+  #enterPrompt { position:absolute; z-index:6; left:50%; bottom:130px; transform:translateX(-50%); background:rgba(0,0,0,.6);
+    padding:6px 14px; border-radius:10px; font-size:14px; font-weight:600; white-space:pre; pointer-events:none; }
+  #weaponSlot { position:relative; }
+  #actionDock .badge { position:absolute; right:-4px; top:-4px; font-size:10px; font-weight:800; background:#111;
+    border:1px solid #ffd23a; color:#ffd23a; border-radius:8px; padding:0 5px; pointer-events:none; }
+  #weaponPicker { position:absolute; right:0; bottom:calc(100% + 12px); display:none; gap:6px; padding:8px;
+    background:rgba(10,12,18,.82); border:2px solid rgba(255,255,255,.25); border-radius:14px; }
+  #weaponPicker.open { display:grid; }
+  #weaponPicker button { position:relative; width:44px; height:44px; border-radius:10px; display:flex; flex-direction:column;
+    align-items:center; justify-content:center; font-size:20px; line-height:1; color:#fff; touch-action:none;
+    background:rgba(255,255,255,.06); border:2px solid rgba(255,255,255,.2); }
+  #weaponPicker button.equipped { border-color:#ffd23a; background:rgba(255,210,58,.28); }
+  #weaponPicker .price { font-size:9px; font-weight:700; color:#ffd23a; }
   /* Virtual sticks: base + knob, shown wherever you touch the screen. */
   .pad { width:110px; height:110px; margin:-55px 0 0 -55px; border-radius:50%; display:none;
     border:2px solid rgba(255,255,255,.3); background:rgba(15,17,24,.32); pointer-events:none; }
@@ -538,23 +564,21 @@
   #padR .knob { background:rgba(255,130,90,.6); }
 
   /* ---- Touch layout adjustments ----
-     The top band is split into zones that never overlap: stars on the left · weapons in the
-     centre · compact status on the right (a single wrapping line) · minimap below the
-     status. Toasts and the multiplayer badge move to the bottom, where they cover nothing;
-     on narrow screens the weapon bar drops onto a second row. */
+     The top band is split into zones that never overlap: stars on the left · compact status on the right
+     (a single wrapping line) · minimap below the status.
+     Toasts and the multiplayer badge move to the bottom, where they cover nothing. */
   body.touch #hint { display:none; }
   body.touch #wantedLabel { display:none; }
-  body.touch #wanted { top:10px; left:10px; }
   body.touch .star { font-size:17px; }
-  body.touch #status { top:8px; right:10px; flex-direction:row; flex-wrap:wrap;
-    justify-content:flex-end; align-items:center; gap:4px 8px; max-width:44vw; }
+  body.touch #status { gap:4px; }
+  body.touch #missionLine { font-size:11px; padding:3px 9px; }
   body.touch #cash { font-size:18px; }
   body.touch #score { font-size:16px; }
   body.touch #health { width:104px; height:12px; }
   body.touch #armor { width:104px; height:6px; }
   body.touch #weapon, body.touch #gear { font-size:11px; padding:2px 7px; }
   body.touch #timer { font-size:12px; padding:2px 8px; }
-  body.touch #mini { top:64px; right:8px; bottom:auto; width:100px; height:100px; }
+  body.touch #mini { position:static; width:96px; height:96px; }
   body.touch #toast { top:auto; bottom:calc(100px + env(safe-area-inset-bottom,0px));
     font-size:13px; padding:7px 14px; max-width:92vw; white-space:normal; text-align:center; }
   /* Passive elements must not steal touches from the virtual sticks. */
@@ -562,14 +586,13 @@
     pointer-events:none; }
   /* The minimap stays tappable: a tap opens the full-screen map. */
   body.touch #mini { pointer-events:auto; }
-  /* Phone in portrait: weapons below the three-row status block, everything else scales. */
   @media (max-width:640px) {
-    body.touch #wpnBar { top:76px; }
-    body.touch #status { max-width:60vw; }
-    body.touch #mini { top:122px; width:88px; height:88px; }
-    body.touch #btnMissions { top:122px; }
-    body.touch #btnPause { top:172px; }
-    body.touch #btnLadder { top:222px; }
+    body.touch #hudTop { display:flex; flex-direction:column; align-items:flex-start; gap:6px;
+      padding-right:calc(200px + env(safe-area-inset-right,0px)); }
+    body.touch #hudRight { position:absolute; top:calc(8px + env(safe-area-inset-top,0px)); right:calc(10px + env(safe-area-inset-right,0px)); }
+    body.touch #hudCentre { align-items:flex-start; }
+    body.touch #missionLine { display:-webkit-box; -webkit-box-orient:vertical; -webkit-line-clamp:2;
+      white-space:normal; text-align:left; border-radius:9px; }
   }
   #start { overflow-y:auto; }
   /* On short screens (phone in landscape) skip the centring: scroll from the top. */
@@ -687,22 +710,19 @@
   body.touch #howtoPanel .goal, body.touch #howtoPanel .note { padding:0; }
 
   /* ---- Multiplayer ---- */
-  #mpBadge { position:absolute; top:12px; left:50%; transform:translateX(-50%); z-index:5;
-    font-size:14px; background:rgba(0,0,0,.45); padding:4px 14px; border-radius:14px; white-space:nowrap; }
+  #mpBadge { font-size:14px; background:rgba(0,0,0,.45); padding:4px 14px; border-radius:14px; white-space:nowrap; }
   #mpBadge b { color:#ffd23a; letter-spacing:2px; }
   #mpBadge .ping { margin-left:10px; }
   #mpBadge .ping.host i { display:none; }
   #mpBadge .ping.host span { color:#ffd23a; letter-spacing:1px; }
-  body.touch #mpBadge { top:auto; bottom:calc(10px + env(safe-area-inset-bottom,0px));
-    left:calc(12px + env(safe-area-inset-left,0px)); transform:none; font-size:11px; padding:3px 10px; }
+  body.touch #mpBadge { position:fixed; bottom:calc(10px + env(safe-area-inset-bottom,0px));
+    left:calc(12px + env(safe-area-inset-left,0px)); font-size:11px; padding:3px 10px; }
   /* Bounty on your own head: it pulses while active. */
-  #bountyBadge { position:absolute; top:44px; left:50%; transform:translateX(-50%); z-index:5;
-    font-size:14px; font-weight:bold; color:#ffd23a; background:rgba(120,10,10,.6);
+  #bountyBadge { max-width:100%; font-size:14px; font-weight:bold; color:#ffd23a; background:rgba(120,10,10,.6);
     border:1px solid rgba(255,210,58,.6); padding:3px 14px; border-radius:14px; white-space:nowrap;
     animation:bountyPulse 1s ease-in-out infinite; }
   @keyframes bountyPulse { 0%,100%{ box-shadow:0 0 0 0 rgba(255,90,42,.5); } 50%{ box-shadow:0 0 12px 3px rgba(255,90,42,.7); } }
-  body.touch #bountyBadge { top:auto; bottom:calc(40px + env(safe-area-inset-bottom,0px));
-    left:calc(12px + env(safe-area-inset-left,0px)); transform:none; font-size:11px; padding:2px 10px; }
+  body.touch #bountyBadge { font-size:11px; padding:2px 10px; }
   /* The room code glows on a phosphor-green LED display. */
   .roomcode { font-family:'Courier New',monospace; font-weight:bold; font-size:36px;
     letter-spacing:.28em; color:#3dff9e; background:#050a08; border:2px solid #1d4436;
@@ -766,8 +786,6 @@
   .ladtab .rankBadge { margin-left:6px; padding:0 6px; border-width:1px; font-size:10px; }
   .ladhint { font-size:12px; opacity:.65; }
   #goLadderWrap { max-height:220px; overflow-y:auto; background:rgba(0,0,0,.3); border-radius:12px; }
-  #btnLadder { display:none; left:calc(12px + env(safe-area-inset-left,0px)); top:152px; width:44px; height:44px; font-size:19px; }
-  body.mp #btnLadder { display:flex; }
   #emoteBar { position:absolute; left:50%; bottom:22px; transform:translate(-50%,12px); z-index:20;
     display:none; gap:6px; padding:8px 10px; border-radius:16px; background:rgba(15,15,22,.82);
     border:1px solid #ffd23a55; box-shadow:0 8px 26px rgba(0,0,0,.55);
@@ -785,8 +803,6 @@
   body.mp #emoteHint { display:block; }
   #emoteHint b { color:#8fd6ff; }
   #emoteHint.cooling { color:#ffd23a; font-weight:bold; opacity:1; }
-  #btnEmote { display:none; right:calc(92px + env(safe-area-inset-right,0px)); bottom:calc(86px + env(safe-area-inset-bottom,0px)); width:56px; height:56px; font-size:22px; }
-  body.mp #btnEmote { display:flex; }
   #btnEmote svg { position:absolute; inset:-2px; width:56px; height:56px; transform:rotate(-90deg); pointer-events:none; }
   body.touch #emoteHint { display:none; }
   body.touch #emoteBar { left:auto; top:auto; right:calc(14px + env(safe-area-inset-right,0px)); bottom:calc(150px + env(safe-area-inset-bottom,0px));
@@ -797,29 +813,39 @@
 <body>
   <canvas id="game"></canvas>
 
-  <div id="wanted">
-    <div id="wantedLabel" class="hidden" data-i18n="hud.wanted">★ RICERCATO ★</div>
-    <div id="stars"></div>
+  <div id="hudTop">
+    <div id="hudLeft">
+      <button id="btnPause" class="tbtn">⏸</button>
+      <div id="wanted">
+        <div id="wantedLabel" class="hidden" data-i18n="hud.wanted">★ RICERCATO ★</div>
+        <div id="stars"></div>
+      </div>
+    </div>
+    <div id="hudCentre">
+      <div id="mpBadge" class="hidden"><span id="mpBadgeText"></span><span id="mpPing" class="ping off"><i></i><span id="mpPingValue">—</span></span></div>
+      <div id="missionLine" class="hidden"></div>
+      <div id="shiftHud" class="hidden"></div>
+      <div id="bountyBadge" class="hidden"></div>
+    </div>
+    <div id="hudRight">
+      <div id="status">
+        <div id="hudPrimary">
+          <div id="cash">$0</div>
+          <div id="health"><div id="healthBar"></div></div>
+          <div id="armor" class="hidden"><div id="armorBar"></div></div>
+        </div>
+        <div id="timer" class="hidden">⏱ 0:00</div>
+        <div id="weapon" data-i18n="hud.fists">👊 Pugni</div>
+        <div id="hudSecondary">
+          <div id="score">🏆 0</div>
+          <div id="gear" class="hidden">⚙️ 1ª</div>
+          <div id="mutatorBadges" class="hidden"></div>
+        </div>
+      </div>
+      <canvas id="mini" width="160" height="160" data-i18n-title="hud.miniTitle"
+        title="Tocca per aprire la mappa a schermo intero"></canvas>
+    </div>
   </div>
-
-  <div id="shiftHud" class="hidden"></div>
-
-  <div id="mpBadge" class="hidden"><span id="mpBadgeText"></span><span id="mpPing" class="ping off"><i></i><span id="mpPingValue">—</span></span></div>
-  <div id="bountyBadge" class="hidden"></div>
-
-  <div id="status">
-    <div id="score">🏆 0</div>
-    <div id="cash">$0</div>
-    <div id="timer" class="hidden">⏱ 0:00</div>
-    <div id="mutatorBadges" class="hidden"></div>
-    <div id="health"><div id="healthBar"></div></div>
-    <div id="armor" class="hidden"><div id="armorBar"></div></div>
-    <div id="weapon" data-i18n="hud.fists">👊 Pugni</div>
-    <div id="gear" class="hidden">⚙️ 1ª</div>
-  </div>
-
-  <canvas id="mini" width="160" height="160" data-i18n-title="hud.miniTitle"
-    title="Tocca per aprire la mappa a schermo intero"></canvas>
 
   <!-- Full-screen map: opens by tapping the minimap, closes with ✕/Esc/a tap outside -->
   <div id="mapFull" class="hidden">
@@ -848,6 +874,8 @@
     <button id="resumeBtn" class="mbtn" data-i18n="pause.resume">▶ Riprendi</button>
     <button id="pauseSave" class="mbtn hidden" data-i18n="pause.save">💾 Salva partita</button>
     <button id="pauseShare" class="mbtn hidden" data-i18n="pause.share">📤 Invita un amico</button>
+    <button id="pauseMissions" class="mbtn" data-i18n="pause.missions">📋 Missioni on/off</button>
+    <button id="pauseLadder" class="mbtn hidden" data-i18n="pause.ladder">🏆 Classifica</button>
     <button id="quitBtn" class="mbtn" data-i18n="pause.quit">🏁 Termina e salva il punteggio</button>
   </div>
 
@@ -894,21 +922,21 @@
           <th data-i18n="lad.bounty">🎯 Taglia</th></tr></thead>
         <tbody></tbody>
       </table>
-      <div class="ladhint" data-i18n="lad.hint">Premi Tab (o tocca 🏆) per chiudere</div>
+      <div class="ladhint" data-i18n="lad.hint">Premi Tab per chiudere (da touch: ⏸ → 🏆)</div>
     </div>
   </div>
 
   <div id="touchUI">
     <div id="padL" class="pad"><div class="knob"></div></div>
     <div id="padR" class="pad"><div class="knob"></div></div>
-    <div id="wpnBar"></div>
-    <button id="btnCar" class="tbtn">🚗</button>
-    <button id="btnHorn" class="tbtn">📣</button>
-    <button id="btnMissions" class="tbtn">📋</button>
-    <button id="btnPause" class="tbtn">⏸</button>
-    <button id="btnLadder" class="tbtn">🏆</button>
-    <button id="btnEmote" class="tbtn">💬<svg viewBox="0 0 58 58"><circle cx="29" cy="29" r="27" fill="none" stroke="#ffd23a" stroke-width="4" stroke-dasharray="169.6" stroke-dashoffset="169.6"/></svg></button>
+    <div id="actionDock">
+      <button id="btnCar" class="tbtn hidden">🚗<span id="btnCarLabel" class="lbl"></span></button>
+      <div id="weaponSlot" class="hidden"><button id="btnWeapon" class="tbtn"><span id="btnWeaponIcon">👊</span><span id="btnWeaponBadge" class="badge hidden">∞</span><span class="lbl" data-i18n="hud.weapons">Armi</span></button><div id="weaponPicker"></div></div>
+      <button id="btnHorn" class="tbtn hidden"><span id="btnHornIcon">📣</span><span class="lbl" data-i18n="hud.horn">Clacson</span></button>
+      <button id="btnEmote" class="tbtn hidden">💬<svg viewBox="0 0 58 58"><circle cx="29" cy="29" r="27" fill="none" stroke="#ffd23a" stroke-width="4" stroke-dasharray="169.6" stroke-dashoffset="169.6"/></svg></button>
+    </div>
   </div>
+  <div id="enterPrompt" class="hidden" data-i18n="hud.enterPrompt">E  Sali in auto</div>
 
   <div id="start">
     <svg id="iconSprite" width="0" height="0" style="position:absolute" aria-hidden="true">
@@ -1395,14 +1423,17 @@
       <span data-i18n-html="howto.kb5"><b>Spazio</b></span><span data-i18n="howto.kb5v">clacson / sirena</span>
       <span data-i18n-html="howto.kb6"><b>M</b></span><span data-i18n="howto.kb6v">missioni on / off</span>
       <span data-i18n-html="howto.kb7"><b>1-7</b></span><span data-i18n="howto.kb7v">cambiare / comprare arma</span>
+      <span data-i18n-html="howto.kb8"><b>Q</b> / <b>Maiusc+Q</b> / <b>rotella</b></span><span data-i18n="howto.kb8v">scorrere le armi che possiedi</span>
+      <span data-i18n-html="howto.kb9"><b>Esc</b></span><span data-i18n="howto.kb9v">menu pausa: missioni e classifica</span>
     </div>
     <div class="keys touchhelp">
       <span data-i18n-html="howto.t1"><b>Stick sinistro</b></span><span data-i18n="howto.t1v">muovere / guidare</span>
       <span data-i18n-html="howto.t2"><b>Stick destro</b></span><span data-i18n="howto.t2v">mirare, spingi a fondo per sparare</span>
-      <span data-i18n-html="howto.t3"><b>🚗</b></span><span data-i18n="howto.t3v">salire / scendere dal mezzo</span>
-      <span data-i18n-html="howto.t4"><b>📣</b></span><span data-i18n="howto.t4v">clacson / sirena</span>
-      <span data-i18n-html="howto.t5"><b>📋</b></span><span data-i18n="howto.t5v">missioni on / off</span>
-      <span data-i18n-html="howto.t6"><b>Icone in alto</b></span><span data-i18n="howto.t6v">cambiare / comprare arma</span>
+      <span data-i18n-html="howto.t3"><b>🚗</b></span><span data-i18n="howto.t3v">compare vicino a un'auto libera o alla guida: sali / scendi</span>
+      <span data-i18n-html="howto.t4"><b>📣</b></span><span data-i18n="howto.t4v">clacson alla guida (🚨 sirena sui mezzi di emergenza)</span>
+      <span data-i18n-html="howto.t5"><b>🔫</b></span><span data-i18n="howto.t5v">selettore armi: tocca per equipaggiare; all'armeria le mostra tutte coi prezzi, tocca per comprare</span>
+      <span data-i18n-html="howto.t6"><b>⏸</b></span><span data-i18n="howto.t6v">menu pausa: 📋 missioni e 🏆 classifica</span>
+      <span data-i18n-html="howto.t7"><b>💬</b></span><span data-i18n="howto.t7v">emoji (multiplayer)</span>
     </div>
     <p class="note" data-i18n="howto.volume">Alza il volume: motori, spari e sirene fanno metà del gioco.</p>
     <button id="howtoBack" class="mbtn back" data-i18n="common.back">↩ Indietro</button>
@@ -1434,6 +1465,7 @@
   <script src="js/city.js"></script>
   <script src="js/train.js"></script>
   <script src="js/entities.js"></script>
+  <script src="js/hud.js"></script>
   <script src="js/emotes.js"></script>
   <script src="js/input.js"></script>
   <script src="js/game-events.js"></script>

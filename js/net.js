@@ -1091,7 +1091,7 @@ function netReconcileMe() {
   if (cash !== me.cash) { cash = me.cash; updateCash(); }
   if (me.wp != null && player.weaponIdx !== me.wp) { player.weaponIdx = me.wp; updateWeapon(); }
   if (Array.isArray(me.own)) player.owned = me.own.slice();
-  if (me.ar != null && player.armor !== me.ar) { player.armor = me.ar; updateHealth(); updateWpnBar(); }
+  if (me.ar != null && player.armor !== me.ar) { player.armor = me.ar; updateHealth(); }
   if (me.sp != null) player.spawnProtT = me.sp;
   if (me.wanted != null && me.wanted !== wanted) { wanted = me.wanted; updateStars(); }
   if (me.k != null) net.kills = me.k;
