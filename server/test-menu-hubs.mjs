@@ -235,6 +235,7 @@ console.log('create game');
   ok(mobileDeclares('#hostPanel .field.row .lbl', 'white-space:nowrap') && mobileDeclares('#hostPanel .field.row .seg button', 'min-width:38px'), 'mobile: inline rows keep the label on one line with 38px buttons');
   ok(mobileDeclares('#start:has(#hostPanel:not(.hidden)) #credits', 'display:none'), 'mobile: credits are hidden while the create panel is open');
   ok(mobileDeclares('#start:has(#hostPanel:not(.hidden))', 'padding-left:0') && mobileDeclares('#start:has(#hostPanel:not(.hidden))', 'padding-right:0'), 'mobile: #start has no side padding while the create panel is open');
+  ok(mobileDeclares('#hostPanel .seg:not(.maps) button', 'height:38px') && !mobileRules.some(rule => rule.selectors.includes('#hostPanel .seg button') && rule.body.includes('height:')), 'mobile: the 38px segment height stays off the map tiles');
   ok(mobileDeclares('#hostPanel .maps button', 'padding:8px 6px') && mobileDeclares('#hostPanel .maps .sq', 'calc(var(--s) * .7)'), 'mobile: map tiles are smaller');
   ok(mobileDeclares('#hostPanel .setup-body', 'grid-template-columns:1fr'), 'mobile: one column');
 
