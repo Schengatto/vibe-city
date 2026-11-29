@@ -11,7 +11,7 @@ const inputSource = readSource('input.js');
 const i18nSource = readSource('i18n.js');
 
 const hudTopMarkupStart = html.indexOf('<div id="hudTop">');
-const hudTopMarkupEnd = html.indexOf('<!-- Full-screen map');
+const hudTopMarkupEnd = html.indexOf('<div id="mapFull"');
 const hudTopMarkup = html.slice(hudTopMarkupStart, hudTopMarkupEnd);
 const pauseMarkup = html.slice(html.indexOf('<div id="pause"'), html.indexOf('<div id="gameOver"'));
 const hudTopRule = html.match(/#hudTop \{[^}]*\}/)[0];
