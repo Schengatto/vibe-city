@@ -522,7 +522,7 @@
   #btnHorn { right:calc(92px + env(safe-area-inset-right,0px)); bottom:calc(20px + env(safe-area-inset-bottom,0px)); width:56px; height:56px; font-size:22px; }
   #btnMissions { left:calc(12px + env(safe-area-inset-left,0px)); top:52px; width:44px; height:44px; font-size:19px; }
   #btnPause { left:calc(12px + env(safe-area-inset-left,0px)); top:102px; width:44px; height:44px; font-size:19px; }
-  #wpnBar { top:8px; left:50%; transform:translateX(-50%); display:flex; gap:6px; }
+  #wpnBar { top:56px; left:50%; transform:translateX(-50%); display:flex; gap:6px; }
   .wbtn { width:38px; height:38px; border-radius:10px; background:rgba(15,17,24,.5);
     border:2px solid rgba(255,255,255,.3); font-size:18px; display:flex; align-items:center;
     justify-content:center; touch-action:none; }
@@ -562,14 +562,14 @@
     pointer-events:none; }
   /* The minimap stays tappable: a tap opens the full-screen map. */
   body.touch #mini { pointer-events:auto; }
-  /* Phone in portrait: weapons below the stars/status row, everything else scales. */
+  /* Phone in portrait: weapons below the three-row status block, everything else scales. */
   @media (max-width:640px) {
-    body.touch #wpnBar { top:56px; }
+    body.touch #wpnBar { top:76px; }
     body.touch #status { max-width:60vw; }
-    body.touch #mini { top:108px; width:88px; height:88px; }
-    body.touch #btnMissions { top:108px; }
-    body.touch #btnPause { top:158px; }
-    body.touch #btnLadder { top:208px; }
+    body.touch #mini { top:122px; width:88px; height:88px; }
+    body.touch #btnMissions { top:122px; }
+    body.touch #btnPause { top:172px; }
+    body.touch #btnLadder { top:222px; }
   }
   #start { overflow-y:auto; }
   /* On short screens (phone in landscape) skip the centring: scroll from the top. */
@@ -1394,7 +1394,7 @@
       <span data-i18n-html="howto.kb4"><b>E</b></span><span data-i18n="howto.kb4v">salire / scendere dall'auto</span>
       <span data-i18n-html="howto.kb5"><b>Spazio</b></span><span data-i18n="howto.kb5v">clacson / sirena</span>
       <span data-i18n-html="howto.kb6"><b>M</b></span><span data-i18n="howto.kb6v">missioni on / off</span>
-      <span data-i18n-html="howto.kb7"><b>1-5</b></span><span data-i18n="howto.kb7v">cambiare / comprare arma</span>
+      <span data-i18n-html="howto.kb7"><b>1-7</b></span><span data-i18n="howto.kb7v">cambiare / comprare arma</span>
     </div>
     <div class="keys touchhelp">
       <span data-i18n-html="howto.t1"><b>Stick sinistro</b></span><span data-i18n="howto.t1v">muovere / guidare</span>

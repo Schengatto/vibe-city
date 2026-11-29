@@ -156,7 +156,7 @@ const STR = {
     // ---- Controls guide, bottom left ----
     'hint.title': 'Mostra o nascondi la guida completa',
     'hint.short': '<b>WASD / frecce</b> muovi &amp; guida · <b>Mouse</b> mira · <b>Click sx</b> pugni/spari<br>' +
-      '<b>E</b> sali/scendi · <b>Spazio</b> clacson/sirena 🚨 · <b>1-5</b> armi · <b>M</b> missioni · <b>Maiusc+M</b> mappa',
+      '<b>E</b> sali/scendi · <b>Spazio</b> clacson/sirena 🚨 · <b>1-7</b> armi · <b>8</b> giubbotto (online) · <b>M</b> missioni · <b>Maiusc+M</b> mappa',
     'hint.full': '<b>Tab</b> classifica della partita · <b>T</b> emoji rapida (in multigiocatore 🌐)<br>' +
       '👊 Parti a mani nude: 3 pugni stendono un passante<br>' +
       '🛒 Compra le armi all\'<b>ARMERIA</b> (pistola, mitra, fucile a pompa, lanciarazzi)<br>' +
@@ -538,7 +538,7 @@ const STR = {
     'howto.kb4': '<b>E</b>', 'howto.kb4v': 'salire / scendere dall\'auto',
     'howto.kb5': '<b>Spazio</b>', 'howto.kb5v': 'clacson / sirena',
     'howto.kb6': '<b>M</b>', 'howto.kb6v': 'missioni on / off',
-    'howto.kb7': '<b>1-5</b>', 'howto.kb7v': 'cambiare / comprare arma',
+    'howto.kb7': '<b>1-7</b>', 'howto.kb7v': 'cambiare / comprare arma',
     'howto.t1': '<b>Stick sinistro</b>', 'howto.t1v': 'muovere / guidare',
     'howto.t2': '<b>Stick destro</b>', 'howto.t2v': 'mirare, spingi a fondo per sparare',
     'howto.t3': '<b>🚗</b>', 'howto.t3v': 'salire / scendere dal mezzo',
@@ -815,7 +815,7 @@ const STR = {
 
     'hint.title': 'Show or hide the full guide',
     'hint.short': '<b>WASD / arrows</b> move &amp; drive · <b>Mouse</b> aim · <b>Left click</b> punch/shoot<br>' +
-      '<b>E</b> enter/exit · <b>Space</b> horn/siren 🚨 · <b>1-5</b> weapons · <b>M</b> missions · <b>Shift+M</b> map',
+      '<b>E</b> enter/exit · <b>Space</b> horn/siren 🚨 · <b>1-7</b> weapons · <b>8</b> vest (online) · <b>M</b> missions · <b>Shift+M</b> map',
     'hint.full': '<b>Tab</b> match scoreboard · <b>T</b> quick emoji (in multiplayer 🌐)<br>' +
       '👊 You start bare-handed: 3 punches knock a pedestrian down<br>' +
       '🛒 Buy weapons at the <b>GUN SHOP</b> (pistol, SMG, shotgun, rocket launcher)<br>' +
@@ -1199,7 +1199,7 @@ const STR = {
     'howto.kb4': '<b>E</b>', 'howto.kb4v': 'enter / exit the car',
     'howto.kb5': '<b>Space</b>', 'howto.kb5v': 'horn / siren',
     'howto.kb6': '<b>M</b>', 'howto.kb6v': 'missions on / off',
-    'howto.kb7': '<b>1-5</b>', 'howto.kb7v': 'switch / buy weapon',
+    'howto.kb7': '<b>1-7</b>', 'howto.kb7v': 'switch / buy weapon',
     'howto.t1': '<b>Left stick</b>', 'howto.t1v': 'move / drive',
     'howto.t2': '<b>Right stick</b>', 'howto.t2v': 'aim, push all the way to shoot',
     'howto.t3': '<b>🚗</b>', 'howto.t3v': 'enter / exit the vehicle',
