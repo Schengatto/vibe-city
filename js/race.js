@@ -19,6 +19,8 @@ const RACE_GRID_SIDE = 40, RACE_GRID_BACK = 60, RACE_GRID_AHEAD = 30;
 const RACE_RIVAL_LOOKAHEAD = 90, RACE_RIVAL_STEER = 0.09, RACE_RIVAL_CORNER_RANGE = 160, RACE_RIVAL_NODE_RADIUS = 70;
 const RACE_RIVAL_ACCEL = 0.12, RACE_RIVAL_BRAKE = 0.25;
 const RACE_RIVAL_STUCK_SPEED = 0.5, RACE_RIVAL_STUCK_FRAMES = 90;
+const RACE_GHOSTS_LIMIT = 12;
+const RACE_GHOST_ALPHA = 0.4;
 
 let raceState = null;
 let racePickTrack = 0;
@@ -48,9 +50,44 @@ function raceBestEntry(id) {
 function recordRaceBest(id, ms, splits, medal) {
   const bests = readRaceBests();
   const previous = bests[id];
-  if (previous && Number.isFinite(previous.ms) && !runBeats('race', ms, previous.ms)) return;
+  if (previous && Number.isFinite(previous.ms) && !runBeats('race', ms, previous.ms)) return false;
   bests[id] = { ms, splits, medal, at: Date.now() };
   store.set('raceBests', bests);
+  return true;
+}
+
+function readRaceGhosts() {
+  const ghosts = store.get('raceGhosts', {});
+  return ghosts !== null && typeof ghosts === 'object' && !Array.isArray(ghosts) ? ghosts : {};
+}
+
+function raceGhostSamples(id) {
+  const entry = readRaceGhosts()[id];
+  return entry && typeof entry.ghost === 'string' ? ghostDecode(entry.ghost) : null;
+}
+
+const raceGhostSavedAt = entry => entry && Number.isFinite(entry.at) ? entry.at : 0;
+
+function trimRaceGhosts(ghosts, limit) {
+  return Object.fromEntries(Object.entries(ghosts).sort((first, second) => raceGhostSavedAt(second[1]) - raceGhostSavedAt(first[1])).slice(0, limit));
+}
+
+function saveRaceGhost(id, samples) {
+  const ghost = ghostEncode(samples);
+  if (!ghost) return;
+  store.set('raceGhosts', trimRaceGhosts({ ...readRaceGhosts(), [id]: { ghost, at: Date.now() } }, RACE_GHOSTS_LIMIT));
+}
+
+function pushRaceGhostSample(state) {
+  state.recording.push({ x: state.car.x, y: state.car.y, a: state.car.angle });
+}
+
+function recordRaceGhost(state, frames) {
+  if (frames >= state.recording.length * GHOST_SAMPLE_FRAMES) pushRaceGhostSample(state);
+}
+
+function recordRaceGhostFinish(state, frames) {
+  if (frames > (state.recording.length - 1) * GHOST_SAMPLE_FRAMES) pushRaceGhostSample(state);
 }
 
 function raceMedal(ms, parMs) {
@@ -79,6 +116,10 @@ function makeRaceCar(start) {
   const car = makeParked(start.x, start.y, start.angle);
   Object.assign(car, { mass: RACE_CAR.mass, accel: RACE_CAR.accel, top: RACE_CAR.top, gears: RACE_CAR.gears, livery: RACE_CAR.livery, color: RACE_CAR_COLOR });
   return car;
+}
+
+function makeRaceGhostCar(car) {
+  return { x: car.x, y: car.y, angle: car.angle, w: car.w, h: car.h, color: RACE_CAR_COLOR, livery: RACE_CAR.livery, role: 'ghost', speed: RACE_CAR.top };
 }
 
 function placeRaceCar(car, spot) {
@@ -232,9 +273,10 @@ function updateRace() {
     return;
   }
   if (raceState.phase === 'countdown') startRaceClock();
+  recordRaceGhost(raceState, frames);
   raceState.rivals.forEach(rival => updateRaceRival(rival, frames));
   if (!advanceRace(raceState, raceState.car.x, raceState.car.y, frames)) return;
-  if (raceState.next === raceState.track.checkpoints.length) { endRace(null); return; }
+  if (raceState.next === raceState.track.checkpoints.length) { recordRaceGhostFinish(raceState, frames); endRace(null); return; }
   markRaceSplit(frames);
 }
 
@@ -270,8 +312,19 @@ function drawRaceHud() {
   if (split) { ctx.fillStyle = raceState.splitDelta <= 0 ? RACE_AHEAD_COLOR : RACE_BEHIND_COLOR; ctx.fillText(split, left + headWidth, 30); }
 }
 
+function drawRaceGhost() {
+  if (!raceState.ghost) return;
+  const sample = ghostSampleAt(raceState.ghost, raceFrames());
+  Object.assign(raceState.ghostCar, { x: sample.x, y: sample.y, angle: sample.a });
+  ctx.save();
+  ctx.globalAlpha = RACE_GHOST_ALPHA;
+  drawCar(raceState.ghostCar);
+  ctx.restore();
+}
+
 function drawRace() {
   if (!raceState || raceState.phase === 'done') return;
+  drawRaceGhost();
   const checkpoints = raceState.track.checkpoints;
   drawRaceRing(checkpoints[raceState.next + 1], RACE_RING_FADED_ALPHA);
   drawRaceRing(checkpoints[raceState.next], 1);
@@ -321,9 +374,12 @@ runModes.race = {
     seatPlayerIn(car);
     const rivals = RACE_RIVALS.map((profile, index) => makeRaceRival(track, index + 1, profile));
     cars.push(...rivals);
+    const id = raceId(track.code, track.index);
+    const ghost = config.ghost === 'pb' ? raceGhostSamples(id) : null;
     raceState = {
       track, phase: 'countdown', goFrame: matchElapsedFrames + RACE_COUNTDOWN_FRAMES, next: 0, splits: [], car, rivals,
-      best: raceBestEntry(raceId(track.code, track.index)), splitDelta: 0, splitUntil: 0, dnf: null, bannerCount: null,
+      best: raceBestEntry(id), splitDelta: 0, splitUntil: 0, dnf: null, bannerCount: null,
+      recording: [], ghost, ghostCar: ghost && makeRaceGhostCar(car),
     };
   },
   result(state, outcome) {
@@ -354,5 +410,6 @@ gameEvents.on('run:end', payload => {
   raceState.phase = 'done';
   raceState.rivals.forEach(rival => { const index = cars.indexOf(rival); if (index >= 0) cars.splice(index, 1); });
   if (!payload.complete || hasRunMutators()) return;
-  recordRaceBest(raceId(raceState.track.code, raceState.track.index), payload.score, raceState.splits.slice(), payload.medal);
+  const id = raceId(raceState.track.code, raceState.track.index);
+  if (recordRaceBest(id, payload.score, raceState.splits.slice(), payload.medal)) saveRaceGhost(id, raceState.recording);
 });

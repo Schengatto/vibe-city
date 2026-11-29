@@ -17,7 +17,7 @@ function makeContext() {
     var cars = [];
     var dcos = Math.cos, dsin = Math.sin, T = 32, ROAD = 0, tileAt = () => ROAD;
   `, context);
-  for (const file of ['game-events.js', 'job-score.js', 'run.js', 'race-track.js', 'race.js']) vm.runInContext(readSource(file), context, { filename: file });
+  for (const file of ['game-events.js', 'job-score.js', 'run.js', 'race-track.js', 'ghost.js', 'race.js']) vm.runInContext(readSource(file), context, { filename: file });
   return context;
 }
 const evaluate = (context, source) => JSON.parse(vm.runInContext(`JSON.stringify(${source})`, context));
@@ -183,7 +183,8 @@ ok(rivalKeys.every(key => i18nSource.split(`'${key}':`).length === 3), 'race.pos
 const html = readSource('../index.html');
 ok(html.indexOf('js/race-track.js') < html.indexOf('js/race.js') && html.indexOf('js/run.js') < html.indexOf('js/race.js')
   && html.indexOf('js/shift.js') < html.indexOf('js/race.js') && html.indexOf('js/race.js') < html.indexOf('js/ui.js'), 'index.html loads race.js after race-track, run and shift, before ui');
-ok(html.indexOf('js/race-track.js') < html.indexOf('js/storage-move.js'), 'index.html loads race-track.js before storage-move.js so imported race bests validate against the catalogue');
+ok(html.includes('<script src="js/ghost.js"></script>') && html.indexOf('js/ghost.js') < html.indexOf('js/race.js'), 'index.html loads ghost.js before race.js');
+ok(html.indexOf('js/race-track.js') < html.indexOf('js/storage-move.js'),'index.html loads race-track.js before storage-move.js so imported race bests validate against the catalogue');
 ok(!html.includes('id="raceCities"') && html.includes('.raceDetail'), 'no city tabs; the race detail line has its muted style');
 ok(html.includes('id="raceBtn"') && html.includes('id="racePanel"') && html.includes('value="world" disabled'), 'race button, picker panel and disabled world ghost');
 const simRuntime = fs.readFileSync(path.join(import.meta.dirname, 'sim-runtime.js'), 'utf8');
