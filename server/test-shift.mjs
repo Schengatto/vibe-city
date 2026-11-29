@@ -11,6 +11,7 @@ const ok = (cond, msg) => { if (cond) { pass++; console.log('  OK ', msg); } els
 
 const context = vm.createContext(stubs.makeSimStubs('PSHIFT', 900, { setTimeout, clearTimeout, setInterval, clearInterval }));
 vm.runInContext(BUNDLE, context, { timeout: 5000 });
+vm.runInContext("LANG = 'en'; var SVG_NAMESPACE = 'http://www.w3.org/2000/svg';", context);
 for (const file of ['job-score.js', 'run.js', 'shift.js']) vm.runInContext(fs.readFileSync(path.join(JS_DIR, file), 'utf8'), context, { filename: file });
 vm.runInContext(`
   var armCalls = 0;
@@ -170,13 +171,15 @@ ok(occupiedIgnored === 2, 'an occupied job vehicle does not count');
 console.log('6) shift panel rows and launch');
 run(`(() => {
   const makeElement = () => {
-    const element = { className: '', textContent: '', title: '', children: [],
-      append(...nodes) { this.children.push(...nodes); }, appendChild(node) { this.children.push(node); } };
+    const element = { className: '', textContent: '', title: '', children: [], attributes: {},
+      append(...nodes) { this.children.push(...nodes); }, appendChild(node) { this.children.push(node); },
+      setAttribute(name, value) { this.attributes[name] = value; } };
     element.classList = { add(name) { element.className += ' ' + name; } };
     return element;
   };
-  const registry = { '#shiftList': makeElement(), '#shiftNext': makeElement() };
-  document = { createElement: makeElement };
+  makeIcon = (name, cls) => Object.assign(makeElement(), { kind: 'icon', name, cls });
+  const registry = { '#shiftList': makeElement() };
+  document = { createElement: makeElement, createElementNS: (namespace, tag) => makeElement() };
   globalRegistry = registry;
   $ = selector => registry[selector] || null;
   store.get = (key, fallback) => key === 'shiftBests'
@@ -185,16 +188,35 @@ run(`(() => {
   renderShiftPanel();
   return true;
 })()`);
-const panel = run(`({
-  rows: globalRegistry['#shiftList'].children.map(row => ({ job: row.children[0].textContent, best: row.children[1].textContent, old: row.children[1].className.includes('old') })),
-  next: globalRegistry['#shiftNext'].textContent,
+const panel = run(`globalRegistry['#shiftList'].children.map(row => {
+  const [icon, text, medals, go] = row.children;
+  const [name, sub] = text.children;
+  const [best, next] = sub.children;
+  return {
+    tag: row.className, icon: icon.name, iconClass: icon.cls, name: name.textContent, best: best.textContent, bestClass: best.className,
+    bestTitle: best.title, next: next.textContent, medalCount: medals.attributes['aria-label'],
+    medals: medals.children.map(medal => ({ name: medal.name, cls: medal.cls, tooltip: medal.children[0].textContent })),
+    go: go.textContent, goClass: go.className,
+  };
 })`);
-ok(panel.rows.length === 5, 'five job rows');
-ok(panel.rows[0].best.includes('3,420') && panel.rows[0].best.includes('🥈') && !panel.rows[0].old, `taxi row shows best and medal (${panel.rows[0].best})`);
-ok(panel.rows[1].best === run("t('shift.noBest')"), 'job without a best shows the placeholder');
-ok(panel.rows[4].old === true && panel.rows[4].best.includes('900'), 'best under old rules is flagged');
-ok(panel.next.includes('4,500') && panel.next.includes('🥇'), `next medal line (${panel.next})`);
-run("globalRegistry['#shiftList'].children[2].children[2].onclick()");
+ok(panel.length === 5, 'five job rows');
+ok(panel.every(row => row.tag === 'job' && row.goClass === 'job-go' && row.go === run("t('shift.start')")), 'each row is a job button with the start label');
+ok(JSON.stringify(panel.map(row => row.icon)) === JSON.stringify(['taxi', 'pizza', 'ambulance', 'police-car', 'fire-truck']) && panel.every(row => row.iconClass === 'job-ico'), 'job icons follow the sprite names');
+ok(panel[0].name === run("t('shift.job.taxi')") && !/[\u{1F300}-\u{1FAFF}]/u.test(panel[0].name), 'job name has no emoji');
+ok(panel[0].best === run("t('shift.best', { score: '3,420' })") && panel[0].best.includes('3,420') && panel[0].bestClass === 'job-best', `taxi shows its record (${panel[0].best})`);
+ok(panel[0].next === run("t('shift.goal.gold', { score: '4,500' })") && panel[0].next.includes('4,500'), `taxi next goal is gold (${panel[0].next})`);
+ok(JSON.stringify(panel[0].medals.map(medal => medal.name)) === JSON.stringify(['medal-fill', 'medal-fill', 'medal']), 'taxi earned bronze and silver, gold is an outline');
+ok(panel[0].medals[2].cls.includes('missing') && panel[0].medals[2].tooltip === run("t('shift.medalAt.gold', { score: '4,500' })") && panel[0].medals[2].tooltip.includes('4,500'), 'missing gold medal tooltip carries its threshold');
+ok(panel[0].medals[0].tooltip === run("t('shift.medalTaken.bronze')") && !panel[0].medals[0].cls.includes('missing'), 'earned medal tooltip says taken');
+ok(panel[0].medalCount === run("t('shift.medalCount', { n: 2 })"), 'medals group carries the count label');
+ok(panel[1].best === run("t('shift.noBest')") && panel[1].next === run("t('shift.goal.bronze', { score: '1,500' })"), 'job with no entry shows no record and the bronze goal');
+ok(panel[1].medals.every(medal => medal.name === 'medal' && medal.cls.includes('missing')), 'no entry means three missing medals');
+ok(panel[4].best.includes('900') && panel[4].bestClass.includes('old') && panel[4].bestTitle === run("t('shift.oldRules')"), 'old-rules record keeps its score with the old style and tooltip');
+ok(panel[4].medals.every(medal => medal.name === 'medal') && panel[4].next === run("t('shift.goal.bronze', { score: '1,200' })"), 'old-rules record earns no medals and aims at bronze');
+exec("store.get = (key, fallback) => key === 'shiftBests' ? { patrol: { score: 3900, medal: 'gold', jobs: 9, rules: SHIFT_RULES_VERSION, date: 1 } } : fallback; globalRegistry['#shiftList'].children = []; renderShiftPanel()");
+const goldRow = run("globalRegistry['#shiftList'].children[3].children[1].children[1].children[1].textContent");
+ok(goldRow === run("t('shift.goal.all')"), 'gold record shows all medals');
+run("globalRegistry['#shiftList'].children[2].onclick()");
 const launched = run('launched');
 ok(launched.length === 1 && launched[0].mode === 'shift' && launched[0].job === 'ambulance' && launched[0].minutes === 5 && launched[0].roomCode === 'PSHIFT' && launched[0].mutators.length === 0, 'Start launches the shift run with no mutators');
 
@@ -234,6 +256,18 @@ ok(finished.result.bestBefore === null && finished.result.newBest === true, 'an 
 ok(finished.bests.taxi.score === 500 && finished.bests.taxi.medal === null && finished.bests.taxi.rules === run('SHIFT_RULES_VERSION'), 'the first complete run under the current rules overwrites an old-rules best');
 exec("savedBests = null");
 ok(run("readShiftBests()") !== null && Object.keys(run('readShiftBests()')).length === 0, 'a corrupt stored value reads as no bests');
+
+console.log('7) medals earned');
+exec(`var savedBests = { taxi: { score: 4600, medal: 'gold', rules: ${run('SHIFT_RULES_VERSION')} }, pizza: { score: 3100, medal: 'silver', rules: ${run('SHIFT_RULES_VERSION')} }, ambulance: { score: 1600, medal: 'bronze', rules: 0 }, patrol: { score: 'x' }, fire: { score: 1300, medal: 'tin', rules: ${run('SHIFT_RULES_VERSION')} } }`);
+ok(JSON.stringify(run("shiftEarnedMedals('taxi')")) === '["bronze","silver","gold"]', 'a gold best has earned all three medals');
+ok(JSON.stringify(run("shiftEarnedMedals('pizza')")) === '["bronze","silver"]', 'a silver best has earned bronze and silver');
+ok(JSON.stringify(run("shiftEarnedMedals('ambulance')")) === '[]', 'a best under old rules earns nothing');
+ok(JSON.stringify(run("shiftEarnedMedals('patrol')")) === '[]', 'a bad score earns nothing');
+ok(JSON.stringify(run("shiftEarnedMedals('fire')")) === '[]', 'an unknown medal earns nothing');
+ok(JSON.stringify(run("shiftEarnedMedals('police')")) === '[]', 'a job without an entry earns nothing');
+ok(JSON.stringify(run('shiftMedalTally()')) === '{"gold":1,"silver":2,"bronze":2}', 'the tally counts the jobs that earned each medal');
+exec('savedBests = null');
+ok(JSON.stringify(run('shiftMedalTally()')) === '{"gold":0,"silver":0,"bronze":0}', 'the tally is zero without bests');
 
 console.log(fail === 0 ? `\n✅  ${pass} ok, 0 fail` : `\n❌  ${pass} ok, ${fail} FAIL`);
 process.exit(fail === 0 ? 0 : 1);

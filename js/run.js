@@ -48,7 +48,13 @@ function buildRunResult(state, outcome) {
   return { mode: state.mode, job: state.job, titleKey: null, score: state.score, medal: null, bestBefore: null, newBest: false, complete: outcome === 'time', stats: [] };
 }
 
-const formatRunScore = value => Number(value).toLocaleString('en-US');
+const RUN_THOUSANDS_SEPARATORS = { it: '.', en: ',' };
+
+function formatRunScore(value) {
+  const rounded = Math.round(Number(value));
+  const grouped = String(Math.abs(rounded)).replace(/\B(?=(\d{3})+(?!\d))/g, RUN_THOUSANDS_SEPARATORS[LANG] || ',');
+  return rounded < 0 ? '-' + grouped : grouped;
+}
 
 const formatRunDelta = (delta, formatMagnitude = formatRunScore) => (delta < 0 ? '−' : '+') + formatMagnitude(Math.abs(delta));
 

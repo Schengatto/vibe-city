@@ -85,7 +85,7 @@ function loop(nowT) {
 // =========================================================
 //  MAIN MENU · SETTINGS · HIGH SCORES · PAUSE
 // =========================================================
-const PANELS = ['langPanel', 'namePanel', 'menuPanel', 'spPanel', 'shiftPanel', 'racePanel', 'settingsPanel', 'boardPanel',
+const PANELS = ['langPanel', 'namePanel', 'menuPanel', 'spHubPanel', 'spPanel', 'shiftPanel', 'racePanel', 'settingsPanel', 'boardPanel',
                 'howtoPanel', 'mpPanel', 'publicPanel', 'hostPanel', 'queuePanel', 'invitePanel', 'joinPanel'];
 const PUBLIC_GAMES_POLL_MS = 5000;
 const PUBLIC_GAMES_TICK_MS = 1000;
@@ -106,19 +106,22 @@ function showPanel(id) {
 }
 function showMenu() {
   const nm = $('#menuName'); if (nm) nm.textContent = playerName;
-  const lb = $('#loadBtn'); if (lb) lb.classList.toggle('hidden', !hasSave());   // 💾 only when a save exists
   updateHiScore();                                                              // must be rewritten after a language change
-  const raceButton = $('#raceBtn'); if (raceButton) raceButton.classList.toggle('hidden', netActive());
   resetMutators();
-  renderMutatorOfWeek(Date.now());
   renderMenuRank();
   showPanel('menuPanel');
 }
-function renderMutatorOfWeek(nowMs) {
-  const id = mutatorOfWeek(nowMs);
-  const icon = $('#mutatorWeekIcon'); if (icon) icon.textContent = MUTATORS[id].icon;
-  const name = $('#mutatorWeekName'); if (name) name.textContent = t('mut.' + id);
-  const desc = $('#mutatorWeekDesc'); if (desc) desc.textContent = t('mut.' + id + 'Desc');
+function renderSpShiftTally() {
+  const tally = $('#spShiftTally'); if (!tally) return;
+  const counts = shiftMedalTally();
+  for (const medalSpan of tally.children) medalSpan.querySelector('.count').textContent = String(counts[medalSpan.dataset.medal]);
+  tally.setAttribute('aria-label', t('spHub.tally', counts));
+}
+function openSpHub() {
+  const resumeCard = $('#loadBtn'); if (resumeCard) resumeCard.classList.toggle('hidden', !hasSave());
+  const raceButton = $('#raceBtn'); if (raceButton) raceButton.classList.toggle('hidden', netActive());
+  renderSpShiftTally();
+  showPanel('spHubPanel');
 }
 // ---- Arcade-cabinet HI-SCORE on the title screen (best saved score) ----
 function updateHiScore() {
@@ -302,32 +305,61 @@ function updateMutatorBadges() {
     badges.appendChild(badge);
   }
 }
+const MUTATOR_ICON_NAMES = { night: 'moon-stars', traffic2x: 'traffic-signal', copsAggro: 'siren', glassCars: 'car-profile', tightClock: 'timer', crowds: 'users-three' };
+const FREE_PLAY_INPUT_IDS = ['spViolence', 'spDuration', 'spDayNight', 'spSize'];
 function readSpMutatorPick() {
   const ticked = [...document.querySelectorAll('#spMutators input:checked')].map(input => input.value);
   return sanitizeMutatorIds(ticked);
 }
-function updateSpMutatorDesc() {
-  const desc = $('#spMutatorDesc'); if (!desc) return;
-  desc.textContent = readSpMutatorPick().map(id => t('mut.' + id + 'Desc')).join(' ');
+function renderFreePlaySummary() {
+  const summary = $('#spSummary'); if (!summary) return;
+  summary.textContent = matchSummaryParts({
+    violence: $('#spViolence').value === 'on',
+    minutes: +$('#spDuration').value,
+    size: $('#spSize').value,
+    dayNight: $('#spDayNight').value !== 'off',
+    mutatorCount: readSpMutatorPick().length
+  }).join(' · ');
+}
+function renderSpViolenceHint() {
+  const hint = $('#spViolenceHint'); if (!hint) return;
+  hint.textContent = t($('#spViolence').value === 'on' ? 'sp.violenceHint.on' : 'sp.violenceHint.off');
+}
+function refreshFreePlaySetup() {
+  renderSpViolenceHint();
+  renderFreePlaySummary();
+}
+function updateSpMutatorCount() {
+  const counter = $('#spMutatorCount'); if (!counter) return;
+  const count = readSpMutatorPick().length;
+  counter.textContent = t(count === 0 ? 'mut.countNone' : count === 1 ? 'mut.countOne' : 'mut.count', { n: count });
+  counter.classList.toggle('on', count > 0);
+  renderFreePlaySummary();
 }
 function fillSpMutatorPick(ids) {
   const wanted = new Set(sanitizeMutatorIds(ids));
   for (const input of document.querySelectorAll('#spMutators input')) input.checked = wanted.has(input.value);
-  updateSpMutatorDesc();
+  updateSpMutatorCount();
 }
 function buildSpMutatorChips() {
   const box = $('#spMutators'); if (!box) return;
   box.textContent = '';
   for (const id of MUTATOR_IDS) {
-    const chip = document.createElement('label');
+    const card = document.createElement('label');
+    card.className = 'mut-card';
     const input = document.createElement('input');
     input.type = 'checkbox';
     input.value = id;
-    input.onchange = updateSpMutatorDesc;
-    const name = document.createElement('span');
-    name.textContent = MUTATORS[id].icon + ' ' + t('mut.' + id);
-    chip.append(input, name);
-    box.appendChild(chip);
+    input.onchange = updateSpMutatorCount;
+    const text = document.createElement('span');
+    text.className = 'mut-text';
+    const name = document.createElement('b');
+    name.textContent = t('mut.' + id);
+    const description = document.createElement('small');
+    description.textContent = t('mut.' + id + 'Desc');
+    text.append(name, description);
+    card.append(input, makeIcon(MUTATOR_ICON_NAMES[id], 'mut-icon'), text, makeIcon('check', 'mut-check'));
+    box.appendChild(card);
   }
 }
 // ---- Single-player: creation panel (violence, duration, map size) ----
@@ -336,18 +368,22 @@ function buildSpMutatorChips() {
 function openSpPanel(mutatorIds) {
   const d = $('#spDuration'); if (d) d.value = String(gameMinutes);
   const v = $('#spViolence'); if (v) v.value = violenceOn ? 'on' : 'off';
+  for (const inputId of FREE_PLAY_INPUT_IDS) syncSegmentedControl(inputId);
+  renderSpViolenceHint();
   buildSpMutatorChips();
   fillSpMutatorPick(mutatorIds);
   showPanel('spPanel');
 }
-onClick('playBtn', () => openSpPanel(store.get('mutatorsPick', [])));
-onClick('mutatorWeekPlay', () => openSpPanel([mutatorOfWeek(Date.now())]));
-onClick('spBack', showMenu);
+for (const inputId of FREE_PLAY_INPUT_IDS) { const input = $('#' + inputId); if (input) input.addEventListener('change', refreshFreePlaySetup); }
+onClick('playBtn', openSpHub);
+onClick('spHubBack', showMenu);
+onClick('spFreeBtn', () => openSpPanel(store.get('mutatorsPick', [])));
+onClick('spBack', openSpHub);
 onClick('shiftBtn', () => { renderShiftPanel(); showPanel('shiftPanel'); });
-onClick('shiftBack', showMenu);
+onClick('shiftBack', openSpHub);
 onClick('raceBtn', () => { renderRacePanel(); showPanel('racePanel'); });
 onClick('raceStart', launchSelectedRace);
-onClick('raceBack', showMenu);
+onClick('raceBack', openSpHub);
 onClick('spGo', () => {
   const mins = $('#spDuration') ? +$('#spDuration').value : 0;
   const viol = $('#spViolence') ? $('#spViolence').value === 'on' : true;
@@ -560,20 +596,58 @@ function joinPublicGame(code) {
 onClick('pubRefresh', fetchPublicGames);
 onClick('pubCreate', () => { const hostButton = $('#mpHostBtn'); if (hostButton) hostButton.onclick(); });
 onClick('publicBack', () => showPanel('mpPanel'));
+const HOST_INPUT_IDS = ['hostVisibility', 'hostMax', 'hostPolice', 'hostDuration', 'hostDayNight', 'hostSize'];
+let hostPassRevealed = false;
 function syncHostPassField() {
   const visibility = $('#hostVisibility');
+  const passInput = $('#hostPass');
   const passField = $('#hostPassField');
-  if (passField) passField.classList.toggle('hidden', !!visibility && visibility.value === 'public');
+  const passToggle = $('#hostPassToggle');
+  const isPublic = !!visibility && visibility.value === 'public';
+  const fieldShown = !isPublic && (hostPassRevealed || (!!passInput && passInput.value !== ''));
+  if (passField) passField.classList.toggle('hidden', !fieldShown);
+  if (passToggle) passToggle.classList.toggle('hidden', isPublic || fieldShown);
 }
-if ($('#hostVisibility')) $('#hostVisibility').onchange = syncHostPassField;
+function revealHostPass() {
+  hostPassRevealed = true;
+  syncHostPassField();
+  const passInput = $('#hostPass');
+  if (passInput) passInput.focus();
+}
+function renderHostHints() {
+  const visibilityHint = $('#hostVisibilityHint');
+  if (visibilityHint) visibilityHint.textContent = t($('#hostVisibility').value === 'private' ? 'host.visHintPrivate' : 'host.visHintPublic');
+  const policeHint = $('#hostPoliceHint');
+  if (policeHint) policeHint.textContent = t($('#hostPolice').value === 'off' ? 'host.policeHintOff' : 'host.policeHintOn');
+}
+function renderHostSummary() {
+  const summary = $('#hostSummary'); if (!summary) return;
+  summary.textContent = matchSummaryParts({
+    visibility: $('#hostVisibility').value,
+    maxPlayers: +$('#hostMax').value,
+    police: $('#hostPolice').value !== 'off',
+    minutes: +$('#hostDuration').value,
+    size: $('#hostSize').value,
+    dayNight: $('#hostDayNight').value !== 'off'
+  }).join(' · ');
+}
+function refreshHostSetup() {
+  renderHostHints();
+  renderHostSummary();
+  syncHostPassField();
+}
+for (const inputId of HOST_INPUT_IDS) { const input = $('#' + inputId); if (input) input.addEventListener('change', refreshHostSetup); }
+onClick('hostPassToggle', revealHostPass);
 onClick('mpHostBtn', () => {
   const s = $('#hostStatus'); if (s) s.textContent = '';
   const titleInput = $('#hostTitle');
   if (titleInput && !titleInput.value.trim() && playerName) titleInput.value = t('host.titleDefault', { name: playerName });
+  for (const inputId of HOST_INPUT_IDS) syncSegmentedControl(inputId);
+  renderHostHints();
+  renderHostSummary();
   syncHostPassField();
   showPanel('hostPanel');
 });
-onClick('mpJoinBtn', () => showJoinPanel());
 onClick('hostBack', () => showPanel('mpPanel'));
 onClick('joinBack', () => showPanel('mpPanel'));
 
@@ -672,6 +746,30 @@ onClick('joinGo', () => {
     startMatch();
   });
 });
+function joinFromHub() {
+  const rawCode = $('#mpJoinCode').value;
+  const code = parseInviteCode(rawCode);
+  showJoinPanel();
+  if (code === null) {
+    $('#joinCode').value = rawCode;
+    $('#joinStatus').textContent = t('join.badCode');
+    return;
+  }
+  $('#joinCode').value = code;
+  $('#joinGo').onclick();
+}
+onClick('mpJoinGo', joinFromHub);
+{
+  const hubCodeInput = $('#mpJoinCode');
+  if (hubCodeInput) {
+    hubCodeInput.addEventListener('keydown', e => { if (e.key === 'Enter') joinFromHub(); });
+    hubCodeInput.addEventListener('paste', e => {
+      e.preventDefault();
+      const pasted = e.clipboardData.getData('text');
+      hubCodeInput.value = parseInviteCode(pasted) || pasted;
+    });
+  }
+}
 // Enter in the "join" panel's fields = the Join button.
 for (const id of ['joinCode', 'joinPass', 'joinName']) {
   const el = $('#' + id);
@@ -689,6 +787,7 @@ function confirmName() {
 onClick('nameOk', confirmName);
 const nameInput = $('#nameInput');
 if (nameInput) nameInput.addEventListener('keydown', e => { if (e.key === 'Enter') confirmName(); });
+bindSegmentedControls();
 
 // ---- First run: language choice (before anything else) ----
 // After choosing, we continue with the name (or straight to the menu if a name already exists).

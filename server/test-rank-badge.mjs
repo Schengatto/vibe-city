@@ -154,7 +154,7 @@ ok(!career.includes('innerHTML'), 'career.js never uses innerHTML');
 ok(!career.includes("typeof renderMenuRank") && !career.includes("typeof renderRunXp"), 'career.js calls its render functions directly');
 const html = read('index.html');
 const menuPanel = html.slice(html.indexOf('<div id="menuPanel"'), html.indexOf('id="playBtn"'));
-ok(menuPanel.includes('<div id="menuRank">') && menuPanel.indexOf('id="menuHello"') < menuPanel.indexOf('id="menuRank"'), 'menuRank sits after menuHello and before playBtn');
+ok(menuPanel.includes('<div id="menuRank">') && menuPanel.indexOf('class="who"') < menuPanel.indexOf('id="menuRank"'), 'menuRank sits after the who line and before playBtn');
 ok(html.includes('<div id="runResultXp" class="hidden"></div>') && html.indexOf('id="runResultMedal"') < html.indexOf('id="runResultXp"'), 'runResultXp follows runResultMedal');
 ok(html.includes('<div id="goXp" class="hidden"></div>') && html.indexOf('id="goRank"') < html.indexOf('id="goXp"'), 'goXp follows goRank');
 const menuRankBlock = html.slice(html.indexOf('<div id="menuRank">'), html.indexOf('id="playBtn"'));

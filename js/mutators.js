@@ -25,8 +25,6 @@ const MUTATORS = {
   crowds: { icon: '👥', tuning: { civilianCap: 52, civilianSpawnEvery: 4 } },
 };
 const MUTATOR_CONFLICTS = [];
-const MS_PER_WEEK = 7 * 86400000;
-const MS_MONDAY_OFFSET = 3 * 86400000;
 let activeMutatorIds = [];
 
 function isMutatorId(id) {
@@ -57,12 +55,4 @@ function applyMutators(ids) {
   for (const id of sanitized) Object.assign(TUNING, MUTATORS[id].tuning);
   activeMutatorIds = sanitized;
   return sanitized;
-}
-
-function utcWeekIndex(ms) {
-  return Math.floor((ms + MS_MONDAY_OFFSET) / MS_PER_WEEK);
-}
-
-function mutatorOfWeek(ms) {
-  return MUTATOR_IDS[utcWeekIndex(ms) % MUTATOR_IDS.length];
 }

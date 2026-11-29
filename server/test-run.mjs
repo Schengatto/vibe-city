@@ -14,6 +14,7 @@ function makeContext() {
   vm.runInContext(`
     var matchElapsedFrames = 0;
     var playerName = 'Ada';
+    var LANG = 'en';
     var location = { hash: '', reloads: 0, reload() { this.reloads++; } };
     var store = { data: {}, set(key, value) { this.data[key] = value; } };
     var elements = {};
@@ -33,6 +34,20 @@ ok(evaluate(context, 'runShareHandler') === null, 'runShareHandler defaults to n
 ok(evaluate(context, 'RUN_LOG_MAX') === 600 && evaluate(context, 'RUN_LOG_DAMAGE_MIN') === 4, 'log constants');
 vm.runInContext('startRun()', context);
 ok(evaluate(context, 'runState') === null, 'startRun without a runConfig does nothing');
+
+console.log('1b) localized score format');
+context = makeContext();
+const formatWith = (lang, value) => { vm.runInContext(`LANG = '${lang}'`, context); return evaluate(context, `formatRunScore(${value})`); };
+ok(formatWith('it', 1380) === '1.380', 'it groups four digits with a dot');
+ok(formatWith('it', 4210) === '4.210', 'it 4210');
+ok(formatWith('it', 999) === '999', 'it leaves three digits alone');
+ok(formatWith('it', 1234567) === '1.234.567', 'it groups every thousand');
+ok(formatWith('it', -590) === '-590', 'it keeps the leading minus');
+ok(formatWith('it', 12.6) === '13', 'it rounds before grouping');
+ok(formatWith('en', 4210) === '4,210', 'en groups with a comma');
+ok(formatWith('en', -1234.4) === '-1,234', 'en negative rounds and groups');
+ok(formatWith('fr', 4210) === '4,210', 'unknown language falls back to the comma');
+vm.runInContext("LANG = 'en'", context);
 
 console.log('2) launchRun');
 context = makeContext();
