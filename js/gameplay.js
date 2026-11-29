@@ -42,6 +42,16 @@ function weaponKey(i) {
     } else { toast(t('shop.tooPoor', { name: wName(w), price: w.price })); sfx.err(); }
   } else { toast(t('shop.locked', { name: wName(w) })); sfx.err(); }
 }
+function vestKey() {
+  if (!started || peaceMode()) return;
+  if (authClient()) { net.vestReq = true; return; }
+  if (!MP) return;
+  if (!nearGunshop()) { pushEvent(player, 'shop.vestLocked'); return; }
+  if ((player.armor | 0) >= ARMOR_MAX) { pushEvent(player, 'shop.vestFull'); return; }
+  if (cash < VEST_PRICE) { pushEvent(player, 'shop.vestTooPoor', { price: VEST_PRICE }); return; }
+  cash -= VEST_PRICE; player.armor = ARMOR_MAX;
+  pushEvent(player, 'shop.vestBought', { price: VEST_PRICE });
+}
 
 // ---------- Crimes & wanted level ----------
 function commitCrime(amount, key) {
@@ -76,7 +86,7 @@ function updatePlayerFoot() {
   // On an authoritative client the server rules on shots (prediction with no local
   // bullets). With the violence filter on (single-player) the player does not attack at
   // all: no shots and no punches.
-  if (!authClient() && !peaceMode() && (w.auto ? mDownL : mClicked) && player.shootCd === 0) { (w.melee ? playerPunch : playerShoot)(w); player.shootCd = w.cd; }
+  if (!authClient() && !peaceMode() && (w.auto ? mDownL : mClicked) && player.shootCd === 0) { (w.melee ? playerPunch : playerShoot)(w); player.shootCd = w.cd; if (MP) player.spawnProtT = 0; }
   mClicked = false;
 }
 function playerShoot(w) {
@@ -1138,8 +1148,13 @@ function creditKill(killer, victim, vb) {
 // ---------- Player damage / death ----------
 function hurtPlayer(dmg, angle) {
   if (downT > 0) return;                          // already down: no extra damage
+  if (player.spawnProtT > 0) return;
   if (player.hurtCd > 0 && dmg < 12) return;
   player.hurtCd = 6;
+  if (player.armor > 0) {
+    const absorbed = Math.min(player.armor, dmg);
+    player.armor -= absorbed; dmg -= absorbed;
+  }
   player.health -= dmg;
   flashT = 8; shake(3, 4);
   if (angle != null && !player.car) moveBox(player, dcos(angle) * 4, dsin(angle) * 4, player.r, player.r);
@@ -1214,6 +1229,9 @@ function startDown(kind) {
   if (survivalRun && !survivalRun.ended && survivalRun.endFrame === null) { survivalRun.endFrame = matchElapsedFrames; survivalRun.endKind = kind; }
   downT = 180; downKind = kind;
   player.streak = 0; player.bounty = 0;           // die or get busted: streak and bounty reset
+  if (MP) {
+    player.owned = WEAPONS.map(w => !w.price); player.weaponIdx = 0; player.armor = 0; player.spawnProtT = 0;
+  }
   netReportDown(kind);                            // multiplayer: count the death and credit the killer
   sfx.bust();
   if (kind === 'dead') { cash = Math.floor(cash * 0.5); updateCash(); }
@@ -1264,6 +1282,8 @@ function respawnPlayer() {
   player.x = p.x; player.y = p.y;
   const el = $('#bigMsg'); if (el) el.classList.add('hidden');
   toast(t(downKind === 'busted' ? 'respawn.busted' : 'respawn.dead'));
+  if (MP && downKind === 'dead') { player.spawnProtT = SPAWN_PROTECTION_FRAMES; pushEvent(player, 'spawn.protected', null, 'loadout.lost'); }
+  else if (MP) pushEvent(player, 'loadout.lost');
   downKind = null;
 }
 
@@ -1387,6 +1407,47 @@ function updateCoins() {
       asPlayer(got, () => { cash += k.val; updateCash(); }); sfx.coin();
       for (let j = 0; j < 7; j++) { const a = fxRnd(0, TAU), s = fxRnd(1, 3); parts.push({ x: k.x, y: k.y, vx: dcos(a) * s, vy: dsin(a) * s - 1, life: fxRndi(10, 20), color: fxRandom() < .5 ? '#ffe14a' : '#fff2a0', size: fxRnd(2, 4), kind: 'spark' }); }
       coins.splice(i, 1);
+    }
+  }
+}
+let cratesSeeded = false, crateSpawnCd = CRATE_RESPAWN_FRAMES;
+function crateTileOk(tx, ty) {
+  const tile = tileAt(tx, ty);
+  return (tile === SIDEWALK || tile === ROAD || tile === GRASS || tile === ALLEY) && !inArmyIsland(tx, ty);
+}
+function pickCrateKind() {
+  let roll = rnd(0, CRATE_LOOT_TOTAL);
+  for (const [kind, weight] of CRATE_LOOT) { if (roll < weight) return kind; roll -= weight; }
+  return CRATE_LOOT[0][0];
+}
+function spawnCrate() {
+  for (let attempt = 0; attempt < 8; attempt++) {
+    const p = randomTileNear(rnd(0, WORLD_W), rnd(0, WORLD_H), 0, 240, crateTileOk);
+    if (p) { crates.push({ x: p.x, y: p.y, k: pickCrateKind() }); return; }
+  }
+}
+function openCrate(pl, kind) {
+  if (kind === VEST_CRATE) {
+    if ((pl.armor | 0) >= ARMOR_MAX) return false;
+    pl.armor = ARMOR_MAX;
+    pushEvent(pl, 'crate.vest');
+    return true;
+  }
+  if (pl.owned[kind]) return false;
+  pl.owned[kind] = true; pl.weaponIdx = kind;
+  pushEvent(pl, 'crate.weapon', { icon: WEAPONS[kind].icon });
+  return true;
+}
+function updateCrates() {
+  if (!MP) return;
+  if (!cratesSeeded) { cratesSeeded = true; for (let i = 0; i < CRATE_TARGET; i++) spawnCrate(); }
+  else if (crates.length >= CRATE_TARGET) crateSpawnCd = CRATE_RESPAWN_FRAMES;
+  else if (--crateSpawnCd <= 0) { spawnCrate(); crateSpawnCd = CRATE_RESPAWN_FRAMES; }
+  for (let i = crates.length - 1; i >= 0; i--) {
+    const crate = crates[i];
+    for (const q of MP) {
+      if (q.downT > 0 || q.car || dist(q.x, q.y, crate.x, crate.y) >= CRATE_PICKUP_RADIUS) continue;
+      if (openCrate(q, crate.k)) { crates.splice(i, 1); break; }
     }
   }
 }

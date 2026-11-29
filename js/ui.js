@@ -12,7 +12,14 @@ function updateStars() {
   $('#wantedLabel').classList.toggle('hidden', wanted === 0);
   document.body.classList.toggle('wanted', wanted > 0);
 }
-function updateHealth() { const b = $('#healthBar'); if (b) b.style.width = clamp(player.health, 0, 100) + '%'; }
+function updateHealth() {
+  const b = $('#healthBar'); if (b) b.style.width = clamp(player.health, 0, 100) + '%';
+  const armorBox = $('#armor'), armorBar = $('#armorBar');
+  if (!armorBox || !armorBar) return;
+  const armor = player.armor || 0;
+  armorBox.classList.toggle('hidden', armor <= 0);
+  armorBar.style.width = clamp(armor, 0, ARMOR_MAX) + '%';
+}
 function updateCash() { const c = $('#cash'); if (c) c.textContent = '$' + cash; }
 // Action score: in multiplayer this is the server's authoritative one (net.score), in
 // single-player the local player's.

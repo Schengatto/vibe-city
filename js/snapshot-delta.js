@@ -1,6 +1,6 @@
 const SNAPSHOT_DELTA_HISTORY_SIZE = 32;
 const SNAPSHOT_DELTA_MAX_ENTITIES = 4096;
-const SNAPSHOT_DELTA_KEYED_LISTS = ['cars', 'peds', 'coins', 'fires'];
+const SNAPSHOT_DELTA_KEYED_LISTS = ['cars', 'peds', 'coins', 'crates', 'fires'];
 const SNAPSHOT_DELTA_FRAME_TYPE = 'w';
 const SNAPSHOT_DELTA_ENCODER_OWNED_KEYS = new Set(['t', 'tick', 'ack', 'me', ...SNAPSHOT_DELTA_KEYED_LISTS]);
 const SNAPSHOT_DELTA_APPLIER_OWNED_KEYS = new Set(['base', 'rm', 'me', ...SNAPSHOT_DELTA_KEYED_LISTS]);

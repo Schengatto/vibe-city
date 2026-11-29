@@ -1680,6 +1680,8 @@ function drawGunshopMenu() {
   const title = t(usingTouch ? 'shop.titleTouch' : 'shop.titleKb');
   const rows = WEAPONS.map((w, i) => `${i + 1} · ${w.icon} ${wName(w)} — ` +
     (player.owned[i] ? t(i === player.weaponIdx ? 'shop.inUse' : 'shop.owned') : `$${w.price}`));
+  const vestWorn = (player.armor || 0) >= ARMOR_MAX;
+  if (netActive()) rows.push(`${WEAPONS.length + 1} · 🦺 ${t('shop.vest')} — ` + (vestWorn ? t('shop.vestWorn') : `$${VEST_PRICE}`));
   let wmax = ctx.measureText(title).width;
   for (const r of rows) wmax = Math.max(wmax, ctx.measureText(r).width);
   const bw = wmax + 36, bh = 40 + rows.length * 22 + 8, bx = vw / 2 - bw / 2, by = 96;
@@ -1689,8 +1691,9 @@ function drawGunshopMenu() {
   ctx.fillStyle = '#ffd23a'; ctx.fillText(title, vw / 2, by + 24);
   ctx.textAlign = 'left';
   for (let i = 0; i < rows.length; i++) {
-    ctx.fillStyle = player.owned[i] ? (i === player.weaponIdx ? '#5ee06a' : '#dfe4ec')
-                  : (cash >= WEAPONS[i].price ? '#ffd23a' : '#8a8f9a');
+    if (i === WEAPONS.length) ctx.fillStyle = vestWorn ? '#5ee06a' : (cash >= VEST_PRICE ? '#ffd23a' : '#8a8f9a');
+    else ctx.fillStyle = player.owned[i] ? (i === player.weaponIdx ? '#5ee06a' : '#dfe4ec')
+                       : (cash >= WEAPONS[i].price ? '#ffd23a' : '#8a8f9a');
     ctx.fillText(rows[i], bx + 18, by + 48 + i * 22);
   }
 }
@@ -1853,6 +1856,26 @@ function drawCoins() {
       ctx.textAlign = 'left'; ctx.textBaseline = 'alphabetic';
     }
   }
+}
+function drawCrates() {
+  for (const crate of crates) {
+    const x = crate.x - camX, y = crate.y - camY;
+    if (x < -20 || y < -20 || x > vw + 20 || y > vh + 20) continue;
+    const icon = crate.k === VEST_CRATE ? '🦺' : WEAPONS[crate.k] && WEAPONS[crate.k].icon;
+    if (!icon) continue;
+    drawShadow(x, y + 9, 11, 3);
+    ctx.fillStyle = '#8a5a2e'; roundRect(x - 11, y - 10, 22, 20, 3); ctx.fill();
+    ctx.strokeStyle = '#4e3119'; ctx.lineWidth = 2; roundRect(x - 11, y - 10, 22, 20, 3); ctx.stroke();
+    ctx.font = '13px Trebuchet MS'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+    ctx.fillText(icon, x, y + 1);
+    ctx.textAlign = 'left'; ctx.textBaseline = 'alphabetic';
+  }
+}
+function drawSpawnShield(x, y) {
+  const pulse = 0.5 + 0.5 * Math.sin(frame * 0.2);
+  ctx.fillStyle = `rgba(110,190,255,${0.12 + 0.1 * pulse})`;
+  ctx.strokeStyle = 'rgba(150,215,255,.8)'; ctx.lineWidth = 2;
+  ctx.beginPath(); ctx.arc(x, y, 17, 0, TAU); ctx.fill(); ctx.stroke();
 }
 // ---------- Traffic lights (drawing) — only at signalled junctions ----------
 function drawTrafficLights() {
@@ -2263,6 +2286,7 @@ function drawPlayer() {
   const w = WEAPONS[player.weaponIdx];
   drawPerson(x, y, player.aim, player.walk, { shirt: player.shirt, skin: player.skin, hair: player.hair,
                                               gun: !w.melee, punch: player.punchT > 0 ? player.punchT / 10 : 0 });
+  if (player.spawnProtT > 0) drawSpawnShield(x, y);
   // Name label.
   ctx.font = 'bold 11px Trebuchet MS'; ctx.textAlign = 'center';
   ctx.fillStyle = 'rgba(0,0,0,.55)'; ctx.fillText(playerName, x + 1, y - 15);
@@ -2382,6 +2406,7 @@ function render() {
   drawGunPads();
   drawPickups();
   drawCoins();
+  drawCrates();
   drawFires();
   drawTurrets();                               // fixed posts at the barracks corners
   // Sort entities by Y so the lower ones draw in front (array reused between frames: no
