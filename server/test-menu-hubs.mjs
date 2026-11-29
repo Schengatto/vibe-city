@@ -197,5 +197,84 @@ console.log('multiplayer hub');
   ok(bad.calls === 'showJoinPanel' && bad.joinCode === 'junk!' && bad.status === '<join.badCode>', 'a bad code opens the join panel with the raw text and the bad code status, without joining');
 }
 
+console.log('create game');
+{
+  const uiSource = fs.readFileSync(path.join(rootDir, 'js', 'ui.js'), 'utf8');
+  const hostStart = html.indexOf('<div id="hostPanel"');
+  const hostMarkup = html.slice(hostStart, html.indexOf('<div id="queuePanel"', hostStart));
+  const segmentValues = inputId => {
+    const start = hostMarkup.indexOf('data-input="' + inputId + '"');
+    return [...hostMarkup.slice(start, hostMarkup.indexOf('</div>', start)).matchAll(/data-value="([^"]+)"/g)].map(match => match[1]).join(',');
+  };
+  ok(hostStart > 0 && /<div id="hostPanel" class="menu-screen hidden">/.test(hostMarkup), '#hostPanel is a menu screen');
+  ok(hostMarkup.includes('id="hostBack"') && hostMarkup.includes('class="back-arrow"') && hostMarkup.includes('data-i18n="host.title"'), 'header has the back arrow and the title');
+  ok([['hostVisibility', 'public'], ['hostMax', '4'], ['hostPolice', 'on'], ['hostDuration', '10'], ['hostDayNight', 'on'], ['hostSize', 'P']].every(([id, value]) => hostMarkup.includes('<input type="hidden" id="' + id + '" value="' + value + '">')), 'the six value inputs are hidden inputs with their defaults');
+  ok(!/<select/.test(hostMarkup), 'no select is left in the host panel');
+  ok(segmentValues('hostVisibility') === 'public,private' && segmentValues('hostMax') === '2,3,4,6,8' && segmentValues('hostPolice') === 'on,off' && segmentValues('hostDuration') === '5,10,15' && segmentValues('hostDayNight') === 'on,off' && segmentValues('hostSize') === 'P,M,G', 'segment values per field');
+  ok(/<button[^>]*id="hostPassToggle"[\s\S]*?data-i18n="host\.addPass"/.test(hostMarkup) && /id="hostPassField"[^>]*>/.test(hostMarkup) && inOrder(hostMarkup, ['id="hostPassToggle"', 'id="hostPassField"', 'id="hostPass"']), 'password link and field exist, link first');
+  ok(!hostMarkup.includes('spMutators') && !hostMarkup.includes('mut-card') && !hostMarkup.includes('mut-grid'), 'no mutators in multiplayer');
+  ok(inOrder(hostMarkup, ['id="hostTitle"', 'data-input="hostVisibility"', 'id="hostPassToggle"', 'data-input="hostMax"', 'data-input="hostPolice"', 'data-input="hostDuration"', 'data-input="hostDayNight"', 'data-input="hostSize"', 'id="hostSummary"', 'id="hostGo"']), 'fields run name, visibility, password, players, police, duration, day and night, map, then the footer');
+  ok(/id="hostGo" class="btn-gold"/.test(hostMarkup) && hostMarkup.includes('data-i18n="host.go"') && hostMarkup.includes('id="hostStatus"'), 'create button is the gold button and the status line stays');
+  ok(!/<p[\s>]/.test(hostMarkup), 'no paragraph inside the panel, so the game #start p rules cannot leak in');
+  ok(['host.visPublic', 'host.visPrivate', 'host.addPass', 'host.max', 'host.policeOn', 'host.policeOff', 'host.go'].every(key => (i18nSource.match(new RegExp("'" + key + "':", 'g')) || []).length === 2), 'the host copy keys exist in both languages');
+  ok([2, 3, 4, 6, 8].every(count => !i18nSource.includes("'host.p" + count + "'")), 'the per-count player keys are gone');
+  ok(/'host\.visPublic': 'Pubblica',/.test(i18nSource) && /'host\.visPublic': 'Public',/.test(i18nSource) && /'host\.go': 'Crea la stanza',/.test(i18nSource) && /'host\.go': 'Create the room',/.test(i18nSource), 'host copy is plain, with no emoji');
+
+  const mobileStart = html.indexOf('@media (max-width:760px) {');
+  let depth = 0, mobileEnd = mobileStart;
+  for (let at = html.indexOf('{', mobileStart); at < html.length; at++) {
+    if (html[at] === '{') depth++;
+    else if (html[at] === '}' && --depth === 0) { mobileEnd = at; break; }
+  }
+  const mobileBlock = html.slice(html.indexOf('{', mobileStart) + 1, mobileEnd);
+  const mobileRules = [...mobileBlock.matchAll(/([^{}]+)\{([^}]*)\}/g)].map(match => ({ selectors: match[1].split(',').map(selector => selector.trim()), body: match[2] }));
+  const mobileDeclares = (selector, declaration) => mobileRules.some(rule => rule.selectors.includes(selector) && rule.body.includes(declaration));
+  ok(mobileDeclares('#hostPanel .setup-foot', 'position:sticky'), 'mobile: the create footer is sticky');
+  ok(mobileDeclares('#hostPanel .setup-foot .btn-gold', 'flex:1'), 'mobile: the create button fills the footer');
+  ok(mobileDeclares('#hostPanel #hostSummary', 'display:none'), 'mobile: the summary is hidden');
+  ok(mobileDeclares('#hostPanel .field.row .lbl', 'white-space:nowrap') && mobileDeclares('#hostPanel .field.row .seg button', 'min-width:38px'), 'mobile: inline rows keep the label on one line with 38px buttons');
+  ok(mobileDeclares('#start:has(#hostPanel:not(.hidden)) #credits', 'display:none'), 'mobile: credits are hidden while the create panel is open');
+  ok(mobileDeclares('#start:has(#hostPanel:not(.hidden))', 'padding-left:0') && mobileDeclares('#start:has(#hostPanel:not(.hidden))', 'padding-right:0'), 'mobile: #start has no side padding while the create panel is open');
+  ok(mobileDeclares('#hostPanel .maps button', 'padding:8px 6px') && mobileDeclares('#hostPanel .maps .sq', 'calc(var(--s) * .7)'), 'mobile: map tiles are smaller');
+  ok(mobileDeclares('#hostPanel .setup-body', 'grid-template-columns:1fr'), 'mobile: one column');
+
+  const reducedMotionStart = html.indexOf('@media (prefers-reduced-motion:reduce)');
+  const mediaOpenBrace = html.indexOf('{', reducedMotionStart);
+  const ruleOpenBrace = html.indexOf('{', mediaOpenBrace + 1);
+  const transitionSelectors = html.slice(mediaOpenBrace + 1, ruleOpenBrace).split(',').map(selector => selector.trim());
+  const hostTransitionSelectors = [...html.matchAll(/\n\s*([^{}\n]*#hostPanel[^{}]*)\{[^}]*transition:/g)].flatMap(match => match[1].split(',').map(selector => selector.trim())).filter(selector => selector.includes('#hostPanel'));
+  ok(hostTransitionSelectors.length > 0 && hostTransitionSelectors.every(selector => transitionSelectors.includes(selector)), 'every #hostPanel transition is listed under reduced motion');
+
+  const functionBody = name => uiSource.slice(uiSource.indexOf('function ' + name + '('), uiSource.indexOf('\n}', uiSource.indexOf('function ' + name + '(')) + 2);
+  const makeHostWorld = ({ visibility, pass }) => {
+    const elements = {};
+    const element = (id, value = '') => elements[id] = { value, classes: new Set(), focused: false, textContent: '', classList: { toggle(name, force) { force ? elements[id].classes.add(name) : elements[id].classes.delete(name); } }, focus() { elements[id].focused = true; } };
+    element('hostVisibility', visibility); element('hostPass', pass); element('hostPassField'); element('hostPassToggle');
+    element('hostMax', '6'); element('hostPolice', 'off'); element('hostDuration', '15'); element('hostDayNight', 'off'); element('hostSize', 'M'); element('hostSummary');
+    const context = vm.createContext({ $: selector => elements[selector.slice(1)] || null, matchSummaryParts: options => [JSON.stringify(options)] });
+    vm.runInContext('let hostPassRevealed = false;\n' + ['syncHostPassField', 'revealHostPass', 'renderHostSummary'].map(functionBody).join('\n'), context);
+    return { elements, run: code => vm.runInContext(code, context) };
+  };
+  const publicWorld = makeHostWorld({ visibility: 'public', pass: '' });
+  publicWorld.run('syncHostPassField()');
+  ok(publicWorld.elements.hostPassToggle.classes.has('hidden') && publicWorld.elements.hostPassField.classes.has('hidden'), 'public room: link and password field are hidden');
+  const privateWorld = makeHostWorld({ visibility: 'private', pass: '' });
+  privateWorld.run('syncHostPassField()');
+  ok(!privateWorld.elements.hostPassToggle.classes.has('hidden') && privateWorld.elements.hostPassField.classes.has('hidden'), 'private room without a password: only the link shows');
+  privateWorld.run('revealHostPass()');
+  ok(privateWorld.elements.hostPassToggle.classes.has('hidden') && !privateWorld.elements.hostPassField.classes.has('hidden') && privateWorld.elements.hostPass.focused, 'the link opens the password field and focuses it');
+  const filledWorld = makeHostWorld({ visibility: 'private', pass: 'secret' });
+  filledWorld.run('syncHostPassField()');
+  ok(!filledWorld.elements.hostPassField.classes.has('hidden') && filledWorld.elements.hostPassToggle.classes.has('hidden'), 'private room with a password opens the field directly');
+  filledWorld.run('renderHostSummary()');
+  const summaryOptions = JSON.parse(filledWorld.elements.hostSummary.textContent);
+  ok(summaryOptions.visibility === 'private' && summaryOptions.maxPlayers === 6 && summaryOptions.police === false && summaryOptions.minutes === 15 && summaryOptions.size === 'M' && summaryOptions.dayNight === false, 'the summary carries visibility, players, police, minutes, size and day and night from the inputs');
+
+  const openBody = uiSource.slice(uiSource.indexOf("onClick('mpHostBtn'"), uiSource.indexOf("onClick('hostBack'"));
+  const hostInputIds = (uiSource.match(/const HOST_INPUT_IDS = \[([^\]]*)\];/) || ['', ''])[1].split(',').map(id => id.trim().replace(/'/g, ''));
+  ok(hostInputIds.join(',') === 'hostVisibility,hostMax,hostPolice,hostDuration,hostDayNight,hostSize' && openBody.includes('for (const inputId of HOST_INPUT_IDS) syncSegmentedControl(inputId);') && openBody.indexOf('renderHostSummary();') > openBody.indexOf('syncSegmentedControl') && openBody.indexOf('renderHostSummary();') < openBody.indexOf('syncHostPassField();'), 'opening the form syncs the six segments, then the summary, then the password field');
+  ok(uiSource.includes("input.addEventListener('change', refreshHostSetup)") && uiSource.includes("onClick('hostPassToggle', revealHostPass)"), 'segment changes refresh the form and the link reveals the password');
+}
+
 console.log(`\n${pass} passed, ${fail} failed`);
 process.exit(fail ? 1 : 0);

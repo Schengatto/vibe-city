@@ -592,16 +592,55 @@ function joinPublicGame(code) {
 onClick('pubRefresh', fetchPublicGames);
 onClick('pubCreate', () => { const hostButton = $('#mpHostBtn'); if (hostButton) hostButton.onclick(); });
 onClick('publicBack', () => showPanel('mpPanel'));
+const HOST_INPUT_IDS = ['hostVisibility', 'hostMax', 'hostPolice', 'hostDuration', 'hostDayNight', 'hostSize'];
+let hostPassRevealed = false;
 function syncHostPassField() {
   const visibility = $('#hostVisibility');
+  const passInput = $('#hostPass');
   const passField = $('#hostPassField');
-  if (passField) passField.classList.toggle('hidden', !!visibility && visibility.value === 'public');
+  const passToggle = $('#hostPassToggle');
+  const isPublic = !!visibility && visibility.value === 'public';
+  const fieldShown = !isPublic && (hostPassRevealed || (!!passInput && passInput.value !== ''));
+  if (passField) passField.classList.toggle('hidden', !fieldShown);
+  if (passToggle) passToggle.classList.toggle('hidden', isPublic || fieldShown);
 }
-if ($('#hostVisibility')) $('#hostVisibility').onchange = syncHostPassField;
+function revealHostPass() {
+  hostPassRevealed = true;
+  syncHostPassField();
+  const passInput = $('#hostPass');
+  if (passInput) passInput.focus();
+}
+function renderHostHints() {
+  const visibilityHint = $('#hostVisibilityHint');
+  if (visibilityHint) visibilityHint.textContent = t($('#hostVisibility').value === 'private' ? 'host.visHintPrivate' : 'host.visHintPublic');
+  const policeHint = $('#hostPoliceHint');
+  if (policeHint) policeHint.textContent = t($('#hostPolice').value === 'off' ? 'host.policeHintOff' : 'host.policeHintOn');
+}
+function renderHostSummary() {
+  const summary = $('#hostSummary'); if (!summary) return;
+  summary.textContent = matchSummaryParts({
+    visibility: $('#hostVisibility').value,
+    maxPlayers: +$('#hostMax').value,
+    police: $('#hostPolice').value !== 'off',
+    minutes: +$('#hostDuration').value,
+    size: $('#hostSize').value,
+    dayNight: $('#hostDayNight').value !== 'off'
+  }).join(' · ');
+}
+function refreshHostSetup() {
+  renderHostHints();
+  renderHostSummary();
+  syncHostPassField();
+}
+for (const inputId of HOST_INPUT_IDS) { const input = $('#' + inputId); if (input) input.addEventListener('change', refreshHostSetup); }
+onClick('hostPassToggle', revealHostPass);
 onClick('mpHostBtn', () => {
   const s = $('#hostStatus'); if (s) s.textContent = '';
   const titleInput = $('#hostTitle');
   if (titleInput && !titleInput.value.trim() && playerName) titleInput.value = t('host.titleDefault', { name: playerName });
+  for (const inputId of HOST_INPUT_IDS) syncSegmentedControl(inputId);
+  renderHostHints();
+  renderHostSummary();
   syncHostPassField();
   showPanel('hostPanel');
 });

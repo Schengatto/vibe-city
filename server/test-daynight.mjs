@@ -267,12 +267,17 @@ const hasRotatedBlit = recording => {
   }
 
   {
-    const hostField = html.match(/<select id="hostDayNight">[\s\S]*?<\/select>/);
-    ok(hostField
-      && /<label for="hostDayNight" data-i18n="sp\.dayNight">/.test(html)
-      && /value="on" selected[^>]*data-i18n="sp\.dayNightOn"/.test(hostField[0])
-      && /value="off"[^>]*data-i18n="sp\.dayNightOff"/.test(hostField[0]), 'host panel has a day/night select defaulting to on');
-    ok(/id="hostDuration">[\s\S]*?<\/select>\s*<\/div>\s*<div class="field">\s*<label for="hostDayNight"/.test(html), 'hostDayNight sits right after the duration field');
+    const segmentStart = html.indexOf('<div class="seg" data-input="hostDayNight">');
+    const segment = html.slice(segmentStart, html.indexOf('</div>', segmentStart));
+    const buttons = segment.match(/<button[\s\S]*?<\/button>/g) || [];
+    ok(segmentStart > 0 && buttons.length === 2
+      && buttons[0].includes('data-value="on"') && buttons[0].includes('aria-pressed="true"') && buttons[0].includes('data-i18n="sp.dayNightOn"')
+      && buttons[1].includes('data-value="off"') && buttons[1].includes('aria-pressed="false"') && buttons[1].includes('data-i18n="sp.dayNightOff"')
+      && html.includes('<input type="hidden" id="hostDayNight" value="on">')
+      && !html.includes('<select id="hostDayNight">'), 'host panel has a day/night segmented control defaulting to on');
+    ok(/id="hostDuration" value="10">\s*<\/div>\s*<div class="field">\s*<span class="lbl" data-i18n="sp\.dayNight">/.test(html), 'hostDayNight sits right after the duration field');
+    const hostOrder = ['id="hostDuration"', 'data-input="hostDayNight"', 'data-input="hostSize"'].map(marker => html.indexOf(marker));
+    ok(hostOrder.every(position => position > 0) && hostOrder[0] < hostOrder[1] && hostOrder[1] < hostOrder[2], 'host fields run duration, day and night, then map tiles');
   }
 
   const i18n = readSource('i18n.js');
