@@ -161,7 +161,7 @@ const STR = {
     // ---- Controls guide, bottom left ----
     'hint.title': 'Mostra o nascondi la guida completa',
     'hint.short': '<b>WASD / frecce</b> muovi &amp; guida · <b>Mouse</b> mira · <b>Click sx</b> pugni/spari<br>' +
-      '<b>E</b> sali/scendi · <b>Spazio</b> clacson/sirena 🚨 · <b>1-7 / Q / rotella</b> armi · <b>M</b> missioni · <b>Maiusc+M</b> mappa',
+      '<b>E</b> sali/scendi · <b>Spazio</b> clacson/sirena 🚨 · <b>1-7 / Q / rotella</b> armi · <b>8</b> giubbotto (online) · <b>M</b> missioni · <b>Maiusc+M</b> mappa',
     'hint.full': '<b>Tab</b> classifica della partita · <b>T</b> emoji rapida (in multigiocatore 🌐)<br>' +
       '👊 Parti a mani nude: 3 pugni stendono un passante<br>' +
       '🛒 Compra le armi all\'<b>ARMERIA</b> (pistola, mitra, fucile a pompa, lanciarazzi)<br>' +
@@ -830,7 +830,7 @@ const STR = {
 
     'hint.title': 'Show or hide the full guide',
     'hint.short': '<b>WASD / arrows</b> move &amp; drive · <b>Mouse</b> aim · <b>Left click</b> punch/shoot<br>' +
-      '<b>E</b> enter/exit · <b>Space</b> horn/siren 🚨 · <b>1-7 / Q / wheel</b> weapons · <b>M</b> missions · <b>Shift+M</b> map',
+      '<b>E</b> enter/exit · <b>Space</b> horn/siren 🚨 · <b>1-7 / Q / wheel</b> weapons · <b>8</b> vest (online) · <b>M</b> missions · <b>Shift+M</b> map',
     'hint.full': '<b>Tab</b> match scoreboard · <b>T</b> quick emoji (in multiplayer 🌐)<br>' +
       '👊 You start bare-handed: 3 punches knock a pedestrian down<br>' +
       '🛒 Buy weapons at the <b>GUN SHOP</b> (pistol, SMG, shotgun, rocket launcher)<br>' +
