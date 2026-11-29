@@ -33,6 +33,13 @@ console.log('2) minor row CSS');
   ok(ruleStart > 0 && rule.includes('grid-auto-flow:column') && rule.includes('grid-auto-columns:1fr'), 'minor row is one line of equal columns for 2 or 3 items');
 }
 
+console.log('2b) reduced motion');
+{
+  const reducedMotionStart = html.indexOf('@media (prefers-reduced-motion:reduce)');
+  const animationRule = html.slice(reducedMotionStart, html.indexOf('animation:none !important', reducedMotionStart));
+  ok(reducedMotionStart > 0 && animationRule.includes('#menuPanel'), 'home panel entrance animation is disabled under reduced motion');
+}
+
 console.log('3) i18n');
 {
   ok(i18nSource.includes(`'menu.playingAs': 'Giochi come <b id="menuName"></b>'`), 'it playing-as');
