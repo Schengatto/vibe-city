@@ -311,6 +311,25 @@
     overflow-wrap:anywhere; }
   #mutatorWeek .mw-text b { color:#fff; }
   #menuPanel #mutatorWeekPlay { width:100%; }
+  #menuRank { display:flex; flex-direction:column; gap:6px; min-width:0; padding:8px 12px;
+    border:2px solid rgba(51,224,255,.4); border-radius:10px; background:rgba(14,8,30,.55); }
+  #menuRank .mr-label { font-size:11px; font-weight:bold; letter-spacing:.12em; text-transform:uppercase; color:#33e0ff; }
+  #menuRank .mr-body { display:flex; align-items:center; justify-content:space-between; gap:10px; min-width:0; }
+  #menuRankXp { font:bold 12px 'Courier New',monospace; color:#e6ddf5; white-space:nowrap; }
+  #menuRankBar { height:6px; border-radius:3px; background:rgba(255,255,255,.12); overflow:hidden; }
+  #menuRankFill { height:100%; width:0; background:linear-gradient(90deg, #33e0ff, #ff3ea5); }
+  .rankBadge { display:inline-block; padding:2px 9px; border:2px solid currentColor; border-radius:999px;
+    font:bold 12px 'Trebuchet MS','Segoe UI',sans-serif; letter-spacing:.04em; line-height:1.3;
+    white-space:nowrap; background:rgba(14,8,30,.7); text-shadow:none; vertical-align:middle; }
+  .rank-t0 { color:#b8b4c8; }
+  .rank-t1 { color:#7fd67a; }
+  .rank-t2 { color:#33e0ff; }
+  .rank-t3 { color:#5b8cff; }
+  .rank-t4 { color:#b46bff; }
+  .rank-t5 { color:#ff3ea5; }
+  .rank-t6 { color:#ff7a3c; }
+  .rank-t7 { color:#ffd23a; }
+  #runResultXp, #goXp { font:bold 14px 'Courier New',monospace; letter-spacing:.1em; color:#ffd23a; text-align:center; }
   #menuPanel .mbtn.minor { grid-column:auto; padding:11px 8px; border-width:2px; border-radius:10px;
     font:bold 14px 'Trebuchet MS','Segoe UI',sans-serif; letter-spacing:0; color:#e6ddf5;
     background:rgba(14,8,30,.55); border-color:rgba(255,255,255,.16); box-shadow:none;
@@ -622,6 +641,7 @@
     <div id="goTitle" data-i18n="go.time">⏱ Tempo scaduto!</div>
     <div id="goScore">$0</div>
     <div id="goRank"></div>
+    <div id="goXp" class="hidden"></div>
     <div id="goMutators" class="hidden"></div>
     <div id="goLadderWrap" class="hidden">
       <table class="ladtab" id="goLadderTable">
@@ -638,6 +658,7 @@
     <div id="runResultTitle"></div>
     <div id="runResultScore"></div>
     <div id="runResultMedal"></div>
+    <div id="runResultXp" class="hidden"></div>
     <div id="runResultBest" class="hidden"></div>
     <div id="runResultTarget" class="hidden"></div>
     <div id="runBoardStatus" class="hidden"></div>
@@ -728,6 +749,11 @@
     <!-- Main menu -->
     <div id="menuPanel" class="panel hidden">
       <div id="menuHello" data-i18n-html="menu.hello">Ciao, <b id="menuName"></b></div>
+      <div id="menuRank">
+        <div class="mr-label" data-i18n="rank.title">Grado in carriera</div>
+        <div class="mr-body"><span id="menuRankBadge"></span><span id="menuRankXp"></span></div>
+        <div id="menuRankBar"><div id="menuRankFill"></div></div>
+      </div>
       <button id="playBtn" class="mbtn" data-i18n="menu.play">Giocatore singolo</button>
       <div id="mutatorWeek">
         <div class="mw-label" data-i18n="menu.mutatorWeek">Mutatore della settimana</div>

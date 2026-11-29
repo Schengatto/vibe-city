@@ -21,6 +21,7 @@ vm.runInContext(`
   function toast(message) { toasts.push(message); }
   var coins = 0;
   var sfx = { coin() { coins++; } };
+  function $() { return null; }
   function t(key, params) { return params ? key + JSON.stringify(params) : key; }
   var gameEvents = {
     handlers: {},
@@ -68,7 +69,6 @@ exec(`gameEvents.emit('run:start', {})`);
 ok(run('lastRunXp') === 0, 'run:start resets lastRunXp');
 exec(`gameEvents.emit('run:end', { mode: 'daily', complete: false })`);
 ok(JSON.stringify(run('renderedRunXp')) === JSON.stringify([runTotal, 0]), 'incomplete run renders 0 run xp');
-exec('renderRunXp = undefined');
 
 console.log('3) cap');
 reset(9999990);
@@ -103,8 +103,7 @@ ok(JSON.stringify(run('toasts')) === JSON.stringify(['rank.up{"rank":"rank.tier.
 reset();
 exec('var menuRankRenders = 0; function renderMenuRank() { menuRankRenders++; }');
 exec('awardXp(10)');
-ok(run('menuRankRenders') === 1, 'renderMenuRank called when defined');
-exec('renderMenuRank = undefined');
+ok(run('menuRankRenders') === 1, 'awardXp re-renders the menu rank');
 
 console.log('7) match xp');
 reset();

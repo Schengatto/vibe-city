@@ -111,6 +111,7 @@ function showMenu() {
   const raceButton = $('#raceBtn'); if (raceButton) raceButton.classList.toggle('hidden', netActive());
   resetMutators();
   renderMutatorOfWeek(Date.now());
+  renderMenuRank();
   showPanel('menuPanel');
 }
 function renderMutatorOfWeek(nowMs) {
@@ -228,19 +229,21 @@ function endGame(reason) {
   const s = $('#goScore'); if (s) s.textContent = `🏆 ${sc} · $${cash}`;
   const r = $('#goRank');
   const glw = $('#goLadderWrap');
+  let matchXp = { gained: 0, level: 0 };
   if (netActive()) {
     // Multiplayer: the server calls time ('end' message); here we only show the summary
     // with the ladder.
     renderLadder();
     if (glw) glw.classList.remove('hidden');
     const rows = ladderRows(), my = rows.findIndex(x => x.me) + 1;
-    awardMatchXp({ reason, playedFrames: matchElapsedFrames, place: my, players: rows.length, kills: net.kills });
+    matchXp = awardMatchXp({ reason, playedFrames: matchElapsedFrames, place: my, players: rows.length, kills: net.kills });
     if (r) r.textContent = t('go.mpRank', { name: playerName, rank: my, tot: rows.length,
                                             kills: net.kills, deaths: net.deaths });
   } else {
     if (glw) glw.classList.add('hidden');
     if (r) r.textContent = rank > 0 ? t('go.rank', { name: playerName, rank }) : t('go.noRank');
   }
+  renderRunXp(matchXp.gained, matchXp.level, 'goXp');
   const goMutators = $('#goMutators');
   if (goMutators) {
     const listed = netActive() ? [] : activeMutatorIds;
