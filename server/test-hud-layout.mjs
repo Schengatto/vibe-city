@@ -81,7 +81,7 @@ ok(hudCentreMarkup.includes('id="bountyBadge"'), 'bounty badge flows inside the 
 ok(/<div id="hudCentre">\s*<div id="mpBadge"/.test(html), 'multiplayer badge is the first child of the centre zone');
 ok(!/\n\s*#mpBadge \{[^}]*position:absolute/.test(html), 'desktop multiplayer badge flows in the centre zone instead of floating');
 ok(/body\.touch #mpBadge \{[^}]*position:fixed/.test(html), 'touch multiplayer badge stays pinned to the viewport bottom');
-ok(/function togglePause\(\) \{\s*if \(!started\) return;\s*const openLadder = \$\('#ladder'\);\s*if \(openLadder && !openLadder\.classList\.contains\('hidden'\)\) \{ toggleLadder\(\); return; \}/.test(uiSource), 'togglePause closes an open ladder before toggling pause');
+ok(/function togglePause\(\) \{\s*if \(!started\) return;\s*const openLadder = \$\('#ladder'\);\s*if \(openLadder && !openLadder\.classList\.contains\('hidden'\)\) \{ openLadder\.classList\.add\('hidden'\); return; \}/.test(uiSource), 'togglePause closes an open ladder before toggling pause');
 ok(/observe\(\$\('#hudTop'\)\)[\s\S]*observe\(\$\('#hudRight'\)\)/.test(uiSource), 'band observer watches the right zone too');
 ok(/#btnPause \{[^}]*padding:0[^}]*appearance:none[^}]*outline:none[^}]*font-family:inherit/.test(html), 'pause button keeps the touch button reset');
 ok(/'lad\.hint': 'Premi Tab per chiudere[^']*⏸/.test(i18nSource) && /'lad\.hint': 'Press Tab to close[^']*⏸/.test(i18nSource), 'ladder hint names the pause route on touch');

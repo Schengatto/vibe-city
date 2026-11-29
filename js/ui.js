@@ -233,7 +233,7 @@ if (typeof ResizeObserver === 'function') {
 function togglePause() {
   if (!started) return;
   const openLadder = $('#ladder');
-  if (openLadder && !openLadder.classList.contains('hidden')) { toggleLadder(); return; }
+  if (openLadder && !openLadder.classList.contains('hidden')) { openLadder.classList.add('hidden'); return; }
   paused = !paused;
   const el = $('#pause'); if (el) el.classList.toggle('hidden', !paused);
   const pc = $('#pauseShare'); if (pc) pc.classList.toggle('hidden', !netActive());   // invite, in multiplayer
