@@ -97,7 +97,29 @@ const hud = evaluate(context, `(() => {
 ok(hud[0] === 'race.cp{"n":1,"total":3}   1:02.35   race.split{"delta":"−0.84"}', 'HUD shows checkpoint, time and split delta');
 ok(hud[1] === 'race.cp{"n":1,"total":3}   1:06.66', 'the split disappears after 2 seconds');
 
-console.log('6) wiring guards');
+console.log('6) pinned time of day');
+const ambient = evaluate(context, `(() => {
+  cars = [];
+  updateStars = () => {};
+  makeParked = (x, y, angle) => ({ x, y, angle });
+  seatPlayerIn = car => { player.car = car; };
+  raceGraphFromCity = () => ({});
+  raceTrack = (graph, code, index) => ({ ...${STUB_TRACK}, code, index });
+  runConfig = null;
+  const withoutRun = raceAmbientFrame();
+  runConfig = { mode: 'shift' };
+  const inShift = raceAmbientFrame();
+  const pinned = RACE_CATALOGUE.map(({ code }, index) => {
+    runConfig = { mode: 'race', roomCode: code, race: index, ghost: 'none', mutators: [] };
+    runModes.race.start(runConfig);
+    return raceAmbientFrame();
+  });
+  return { withoutRun, inShift, pinned, expected: RACE_CATALOGUE.map(({ time }) => RACE_TIME_FRAMES[time]) };
+})()`);
+ok(ambient.withoutRun === null && ambient.inShift === null, 'no pinned ambient frame outside a race');
+ok(ambient.pinned.length === 4 && ambient.pinned.every((frame, index) => frame === ambient.expected[index]), 'each catalogue race pins the ambient frame of its time of day');
+
+console.log('7) wiring guards');
 const raceSource = readSource('race.js');
 const startBody = raceSource.slice(raceSource.indexOf('  start(config) {'), raceSource.indexOf('  result(state, outcome) {'));
 ok(raceSource.includes('runModes.race = {'), 'race.js registers runModes.race');
@@ -107,9 +129,17 @@ const runSource = readSource('run.js');
 ok(runSource.includes('lowerIsBetter') && extractTopLevel(runSource, 'finishRun').includes('runBeats(result.mode, result.score, target.score)'), 'run.js honours lowerIsBetter in the target check');
 ok(readSource('gameplay.js').includes("runConfig.mode === 'race') updateRace();"), 'gameplay update ticks the race');
 ok(readSource('render.js').includes("if (typeof drawRace === 'function') drawRace();"), 'render draws the race overlay');
+ok(extractTopLevel(raceSource, 'launchSelectedRace').includes('RACE_CATALOGUE[racePickTrack].code'), 'the picker launches the room code of the selected catalogue race');
+ok(extractTopLevel(readSource('daynight.js'), 'drawDayNight').includes('raceAmbientFrame'), 'drawDayNight honours the race ambient frame');
+const i18nSource = readSource('i18n.js');
+const raceLabelKeys = ['race.time.day', 'race.time.sunset', 'race.time.night', 'race.size.P', 'race.size.M', 'race.size.G'];
+ok(raceLabelKeys.every(key => i18nSource.split(`'${key}':`).length === 3), 'race.time.* and race.size.* exist in it and en');
+ok(!i18nSource.includes("'race.city."), 'no race.city.* key remains');
 const html = readSource('../index.html');
 ok(html.indexOf('js/race-track.js') < html.indexOf('js/race.js') && html.indexOf('js/run.js') < html.indexOf('js/race.js')
   && html.indexOf('js/shift.js') < html.indexOf('js/race.js') && html.indexOf('js/race.js') < html.indexOf('js/ui.js'), 'index.html loads race.js after race-track, run and shift, before ui');
+ok(html.indexOf('js/race-track.js') < html.indexOf('js/storage-move.js'), 'index.html loads race-track.js before storage-move.js so imported race bests validate against the catalogue');
+ok(!html.includes('id="raceCities"') && html.includes('.raceDetail'), 'no city tabs; the race detail line has its muted style');
 ok(html.includes('id="raceBtn"') && html.includes('id="racePanel"') && html.includes('value="world" disabled'), 'race button, picker panel and disabled world ghost');
 const simRuntime = fs.readFileSync(path.join(import.meta.dirname, 'sim-runtime.js'), 'utf8');
 ok(!simRuntime.includes("'race.js'"), 'race.js stays out of SIM_FILES');

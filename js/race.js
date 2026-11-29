@@ -13,7 +13,6 @@ const RACE_AHEAD_COLOR = '#3dff9e';
 const RACE_BEHIND_COLOR = '#ff5a5a';
 
 let raceState = null;
-let racePickCity = RACE_CATALOGUE[0].code;
 let racePickTrack = 0;
 
 const isRaceRun = () => !!runConfig && runConfig.mode === 'race';
@@ -85,7 +84,7 @@ function showRaceBanner(count) {
   raceState.bannerCount = count;
   const panel = $('#bigMsg'); if (!panel) return;
   panel.classList.remove('hidden', 'busted');
-  $('#bigTitle').textContent = raceState.track.code + '   ' + t('race.track.' + raceState.track.index);
+  $('#bigTitle').textContent = t('race.track.' + raceState.track.index) + '   ' + raceState.track.code;
   $('#bigCount').textContent = count;
 }
 
@@ -165,30 +164,31 @@ function drawRace() {
 }
 
 function createRaceTrackRow(index, best) {
+  const { code, time } = RACE_CATALOGUE[index];
   const row = document.createElement('button'); row.className = 'raceRow' + (index === racePickTrack ? ' active' : '');
   const name = document.createElement('span'); name.className = 'shiftJob'; name.textContent = (index + 1) + '  ' + t('race.track.' + index);
+  const detail = document.createElement('span'); detail.className = 'raceDetail';
+  detail.textContent = code + ' · ' + t('race.size.' + code[0]) + ' · ' + t('race.time.' + time);
   const bestLabel = document.createElement('span'); bestLabel.className = 'shiftBest';
   bestLabel.textContent = best ? t('race.best', { time: formatRaceTime(best.ms) }) + (RUN_MEDAL_GLYPHS[best.medal] ? ' ' + RUN_MEDAL_GLYPHS[best.medal] : '') : t('race.none');
-  row.append(name, bestLabel);
+  row.append(name, detail, bestLabel);
   row.onclick = () => { racePickTrack = index; renderRacePanel(); };
   return row;
 }
 
 function renderRacePanel() {
-  const tabs = $('#raceCities'), list = $('#raceList'); if (!tabs || !list) return;
-  tabs.textContent = ''; list.textContent = '';
-  RACE_CATALOGUE.forEach(({ code }, index) => {
-    const tab = document.createElement('button'); tab.className = 'boardTab' + (index === racePickTrack ? ' active' : '');
-    tab.textContent = code;
-    tab.onclick = () => { racePickCity = code; racePickTrack = index; renderRacePanel(); };
-    tabs.appendChild(tab);
-  });
-  list.appendChild(createRaceTrackRow(racePickTrack, raceBestEntry(raceId(racePickCity, racePickTrack))));
+  const list = $('#raceList'); if (!list) return;
+  list.textContent = '';
+  RACE_CATALOGUE.forEach(({ code }, index) => list.appendChild(createRaceTrackRow(index, raceBestEntry(raceId(code, index)))));
 }
 
 function launchSelectedRace() {
   const ghost = document.querySelector('input[name="raceGhost"]:checked');
-  launchRun({ mode: 'race', roomCode: racePickCity, race: racePickTrack, ghost: ghost ? ghost.value : 'none', mutators: [] });
+  launchRun({ mode: 'race', roomCode: RACE_CATALOGUE[racePickTrack].code, race: racePickTrack, ghost: ghost ? ghost.value : 'none', mutators: [] });
+}
+
+function raceAmbientFrame() {
+  return isRaceRun() && raceState ? RACE_TIME_FRAMES[RACE_CATALOGUE[raceState.track.index].time] : null;
 }
 
 runModes.race = {

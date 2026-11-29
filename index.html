@@ -63,6 +63,7 @@
   .raceRow { display:flex; align-items:center; gap:10px; width:min(460px,92vw); padding:7px 8px; cursor:pointer;
     background:none; color:inherit; font:inherit; border:1px solid transparent; border-bottom-color:rgba(255,255,255,.08); }
   .raceRow.active { border-color:#33e0ff; border-radius:8px; }
+  .raceDetail { color:#8a8fa8; font-size:12px; }
   #raceGhost { display:flex; flex-wrap:wrap; justify-content:center; gap:6px 16px; margin:12px 0 4px; font-size:14px; }
   #raceGhost label { display:flex; align-items:center; gap:6px; cursor:pointer; }
 
@@ -1127,7 +1128,6 @@
 
     <div id="racePanel" class="panel hidden">
       <h2 data-i18n="race.title">Gare</h2>
-      <div id="raceCities" class="boardTabs"></div>
       <div id="raceList"></div>
       <div id="raceGhost">
         <span data-i18n="race.ghost.title">Fantasma</span>
@@ -1415,6 +1415,7 @@
   <meta name="lc-sim-worker" content="js/sim-worker.js">
   <!-- The game is split into 29 scripts sharing the global scope: the order matters!
        i18n.js comes right after core.js, since everything else calls t()/tList(). -->
+  <script src="js/race-track.js"></script>
   <script src="js/storage-move.js"></script>
   <script src="js/dmath.js"></script>
   <script src="js/core.js"></script>
@@ -1423,7 +1424,6 @@
   <script src="js/board-tabs.js"></script>
   <script src="js/public-games.js"></script>
   <script src="js/city.js"></script>
-  <script src="js/race-track.js"></script>
   <script src="js/train.js"></script>
   <script src="js/entities.js"></script>
   <script src="js/emotes.js"></script>
