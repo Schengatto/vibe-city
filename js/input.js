@@ -186,12 +186,7 @@ function toggleCar() {
     else { taxi.waitCd = 0; pizza.waitCd = 0; rescue.waitCd = 0; patrol.waitCd = 0; firejob.waitCd = 0; toast(t('veh.out')); }
     return;
   }
-  let best = null, bd = 52;
-  for (const c of cars) {
-    if (c.driver) continue;
-    const d = dist(c.x, c.y, player.x, player.y);
-    if (d < bd) { bd = d; best = c; }
-  }
+  const best = nearestEnterableCar(cars, player.x, player.y, CAR_ENTER_RADIUS);
   if (best) {
     // The vehicle had a driver: they get thrown out and do not take it well.
     if (best.role === 'traffic' || best.role === 'police' || best.role === 'armycar') tossDriver(best);
@@ -280,7 +275,7 @@ function hornOrSiren() {
   if (!started || !player.car) return;
   if (net.authoritative) { net.hornEdge = true; return; }    // horn/siren: over to the server
   const c = player.car;
-  if (c.wasPolice || c.livery === 'ambulance' || c.livery === 'fire') {
+  if (isEmergencyVehicle(c)) {
     c.sirenOn = !c.sirenOn;
     toast(t(c.sirenOn ? 'veh.sirenOn' : 'veh.sirenOff'));
   } else sfx.horn({ v: 1, pan: 0 }, c);
