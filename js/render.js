@@ -2398,7 +2398,7 @@ function render() {
     if (e === player) drawPlayer();
     else if (e.isTrainSegment) drawTrainSegment(e);
     else if (e.netG) drawNetPlayer(e.netG);
-    else if (e.role === 'traffic' || e.role === 'police' || e.role === 'armycar' || e.role === 'parked' || e.role === 'player') drawCar(e);
+    else if (e.role === 'traffic' || e.role === 'police' || e.role === 'armycar' || e.role === 'parked' || e.role === 'player' || e.role === 'racer') drawCar(e);
     else drawPed(e);
   }
   if (chinaGate) drawChinaGateBeam(chinaGate);

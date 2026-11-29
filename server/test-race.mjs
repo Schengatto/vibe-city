@@ -14,6 +14,8 @@ function makeContext() {
     var t = (key, params) => key + (params ? JSON.stringify(params) : '');
     var dist = (ax, ay, bx, by) => Math.hypot(ax - bx, ay - by);
     var player = { car: null };
+    var cars = [];
+    var dcos = Math.cos, dsin = Math.sin, T = 32, ROAD = 0, tileAt = () => ROAD;
   `, context);
   for (const file of ['game-events.js', 'job-score.js', 'run.js', 'race-track.js', 'race.js']) vm.runInContext(readSource(file), context, { filename: file });
   return context;
@@ -61,7 +63,7 @@ ok(reasons.join() === ',time,left,destroyed', 'DNF on 6 minutes, leaving the car
 console.log('4) results and bests');
 const results = evaluate(context, `(() => {
   runConfig = { mode: 'race', roomCode: 'PRACE1', race: 0, ghost: 'pb', mutators: [] };
-  raceState = { track: ${STUB_TRACK}, phase: 'racing', goFrame: 0, next: 3, splits: [1200, 2400, 3600], car: {}, best: { ms: 100000, splits: [1500, 3000, 6000] }, splitDelta: 0, splitUntil: 0, dnf: null };
+  raceState = { track: ${STUB_TRACK}, phase: 'racing', goFrame: 0, next: 3, splits: [1200, 2400, 3600], car: {}, rivals: [], best: { ms: 100000, splits: [1500, 3000, 6000] }, splitDelta: 0, splitUntil: 0, dnf: null };
   matchElapsedFrames = 3600;
   const finished = runModes.race.result({ mode: 'race' }, 'finish');
   const line = runBestLine(finished);
@@ -88,16 +90,73 @@ ok(results.first.newBest === true && results.firstLine === 'race.firstRun', 'the
 
 console.log('5) HUD');
 const hud = evaluate(context, `(() => {
-  raceState = { track: ${STUB_TRACK}, phase: 'racing', goFrame: 0, next: 1, splits: [600], car: {}, best: null, splitDelta: -840, splitUntil: 4000, dnf: null };
+  raceState = { track: ${STUB_TRACK}, phase: 'racing', goFrame: 0, next: 1, splits: [600], car: { x: 0, y: 0 }, rivals: [], best: null, splitDelta: -840, splitUntil: 4000, dnf: null };
   matchElapsedFrames = 3741;
   const withSplit = runModes.race.hud(raceState);
   matchElapsedFrames = 4000;
   return [withSplit, runModes.race.hud(raceState)];
 })()`);
-ok(hud[0] === 'race.cp{"n":1,"total":3}   1:02.35   race.split{"delta":"−0.84"}', 'HUD shows checkpoint, time and split delta');
-ok(hud[1] === 'race.cp{"n":1,"total":3}   1:06.66', 'the split disappears after 2 seconds');
+ok(hud[0] === 'race.position{"n":1,"total":1}   race.cp{"n":1,"total":3}   1:02.35   race.split{"delta":"−0.84"}', 'HUD shows position, checkpoint, time and split delta');
+ok(hud[1] === 'race.position{"n":1,"total":1}   race.cp{"n":1,"total":3}   1:06.66', 'the split disappears after 2 seconds');
 
-console.log('6) wiring guards');
+console.log('5b) standings, position HUD and result');
+const standings = evaluate(context, `(() => {
+  const rival = (x, next, finishFrame, exploded) => ({ x, y: 0, exploded, rival: { next, finishFrame } });
+  const base = { track: ${STUB_TRACK}, phase: 'racing', goFrame: 0, next: 2, splits: [100, 200], car: { x: 1900, y: 0 }, best: null, splitDelta: 0, splitUntil: 0, dnf: null };
+  const ids = state => raceStandings(state).map(standing => standing.id);
+  const finishedRival = { ...base, rivals: [rival(2000, 3, 3000, false), rival(500, 1, null, false)] };
+  const equalNext = { ...base, next: 1, splits: [100], car: { x: 400, y: 0 }, rivals: [rival(900, 1, null, false), rival(100, 1, null, false)] };
+  const explodedRival = { ...base, rivals: [rival(1950, 2, null, true), rival(100, 0, null, false)] };
+  const dnfPlayer = { ...base, dnf: 'destroyed', rivals: [rival(100, 0, null, true), rival(100, 0, null, false)] };
+  const playerFinished = { ...base, next: 3, splits: [100, 200, 3600], car: { x: 2000, y: 0 }, rivals: [rival(2000, 3, 3000, false), rival(500, 1, null, false)] };
+  const playerFirst = { ...playerFinished, splits: [100, 200, 2900] };
+  const plainT = t;
+  t = (key, params) => key === 'race.position' ? 'POS ' + params.n + '/' + params.total : key;
+  matchElapsedFrames = 600;
+  const hud = raceHudHead(equalNext);
+  t = plainT;
+  const positionStat = result => result.stats.find(stat => stat.key === 'race.stat.position');
+  raceState = playerFinished;
+  const finishedStat = positionStat(runModes.race.result({ mode: 'race' }, 'finish'));
+  raceState = { ...equalNext, dnf: 'time' };
+  const dnfStat = positionStat(runModes.race.result({ mode: 'race' }, 'dnf'));
+  return {
+    finishedRival: ids(finishedRival), equalNext: ids(equalNext), explodedRival: ids(explodedRival), dnfPlayer: ids(dnfPlayer),
+    playerFinished: ids(playerFinished), positions: [racePlayerPosition(playerFinished), racePlayerPosition(playerFirst), racePlayerPosition(dnfPlayer)],
+    hud, finishedStat, dnfStat,
+  };
+})()`);
+ok(standings.finishedRival.join() === '0,player,1', 'a finished rival ranks above an unfinished player who has more checkpoints than the other rival');
+ok(standings.equalNext.join() === '0,player,1', 'with equal checkpoints the one closer to the next checkpoint ranks first');
+ok(standings.explodedRival.join() === 'player,1,0', 'an exploded rival ranks last');
+ok(standings.dnfPlayer.join() === '1,0,player', 'a DNF player ranks last, even behind an exploded rival');
+ok(standings.playerFinished.join() === '0,player,1' && standings.positions.join() === '2,1,3', 'a finished player ranks by the frame of the last checkpoint');
+ok(standings.hud.includes('POS 2/3'), 'HUD shows POS 2/3 for the second place of three');
+ok(standings.finishedStat && standings.finishedStat.value === '2/3' && standings.dnfStat && standings.dnfStat.value === '3/3', 'result stats carry race.stat.position as n/3, last on DNF');
+
+console.log('6) pinned time of day');
+const ambient = evaluate(context, `(() => {
+  cars = [];
+  updateStars = () => {};
+  makeParked = (x, y, angle) => ({ x, y, angle });
+  seatPlayerIn = car => { player.car = car; };
+  raceGraphFromCity = () => ({});
+  raceTrack = (graph, code, index) => ({ ...${STUB_TRACK}, code, index });
+  runConfig = null;
+  const withoutRun = raceAmbientFrame();
+  runConfig = { mode: 'shift' };
+  const inShift = raceAmbientFrame();
+  const pinned = RACE_CATALOGUE.map(({ code }, index) => {
+    runConfig = { mode: 'race', roomCode: code, race: index, ghost: 'none', mutators: [] };
+    runModes.race.start(runConfig);
+    return raceAmbientFrame();
+  });
+  return { withoutRun, inShift, pinned, expected: RACE_CATALOGUE.map(({ time }) => RACE_TIME_FRAMES[time]) };
+})()`);
+ok(ambient.withoutRun === null && ambient.inShift === null, 'no pinned ambient frame outside a race');
+ok(ambient.pinned.length === 4 && ambient.pinned.every((frame, index) => frame === ambient.expected[index]), 'each catalogue race pins the ambient frame of its time of day');
+
+console.log('7) wiring guards');
 const raceSource = readSource('race.js');
 const startBody = raceSource.slice(raceSource.indexOf('  start(config) {'), raceSource.indexOf('  result(state, outcome) {'));
 ok(raceSource.includes('runModes.race = {'), 'race.js registers runModes.race');
@@ -107,9 +166,25 @@ const runSource = readSource('run.js');
 ok(runSource.includes('lowerIsBetter') && extractTopLevel(runSource, 'finishRun').includes('runBeats(result.mode, result.score, target.score)'), 'run.js honours lowerIsBetter in the target check');
 ok(readSource('gameplay.js').includes("runConfig.mode === 'race') updateRace();"), 'gameplay update ticks the race');
 ok(readSource('render.js').includes("if (typeof drawRace === 'function') drawRace();"), 'render draws the race overlay');
+const gameplaySource = readSource('gameplay.js');
+ok(extractTopLevel(gameplaySource, 'updateCar').includes("if (c.role === 'racer') { applyKnockback(c); return; }"), 'updateCar leaves racers to race.js and only applies their knockback');
+ok(gameplaySource.includes("if (c.driver === 'player' || c.role === 'racer') continue;"), 'the despawn loop never removes a racer');
+ok(readSource('render.js').includes("e.role === 'racer') drawCar(e);"), 'the render draw dispatch draws racers as cars');
+ok(startBody.includes('makeRaceRival(track, index + 1, profile)') && startBody.includes('cars.push(...rivals)'), 'race start puts two rivals on the grid');
+ok(extractTopLevel(raceSource, 'updateRace').includes('updateRaceRival(rival, frames)'), 'updateRace drives the rivals while racing');
+const rivalKeys = ['race.position', 'race.stat.position', 'race.rival.0', 'race.rival.1'];
+ok(extractTopLevel(raceSource, 'launchSelectedRace').includes('RACE_CATALOGUE[racePickTrack].code'), 'the picker launches the room code of the selected catalogue race');
+ok(extractTopLevel(readSource('daynight.js'), 'drawDayNight').includes('raceAmbientFrame'), 'drawDayNight honours the race ambient frame');
+const i18nSource = readSource('i18n.js');
+const raceLabelKeys = ['race.time.day', 'race.time.sunset', 'race.time.night', 'race.size.P', 'race.size.M', 'race.size.G'];
+ok(raceLabelKeys.every(key => i18nSource.split(`'${key}':`).length === 3), 'race.time.* and race.size.* exist in it and en');
+ok(!i18nSource.includes("'race.city."), 'no race.city.* key remains');
+ok(rivalKeys.every(key => i18nSource.split(`'${key}':`).length === 3), 'race.position, race.stat.position and rival names exist in it and en');
 const html = readSource('../index.html');
 ok(html.indexOf('js/race-track.js') < html.indexOf('js/race.js') && html.indexOf('js/run.js') < html.indexOf('js/race.js')
   && html.indexOf('js/shift.js') < html.indexOf('js/race.js') && html.indexOf('js/race.js') < html.indexOf('js/ui.js'), 'index.html loads race.js after race-track, run and shift, before ui');
+ok(html.indexOf('js/race-track.js') < html.indexOf('js/storage-move.js'), 'index.html loads race-track.js before storage-move.js so imported race bests validate against the catalogue');
+ok(!html.includes('id="raceCities"') && html.includes('.raceDetail'), 'no city tabs; the race detail line has its muted style');
 ok(html.includes('id="raceBtn"') && html.includes('id="racePanel"') && html.includes('value="world" disabled'), 'race button, picker panel and disabled world ghost');
 const simRuntime = fs.readFileSync(path.join(import.meta.dirname, 'sim-runtime.js'), 'utf8');
 ok(!simRuntime.includes("'race.js'"), 'race.js stays out of SIM_FILES');
