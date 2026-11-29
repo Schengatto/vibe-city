@@ -32,14 +32,14 @@ const REFERENCE_DRAW_RAILWAY = `function referenceDrawRailway() {
     const p = railPointAt(along);
     if (!inChunk(p)) continue;
     const h = hash2(along | 0, RAIL_INSET), side = (h >> 2) % b - b / 2, jitter = h & 3;
-    ctx.fillRect(p.x - camX + Math.cos(p.angle) * jitter - Math.sin(p.angle) * side, p.y - camY + Math.sin(p.angle) * jitter + Math.cos(p.angle) * side, 2, 2);
+    ctx.fillRect(p.x - camX + dcos(p.angle) * jitter - dsin(p.angle) * side, p.y - camY + dsin(p.angle) * jitter + dcos(p.angle) * side, 2, 2);
   }
   ctx.fillStyle = '#5a3f2a';
   ctx.beginPath();
   for (let along = 0; along < RAIL_LOOP_LEN; along += 16) {
     const p = railPointAt(along);
     if (!inChunk(p) || tileAt(Math.floor(p.x / T), Math.floor(p.y / T)) === ROAD) continue;
-    const tx = Math.cos(p.angle) * 3, ty = Math.sin(p.angle) * 3, nx = -Math.sin(p.angle) * RAIL_TIE_H / 2, ny = Math.cos(p.angle) * RAIL_TIE_H / 2;
+    const tx = dcos(p.angle) * 3, ty = dsin(p.angle) * 3, nx = -dsin(p.angle) * RAIL_TIE_H / 2, ny = dcos(p.angle) * RAIL_TIE_H / 2;
     const sx = p.x - camX, sy = p.y - camY;
     ctx.moveTo(sx - tx - nx, sy - ty - ny); ctx.lineTo(sx + tx - nx, sy + ty - ny);
     ctx.lineTo(sx + tx + nx, sy + ty + ny); ctx.lineTo(sx - tx + nx, sy - ty + ny); ctx.closePath();
@@ -59,7 +59,7 @@ const REFERENCE_DRAW_RAILWAY = `function referenceDrawRailway() {
     const angle = railPointAt(cr.s).angle;
     for (let side = -1; side <= 1; side += 2) {
       ctx.save();
-      ctx.translate(cr.x - camX - Math.sin(angle) * side * stopOff, cr.y - camY + Math.cos(angle) * side * stopOff);
+      ctx.translate(cr.x - camX - dsin(angle) * side * stopOff, cr.y - camY + dcos(angle) * side * stopOff);
       ctx.rotate(angle);
       ctx.fillRect(-stopHalf, -2, 2 * stopHalf, 4);
       ctx.restore();

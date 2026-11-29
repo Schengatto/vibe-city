@@ -132,6 +132,12 @@ function isImportedMutatorsPick(value) {
     && value.every(id => typeof id === 'string' && id.length <= IMPORT_MUTATOR_ID_MAX_LENGTH);
 }
 
+const IMPORT_CAREER_XP_MAX = 10000000;
+
+function isImportedCareerXp(value) {
+  return isPlainObject(value) && value.v === 1 && isIntegerInRange(value.xp, 0, IMPORT_CAREER_XP_MAX);
+}
+
 const IMPORT_VALIDATORS = {
   [STORAGE_PREFIX + 'name']: isImportedName,
   [STORAGE_PREFIX + 'minutes']: value => [0, 5, 10, 15, 30, 60].includes(value),
@@ -143,6 +149,7 @@ const IMPORT_VALIDATORS = {
   [STORAGE_PREFIX + 'shiftBests']: isImportedShiftBests,
   [STORAGE_PREFIX + 'raceBests']: isImportedRaceBests,
   [STORAGE_PREFIX + 'mutatorsPick']: isImportedMutatorsPick,
+  [STORAGE_PREFIX + 'careerXp']: isImportedCareerXp,
 };
 
 function validatedImportText(key, text) {
