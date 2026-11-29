@@ -91,5 +91,18 @@ console.log('4) singleplayer hub');
   ok(i18nSource.includes(`'spHub.tally': '{gold} ori, {silver} argenti, {bronze} bronzi'`) && i18nSource.includes(`'spHub.tally': '{gold} gold, {silver} silver, {bronze} bronze'`), 'tally label copy');
 }
 
+console.log('5) against the clock');
+{
+  const italianBlock = i18nSource.slice(0, i18nSource.indexOf('\n  en: {'));
+  ok(!/turno|turni/i.test(italianBlock), 'no turno or turni left in the Italian block');
+  ok(i18nSource.includes(`'menu.shifts': 'Contro il tempo'`) && i18nSource.includes(`'menu.shifts': 'Against the clock'`), 'menu.shifts renamed in both languages');
+  ok(i18nSource.includes(`'board.shifts': 'Contro il tempo online'`) && i18nSource.includes(`'board.shifts': 'Against the clock online'`), 'board shifts tab renamed in both languages');
+  ok(!html.includes('shiftNext'), 'the footer next-medal line is gone');
+  const shiftMarkup = html.slice(html.indexOf('<div id="shiftPanel"'), html.indexOf('<div id="racePanel"'));
+  ok(shiftMarkup.includes('id="shiftBack"') && shiftMarkup.includes('id="shiftList"') && shiftMarkup.includes('class="menu-screen hidden"'), 'shift panel keeps its back and list ids on the menu screen shell');
+  const reducedMotionBlock = html.slice(html.indexOf('@media (prefers-reduced-motion:reduce)'));
+  ok(reducedMotionBlock.slice(0, reducedMotionBlock.indexOf('}')).includes('#shiftPanel .job'), 'job row transition is listed under reduced motion');
+}
+
 console.log(`\n${pass} passed, ${fail} failed`);
 process.exit(fail ? 1 : 0);

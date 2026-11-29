@@ -63,9 +63,6 @@
   .shiftJob { flex:1; text-align:left; font-weight:bold; }
   .shiftBest { min-width:130px; text-align:right; color:#ffd23a; }
   .shiftBest.old { color:#8a8fa8; }
-  #shiftPanel .shiftStart { width:auto; padding:8px 16px; font-size:14px; }
-  #shiftPanel .shiftStart::before { display:none; }
-  #shiftNext { margin:10px 0 4px; opacity:.85; }
   .raceRow { display:flex; align-items:center; gap:10px; width:min(460px,92vw); padding:7px 8px; cursor:pointer;
     background:none; color:inherit; font:inherit; border:1px solid transparent; border-bottom-color:rgba(255,255,255,.08); }
   .raceRow.active { border-color:#33e0ff; border-radius:8px; }
@@ -316,7 +313,7 @@
   .seg button:hover { color:var(--menu-text); background:var(--menu-ink-800); }
   .seg button[aria-pressed="true"] { background:var(--menu-text); color:var(--menu-ink-900); font-weight:500; }
   @media (prefers-reduced-motion:reduce) {
-    .back-arrow, .seg button, .btn-gold, #menuPanel .big, #menuPanel .fame-row, #menuPanel .minor-row button, #spHubPanel .hub-card { transition:none !important; }
+    .back-arrow, .seg button, .btn-gold, #menuPanel .big, #menuPanel .fame-row, #menuPanel .minor-row button, #spHubPanel .hub-card, #shiftPanel .job { transition:none !important; }
     #start h1, #start .tag, .panel, #menuPanel, .mbtn::before, #ticker span, #scene .palm, #scene .sea::before,
     #pause h2, #goTitle, #runResultTitle, .roomcode { animation:none !important; } }
   .mbtn { position:relative; font-family:'Bungee','Trebuchet MS',sans-serif; font-weight:normal;
@@ -394,6 +391,31 @@
   #spHubPanel .hub-card.is-soon { opacity:.55; }
   #spHubPanel .hub-soon { grid-column:3 / span 2; font-size:12px; color:var(--menu-text-3);
     border:1px solid var(--menu-line); border-radius:6px; padding:2px 8px; }
+  #shiftPanel { position:relative; margin-top:24px; display:flex; flex-direction:column; gap:20px;
+    width:min(560px,100%); min-width:0; padding:24px; }
+  #shiftPanel .jobs { display:grid; border-radius:var(--menu-r-card); border:1px solid var(--menu-line);
+    background:var(--menu-ink-900); overflow:hidden; }
+  #shiftPanel .job { display:grid; grid-template-columns:40px 1fr auto 56px; align-items:center; gap:16px;
+    width:100%; padding:10px 16px 10px 10px; cursor:pointer; color:inherit; font:inherit; text-align:left;
+    transition:background-color .15s var(--menu-ease); }
+  #shiftPanel .job + .job { border-top:1px solid var(--menu-line); }
+  #shiftPanel .job:hover { background:var(--menu-ink-800); }
+  #shiftPanel .job:focus-visible { outline-offset:-2px; }
+  #shiftPanel .job-ico { box-sizing:content-box; width:22px; height:22px; padding:9px; font-size:22px; border-radius:10px;
+    background:var(--menu-ink-800); color:var(--menu-text-2); }
+  #shiftPanel .job-text { display:grid; gap:2px; min-width:0; }
+  #shiftPanel .job-t { font-weight:500; overflow-wrap:anywhere; }
+  #shiftPanel .job-sub { font-size:13px; color:var(--menu-text-3); }
+  #shiftPanel .job-best { color:var(--menu-text); }
+  #shiftPanel .job-best.old { color:var(--menu-text-3); }
+  #shiftPanel .job-next::before { content:' \00b7  '; white-space:pre; }
+  #shiftPanel .job-medals { display:inline-flex; gap:6px; font-size:22px; }
+  #shiftPanel .medal.bronze { color:var(--menu-bronze); }
+  #shiftPanel .medal.silver { color:var(--menu-silver); }
+  #shiftPanel .medal.gold { color:var(--menu-gold); }
+  #shiftPanel .medal.missing { color:var(--menu-text-3); opacity:.45; }
+  #shiftPanel .job-go { justify-self:end; font-size:14px; color:var(--menu-text-3); transition:color .15s var(--menu-ease); }
+  #shiftPanel .job:hover .job-go { color:var(--menu-gold); }
   .field { display:flex; flex-direction:column; gap:6px; align-items:flex-start; width:min(320px,84vw); }
   .field label { font:bold 10px 'Courier New',monospace; letter-spacing:.24em; text-transform:uppercase;
     color:#33e0ff; text-shadow:0 0 6px rgba(51,224,255,.5); }
@@ -524,6 +546,14 @@
     #spHubPanel .hub-tally { grid-column:2; grid-row:2; font-size:12px; }
     #spHubPanel .hub-caret { grid-column:3; }
     #spHubPanel .hub-soon { grid-column:2 / span 2; justify-self:start; }
+    #shiftPanel { padding:16px; }
+    #shiftPanel .scr-head .sub { display:none; }
+    #shiftPanel .job { grid-template-columns:40px 1fr auto; gap:12px; }
+    #shiftPanel .job-medals { font-size:18px; }
+    #shiftPanel .job-next { display:block; }
+    #shiftPanel .job-next::before { content:none; }
+    #shiftPanel .job-next::first-letter { text-transform:uppercase; }
+    #shiftPanel .job-go { display:none; }
   }
   @media (max-height:560px) {
     #start { justify-content:flex-start; padding:44px 10px 64px; }
@@ -952,12 +982,13 @@
       <button id="spBack" class="mbtn back" data-i18n="common.back">↩ Indietro</button>
     </div>
 
-    <div id="shiftPanel" class="panel hidden">
-      <h2 data-i18n="shift.title">⏱ Turni di lavoro</h2>
-      <p data-i18n="shift.subtitle">5 minuti, un lavoro. Batti il tuo record.</p>
-      <div id="shiftList"></div>
-      <div id="shiftNext"></div>
-      <button id="shiftBack" class="mbtn back" data-i18n="common.back">↩ Indietro</button>
+    <div id="shiftPanel" class="menu-screen hidden">
+      <header class="scr-head">
+        <button id="shiftBack" class="back-arrow" data-i18n-aria="common.back" aria-label="Indietro"><svg class="ico" aria-hidden="true"><use href="#ph-arrow-left"></use></svg></button>
+        <h2 data-i18n="shift.title">Contro il tempo</h2>
+        <span class="sub" data-i18n="shift.subtitle">5 minuti, un lavoro</span>
+      </header>
+      <div id="shiftList" class="jobs"></div>
     </div>
 
     <div id="racePanel" class="panel hidden">
