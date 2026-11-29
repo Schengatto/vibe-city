@@ -36,7 +36,6 @@
   #missionLine { max-width:100%; font-size:14px; font-weight:bold; color:#ffd23a; background:rgba(0,0,0,.55);
     padding:4px 14px; border-radius:13px; text-shadow:0 2px 3px #000; text-align:center;
     white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
-  #missionLine.hidden { display:none; }
   #hudPrimary { display:flex; align-items:center; gap:8px; }
   #hudSecondary { display:flex; flex-wrap:wrap; justify-content:flex-end; align-items:center; gap:6px; }
   #btnPause { display:none; flex:none; width:44px; height:44px; font-size:19px; pointer-events:auto; padding:0; appearance:none; outline:none; font-family:inherit; }
@@ -560,8 +559,9 @@
   #padR .knob { background:rgba(255,130,90,.6); }
 
   /* ---- Touch layout adjustments ----
-     The top band is split into zones that never overlap: stars on the left · compact status on the right (a single wrapping line) · minimap below the
-     status. Toasts and the multiplayer badge move to the bottom, where they cover nothing. */
+     The top band is split into zones that never overlap: stars on the left · compact status on the right
+     (a single wrapping line) · minimap below the status.
+     Toasts and the multiplayer badge move to the bottom, where they cover nothing. */
   body.touch #hint { display:none; }
   body.touch #wantedLabel { display:none; }
   body.touch .star { font-size:17px; }
@@ -580,7 +580,6 @@
     pointer-events:none; }
   /* The minimap stays tappable: a tap opens the full-screen map. */
   body.touch #mini { pointer-events:auto; }
-  /* Phone in portrait: weapons below the stars/status row, everything else scales. */
   @media (max-width:640px) {
     body.touch #hudTop { display:flex; flex-direction:column; align-items:flex-start; gap:6px;
       padding-right:calc(200px + env(safe-area-inset-right,0px)); }
@@ -588,7 +587,6 @@
     body.touch #hudCentre { align-items:flex-start; }
     body.touch #missionLine { display:-webkit-box; -webkit-box-orient:vertical; -webkit-line-clamp:2;
       white-space:normal; text-align:left; border-radius:9px; }
-    body.touch #missionLine.hidden { display:none; }
   }
   #start { overflow-y:auto; }
   /* On short screens (phone in landscape) skip the centring: scroll from the top. */
@@ -706,14 +704,13 @@
   body.touch #howtoPanel .goal, body.touch #howtoPanel .note { padding:0; }
 
   /* ---- Multiplayer ---- */
-  #mpBadge { position:absolute; top:12px; left:50%; transform:translateX(-50%); z-index:5;
-    font-size:14px; background:rgba(0,0,0,.45); padding:4px 14px; border-radius:14px; white-space:nowrap; }
+  #mpBadge { font-size:14px; background:rgba(0,0,0,.45); padding:4px 14px; border-radius:14px; white-space:nowrap; }
   #mpBadge b { color:#ffd23a; letter-spacing:2px; }
   #mpBadge .ping { margin-left:10px; }
   #mpBadge .ping.host i { display:none; }
   #mpBadge .ping.host span { color:#ffd23a; letter-spacing:1px; }
-  body.touch #mpBadge { top:auto; bottom:calc(10px + env(safe-area-inset-bottom,0px));
-    left:calc(12px + env(safe-area-inset-left,0px)); transform:none; font-size:11px; padding:3px 10px; }
+  body.touch #mpBadge { position:fixed; bottom:calc(10px + env(safe-area-inset-bottom,0px));
+    left:calc(12px + env(safe-area-inset-left,0px)); font-size:11px; padding:3px 10px; }
   /* Bounty on your own head: it pulses while active. */
   #bountyBadge { max-width:100%; font-size:14px; font-weight:bold; color:#ffd23a; background:rgba(120,10,10,.6);
     border:1px solid rgba(255,210,58,.6); padding:3px 14px; border-radius:14px; white-space:nowrap;
@@ -819,6 +816,7 @@
       </div>
     </div>
     <div id="hudCentre">
+      <div id="mpBadge" class="hidden"><span id="mpBadgeText"></span><span id="mpPing" class="ping off"><i></i><span id="mpPingValue">—</span></span></div>
       <div id="missionLine" class="hidden"></div>
       <div id="shiftHud" class="hidden"></div>
       <div id="bountyBadge" class="hidden"></div>
@@ -841,8 +839,6 @@
         title="Tocca per aprire la mappa a schermo intero"></canvas>
     </div>
   </div>
-
-  <div id="mpBadge" class="hidden"><span id="mpBadgeText"></span><span id="mpPing" class="ping off"><i></i><span id="mpPingValue">—</span></span></div>
 
   <!-- Full-screen map: opens by tapping the minimap, closes with ✕/Esc/a tap outside -->
   <div id="mapFull" class="hidden">

@@ -223,11 +223,17 @@ function hudBandBottom() {
 }
 const invalidateHudBandBottom = () => { hudBandBottomCache = null; };
 addEventListener('resize', invalidateHudBandBottom);
-if (typeof ResizeObserver === 'function') new ResizeObserver(invalidateHudBandBottom).observe($('#hudTop'));
+if (typeof ResizeObserver === 'function') {
+  const hudBandObserver = new ResizeObserver(invalidateHudBandBottom);
+  hudBandObserver.observe($('#hudTop'));
+  hudBandObserver.observe($('#hudRight'));
+}
 
 // ---- Pause (Esc, or the ⏸ button on touch) ----
 function togglePause() {
   if (!started) return;
+  const openLadder = $('#ladder');
+  if (openLadder && !openLadder.classList.contains('hidden')) { toggleLadder(); return; }
   paused = !paused;
   const el = $('#pause'); if (el) el.classList.toggle('hidden', !paused);
   const pc = $('#pauseShare'); if (pc) pc.classList.toggle('hidden', !netActive());   // invite, in multiplayer

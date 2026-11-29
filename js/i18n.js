@@ -161,7 +161,7 @@ const STR = {
     // ---- Controls guide, bottom left ----
     'hint.title': 'Mostra o nascondi la guida completa',
     'hint.short': '<b>WASD / frecce</b> muovi &amp; guida · <b>Mouse</b> mira · <b>Click sx</b> pugni/spari<br>' +
-      '<b>E</b> sali/scendi · <b>Spazio</b> clacson/sirena 🚨 · <b>1-5</b> armi · <b>M</b> missioni · <b>Maiusc+M</b> mappa',
+      '<b>E</b> sali/scendi · <b>Spazio</b> clacson/sirena 🚨 · <b>1-7 / Q / rotella</b> armi · <b>M</b> missioni · <b>Maiusc+M</b> mappa',
     'hint.full': '<b>Tab</b> classifica della partita · <b>T</b> emoji rapida (in multigiocatore 🌐)<br>' +
       '👊 Parti a mani nude: 3 pugni stendono un passante<br>' +
       '🛒 Compra le armi all\'<b>ARMERIA</b> (pistola, mitra, fucile a pompa, lanciarazzi)<br>' +
@@ -319,7 +319,7 @@ const STR = {
 
     // ---- Match scoreboard (multiplayer) ----
     'lad.title': '🏆 Classifica della partita',
-    'lad.hint': 'Premi Tab per chiudere (da touch: ⏸ → 🏆)',
+    'lad.hint': 'Premi Tab per chiudere (da touch: tocca ⏸)',
     'lad.name': 'Nome',
     'lad.points': '🏆 Punti',
     'lad.downs': '💀 Stesi',
@@ -545,7 +545,7 @@ const STR = {
     'howto.t2': '<b>Stick destro</b>', 'howto.t2v': 'mirare, spingi a fondo per sparare',
     'howto.t3': '<b>🚗</b>', 'howto.t3v': 'compare vicino a un\'auto libera o alla guida: sali / scendi',
     'howto.t4': '<b>📣</b>', 'howto.t4v': 'clacson alla guida (🚨 sirena sui mezzi di emergenza)',
-    'howto.t5': '<b>🔫</b>', 'howto.t5v': 'selettore armi: tocca per equipaggiare; all\'armeria le mostra tutte coi prezzi, tocca per comprare',
+    'howto.t5': '<b>🔫</b>', 'howto.t5v': 'selettore armi: tocca per equipaggiare; all\'armeria le mostra tutte coi prezzi, tocca per comprare; si chiude da solo dopo 4 s o con Esc',
     'howto.t6': '<b>⏸</b>', 'howto.t6v': 'menu pausa: 📋 missioni e 🏆 classifica',
     'howto.t7': '<b>💬</b>', 'howto.t7v': 'emoji (multiplayer)',
     'howto.volume': 'Alza il volume: motori, spari e sirene fanno metà del gioco.',
@@ -663,7 +663,7 @@ const STR = {
     'veh.sirenOff': '🔇 Sirena spenta',
 
     // ---- Missions on/off ----
-    'miss.offTouch': '🚫 Missioni disattivate — tocca 📋 per riattivarle',
+    'miss.offTouch': '🚫 Missioni disattivate — ⏸ → 📋 per riattivarle',
     'miss.offKb': '🚫 Missioni disattivate — premi M per riattivarle',
     'miss.on': '✅ Missioni riattivate!',
 
@@ -690,7 +690,7 @@ const STR = {
     'game.welcomeBack': 'Bentornato a Vibe City, {name}! 🏙️ Partita ripresa.',
     'game.hintTouch': 'Avvicinati a un\'auto e tocca 🚗',
     'game.hintKb': 'Ruba un\'auto con E',
-    'game.mpLadderTouch': ' · 🏆 per la classifica',
+    'game.mpLadderTouch': ' · ⏸ → 🏆 per la classifica',
     'game.mpLadderKb': ' · Tab per la classifica',
     'emote.hint': '<b>T</b> emoji · poi <b>1-8</b> o click · <b>Esc</b> chiude',
     'emote.cooldown': 'prossima emoji tra {s} s',
@@ -813,7 +813,7 @@ const STR = {
 
     'hint.title': 'Show or hide the full guide',
     'hint.short': '<b>WASD / arrows</b> move &amp; drive · <b>Mouse</b> aim · <b>Left click</b> punch/shoot<br>' +
-      '<b>E</b> enter/exit · <b>Space</b> horn/siren 🚨 · <b>1-5</b> weapons · <b>M</b> missions · <b>Shift+M</b> map',
+      '<b>E</b> enter/exit · <b>Space</b> horn/siren 🚨 · <b>1-7 / Q / wheel</b> weapons · <b>M</b> missions · <b>Shift+M</b> map',
     'hint.full': '<b>Tab</b> match scoreboard · <b>T</b> quick emoji (in multiplayer 🌐)<br>' +
       '👊 You start bare-handed: 3 punches knock a pedestrian down<br>' +
       '🛒 Buy weapons at the <b>GUN SHOP</b> (pistol, SMG, shotgun, rocket launcher)<br>' +
@@ -967,7 +967,7 @@ const STR = {
     'go.mpRank': '{name}, you are #{rank} of {tot} — 💀 {kills} · ☠️ {deaths}',
 
     'lad.title': '🏆 Match scoreboard',
-    'lad.hint': 'Press Tab to close (on touch: ⏸ → 🏆)',
+    'lad.hint': 'Press Tab to close (on touch: tap ⏸)',
     'lad.name': 'Name',
     'lad.points': '🏆 Points',
     'lad.downs': '💀 Downs',
@@ -1199,7 +1199,7 @@ const STR = {
     'howto.t2': '<b>Right stick</b>', 'howto.t2v': 'aim, push all the way to shoot',
     'howto.t3': '<b>🚗</b>', 'howto.t3v': 'shows up near a free car, or while driving: enter / exit',
     'howto.t4': '<b>📣</b>', 'howto.t4v': 'horn while driving (🚨 siren on emergency vehicles)',
-    'howto.t5': '<b>🔫</b>', 'howto.t5v': 'weapon picker: tap to equip; at a gun shop it lists all 7 with prices, tap to buy',
+    'howto.t5': '<b>🔫</b>', 'howto.t5v': 'weapon picker: tap to equip; at a gun shop it lists all 7 with prices, tap to buy; it closes by itself after 4 s or with Esc',
     'howto.t6': '<b>⏸</b>', 'howto.t6v': 'pause menu: 📋 missions and 🏆 scoreboard',
     'howto.t7': '<b>💬</b>', 'howto.t7v': 'emoji (multiplayer)',
     'howto.volume': 'Turn the volume up: engines, gunshots and sirens are half the game.',
@@ -1305,7 +1305,7 @@ const STR = {
     'veh.sirenOn': '🚨 Siren on',
     'veh.sirenOff': '🔇 Siren off',
 
-    'miss.offTouch': '🚫 Missions off — tap 📋 to turn them back on',
+    'miss.offTouch': '🚫 Missions off — ⏸ → 📋 to turn them back on',
     'miss.offKb': '🚫 Missions off — press M to turn them back on',
     'miss.on': '✅ Missions back on!',
 
@@ -1329,7 +1329,7 @@ const STR = {
     'game.welcomeBack': 'Welcome back to Vibe City, {name}! 🏙️ Game resumed.',
     'game.hintTouch': 'Walk up to a car and tap 🚗',
     'game.hintKb': 'Steal a car with E',
-    'game.mpLadderTouch': ' · 🏆 for the scoreboard',
+    'game.mpLadderTouch': ' · ⏸ → 🏆 for the scoreboard',
     'game.mpLadderKb': ' · Tab for the scoreboard',
     'emote.hint': '<b>T</b> emoji · then <b>1-8</b> or click · <b>Esc</b> closes',
     'emote.cooldown': 'next emoji in {s} s',
