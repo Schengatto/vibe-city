@@ -16,6 +16,37 @@ function rankLabel(level) {
   return t('rank.tier.' + RANK_TIERS[Math.floor(level / 3)]) + ' ' + ROMAN[level % 3];
 }
 
+function formatXp(xp) {
+  return Number(xp).toLocaleString('en-US');
+}
+
+function rankBadgeEl(level, { compact = false } = {}) {
+  const tierIndex = Math.floor(level / 3);
+  const badge = document.createElement('span');
+  badge.className = 'rankBadge rank-t' + tierIndex;
+  badge.textContent = compact ? t('rank.abbr.' + RANK_TIERS[tierIndex]) + ' ' + ROMAN[level % 3] : rankLabel(level);
+  const xp = formatXp(careerXp());
+  badge.title = level >= RANK_LEVEL_MAX ? t('rank.tipMax', { xp }) : t('rank.tip', { xp, next: formatXp(xpForLevel(level + 1)) });
+  return badge;
+}
+
+function renderMenuRank() {
+  const badgeSlot = $('#menuRankBadge');
+  if (!badgeSlot) return;
+  const xp = careerXp();
+  const info = rankInfo(xp);
+  badgeSlot.replaceChildren(rankBadgeEl(info.level));
+  $('#menuRankFill').style.width = info.progress * 100 + '%';
+  $('#menuRankXp').textContent = info.xpNext === null ? t('rank.tipMax', { xp: formatXp(xp) }) : formatXp(info.xpInto) + ' / ' + formatXp(info.xpNext);
+}
+
+function renderRunXp(amount, level = currentRankLevel(), targetId = 'runResultXp') {
+  const target = $('#' + targetId);
+  if (!target) return;
+  target.classList.toggle('hidden', amount === 0);
+  target.replaceChildren(t('rank.gained', { xp: formatXp(amount) }) + ' ', rankBadgeEl(level, { compact: true }));
+}
+
 function awardXp(amount) {
   const previousXp = careerXp();
   const previousLevel = levelForXp(previousXp);
@@ -30,7 +61,7 @@ function awardXp(amount) {
     toast(t('rank.up', { rank: rankLabel(level) }));
     sfx.coin();
   }
-  if (typeof renderMenuRank === 'function') renderMenuRank();
+  renderMenuRank();
   return { gained, level, leveledUp };
 }
 
@@ -44,7 +75,7 @@ function initCareer() {
   gameEvents.on('ach:unlock', payload => awardXp(xpForEvent('ach:unlock', payload)));
   gameEvents.on('run:end', payload => {
     awardXp(xpForEvent('run:end', payload));
-    if (typeof renderRunXp === 'function') renderRunXp(lastRunXp);
+    renderRunXp(lastRunXp);
   });
 }
 
