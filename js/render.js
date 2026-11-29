@@ -2312,6 +2312,13 @@ function drawParts() {
   ctx.globalAlpha = 1;
 }
 // Floating score numbers ("+50") that rise and fade at the spot of the action.
+function drawDockCarRing() {
+  if (!dockCarTarget || player.car) return;
+  ctx.save();
+  ctx.strokeStyle = '#ffd23a'; ctx.lineWidth = 3;
+  ctx.beginPath(); ctx.arc(dockCarTarget.x - camX, dockCarTarget.y - camY, 30, 0, Math.PI * 2); ctx.stroke();
+  ctx.restore();
+}
 function drawPops() {
   if (!pops.length) return;
   ctx.save();
@@ -2404,6 +2411,7 @@ function render() {
   drawParts();
   drawDayNight();
   drawEmoteBubbles();
+  drawDockCarRing();
   drawPops();
   drawTaxiGuide();
   drawPizzaGuide();

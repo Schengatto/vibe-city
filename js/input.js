@@ -139,6 +139,7 @@ function bindBtn(id, fn) {
 }
 bindBtn('btnCar', toggleCar);
 bindBtn('btnHorn', hornOrSiren);
+bindBtn('btnWeapon', () => weaponKey(nextOwnedWeapon(player.owned, player.weaponIdx, 1)));
 bindBtn('btnEmote', toggleEmoteBar);
 // Weapon bar: tap an icon to equip (or to buy at the gun shop).
 const wpnBar = document.getElementById('wpnBar');

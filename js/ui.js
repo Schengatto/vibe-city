@@ -78,7 +78,7 @@ function loop(nowT) {
   while (_loopAcc >= LOGIC_STEP && n < LOGIC_MAX) { update(); _loopAcc -= LOGIC_STEP; n++; }
   render();                             // one draw per frame, at ANY fps
   if ((frame & 7) === 0) { updateCash(); updateScore(); }
-  if ((frame & 3) === 0) updateGear();
+  if ((frame & 3) === 0) { updateGear(); updateActionDock(t); }
   updateToast();
 }
 
@@ -232,6 +232,7 @@ function togglePause() {
   const el = $('#pause'); if (el) el.classList.toggle('hidden', !paused);
   const pc = $('#pauseShare'); if (pc) pc.classList.toggle('hidden', !netActive());   // invite, in multiplayer
   const pl = $('#pauseLadder'); if (pl) pl.classList.toggle('hidden', !netActive());
+  const pm = $('#pauseMissions'); if (pm) pm.classList.toggle('hidden', netActive() || isShiftRun());
   const ps = $('#pauseSave');                                                         // 💾 save: single-player only
   if (ps) { ps.classList.toggle('hidden', netActive() || !!runConfig); ps.textContent = t('pause.save'); ps.disabled = false; }
   const qb = $('#quitBtn'); if (qb) qb.textContent = t(runConfig ? (runConfig.mode === 'race' ? 'race.quit' : 'shift.quit') : 'pause.quit');

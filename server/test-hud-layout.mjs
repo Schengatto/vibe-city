@@ -76,5 +76,11 @@ rightPosition = 'absolute';
 resizeListeners.forEach(listener => listener());
 ok(band.hudBandBottom() === 200, 'band bottom includes the pinned right zone after a resize');
 
+const hudCentreMarkup = html.slice(html.indexOf('<div id="hudCentre">'), html.indexOf('<div id="hudRight">'));
+ok(hudCentreMarkup.includes('id="bountyBadge"'), 'bounty badge flows inside the centre zone');
+ok(/#btnPause \{[^}]*padding:0[^}]*appearance:none[^}]*outline:none[^}]*font-family:inherit/.test(html), 'pause button keeps the touch button reset');
+ok(/'lad\.hint': 'Premi Tab per chiudere[^']*⏸/.test(i18nSource) && /'lad\.hint': 'Press Tab to close[^']*⏸/.test(i18nSource), 'ladder hint names the pause route on touch');
+ok(/pauseMissions[^\n]*netActive\(\) \|\| isShiftRun\(\)/.test(uiSource), 'pause hides missions in multiplayer and shift runs');
+
 console.log(`\n${pass} passed, ${fail} failed`);
 process.exit(fail ? 1 : 0);
