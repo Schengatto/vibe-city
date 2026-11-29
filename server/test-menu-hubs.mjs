@@ -36,8 +36,10 @@ console.log('2) minor row CSS');
 console.log('2b) reduced motion');
 {
   const reducedMotionStart = html.indexOf('@media (prefers-reduced-motion:reduce)');
-  const animationRule = html.slice(reducedMotionStart, html.indexOf('animation:none !important', reducedMotionStart));
-  ok(reducedMotionStart > 0 && animationRule.includes('#menuPanel'), 'home panel entrance animation is disabled under reduced motion');
+  const animationDeclaration = html.indexOf('animation:none !important', reducedMotionStart);
+  const animationRuleStart = html.lastIndexOf('}', animationDeclaration) + 1;
+  const animationSelectors = html.slice(animationRuleStart, html.indexOf('{', animationRuleStart)).split(',').map(selector => selector.trim());
+  ok(reducedMotionStart > 0 && animationSelectors.includes('#menuPanel'), 'home panel entrance animation is disabled under reduced motion');
 }
 
 console.log('3) i18n');
