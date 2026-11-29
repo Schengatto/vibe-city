@@ -19,7 +19,7 @@ const EXPECTED_KEYS = [
   'matchMedia', 'visualViewport', 'AudioContext', 'webkitAudioContext', 'console',
   'sfx', 'sfxCd', 'hear', 'initAudio', 'engineGain', 'updateTrafficEngine', 'playerSirenOn',
   'toast', '$', 'updateHealth', 'updateCash', 'updateStars', 'updateWeapon',
-  'updateTimer', 'updateGear', 'updateWpnBar', 'updateToast', 'endGame', 'renderLadder',
+  'updateTimer', 'updateGear', 'updateToast', 'endGame', 'renderLadder',
   'netActive', 'netTick', 'netSolidCars', 'netAssignCarId', 'netAbandonCar', 'netDestroyCar',
   'netShotFired', 'netPunched', 'netRocketFired', 'netReportDown', 'netRegisterHit',
   'netCopPayloads', 'netParkCar', 'netApplyCops', 'netScoreKill',

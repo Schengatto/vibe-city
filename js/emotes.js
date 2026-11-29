@@ -1,7 +1,6 @@
 const EMOTES = ['👋', '👍', '👎', '😂', '😡', '😱', '🔥', '🚓'];
 const EMOTE_COOLDOWN_MS = 5000;
 const EMOTE_BUBBLE_MS = 3000;
-const EMOTE_BAR_AUTOCLOSE_MS = 4000;
 const EMOTE_RING_CIRCUMFERENCE = 169.6;
 const EMOTE_BODY_ANCHOR_OFFSET = 56;
 const EMOTE_CAR_ANCHOR_OFFSET = 12;
@@ -9,7 +8,6 @@ const EMOTE_OFFSCREEN_MARGIN = 60;
 const EMOTE_FONT_FAMILY = '"Segoe UI Emoji","Apple Color Emoji","Noto Color Emoji",sans-serif';
 
 const emoteState = { barOpen: false, lastSentAt: -Infinity, bubbles: new Map() };
-let emoteAutoCloseTimer = null;
 let emoteHintRendered = '';
 
 function isValidEmoteIndex(index) {
@@ -50,13 +48,12 @@ function onRemoteEmote(id, index) {
   if (isOffScreen) toast(ghost.name + ': ' + EMOTES[index]);
 }
 
-function setEmoteBarOpen(isOpen) {
+function applyEmoteBarOpen(isOpen) {
   emoteState.barOpen = isOpen;
-  clearTimeout(emoteAutoCloseTimer);
-  emoteAutoCloseTimer = isOpen ? setTimeout(closeEmoteBar, EMOTE_BAR_AUTOCLOSE_MS) : null;
   const bar = document.getElementById('emoteBar');
   if (bar) bar.classList.toggle('open', isOpen);
 }
+function setEmoteBarOpen(isOpen) { setPickerOpen('emote', isOpen); }
 function openEmoteBar() { setEmoteBarOpen(true); }
 function closeEmoteBar() { setEmoteBarOpen(false); }
 function toggleEmoteBar() { setEmoteBarOpen(!emoteState.barOpen); }
@@ -123,4 +120,5 @@ function refreshEmoteCooldownUi() {
   if (ringCircle) ringCircle.setAttribute('stroke-dashoffset', isCooling ? (EMOTE_RING_CIRCUMFERENCE * (1 - remaining / EMOTE_COOLDOWN_MS)).toFixed(1) : String(EMOTE_RING_CIRCUMFERENCE));
 }
 
+registerPicker('emote', applyEmoteBarOpen);
 buildEmoteBar();

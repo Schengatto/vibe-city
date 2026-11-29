@@ -36,7 +36,7 @@ const context = {
 };
 vm.createContext(context);
 const emotes = vm.runInContext(
-  readSource('emotes.js') +
+  readSource('hud.js') + '\n' + readSource('emotes.js') +
   '\n({ EMOTES, emoteState, emoteCooldownLeft, emoteBubbleLook, sendEmote, onRemoteEmote, drawEmoteBubbles, toggleEmoteBar, closeEmoteBar });',
   context
 );
@@ -162,7 +162,7 @@ const netSource = readSource('net.js');
 const htmlSource = fs.readFileSync(path.join(import.meta.dirname, '..', 'index.html'), 'utf8').replace(/\r\n/g, '\n');
 const before = (source, first, second) => source.indexOf(first) >= 0 && source.indexOf(first) < source.indexOf(second);
 ok(before(renderSource, 'drawDayNight();', 'drawEmoteBubbles();') && before(renderSource, 'drawEmoteBubbles();', 'drawPops();'), 'bubbles drawn after the night overlay and before the pops');
-ok(before(inputSource, "e.code === 'Escape' && emoteState.barOpen", 'togglePause()'), 'Escape closes the emoji bar before toggling pause');
+ok(before(inputSource, "e.code === 'Escape' && (isPickerOpen('emote') || isPickerOpen('weapon'))) { closeAllPickers(); return; }", 'togglePause()'), 'Escape closes any open picker before toggling pause');
 ok(before(inputSource, 'if (paused) return;', "e.code === 'KeyT'"), 'T is ignored while paused');
 ok(before(inputSource, 'emoteState.barOpen && /^Digit[1-8]$/', "e.code.startsWith('Digit')"), 'emoji digits take precedence over weapon digits');
 ok(inputSource.includes("bindBtn('btnEmote', toggleEmoteBar);"), 'touch button toggles the bar');

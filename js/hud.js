@@ -45,7 +45,7 @@ function nextOwnedWeapon(ownedFlags, currentIndex, step) {
 
 let dockCarTarget = null;
 let dockCarSeenAt = -Infinity;
-const dockState = {};
+let dockState = {};
 
 function setDockHidden(id, hidden) {
   if (dockState[id] === hidden) return;
@@ -73,16 +73,113 @@ function updateActionDock(now) {
   else if (car) dockCarSeenAt = -Infinity;
   const nearCar = !car && carButtonVisible(!!nearest, dockCarSeenAt, now);
   if (!nearCar) dockCarTarget = null;
+  if (dockState.inCar !== !!car) { dockState.inCar = !!car; closeAllPickers(); }
   const slots = dockSlotsFor({
-    inCar: !!car, nearCar, multiplayer: netActive(), tank: !!(car && car.isTank), peace: peaceMode(), pickerOpen: false,
+    inCar: !!car, nearCar, multiplayer: netActive(), tank: !!(car && car.isTank), peace: peaceMode(), pickerOpen: isPickerOpen('weapon'),
   });
   setDockCarLead(!!slots.car);
   setDockHidden('btnCar', !slots.car);
   if (slots.car) setDockText('btnCarLabel', t(slots.car === 'exit' ? 'hud.exit' : 'hud.enter'));
   setDockHidden('btnHorn', !slots.horn);
   if (slots.horn) setDockText('btnHornIcon', isEmergencyVehicle(car) ? '🚨' : '📣');
-  setDockHidden('btnWeapon', !slots.weapon);
-  if (slots.weapon) setDockText('btnWeaponIcon', WEAPONS[player.weaponIdx].icon);
+  setDockHidden('weaponSlot', !slots.weapon);
   setDockHidden('btnEmote', !slots.emote);
   setDockHidden('enterPrompt', usingTouch || slots.car !== 'enter');
 }
+
+function resetActionDock() {
+  dockCarTarget = null;
+  dockCarSeenAt = -Infinity;
+  dockState = {};
+  closeAllPickers();
+}
+
+const PICKER_AUTOCLOSE_MS = 4000;
+const WEAPON_WHEEL_STEP_MS = 120;
+const pickerAppliers = new Map();
+let openPickerName = null;
+let pickerAutoCloseTimer = null;
+let lastWheelCycleAt = -Infinity;
+
+function registerPicker(name, applyOpen) {
+  pickerAppliers.set(name, applyOpen);
+}
+
+function isPickerOpen(name) {
+  return openPickerName === name;
+}
+
+function setPickerOpen(name, isOpen) {
+  if (isOpen) {
+    if (openPickerName && openPickerName !== name) pickerAppliers.get(openPickerName)(false);
+    openPickerName = name;
+    clearTimeout(pickerAutoCloseTimer);
+    pickerAutoCloseTimer = setTimeout(closeAllPickers, PICKER_AUTOCLOSE_MS);
+  } else if (openPickerName === name) {
+    openPickerName = null;
+    clearTimeout(pickerAutoCloseTimer);
+    pickerAutoCloseTimer = null;
+  }
+  pickerAppliers.get(name)(isOpen);
+}
+
+function closeAllPickers() {
+  for (const name of pickerAppliers.keys()) setPickerOpen(name, false);
+}
+
+function pickerOwnedFlags() {
+  return player.owned.map((owned, index) => owned || index === player.weaponIdx);
+}
+
+function pickWeapon(index) {
+  weaponKey(index);
+  setPickerOpen('weapon', false);
+}
+
+function buildWeaponPicker() {
+  const picker = document.getElementById('weaponPicker');
+  const ownedFlags = pickerOwnedFlags();
+  const shopMode = !!nearGunshop();
+  const entries = pickerWeapons(ownedFlags, shopMode);
+  picker.textContent = '';
+  picker.style.gridTemplateColumns = `repeat(${Math.min(entries.length, 4)}, 44px)`;
+  for (const index of entries) {
+    const weapon = WEAPONS[index];
+    const entry = document.createElement('button');
+    entry.className = index === player.weaponIdx ? 'equipped' : '';
+    entry.innerHTML = weapon.icon + (shopMode && !ownedFlags[index] ? `<span class="price">$${weapon.price}</span>` : '');
+    entry.addEventListener('touchstart', event => { event.preventDefault(); event.stopPropagation(); pickWeapon(index); }, { passive: false });
+    entry.addEventListener('mousedown', event => { event.preventDefault(); event.stopPropagation(); pickWeapon(index); });
+    picker.appendChild(entry);
+  }
+}
+
+function applyWeaponPickerOpen(isOpen) {
+  if (isOpen) buildWeaponPicker();
+  document.getElementById('weaponPicker').classList.toggle('open', isOpen);
+}
+
+function updateWeaponButton() {
+  const weapon = WEAPONS[player.weaponIdx];
+  setDockText('btnWeaponIcon', weapon.icon);
+  setDockHidden('btnWeaponBadge', !!weapon.melee);
+}
+
+function toggleWeaponPicker() {
+  if (peaceMode()) return;
+  setPickerOpen('weapon', !isPickerOpen('weapon'));
+}
+
+function cycleWeapon(step) {
+  if (peaceMode()) return;
+  const next = nextOwnedWeapon(player.owned, player.weaponIdx, step);
+  if (next !== player.weaponIdx) weaponKey(next);
+}
+
+function cycleWeaponByWheel(deltaY, now) {
+  if (!deltaY || now - lastWheelCycleAt < WEAPON_WHEEL_STEP_MS) return;
+  lastWheelCycleAt = now;
+  cycleWeapon(Math.sign(deltaY));
+}
+
+registerPicker('weapon', applyWeaponPickerOpen);

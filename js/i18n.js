@@ -149,6 +149,7 @@ const STR = {
     'hud.enter': 'Sali',
     'hud.exit': 'Scendi',
     'hud.horn': 'Clacson',
+    'hud.weapons': 'Armi',
     'hud.enterPrompt': 'E  Sali in auto',
     'hud.gear': '⚙️ {g}ª',
     'hud.gearR': '⚙️ R',
@@ -556,7 +557,7 @@ const STR = {
     'weapon.rocket': 'Lanciarazzi',
 
     // ---- Gun shop ----
-    'shop.titleTouch': '🛒 ARMERIA — tocca l\'icona dell\'arma in alto per comprare',
+    'shop.titleTouch': '🛒 ARMERIA — apri 🔫 Armi e tocca un\'arma per comprarla',
     'shop.titleKb': '🛒 ARMERIA — premi il numero per comprare o equipaggiare',
     'shop.inUse': 'in uso ✔',
     'shop.owned': 'tua',
@@ -798,6 +799,7 @@ const STR = {
     'hud.enter': 'Enter',
     'hud.exit': 'Exit',
     'hud.horn': 'Horn',
+    'hud.weapons': 'Weapons',
     'hud.enterPrompt': 'E  Enter car',
     'hud.gear': '⚙️ {g}',
     'hud.gearR': '⚙️ R',
@@ -1204,7 +1206,7 @@ const STR = {
     'weapon.flamer': 'Flamethrower',
     'weapon.rocket': 'Rocket launcher',
 
-    'shop.titleTouch': '🛒 GUN SHOP — tap the weapon icon on top to buy',
+    'shop.titleTouch': '🛒 GUN SHOP — open 🔫 Weapons and tap one to buy it',
     'shop.titleKb': '🛒 GUN SHOP — press the number to buy or equip',
     'shop.inUse': 'in use ✔',
     'shop.owned': 'yours',

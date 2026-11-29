@@ -541,12 +541,17 @@
   @keyframes dockIn { from { opacity:0; } to { opacity:1; } }
   #enterPrompt { position:absolute; z-index:6; left:50%; bottom:130px; transform:translateX(-50%); background:rgba(0,0,0,.6);
     padding:6px 14px; border-radius:10px; font-size:14px; font-weight:600; white-space:pre; pointer-events:none; }
-  #wpnBar { top:8px; left:50%; transform:translateX(-50%); display:flex; gap:6px; }
-  .wbtn { width:38px; height:38px; border-radius:10px; background:rgba(15,17,24,.5);
-    border:2px solid rgba(255,255,255,.3); font-size:18px; display:flex; align-items:center;
-    justify-content:center; touch-action:none; }
-  .wbtn.equipped { border-color:#ffd23a; background:rgba(255,210,58,.28); }
-  .wbtn.locked { opacity:.45; }
+  #weaponSlot { position:relative; }
+  #actionDock .badge { position:absolute; right:-4px; top:-4px; font-size:10px; font-weight:800; background:#111;
+    border:1px solid #ffd23a; color:#ffd23a; border-radius:8px; padding:0 5px; pointer-events:none; }
+  #weaponPicker { position:absolute; right:0; bottom:calc(100% + 12px); display:none; gap:6px; padding:8px;
+    background:rgba(10,12,18,.82); border:2px solid rgba(255,255,255,.25); border-radius:14px; }
+  #weaponPicker.open { display:grid; }
+  #weaponPicker button { position:relative; width:44px; height:44px; border-radius:10px; display:flex; flex-direction:column;
+    align-items:center; justify-content:center; font-size:20px; line-height:1; color:#fff; touch-action:none;
+    background:rgba(255,255,255,.06); border:2px solid rgba(255,255,255,.2); }
+  #weaponPicker button.equipped { border-color:#ffd23a; background:rgba(255,210,58,.28); }
+  #weaponPicker .price { font-size:9px; font-weight:700; color:#ffd23a; }
   /* Virtual sticks: base + knob, shown wherever you touch the screen. */
   .pad { width:110px; height:110px; margin:-55px 0 0 -55px; border-radius:50%; display:none;
     border:2px solid rgba(255,255,255,.3); background:rgba(15,17,24,.32); pointer-events:none; }
@@ -557,8 +562,7 @@
   /* ---- Touch layout adjustments ----
      The top band is split into zones that never overlap: stars on the left · weapons in the
      centre · compact status on the right (a single wrapping line) · minimap below the
-     status. Toasts and the multiplayer badge move to the bottom, where they cover nothing;
-     on narrow screens the weapon bar drops onto a second row. */
+     status. Toasts and the multiplayer badge move to the bottom, where they cover nothing. */
   body.touch #hint { display:none; }
   body.touch #wantedLabel { display:none; }
   body.touch .star { font-size:17px; }
@@ -579,7 +583,6 @@
   body.touch #mini { pointer-events:auto; }
   /* Phone in portrait: weapons below the stars/status row, everything else scales. */
   @media (max-width:640px) {
-    body.touch #wpnBar { top:56px; }
     body.touch #hudTop { display:flex; flex-direction:column; align-items:flex-start; gap:6px;
       padding-right:calc(200px + env(safe-area-inset-right,0px)); }
     body.touch #hudRight { position:absolute; top:calc(8px + env(safe-area-inset-top,0px)); right:calc(10px + env(safe-area-inset-right,0px)); }
@@ -924,10 +927,9 @@
   <div id="touchUI">
     <div id="padL" class="pad"><div class="knob"></div></div>
     <div id="padR" class="pad"><div class="knob"></div></div>
-    <div id="wpnBar"></div>
     <div id="actionDock">
       <button id="btnCar" class="tbtn hidden">🚗<span id="btnCarLabel" class="lbl"></span></button>
-      <button id="btnWeapon" class="tbtn hidden"><span id="btnWeaponIcon">👊</span></button>
+      <div id="weaponSlot" class="hidden"><button id="btnWeapon" class="tbtn"><span id="btnWeaponIcon">👊</span><span id="btnWeaponBadge" class="badge hidden">∞</span><span class="lbl" data-i18n="hud.weapons">Armi</span></button><div id="weaponPicker"></div></div>
       <button id="btnHorn" class="tbtn hidden"><span id="btnHornIcon">📣</span><span class="lbl" data-i18n="hud.horn">Clacson</span></button>
       <button id="btnEmote" class="tbtn hidden">💬<svg viewBox="0 0 58 58"><circle cx="29" cy="29" r="27" fill="none" stroke="#ffd23a" stroke-width="4" stroke-dasharray="169.6" stroke-dashoffset="169.6"/></svg></button>
     </div>

@@ -31,7 +31,7 @@ function updateTimer() {
   el.classList.toggle('low', s <= 60);
 }
 function updateWeapon() {
-  updateWpnBar();
+  updateWeaponButton();
   const el = $('#weapon'); if (!el) return;
   const w = WEAPONS[player.weaponIdx];
   el.textContent = w.melee ? `${w.icon} ${wName(w)}` : `${w.icon} ${wName(w)} · ∞`;
@@ -243,6 +243,7 @@ function togglePause() {
 function endGame(reason) {
   if (!started) return;
   started = false; paused = false;
+  resetActionDock();
   engineGain(0);
   const p = $('#pause'); if (p) p.classList.add('hidden');
   const bm = $('#bigMsg'); if (bm) bm.classList.add('hidden');
@@ -304,7 +305,6 @@ function startMatch(resume) {
   // weapon bar.
   const peace = peaceMode();
   const wpn = $('#weapon'); if (wpn) wpn.style.display = peace ? 'none' : '';
-  const wb = $('#wpnBar'); if (wb) wb.style.display = peace ? 'none' : '';
   updateStars(); updateHealth(); updateCash(); updateScore(); updateWeapon(); updateTimer(); updateMutatorBadges();
   const hi = t(usingTouch ? 'game.hintTouch' : 'game.hintKb');
   const mp = netActive() ? t(usingTouch ? 'game.mpLadderTouch' : 'game.mpLadderKb') : '';
