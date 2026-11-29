@@ -131,7 +131,7 @@ const saving = evaluate(`(() => {
     runConfig = { mode: 'race', roomCode: 'PRACE1', race: 0, ghost: 'pb', mutators };
     raceState = { track: ${STUB_TRACK}, phase: 'racing', goFrame: 0, next: 1, splits: [10], car: {}, rivals: [], best: null, recording: samples, dnf: null };
     gameEvents.emit('run:end', { mode: 'race', score: ms, medal: 'gold', complete: true });
-    return store.data.raceGhosts ? JSON.stringify(store.data.raceGhosts[id]) : null;
+    return store.data.raceGhosts && store.data.raceGhosts[id] ? JSON.stringify(store.data.raceGhosts[id]) : null;
   };
   const first = finish(60000, recordingOf(100), []);
   const slower = finish(61000, recordingOf(200), []);
@@ -141,13 +141,14 @@ const saving = evaluate(`(() => {
   gameEvents.emit('run:end', { mode: 'race', score: 40000, medal: 'gold', complete: false });
   const dnf = store.data.raceGhosts[id] ? JSON.stringify(store.data.raceGhosts[id]) : null;
   const tooFar = finish(55000, [{ x: 100, y: 100, a: 0 }, { x: 400, y: 100, a: 0 }], []);
+  const tooFarKeyKept = Object.prototype.hasOwnProperty.call(store.data.raceGhosts, id);
   const faster = finish(54000, recordingOf(500), []);
-  return { first, slower, withMutators, dnf, tooFar, faster, bestMs: store.data.raceBests[id].ms, decodedFaster: ghostDecode(store.data.raceGhosts[id].ghost) };
+  return { first, slower, withMutators, dnf, tooFar, tooFarKeyKept, faster, bestMs: store.data.raceBests[id].ms, decodedFaster: ghostDecode(store.data.raceGhosts[id].ghost) };
 })()`);
 const firstEntry = JSON.parse(saving.first);
 ok(firstEntry && typeof firstEntry.ghost === 'string' && Number.isFinite(firstEntry.at), 'a first PB writes raceGhosts[id] = { ghost, at }');
 ok(saving.slower === saving.first && saving.withMutators === saving.first && saving.dnf === saving.first, 'a slower run, a run with mutators and a DNF never write the ghost');
-ok(saving.tooFar === saving.first, 'a PB whose recording does not encode keeps the previous ghost');
+ok(saving.tooFar === null && saving.tooFarKeyKept === false, 'a faster PB whose recording has a step over 127 px drops the stale ghost');
 ok(saving.bestMs === 54000 && saving.decodedFaster[0].x === 500, 'a faster PB replaces the ghost');
 
 const loading = evaluate(`(() => {

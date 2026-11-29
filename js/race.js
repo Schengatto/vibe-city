@@ -74,8 +74,10 @@ function trimRaceGhosts(ghosts, limit) {
 
 function saveRaceGhost(id, samples) {
   const ghost = ghostEncode(samples);
-  if (!ghost) return;
-  store.set('raceGhosts', trimRaceGhosts({ ...readRaceGhosts(), [id]: { ghost, at: Date.now() } }, RACE_GHOSTS_LIMIT));
+  const ghosts = readRaceGhosts();
+  delete ghosts[id];
+  if (ghost) ghosts[id] = { ghost, at: Date.now() };
+  store.set('raceGhosts', trimRaceGhosts(ghosts, RACE_GHOSTS_LIMIT));
 }
 
 function pushRaceGhostSample(state) {
