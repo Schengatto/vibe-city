@@ -116,6 +116,8 @@ ok(decodeRaceBests({ 'race:PHRBR2:0': { ...validRaceBest, splits: [1.5] } }) ===
 ok(decodeRaceBests({ 'race:PHRBR2:0': { ...validRaceBest, medal: 'platinum' } }) === undefined, 'raceBests with an unknown medal dropped');
 ok(decodeRaceBests({ 'race:PHRBR2:0': { ...validRaceBest, at: 'today' } }) === undefined, 'raceBests with a non-numeric date dropped');
 ok(decodeRaceBests([validRaceBest]) === undefined && decodeRaceBests(null) === undefined, 'raceBests that is not a plain object dropped');
+ok(run("Object.prototype.hasOwnProperty.call(IMPORT_VALIDATORS, STORAGE_PREFIX + 'raceGhosts')") === false, 'raceGhosts is not importable');
+ok(decodeEntries({ 'vibeCity.raceGhosts': JSON.stringify({ 'race:PHRBR2:0': { ghost: 'AAAAAA', at: 1 } }) })['vibeCity.raceGhosts'] === undefined, 'raceGhosts dropped from an import');
 const decodeMutatorsPick = value => decodeEntries({ 'vibeCity.mutatorsPick': JSON.stringify(value) })['vibeCity.mutatorsPick'];
 ok(decodeMutatorsPick(['night']) === '["night"]', 'valid mutatorsPick imported');
 ok(decodeMutatorsPick([]) === '[]', 'empty mutatorsPick imported');
