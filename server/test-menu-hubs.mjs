@@ -100,8 +100,11 @@ console.log('5) against the clock');
   ok(!html.includes('shiftNext'), 'the footer next-medal line is gone');
   const shiftMarkup = html.slice(html.indexOf('<div id="shiftPanel"'), html.indexOf('<div id="racePanel"'));
   ok(shiftMarkup.includes('id="shiftBack"') && shiftMarkup.includes('id="shiftList"') && shiftMarkup.includes('class="menu-screen hidden"'), 'shift panel keeps its back and list ids on the menu screen shell');
-  const reducedMotionBlock = html.slice(html.indexOf('@media (prefers-reduced-motion:reduce)'));
-  ok(reducedMotionBlock.slice(0, reducedMotionBlock.indexOf('}')).includes('#shiftPanel .job'), 'job row transition is listed under reduced motion');
+  const reducedMotionStart = html.indexOf('@media (prefers-reduced-motion:reduce)');
+  const mediaOpenBrace = html.indexOf('{', reducedMotionStart);
+  const ruleOpenBrace = html.indexOf('{', mediaOpenBrace + 1);
+  const transitionSelectors = html.slice(mediaOpenBrace + 1, ruleOpenBrace).split(',').map(selector => selector.trim());
+  ok(transitionSelectors.includes('#shiftPanel .job') && transitionSelectors.includes('#shiftPanel .job-go'), 'job row and job-go transitions are listed under reduced motion');
 }
 
 console.log(`\n${pass} passed, ${fail} failed`);
