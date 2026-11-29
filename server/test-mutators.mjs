@@ -105,15 +105,6 @@ ok(JSON.stringify(evaluate("sanitizeMutatorIds(['crowds'])")) === JSON.stringify
 execute('MUTATOR_CONFLICTS.length = 0');
 ok(evaluate('MUTATOR_CONFLICTS').length === 0, 'the temporary conflict pairs are removed');
 
-const MONDAY = Date.UTC(2026, 10, 30);
-const SUNDAY_END = Date.UTC(2026, 10, 29, 23, 59, 59);
-const WEEK_MS = 7 * 86400000;
-ok(evaluate(`utcWeekIndex(${MONDAY})`) === evaluate(`utcWeekIndex(${SUNDAY_END})`) + 1, 'the week index advances at Monday 00:00 UTC');
-ok(evaluate(`mutatorOfWeek(${MONDAY})`) !== evaluate(`mutatorOfWeek(${SUNDAY_END})`), 'the weekly mutator changes at the Monday boundary');
-ok(evaluate(`mutatorOfWeek(${MONDAY})`) === evaluate(`mutatorOfWeek(${MONDAY + WEEK_MS - 1})`), 'the weekly mutator is stable through the week');
-const sixMondays = [0, 1, 2, 3, 4, 5].map(week => evaluate(`mutatorOfWeek(${MONDAY + week * WEEK_MS})`));
-ok(new Set(sixMondays).size === mutatorIds.length, 'six consecutive Mondays cover every mutator');
-
 const daynightSource = readSource('daynight.js');
 ok(/const NIGHT_FULL_FRAME = DAY_NIGHT_KEYFRAMES\.find\(keyframe => keyframe\.light === 1\)\.frame;/.test(daynightSource), 'NIGHT_FULL_FRAME is derived from the keyframes');
 ok(daynightSource.includes('TUNING.forceNight'), 'drawDayNight reads TUNING.forceNight');
@@ -126,7 +117,7 @@ ok(/if \(netActive\(\)\) resetMutators\(\);/.test(ui), 'startMatch resets the mu
 ok(ui.indexOf('applyMutators(runConfig ? (runConfig.mutators || []) : (_spIntent.mutators || []));') > 0
   && ui.indexOf('applyMutators(runConfig') < ui.indexOf('startMatch(false);\n}\nelse if (_loadIntent'), 'the boot path applies the intent mutators before startMatch(false)');
 ok(ui.includes("store.set('mutatorsPick', mutators);") && ui.includes('name: playerName, mutators }'), 'spGo stores the pick and the intent mutators');
-ok(ui.includes("onClick('playBtn', () => openSpPanel(store.get('mutatorsPick', [])));") && ui.includes('fillSpMutatorPick(mutatorIds);'), 'the SP panel restores the last pick');
+ok(ui.includes("onClick('spFreeBtn', () => openSpPanel(store.get('mutatorsPick', [])));") && ui.includes('fillSpMutatorPick(mutatorIds);'), 'the SP panel restores the last pick');
 ok(/activeMutatorIds\.length > 0 && !netActive\(\)/.test(ui), 'badges are hidden when empty or in multiplayer');
 ok(ui.includes("badges.title = t('hud.mutators');"), 'the badge row is labelled with hud.mutators');
 ok(daynightSource.includes('TUNING.forceNight && !netActive()'), 'forced night is ignored in multiplayer');
@@ -136,12 +127,10 @@ ok(endGameBody.indexOf('finishRun(reason); return;') < endGameBody.indexOf("$('#
 const gameOverBlock = indexHtml.slice(indexHtml.indexOf('<div id="gameOver"'));
 ok(gameOverBlock.indexOf('id="goMutators"') > 0 && gameOverBlock.indexOf('id="goMutators"') < gameOverBlock.indexOf('id="goLadderWrap"'), 'index.html has #goMutators inside #gameOver');
 ok(ui.indexOf('function updateMutatorBadges()') > ui.indexOf('function startMatch(') && ui.indexOf('function updateMutatorBadges()') < ui.indexOf('// ---- Single-player: creation panel'), 'mutator UI helpers sit next to startMatch, above the single-player banner');
-const i18nKeys = ['hud.mutators', 'mut.title', 'menu.mutatorWeek', 'menu.mutatorWeekPlay', ...mutatorIds.flatMap(id => ['mut.' + id, 'mut.' + id + 'Desc'])];
+const i18nKeys = ['hud.mutators', 'mut.title', ...mutatorIds.flatMap(id => ['mut.' + id, 'mut.' + id + 'Desc'])];
 ok(i18nKeys.every(key => occurrences(i18nSource, `'${key}':`) === 2), 'every mutator i18n key exists in both catalogs');
-ok(/function showMenu\(\) \{[\s\S]*?renderMutatorOfWeek\(Date\.now\(\)\);[\s\S]*?\n\}/.test(ui), 'showMenu recomputes the mutator of the week');
-ok(indexHtml.indexOf('id="playBtn"') < indexHtml.indexOf('id="mutatorWeek"') && indexHtml.indexOf('id="mutatorWeek"') < indexHtml.indexOf('id="shiftBtn"'), 'the mutator of the week strip sits between #playBtn and #shiftBtn');
-const weekPlayHandler = ui.slice(ui.indexOf("onClick('mutatorWeekPlay'"), ui.indexOf("onClick('spBack'"));
-ok(weekPlayHandler.includes('mutatorOfWeek(Date.now())') && !weekPlayHandler.includes("store.set('mutatorsPick'"), 'Play with it ticks the weekly mutator without storing the pick');
+ok(!/mutatorOfWeek|utcWeekIndex|MS_PER_WEEK|MS_MONDAY_OFFSET/.test(mutatorsSource + ui), 'the weekly mutator code is gone');
+ok(!indexHtml.includes('mutatorWeek') && !i18nSource.includes('menu.mutatorWeek'), 'the weekly mutator markup and strings are gone');
 ok(!/function openSpPanel\([\s\S]*?\n\}/.exec(ui)[0].includes('store.set'), 'openSpPanel never stores the pick');
 
 console.log(`\n${pass} passed, ${fail} failed`);

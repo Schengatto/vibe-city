@@ -9,7 +9,7 @@ let pass = 0, fail = 0;
 const ok = (cond, msg) => { if (cond) { pass++; console.log('  OK ', msg); } else { fail++; console.log('  XX FAIL:', msg); } };
 
 const menuStart = html.indexOf('<div id="menuPanel"');
-const menuMarkup = html.slice(menuStart, html.indexOf('<!-- Single-player', menuStart));
+const menuMarkup = html.slice(menuStart, html.indexOf('<div id="spHubPanel"', menuStart));
 const indexIn = (source, needle) => source.indexOf(needle);
 const inOrder = (source, needles) => needles.every((needle, position) => indexIn(source, needle) >= 0 && (position === 0 || indexIn(source, needle) > indexIn(source, needles[position - 1])));
 
@@ -17,7 +17,7 @@ console.log('1) home layout');
 {
   ok(menuStart > 0, '#menuPanel exists');
   ok(inOrder(menuMarkup, ['id="menuName"', 'id="playBtn"', 'id="mpBtn"', 'class="fame-row"', 'class="minor-row"']), 'playing-as line, Singleplayer, Multiplayer, fame row, minor row in order');
-  ok(inOrder(menuMarkup, ['id="playBtn"', 'id="mutatorWeek"', 'id="loadBtn"', 'id="shiftBtn"', 'id="raceBtn"', 'id="mpBtn"']), 'interim order keeps the week strip, resume, shifts and races between the two big buttons');
+  ok(['mutatorWeek', 'loadBtn', 'shiftBtn', 'raceBtn'].every(id => !menuMarkup.includes(id)), 'home no longer holds the week strip, resume, shifts or races');
   const minorRow = menuMarkup.slice(menuMarkup.indexOf('class="minor-row"'));
   ok(inOrder(minorRow, ['id="settingsBtn"', 'id="howtoBtn"', 'id="installBtn"']), 'minor row holds settings, how to play, install in order');
   ok(/id="installBtn"[^>]*class="hidden"|class="hidden"[^>]*id="installBtn"/.test(minorRow), 'install stays hidden by default');
@@ -50,6 +50,43 @@ console.log('3) i18n');
   ok(i18nSource.includes(`'menu.mpSub': 'Public games, rooms and invites'`), 'en multiplayer subtitle');
   ok(!i18nSource.includes(`'menu.hello'`), 'menu.hello is gone');
   ok(!html.includes('menu.hello'), 'html no longer references menu.hello');
+}
+
+console.log('4) singleplayer hub');
+{
+  const uiSource = fs.readFileSync(path.join(rootDir, 'js', 'ui.js'), 'utf8');
+  const hubStart = html.indexOf('<div id="spHubPanel"');
+  const hubMarkup = html.slice(hubStart, html.indexOf('<!-- Single-player', hubStart));
+  ok(hubStart > menuStart && /PANELS = \[[^\]]*'spHubPanel'/.test(uiSource), '#spHubPanel exists after the home and is in PANELS');
+  ok(inOrder(hubMarkup, ['id="spHubBack"', 'id="loadBtn"', 'id="spFreeBtn"', 'id="shiftBtn"', 'id="raceBtn"', 'aria-disabled="true"']), 'hub holds back, resume, free play, shifts, races, disabled card in order');
+  const disabledIndex = hubMarkup.indexOf('aria-disabled="true"');
+  const disabledTag = hubMarkup.slice(hubMarkup.lastIndexOf('<', disabledIndex), hubMarkup.indexOf('>', disabledIndex) + 1);
+  ok(disabledTag.startsWith('<div') && !disabledTag.includes('tabindex') && hubMarkup.slice(disabledIndex).includes('data-i18n="spHub.soon"'), 'survival card is a non-focusable element with the coming soon badge');
+  const shiftCard = hubMarkup.slice(hubMarkup.indexOf('id="shiftBtn"'), hubMarkup.indexOf('id="raceBtn"'));
+  ok(shiftCard.includes('id="spShiftTally"') && inOrder(shiftCard, ['data-medal="gold"', 'data-medal="silver"', 'data-medal="bronze"']), 'tally with three medal spans sits inside the shifts card');
+  const raceCard = hubMarkup.slice(hubMarkup.indexOf('id="raceBtn"'), hubMarkup.indexOf('aria-disabled="true"'));
+  ok(raceCard.includes('#ph-flag-checkered') && raceCard.includes('data-i18n="race.menu"') && raceCard.includes('data-i18n="spHub.raceSub"'), 'races card has the flag icon, title and subtitle');
+  ok(hubMarkup.includes('icons/mode-free.png') && hubMarkup.includes('icons/mode-clock.png'), 'free play and shifts cards use the cropped thumbnails');
+  for (const name of ['mode-free', 'mode-clock']) {
+    const file = path.join(rootDir, 'icons', name + '.png');
+    const header = fs.readFileSync(file);
+    ok(header.readUInt32BE(16) === 144 && header.readUInt32BE(20) === 112 && header.length <= 30 * 1024, name + '.png is 144x112 and at most 30 KB');
+  }
+  const functionBody = name => uiSource.slice(uiSource.indexOf('function ' + name + '()'), uiSource.indexOf('\n}', uiSource.indexOf('function ' + name + '()')));
+  const openSpHubBody = functionBody('openSpHub');
+  ok(openSpHubBody.includes('hasSave()') && openSpHubBody.includes("showPanel('spHubPanel')") && openSpHubBody.includes('netActive()'), 'openSpHub checks the save, hides races online and shows the hub');
+  ok(openSpHubBody.indexOf('hasSave()') < openSpHubBody.indexOf("showPanel('spHubPanel')"), 'the save is checked before the hub is shown');
+  const showMenuBody = functionBody('showMenu');
+  ok(!showMenuBody.includes('hasSave') && !showMenuBody.includes('raceBtn'), 'showMenu no longer touches resume or races');
+  ok(uiSource.includes("onClick('playBtn', openSpHub);") && uiSource.includes("onClick('spHubBack', showMenu);"), 'Singleplayer opens the hub and the hub goes back home');
+  ok(uiSource.includes("onClick('spBack', openSpHub);") && uiSource.includes("onClick('shiftBack', openSpHub);") && uiSource.includes("onClick('raceBack', openSpHub);"), 'free play, shifts and races go back to the hub');
+  ok(uiSource.includes("onClick('spFreeBtn', () => openSpPanel(store.get('mutatorsPick', [])));"), 'free play card opens the setup with the stored pick');
+  const reducedMotionStart = html.indexOf('@media (prefers-reduced-motion:reduce)');
+  ok(html.slice(reducedMotionStart, html.indexOf('transition:none !important', reducedMotionStart)).includes('#spHubPanel .hub-card'), 'hub card transitions are disabled under reduced motion');
+  const tallyKeys = ['spHub.title', 'spHub.resumeSub', 'spHub.free', 'spHub.freeSub', 'spHub.shiftsSub', 'spHub.raceSub', 'spHub.survival', 'spHub.survivalSub', 'spHub.soon', 'spHub.tally'];
+  ok(tallyKeys.every(key => i18nSource.split(`'${key}':`).length === 3), 'every hub key exists in it and en');
+  ok(i18nSource.includes(`'spHub.raceSub': 'Corri sui circuiti della città'`) && i18nSource.includes(`'spHub.raceSub': 'Race the city circuits'`), 'race subtitle copy');
+  ok(i18nSource.includes(`'spHub.tally': '{gold} ori, {silver} argenti, {bronze} bronzi'`) && i18nSource.includes(`'spHub.tally': '{gold} gold, {silver} silver, {bronze} bronze'`), 'tally label copy');
 }
 
 console.log(`\n${pass} passed, ${fail} failed`);

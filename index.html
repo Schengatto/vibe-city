@@ -316,7 +316,7 @@
   .seg button:hover { color:var(--menu-text); background:var(--menu-ink-800); }
   .seg button[aria-pressed="true"] { background:var(--menu-text); color:var(--menu-ink-900); font-weight:500; }
   @media (prefers-reduced-motion:reduce) {
-    .back-arrow, .seg button, .btn-gold, #menuPanel .big, #menuPanel .fame-row, #menuPanel .minor-row button { transition:none !important; }
+    .back-arrow, .seg button, .btn-gold, #menuPanel .big, #menuPanel .fame-row, #menuPanel .minor-row button, #spHubPanel .hub-card { transition:none !important; }
     #start h1, #start .tag, .panel, #menuPanel, .mbtn::before, #ticker span, #scene .palm, #scene .sea::before,
     #pause h2, #goTitle, #runResultTitle, .roomcode { animation:none !important; } }
   .mbtn { position:relative; font-family:'Bungee','Trebuchet MS',sans-serif; font-weight:normal;
@@ -367,23 +367,33 @@
     transition:background-color .15s var(--menu-ease), color .15s var(--menu-ease); }
   #menuPanel .minor-row button:hover { background:var(--menu-ink-800); color:var(--menu-text); }
   #menuPanel .minor-row .ico { font-size:20px; }
-  #mutatorWeek { display:flex; flex-direction:column; gap:8px; min-width:0; padding:10px 12px;
-    border:2px solid rgba(255,210,58,.45); border-radius:10px; background:rgba(14,8,30,.55); }
-  #mutatorWeek .mw-label { font-size:11px; font-weight:bold; letter-spacing:.12em; text-transform:uppercase;
-    color:#ffd23a; }
-  #mutatorWeek .mw-body { display:flex; align-items:flex-start; gap:10px; min-width:0; }
-  #mutatorWeek .mw-icon { font-size:26px; line-height:1; flex:none; }
-  #mutatorWeek .mw-text { flex:1 1 auto; min-width:0; font-size:13px; line-height:1.35; color:#e6ddf5;
-    overflow-wrap:anywhere; }
-  #mutatorWeek .mw-text b { color:#fff; }
-  #menuPanel #mutatorWeekPlay { width:100%; }
-  #menuPanel .mbtn.minor { grid-column:auto; padding:11px 8px; border-width:2px; border-radius:10px;
-    font:bold 14px 'Trebuchet MS','Segoe UI',sans-serif; letter-spacing:0; color:#e6ddf5;
-    background:rgba(14,8,30,.55); border-color:rgba(255,255,255,.16); box-shadow:none;
-    transition:transform .12s, border-color .15s, color .15s; }
-  #menuPanel .mbtn.minor:hover { transform:none; border-color:#ff3ea5; color:#fff; box-shadow:none; }
-  #menuPanel .mbtn.minor:active { transform:scale(.98); box-shadow:none; }
-  #menuPanel .mbtn.minor::before { display:none; }
+  #spHubPanel { position:relative; margin-top:24px; display:flex; flex-direction:column; gap:20px;
+    width:min(560px,100%); min-width:0; padding:24px; }
+  #spHubPanel .hub-list { display:grid; gap:8px; }
+  #spHubPanel .hub-card { position:relative; display:grid; grid-template-columns:72px 1fr auto auto; align-items:center; gap:16px;
+    width:100%; padding:12px 16px 12px 12px; border-radius:var(--menu-r-card); border:1px solid var(--menu-line);
+    background:var(--menu-ink-900); color:inherit; font:inherit; text-align:left;
+    transition:background-color .15s var(--menu-ease), border-color .15s var(--menu-ease); }
+  #spHubPanel button.hub-card { cursor:pointer; }
+  #spHubPanel button.hub-card:hover { background:var(--menu-ink-800); border-color:var(--menu-line-strong); }
+  #spHubPanel button.hub-card:focus-visible { outline:2px solid var(--menu-gold); outline-offset:2px; }
+  #spHubPanel .hub-thumb, #spHubPanel .hub-icon { width:72px; height:56px; border-radius:10px; background:var(--menu-ink-800);
+    box-shadow:inset 0 0 0 1px var(--menu-line); }
+  #spHubPanel .hub-thumb { display:block; object-fit:cover; }
+  #spHubPanel .hub-icon { display:grid; place-items:center; color:var(--menu-text-2); font-size:24px; }
+  #spHubPanel .hub-text { display:grid; gap:2px; min-width:0; }
+  #spHubPanel .hub-t { font-size:16px; font-weight:500; color:var(--menu-text); overflow-wrap:anywhere; }
+  #spHubPanel .hub-d { font-size:13px; color:var(--menu-text-3); }
+  #spHubPanel .hub-tally { display:inline-flex; gap:12px; font-family:'JetBrains Mono',monospace; font-size:13px; color:var(--menu-text-2); white-space:nowrap; }
+  #spHubPanel .hub-tally > span { display:inline-flex; align-items:center; gap:4px; }
+  #spHubPanel .hub-tally .ico { font-size:16px; }
+  #spHubPanel .hub-tally [data-medal="gold"] .ico { color:var(--menu-gold); }
+  #spHubPanel .hub-tally [data-medal="silver"] .ico { color:var(--menu-silver); }
+  #spHubPanel .hub-tally [data-medal="bronze"] .ico { color:var(--menu-bronze); }
+  #spHubPanel .hub-caret { grid-column:4; color:var(--menu-text-3); }
+  #spHubPanel .hub-card.is-soon { opacity:.55; }
+  #spHubPanel .hub-soon { grid-column:3 / span 2; font-size:12px; color:var(--menu-text-3);
+    border:1px solid var(--menu-line); border-radius:6px; padding:2px 8px; }
   .field { display:flex; flex-direction:column; gap:6px; align-items:flex-start; width:min(320px,84vw); }
   .field label { font:bold 10px 'Courier New',monospace; letter-spacing:.24em; text-transform:uppercase;
     color:#33e0ff; text-shadow:0 0 6px rgba(51,224,255,.5); }
@@ -508,6 +518,12 @@
   /* On short screens (phone in landscape) skip the centring: scroll from the top. */
   @media (max-width:760px) {
     #menuPanel { padding:16px; }
+    #spHubPanel { padding:16px; }
+    #spHubPanel .hub-card { grid-template-columns:56px 1fr auto; gap:12px; }
+    #spHubPanel .hub-thumb, #spHubPanel .hub-icon { width:56px; height:48px; }
+    #spHubPanel .hub-tally { grid-column:2; grid-row:2; font-size:12px; }
+    #spHubPanel .hub-caret { grid-column:3; }
+    #spHubPanel .hub-soon { grid-column:2 / span 2; justify-self:start; }
   }
   @media (max-height:560px) {
     #start { justify-content:flex-start; padding:44px 10px 64px; }
@@ -832,17 +848,6 @@
         <span class="big-s" data-i18n="menu.playSub">Gira libero o corri contro il tempo</span>
         <svg class="ico" aria-hidden="true"><use href="#ph-caret-right"></use></svg>
       </button>
-      <div id="mutatorWeek">
-        <div class="mw-label" data-i18n="menu.mutatorWeek">Mutatore della settimana</div>
-        <div class="mw-body">
-          <span id="mutatorWeekIcon" class="mw-icon" aria-hidden="true"></span>
-          <div class="mw-text"><b id="mutatorWeekName"></b> <span id="mutatorWeekDesc"></span></div>
-        </div>
-        <button id="mutatorWeekPlay" class="mbtn minor" data-i18n="menu.mutatorWeekPlay">Gioca con questo</button>
-      </div>
-      <button id="loadBtn" class="mbtn hidden" data-i18n="menu.load">Riprendi partita</button>
-      <button id="shiftBtn" class="mbtn" data-i18n="menu.shifts">Turni di lavoro</button>
-      <button id="raceBtn" class="mbtn" data-i18n="race.menu">Gare</button>
       <button id="mpBtn" class="big secondary">
         <span class="big-t" data-i18n="menu.mp">Multigiocatore</span>
         <span class="big-s" data-i18n="menu.mpSub">Partite pubbliche, stanze e inviti</span>
@@ -857,6 +862,45 @@
         <button id="settingsBtn"><svg class="ico" aria-hidden="true"><use href="#ph-gear-six"></use></svg><span data-i18n="menu.settings">Impostazioni</span></button>
         <button id="howtoBtn"><svg class="ico" aria-hidden="true"><use href="#ph-question"></use></svg><span data-i18n="menu.howto">Come si gioca</span></button>
         <button id="installBtn" class="hidden"><svg class="ico" aria-hidden="true"><use href="#ph-download-simple"></use></svg><span data-i18n="menu.install">Installa l'app</span></button>
+      </div>
+    </div>
+
+    <div id="spHubPanel" class="menu-screen hidden">
+      <header class="scr-head">
+        <button id="spHubBack" class="back-arrow" data-i18n-aria="common.back" aria-label="Indietro"><svg class="ico" aria-hidden="true"><use href="#ph-arrow-left"></use></svg></button>
+        <h2 data-i18n="spHub.title">Giocatore singolo</h2>
+      </header>
+      <div class="hub-list">
+        <button id="loadBtn" class="hub-card hidden">
+          <span class="hub-icon"><svg class="ico" aria-hidden="true"><use href="#ph-clock-counter-clockwise"></use></svg></span>
+          <span class="hub-text"><span class="hub-t" data-i18n="menu.load">Riprendi partita</span><span class="hub-d" data-i18n="spHub.resumeSub">Riparti da dove avevi lasciato</span></span>
+          <svg class="ico hub-caret" aria-hidden="true"><use href="#ph-caret-right"></use></svg>
+        </button>
+        <button id="spFreeBtn" class="hub-card">
+          <img class="hub-thumb" src="icons/mode-free.png" width="72" height="56" alt="">
+          <span class="hub-text"><span class="hub-t" data-i18n="spHub.free">Partita libera</span><span class="hub-d" data-i18n="spHub.freeSub">Nessun obiettivo: la città è tua. Scegli tu regole e durata</span></span>
+          <svg class="ico hub-caret" aria-hidden="true"><use href="#ph-caret-right"></use></svg>
+        </button>
+        <button id="shiftBtn" class="hub-card">
+          <img class="hub-thumb" src="icons/mode-clock.png" width="72" height="56" alt="">
+          <span class="hub-text"><span class="hub-t" data-i18n="menu.shifts">Contro il tempo</span><span class="hub-d" data-i18n="spHub.shiftsSub">5 minuti, un lavoro. Batti il tuo record</span></span>
+          <span id="spShiftTally" class="hub-tally" role="img">
+            <span data-medal="gold"><svg class="ico" aria-hidden="true"><use href="#ph-medal-fill"></use></svg><span class="count">0</span></span>
+            <span data-medal="silver"><svg class="ico" aria-hidden="true"><use href="#ph-medal-fill"></use></svg><span class="count">0</span></span>
+            <span data-medal="bronze"><svg class="ico" aria-hidden="true"><use href="#ph-medal-fill"></use></svg><span class="count">0</span></span>
+          </span>
+          <svg class="ico hub-caret" aria-hidden="true"><use href="#ph-caret-right"></use></svg>
+        </button>
+        <button id="raceBtn" class="hub-card">
+          <span class="hub-icon"><svg class="ico" aria-hidden="true"><use href="#ph-flag-checkered"></use></svg></span>
+          <span class="hub-text"><span class="hub-t" data-i18n="race.menu">Gare</span><span class="hub-d" data-i18n="spHub.raceSub">Corri sui circuiti della città</span></span>
+          <svg class="ico hub-caret" aria-hidden="true"><use href="#ph-caret-right"></use></svg>
+        </button>
+        <div class="hub-card is-soon" aria-disabled="true">
+          <span class="hub-icon"><svg class="ico" aria-hidden="true"><use href="#ph-shield-chevron"></use></svg></span>
+          <span class="hub-text"><span class="hub-t" data-i18n="spHub.survival">Sopravvivenza</span><span class="hub-d" data-i18n="spHub.survivalSub">Resisti a polizia ed esercito sempre più agguerriti</span></span>
+          <span class="hub-soon" data-i18n="spHub.soon">In arrivo</span>
+        </div>
       </div>
     </div>
 

@@ -23,6 +23,18 @@ function shiftBestEntry(job) {
   return { score: entry.score, medal: entry.medal || null, current: entry.rules === SHIFT_RULES_VERSION };
 }
 
+function shiftEarnedMedals(job) {
+  const best = shiftBestEntry(job);
+  const medalRank = best && best.current ? SHIFT_MEDAL_ORDER.indexOf(best.medal) : -1;
+  return SHIFT_MEDAL_ORDER.slice(0, medalRank + 1);
+}
+
+function shiftMedalTally() {
+  const tally = { gold: 0, silver: 0, bronze: 0 };
+  for (const job of SHIFT_JOBS) for (const medal of shiftEarnedMedals(job)) tally[medal]++;
+  return tally;
+}
+
 function betterShiftMedal(first, second) {
   return SHIFT_MEDAL_ORDER.indexOf(second) > SHIFT_MEDAL_ORDER.indexOf(first) ? second : first;
 }

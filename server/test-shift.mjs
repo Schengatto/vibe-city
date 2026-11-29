@@ -235,5 +235,17 @@ ok(finished.bests.taxi.score === 500 && finished.bests.taxi.medal === null && fi
 exec("savedBests = null");
 ok(run("readShiftBests()") !== null && Object.keys(run('readShiftBests()')).length === 0, 'a corrupt stored value reads as no bests');
 
+console.log('7) medals earned');
+exec(`var savedBests = { taxi: { score: 4600, medal: 'gold', rules: ${run('SHIFT_RULES_VERSION')} }, pizza: { score: 3100, medal: 'silver', rules: ${run('SHIFT_RULES_VERSION')} }, ambulance: { score: 1600, medal: 'bronze', rules: 0 }, patrol: { score: 'x' }, fire: { score: 1300, medal: 'tin', rules: ${run('SHIFT_RULES_VERSION')} } }`);
+ok(JSON.stringify(run("shiftEarnedMedals('taxi')")) === '["bronze","silver","gold"]', 'a gold best has earned all three medals');
+ok(JSON.stringify(run("shiftEarnedMedals('pizza')")) === '["bronze","silver"]', 'a silver best has earned bronze and silver');
+ok(JSON.stringify(run("shiftEarnedMedals('ambulance')")) === '[]', 'a best under old rules earns nothing');
+ok(JSON.stringify(run("shiftEarnedMedals('patrol')")) === '[]', 'a bad score earns nothing');
+ok(JSON.stringify(run("shiftEarnedMedals('fire')")) === '[]', 'an unknown medal earns nothing');
+ok(JSON.stringify(run("shiftEarnedMedals('police')")) === '[]', 'a job without an entry earns nothing');
+ok(JSON.stringify(run('shiftMedalTally()')) === '{"gold":1,"silver":2,"bronze":2}', 'the tally counts the jobs that earned each medal');
+exec('savedBests = null');
+ok(JSON.stringify(run('shiftMedalTally()')) === '{"gold":0,"silver":0,"bronze":0}', 'the tally is zero without bests');
+
 console.log(fail === 0 ? `\n✅  ${pass} ok, 0 fail` : `\n❌  ${pass} ok, ${fail} FAIL`);
 process.exit(fail === 0 ? 0 : 1);

@@ -85,7 +85,7 @@ function loop(nowT) {
 // =========================================================
 //  MAIN MENU · SETTINGS · HIGH SCORES · PAUSE
 // =========================================================
-const PANELS = ['langPanel', 'namePanel', 'menuPanel', 'spPanel', 'shiftPanel', 'racePanel', 'settingsPanel', 'boardPanel',
+const PANELS = ['langPanel', 'namePanel', 'menuPanel', 'spHubPanel', 'spPanel', 'shiftPanel', 'racePanel', 'settingsPanel', 'boardPanel',
                 'howtoPanel', 'mpPanel', 'publicPanel', 'hostPanel', 'queuePanel', 'invitePanel', 'joinPanel'];
 const PUBLIC_GAMES_POLL_MS = 5000;
 const PUBLIC_GAMES_TICK_MS = 1000;
@@ -106,18 +106,21 @@ function showPanel(id) {
 }
 function showMenu() {
   const nm = $('#menuName'); if (nm) nm.textContent = playerName;
-  const lb = $('#loadBtn'); if (lb) lb.classList.toggle('hidden', !hasSave());   // 💾 only when a save exists
   updateHiScore();                                                              // must be rewritten after a language change
-  const raceButton = $('#raceBtn'); if (raceButton) raceButton.classList.toggle('hidden', netActive());
   resetMutators();
-  renderMutatorOfWeek(Date.now());
   showPanel('menuPanel');
 }
-function renderMutatorOfWeek(nowMs) {
-  const id = mutatorOfWeek(nowMs);
-  const icon = $('#mutatorWeekIcon'); if (icon) icon.textContent = MUTATORS[id].icon;
-  const name = $('#mutatorWeekName'); if (name) name.textContent = t('mut.' + id);
-  const desc = $('#mutatorWeekDesc'); if (desc) desc.textContent = t('mut.' + id + 'Desc');
+function renderSpShiftTally() {
+  const tally = $('#spShiftTally'); if (!tally) return;
+  const counts = shiftMedalTally();
+  for (const medalSpan of tally.children) medalSpan.querySelector('.count').textContent = String(counts[medalSpan.dataset.medal]);
+  tally.setAttribute('aria-label', t('spHub.tally', counts));
+}
+function openSpHub() {
+  const resumeCard = $('#loadBtn'); if (resumeCard) resumeCard.classList.toggle('hidden', !hasSave());
+  const raceButton = $('#raceBtn'); if (raceButton) raceButton.classList.toggle('hidden', netActive());
+  renderSpShiftTally();
+  showPanel('spHubPanel');
 }
 // ---- Arcade-cabinet HI-SCORE on the title screen (best saved score) ----
 function updateHiScore() {
@@ -336,14 +339,15 @@ function openSpPanel(mutatorIds) {
   fillSpMutatorPick(mutatorIds);
   showPanel('spPanel');
 }
-onClick('playBtn', () => openSpPanel(store.get('mutatorsPick', [])));
-onClick('mutatorWeekPlay', () => openSpPanel([mutatorOfWeek(Date.now())]));
-onClick('spBack', showMenu);
+onClick('playBtn', openSpHub);
+onClick('spHubBack', showMenu);
+onClick('spFreeBtn', () => openSpPanel(store.get('mutatorsPick', [])));
+onClick('spBack', openSpHub);
 onClick('shiftBtn', () => { renderShiftPanel(); showPanel('shiftPanel'); });
-onClick('shiftBack', showMenu);
+onClick('shiftBack', openSpHub);
 onClick('raceBtn', () => { renderRacePanel(); showPanel('racePanel'); });
 onClick('raceStart', launchSelectedRace);
-onClick('raceBack', showMenu);
+onClick('raceBack', openSpHub);
 onClick('spGo', () => {
   const mins = $('#spDuration') ? +$('#spDuration').value : 0;
   const viol = $('#spViolence') ? $('#spViolence').value === 'on' : true;
