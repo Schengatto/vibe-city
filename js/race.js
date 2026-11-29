@@ -13,7 +13,7 @@ const RACE_AHEAD_COLOR = '#3dff9e';
 const RACE_BEHIND_COLOR = '#ff5a5a';
 
 let raceState = null;
-let racePickCity = RACE_CITIES[0];
+let racePickCity = RACE_CATALOGUE[0].code;
 let racePickTrack = 0;
 
 const isRaceRun = () => !!runConfig && runConfig.mode === 'race';
@@ -85,7 +85,7 @@ function showRaceBanner(count) {
   raceState.bannerCount = count;
   const panel = $('#bigMsg'); if (!panel) return;
   panel.classList.remove('hidden', 'busted');
-  $('#bigTitle').textContent = t('race.city.' + raceState.track.code) + '   ' + t('race.track.' + raceState.track.index);
+  $('#bigTitle').textContent = raceState.track.code + '   ' + t('race.track.' + raceState.track.index);
   $('#bigCount').textContent = count;
 }
 
@@ -177,13 +177,13 @@ function createRaceTrackRow(index, best) {
 function renderRacePanel() {
   const tabs = $('#raceCities'), list = $('#raceList'); if (!tabs || !list) return;
   tabs.textContent = ''; list.textContent = '';
-  for (const code of RACE_CITIES) {
-    const tab = document.createElement('button'); tab.className = 'boardTab' + (code === racePickCity ? ' active' : '');
-    tab.textContent = t('race.city.' + code);
-    tab.onclick = () => { racePickCity = code; renderRacePanel(); };
+  RACE_CATALOGUE.forEach(({ code }, index) => {
+    const tab = document.createElement('button'); tab.className = 'boardTab' + (index === racePickTrack ? ' active' : '');
+    tab.textContent = code;
+    tab.onclick = () => { racePickCity = code; racePickTrack = index; renderRacePanel(); };
     tabs.appendChild(tab);
-  }
-  for (let index = 0; index < RACES_PER_CITY; index++) list.appendChild(createRaceTrackRow(index, raceBestEntry(raceId(racePickCity, index))));
+  });
+  list.appendChild(createRaceTrackRow(racePickTrack, raceBestEntry(raceId(racePickCity, racePickTrack))));
 }
 
 function launchSelectedRace() {

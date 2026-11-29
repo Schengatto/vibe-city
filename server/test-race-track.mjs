@@ -18,51 +18,70 @@ const nodeIndexAt = (view, point) => view.nodes.findIndex(node => node.live !== 
 
 console.log('1) catalogue');
 const firstContext = bundleContext('RACEFN');
-const { raceTrack, raceShortestPaths } = firstContext;
-const catalogueCities = vm.runInContext('RACE_CITIES', firstContext);
-const racesPerCity = vm.runInContext('RACES_PER_CITY', firstContext);
-ok(JSON.stringify(catalogueCities) === JSON.stringify(['PRACE1', 'MRACE1', 'GRACE1']) && racesPerCity === 4, 'RACE_CITIES = PRACE1, MRACE1, GRACE1 with 4 races each');
+const catalogue = JSON.parse(JSON.stringify(vm.runInContext('RACE_CATALOGUE', firstContext)));
+const timeFrames = JSON.parse(JSON.stringify(vm.runInContext('RACE_TIME_FRAMES', firstContext)));
+const catalogueCodes = catalogue.map(entry => entry.code);
+ok(catalogue.length === 4, 'RACE_CATALOGUE has 4 races');
+ok(JSON.stringify(catalogue.map(entry => entry.time).sort()) === JSON.stringify(['day', 'night', 'night', 'sunset']), 'one day, one sunset and two night races');
+ok(catalogueCodes.every(code => /^[PMG][ABCDEFGHJKMNPQRSTUVWXYZ23456789]{5}$/.test(code)), 'every code is a valid room code');
+ok(new Set(catalogueCodes).size === 4, 'codes are distinct');
+ok(new Set(catalogueCodes.map(code => code[0])).size >= 2, 'at least two city sizes');
+ok(JSON.stringify(timeFrames) === JSON.stringify({ day: 0, sunset: 16200, night: 22500 }), 'RACE_TIME_FRAMES = day 0, sunset 16200, night 22500');
 
-for (const code of catalogueCities) {
-  console.log(`2) city ${code}`);
+const TURN_COS_MIN = Math.cos(100 * Math.PI / 180);
+const unitDirection = (from, to) => {
+  const distance = Math.hypot(to.x - from.x, to.y - from.y);
+  return { x: (to.x - from.x) / distance, y: (to.y - from.y) / distance };
+};
+const edgeBetween = (view, first, second) => view.nodes[first].edges.find(edgeIndex => {
+  const edge = view.edges[edgeIndex];
+  return (edge.a === first && edge.b === second) || (edge.a === second && edge.b === first);
+});
+
+catalogue.forEach(({ code, time }, index) => {
+  const label = `${code}#${index} (${time})`;
+  console.log(`2) race ${label}`);
   const view = createRoomSim(code).cityView();
-  ok(['worldW', 'worldH', 'nodes', 'edges', 'tileAt', 'inArmyIsland'].every(key => key in view), `${code}: cityView exposes worldW, worldH, nodes, edges, tileAt, inArmyIsland`);
-  ok(typeof view.tileAt === 'function' && typeof view.inArmyIsland === 'function', `${code}: tileAt and inArmyIsland are functions`);
-  ok(view.nodes.some(node => node.live === false), `${code}: the army island exists (violence on)`);
+  ok(['worldW', 'worldH', 'nodes', 'edges', 'tileAt', 'inArmyIsland'].every(key => key in view), `${label}: cityView exposes worldW, worldH, nodes, edges, tileAt, inArmyIsland`);
+  ok(view.nodes.some(node => node.live === false), `${label}: the army island exists (violence on)`);
   const clientContext = bundleContext(code);
-  ok(graphShape(clientContext.raceGraphFromCity()) === graphShape(view), `${code}: raceGraphFromCity matches cityView`);
-  const freshView = createRoomSim(code).cityView();
-
-  for (let index = 0; index < racesPerCity; index++) {
-    const label = `${code}#${index}`;
-    const track = raceTrack(view, code, index);
-    ok(track !== null, `${label}: track generated`);
-    if (!track) continue;
-    console.log(`   ${label}: ${track.checkpoints.length} checkpoints, length ${Math.round(track.length)} px`);
-    ok(track.code === code && track.index === index, `${label}: code and index echoed`);
-    ok(track.checkpoints.length >= 8 && track.checkpoints.length <= 12, `${label}: 8-12 checkpoints`);
-    ok(track.length >= 12000 && track.length <= 30000, `${label}: length within 12000-30000`);
-    const points = [track.start, ...track.checkpoints];
-    ok(points.every(point => point.x >= 0 && point.x <= view.worldW && point.y >= 0 && point.y <= view.worldH), `${label}: all points inside the world`);
-    ok(points.every(point => !view.inArmyIsland(point.x, point.y)), `${label}: no point inside the army island`);
-    ok(track.checkpoints.every((point, i) => track.checkpoints.slice(0, i).every(earlier => Math.hypot(earlier.x - point.x, earlier.y - point.y) >= 600)), `${label}: checkpoints at least 600 px apart`);
-    const nodeIndices = points.map(point => nodeIndexAt(view, point));
-    ok(nodeIndices.every(nodeIndex => nodeIndex >= 0), `${label}: every point is a live node`);
-    let legSum = 0, legsInRange = true;
-    for (let leg = 1; leg < nodeIndices.length; leg++) {
-      const legLength = raceShortestPaths(view, nodeIndices[leg - 1]).distance[nodeIndices[leg]];
-      if (legLength < 900 || legLength > 3500) legsInRange = false;
-      legSum += legLength;
-    }
-    ok(legsInRange, `${label}: every leg is 900-3500 px by road`);
-    ok(Math.abs(legSum - track.length) < 1e-6, `${label}: length is the sum of the legs`);
-    ok(Number.isFinite(track.start.angle) && Math.abs(track.start.angle) <= Math.PI, `${label}: start angle is a finite heading`);
-    ok(track.parMs.gold < track.parMs.silver && track.parMs.silver < track.parMs.bronze, `${label}: gold < silver < bronze`);
-    ok(track.parMs.gold === Math.round(track.length / 5 * 1000 / 60), `${label}: gold par from length / 5 at 60 fps`);
-    ok(JSON.stringify(raceTrack(view, code, index)) === JSON.stringify(track), `${label}: same build twice`);
-    ok(JSON.stringify(raceTrack(freshView, code, index)) === JSON.stringify(track), `${label}: same build from a fresh city`);
-  }
-}
+  ok(graphShape(clientContext.raceGraphFromCity()) === graphShape(view), `${label}: raceGraphFromCity matches cityView`);
+  const track = clientContext.raceTrack(view, code, index);
+  ok(track !== null, `${label}: track generated`);
+  if (!track) return;
+  console.log(`   ${label}: ${track.checkpoints.length} checkpoints, length ${Math.round(track.length)} px, ${track.path.length} path points`);
+  ok(track.code === code && track.index === index, `${label}: code and index echoed`);
+  ok(track.checkpoints.length >= 8 && track.checkpoints.length <= 12, `${label}: 8-12 checkpoints`);
+  ok(track.length >= 12000 && track.length <= 30000, `${label}: length within 12000-30000`);
+  const points = [track.start, ...track.path];
+  ok(points.every(point => point.x >= 0 && point.x <= view.worldW && point.y >= 0 && point.y <= view.worldH), `${label}: all points inside the world`);
+  ok(points.every(point => !view.inArmyIsland(point.x, point.y)), `${label}: no point inside the army island`);
+  ok(track.path[0].x === track.start.x && track.path[0].y === track.start.y, `${label}: path starts at the start point`);
+  const lastCheckpoint = track.checkpoints[track.checkpoints.length - 1], lastPathPoint = track.path[track.path.length - 1];
+  ok(lastPathPoint.x === lastCheckpoint.x && lastPathPoint.y === lastCheckpoint.y, `${label}: path ends at the last checkpoint`);
+  const pathNodes = track.path.map(point => nodeIndexAt(view, point));
+  ok(pathNodes.every(nodeIndex => nodeIndex >= 0), `${label}: every path point is a live node`);
+  const pathEdges = pathNodes.slice(1).map((nodeIndex, step) => edgeBetween(view, pathNodes[step], nodeIndex));
+  ok(pathEdges.every(edgeIndex => edgeIndex !== undefined), `${label}: consecutive path points are joined by an edge`);
+  ok(new Set(pathEdges).size === pathEdges.length, `${label}: no edge driven twice`);
+  const directions = track.path.slice(1).map((point, step) => unitDirection(track.path[step], point));
+  ok(directions.slice(1).every((out, step) => directions[step].x * out.x + directions[step].y * out.y >= TURN_COS_MIN - 1e-9), `${label}: no turn sharper than 100 degrees`);
+  ok(Math.abs(track.start.angle - Math.atan2(directions[0].y, directions[0].x)) < 1e-9, `${label}: start angle follows the first edge`);
+  let searchFrom = 0;
+  const checkpointsInOrder = track.checkpoints.every(checkpoint => {
+    const found = track.path.findIndex((point, step) => step >= searchFrom && point.x === checkpoint.x && point.y === checkpoint.y);
+    searchFrom = found + 1;
+    return found >= 0;
+  });
+  ok(checkpointsInOrder, `${label}: checkpoints appear along the path in order`);
+  ok(track.checkpoints.every((point, i) => track.checkpoints.slice(0, i).every(earlier => Math.hypot(earlier.x - point.x, earlier.y - point.y) >= 600)), `${label}: checkpoints at least 600 px apart`);
+  const edgeSum = pathEdges.reduce((sum, edgeIndex) => sum + (edgeIndex === undefined ? NaN : view.edges[edgeIndex].len), 0);
+  ok(Math.abs(edgeSum - track.length) < 1e-6, `${label}: length is the sum of the path edges`);
+  ok(track.parMs.gold < track.parMs.silver && track.parMs.silver < track.parMs.bronze, `${label}: gold < silver < bronze`);
+  ok(track.parMs.gold === Math.round(track.length / 5 * 1000 / 60), `${label}: gold par from length / 5 at 60 fps`);
+  ok(JSON.stringify(clientContext.raceTrack(view, code, index)) === JSON.stringify(track), `${label}: same build twice`);
+  ok(JSON.stringify(bundleContext(code).raceTrack(createRoomSim(code).cityView(), code, index)) === JSON.stringify(track), `${label}: same build from a fresh city`);
+});
 
 console.log('3) tiny graph');
 const tinyNodes = [{ x: 0, y: 0 }, { x: 100, y: 0 }, { x: 100, y: 100 }, { x: 0, y: 100 }].map(point => ({ ...point, edges: [], live: true }));
@@ -70,7 +89,7 @@ const tinyEdges = [[0, 1], [1, 2], [2, 3], [3, 0]].map(([a, b], edgeIndex) => {
   tinyNodes[a].edges.push(edgeIndex); tinyNodes[b].edges.push(edgeIndex);
   return { a, b, len: Math.hypot(tinyNodes[b].x - tinyNodes[a].x, tinyNodes[b].y - tinyNodes[a].y) };
 });
-ok(raceTrack({ nodes: tinyNodes, edges: tinyEdges, worldW: 200, worldH: 200, inArmyIsland: () => false }, 'TINY', 0) === null, 'a tiny graph yields no track');
+ok(firstContext.raceTrack({ nodes: tinyNodes, edges: tinyEdges, worldW: 200, worldH: 200, inArmyIsland: () => false }, 'TINY', 0) === null, 'a tiny graph yields no track');
 
 console.log(`\n${fail === 0 ? '✅' : '❌'}  ${pass} ok, ${fail} fail`);
 process.exit(fail === 0 ? 0 : 1);
