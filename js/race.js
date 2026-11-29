@@ -11,6 +11,14 @@ const RACE_RING_FADED_ALPHA = 0.3;
 const RACE_HUD_COLOR = '#ffd23a';
 const RACE_AHEAD_COLOR = '#3dff9e';
 const RACE_BEHIND_COLOR = '#ff5a5a';
+const RACE_RIVALS = [
+  { name: 'race.rival.0', color: '#3dd6ff', cruise: 5.3, corner: 2.6 },
+  { name: 'race.rival.1', color: '#ffb02e', cruise: 4.5, corner: 2.2 },
+];
+const RACE_GRID_SIDE = 40, RACE_GRID_BACK = 60, RACE_GRID_AHEAD = 30;
+const RACE_RIVAL_LOOKAHEAD = 90, RACE_RIVAL_STEER = 0.09, RACE_RIVAL_CORNER_RANGE = 160, RACE_RIVAL_NODE_RADIUS = 70;
+const RACE_RIVAL_ACCEL = 0.12, RACE_RIVAL_BRAKE = 0.25;
+const RACE_RIVAL_STUCK_SPEED = 0.5, RACE_RIVAL_STUCK_FRAMES = 90;
 
 let raceState = null;
 let racePickTrack = 0;
@@ -73,11 +81,116 @@ function makeRaceCar(start) {
   return car;
 }
 
-function holdRaceCar(car, start) {
-  car.x = start.x; car.y = start.y; car.angle = start.angle;
+function placeRaceCar(car, spot) {
+  car.x = spot.x; car.y = spot.y; car.angle = spot.angle;
   car.speed = 0; car.kvx = 0; car.kvy = 0;
+}
+
+function holdRaceCar(car, start) {
+  placeRaceCar(car, start);
   player.x = car.x; player.y = car.y;
 }
+
+const raceOnRoad = point => tileAt(Math.floor(point.x / T), Math.floor(point.y / T)) === ROAD;
+
+function raceGridSlot(start, slot) {
+  const forwardX = dcos(start.angle), forwardY = dsin(start.angle);
+  const side = slot === 1 ? -RACE_GRID_SIDE : RACE_GRID_SIDE;
+  const beside = { x: start.x - forwardY * side, y: start.y + forwardX * side };
+  const behind = { x: start.x - forwardX * RACE_GRID_BACK * slot, y: start.y - forwardY * RACE_GRID_BACK * slot };
+  const ahead = { x: start.x + forwardX * RACE_GRID_AHEAD * slot, y: start.y + forwardY * RACE_GRID_AHEAD * slot };
+  const spot = [beside, behind].find(raceOnRoad) || ahead;
+  return { x: spot.x, y: spot.y, angle: start.angle };
+}
+
+function makeRaceRival(track, slot, profile) {
+  const grid = raceGridSlot(track.start, slot);
+  const car = makeRaceCar(grid);
+  Object.assign(car, { role: 'racer', driver: 'cpu', color: profile.color, rival: { profile, pathIndex: 1, next: 0, finishFrame: null, stuckFrames: 0, grid } });
+  return car;
+}
+
+function raceRivalTarget(path, pathIndex, x, y) {
+  const from = path[pathIndex - 1], to = path[pathIndex];
+  const firstLength = dist(from.x, from.y, to.x, to.y);
+  const along = clamp(((x - from.x) * (to.x - from.x) + (y - from.y) * (to.y - from.y)) / firstLength, 0, firstLength);
+  let index = pathIndex, remaining = along + RACE_RIVAL_LOOKAHEAD, segmentLength = firstLength;
+  while (index < path.length - 1 && remaining > segmentLength) {
+    remaining -= segmentLength;
+    index++;
+    segmentLength = dist(path[index - 1].x, path[index - 1].y, path[index].x, path[index].y);
+  }
+  const segmentStart = path[index - 1];
+  const direction = raceUnitDirection(segmentStart, path[index]);
+  const reach = Math.min(remaining, segmentLength);
+  return {
+    x: segmentStart.x + direction.x * reach - direction.y * LANE,
+    y: segmentStart.y + direction.y * reach + direction.x * LANE,
+  };
+}
+
+function raceRivalTargetSpeed(car, path) {
+  const { profile, pathIndex } = car.rival;
+  const corner = path[pathIndex];
+  if (pathIndex >= path.length - 1 || dist(car.x, car.y, corner.x, corner.y) > RACE_RIVAL_CORNER_RANGE) return profile.cruise;
+  const incoming = raceUnitDirection(path[pathIndex - 1], corner), outgoing = raceUnitDirection(corner, path[pathIndex + 1]);
+  const straightness = clamp(incoming.x * outgoing.x + incoming.y * outgoing.y, 0, 1);
+  return profile.corner + (profile.cruise - profile.corner) * straightness;
+}
+
+function advanceRaceRival(car, track, frames) {
+  const rival = car.rival, path = track.path;
+  while (rival.pathIndex < path.length - 1 && dist(car.x, car.y, path[rival.pathIndex].x, path[rival.pathIndex].y) <= RACE_RIVAL_NODE_RADIUS) rival.pathIndex++;
+  if (!raceCheckpointReached(track, rival.next, car.x, car.y)) return;
+  rival.next++;
+  if (rival.next === track.checkpoints.length) rival.finishFrame = frames;
+}
+
+function unstickRaceRival(car, path, moved) {
+  const rival = car.rival;
+  rival.stuckFrames = moved < RACE_RIVAL_STUCK_SPEED ? rival.stuckFrames + 1 : 0;
+  if (rival.stuckFrames < RACE_RIVAL_STUCK_FRAMES) return;
+  const back = path[rival.pathIndex - 1], ahead = path[rival.pathIndex];
+  placeRaceCar(car, { x: back.x, y: back.y, angle: datan2(ahead.y - back.y, ahead.x - back.x) });
+  rival.stuckFrames = 0;
+}
+
+function updateRaceRival(car, frames) {
+  if (car.exploded) return;
+  const track = raceState.track, path = track.path;
+  const finished = car.rival.finishFrame !== null;
+  const target = raceRivalTarget(path, car.rival.pathIndex, car.x, car.y);
+  const targetSpeed = finished ? 0 : raceRivalTargetSpeed(car, path);
+  car.angle = steerToward(car.angle, datan2(target.y - car.y, target.x - car.x), RACE_RIVAL_STEER);
+  car.speed += clamp(targetSpeed - car.speed, -RACE_RIVAL_BRAKE, RACE_RIVAL_ACCEL);
+  const fromX = car.x, fromY = car.y;
+  car.dir = { x: dcos(car.angle), y: dsin(car.angle) };
+  moveBox(car, car.dir.x * car.speed, car.dir.y * car.speed, car.colH, car.colH);
+  if (finished) return;
+  advanceRaceRival(car, track, frames);
+  unstickRaceRival(car, path, dist(fromX, fromY, car.x, car.y));
+}
+
+function raceStandingGroup(standing) {
+  if (standing.out) return standing.id === 'player' ? 3 : 2;
+  return standing.finishFrame !== null ? 0 : 1;
+}
+
+function raceStandings(state) {
+  const checkpoints = state.track.checkpoints;
+  const standing = (id, car, next, finishFrame, out) => {
+    const checkpoint = checkpoints[next];
+    return { id, finishFrame, next, distance: checkpoint ? dist(car.x, car.y, checkpoint.x, checkpoint.y) : 0, out };
+  };
+  const playerFinished = state.next === checkpoints.length;
+  const standings = [standing('player', state.car, state.next, playerFinished ? state.splits[state.splits.length - 1] : null, !playerFinished && !!state.dnf)];
+  state.rivals.forEach((car, index) => standings.push(standing(index, car, car.rival.next, car.rival.finishFrame, !!car.exploded && car.rival.finishFrame === null)));
+  return standings.sort((first, second) => raceStandingGroup(first) - raceStandingGroup(second)
+    || first.finishFrame - second.finishFrame || second.next - first.next || first.distance - second.distance);
+}
+
+const racePlayerPosition = state => raceStandings(state).findIndex(standing => standing.id === 'player') + 1;
+const raceEntrants = state => state.rivals.length + 1;
 
 function showRaceBanner(count) {
   if (raceState.bannerCount === count) return;
@@ -114,17 +227,20 @@ function updateRace() {
   if (reason) { endRace(reason); return; }
   if (frames < 0) {
     holdRaceCar(raceState.car, raceState.track.start);
+    raceState.rivals.forEach(rival => placeRaceCar(rival, rival.rival.grid));
     showRaceBanner(String(Math.ceil(-frames / RACE_FPS)));
     return;
   }
   if (raceState.phase === 'countdown') startRaceClock();
+  raceState.rivals.forEach(rival => updateRaceRival(rival, frames));
   if (!advanceRace(raceState, raceState.car.x, raceState.car.y, frames)) return;
   if (raceState.next === raceState.track.checkpoints.length) { endRace(null); return; }
   markRaceSplit(frames);
 }
 
 function raceHudHead(state) {
-  return t('race.cp', { n: state.next, total: state.track.checkpoints.length }) + '   ' + formatRaceTime(raceFramesToMs(raceFrames()));
+  return t('race.position', { n: racePlayerPosition(state), total: raceEntrants(state) }) + '   '
+    + t('race.cp', { n: state.next, total: state.track.checkpoints.length }) + '   ' + formatRaceTime(raceFramesToMs(raceFrames()));
 }
 
 function raceHudSplit(state) {
@@ -203,8 +319,10 @@ runModes.race = {
     const car = makeRaceCar(track.start);
     cars.push(car);
     seatPlayerIn(car);
+    const rivals = RACE_RIVALS.map((profile, index) => makeRaceRival(track, index + 1, profile));
+    cars.push(...rivals);
     raceState = {
-      track, phase: 'countdown', goFrame: matchElapsedFrames + RACE_COUNTDOWN_FRAMES, next: 0, splits: [], car,
+      track, phase: 'countdown', goFrame: matchElapsedFrames + RACE_COUNTDOWN_FRAMES, next: 0, splits: [], car, rivals,
       best: raceBestEntry(raceId(track.code, track.index)), splitDelta: 0, splitUntil: 0, dnf: null, bannerCount: null,
     };
   },
@@ -213,12 +331,16 @@ runModes.race = {
     const track = raceState.track;
     const ms = raceFramesToMs(Math.min(Math.max(0, raceFrames()), RACE_DNF_FRAMES));
     const bestBefore = raceState.best ? raceState.best.ms : null;
+    const position = complete ? racePlayerPosition(raceState) : raceEntrants(raceState);
     return {
       mode: 'race', job: null, titleKey: complete ? 'race.finish' : 'race.dnf.' + (raceState.dnf || 'quit'), score: ms,
       medal: complete ? raceMedal(ms, track.parMs) : null, bestBefore,
       newBest: complete && !hasRunMutators() && (bestBefore === null || runBeats('race', ms, bestBefore)), complete,
       firstRunKey: 'race.firstRun',
-      stats: [{ key: 'race.checkpoints', value: raceState.next + '/' + track.checkpoints.length }],
+      stats: [
+        { key: 'race.checkpoints', value: raceState.next + '/' + track.checkpoints.length },
+        { key: 'race.stat.position', value: position + '/' + raceEntrants(raceState) },
+      ],
     };
   },
   hud(state) {
@@ -230,6 +352,7 @@ runModes.race = {
 gameEvents.on('run:end', payload => {
   if (!isRaceRun() || !raceState) return;
   raceState.phase = 'done';
+  raceState.rivals.forEach(rival => { const index = cars.indexOf(rival); if (index >= 0) cars.splice(index, 1); });
   if (!payload.complete || hasRunMutators()) return;
   recordRaceBest(raceId(raceState.track.code, raceState.track.index), payload.score, raceState.splits.slice(), payload.medal);
 });
