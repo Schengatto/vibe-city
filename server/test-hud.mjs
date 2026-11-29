@@ -205,7 +205,7 @@ ok(hud.PICKER_AUTOCLOSE_MS === 4000 && hud.WEAPON_WHEEL_STEP_MS === 120, 'picker
 {
   const netSource = readSource('net.js');
   const glueSource = readSource('server-sim-glue.js');
-  ok(netSource.includes('if (Array.isArray(me.own)) player.owned = me.own.slice();') && glueSource.includes('own: p.owned.slice()'), 'guests receive the owned list from the server snapshot');
+  ok(netSource.includes('if (Array.isArray(me.own)) player.owned = me.own.slice();') && glueSource.includes('own: me.owned.slice()'), 'guests receive the owned list from the server snapshot');
   context.player = { car: null, x: 0, y: 0, weaponIdx: 3, owned: ALL_OWNED_OFF.slice() };
   hud.toggleWeaponPicker();
   same(pickerIcons(), ['👊', '💥'], 'guest picker lists owned weapons plus the server-equipped one');

@@ -301,8 +301,7 @@ function startMatch(resume) {
   }
   resetSurvivalRun();
   if (runConfig) startRun();
-  // Violence filter (single-player): no weapons in hand → hide the weapon readout and the
-  // weapon bar.
+  // Violence filter (single-player): no weapons in hand → hide the weapon readout.
   const peace = peaceMode();
   const wpn = $('#weapon'); if (wpn) wpn.style.display = peace ? 'none' : '';
   updateStars(); updateHealth(); updateCash(); updateScore(); updateWeapon(); updateTimer(); updateMutatorBadges();
