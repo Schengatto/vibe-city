@@ -10,12 +10,12 @@ addEventListener('keydown', e => {
   if (e.code === 'Escape' && (isPickerOpen('emote') || isPickerOpen('weapon'))) { closeAllPickers(); return; }
   if (e.code === 'Escape') { if (mapFullOpen) { closeMapFull(); return; } togglePause(); return; }
   if (e.code === 'KeyM' && e.shiftKey && !e.repeat && started) { openMapFull(); return; }
+  if (paused) return;
   if (e.code === 'Tab' && started) {                 // match scoreboard (multiplayer)
     e.preventDefault();
     toggleLadder();
     return;
   }
-  if (paused) return;
   if (e.code === 'KeyQ' && !e.repeat && started) { cycleWeapon(e.shiftKey ? -1 : 1); return; }
   if (e.code === 'KeyT' && !e.repeat && net.mode && started) { toggleEmoteBar(); return; }
   if (emoteState.barOpen && /^Digit[1-8]$/.test(e.code)) { sendEmote(+e.code.slice(5) - 1); return; }
