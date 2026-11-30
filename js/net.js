@@ -1283,7 +1283,10 @@ function netRefreshBadge() {
   }
   netRefreshPingBadge();
   const lc = document.getElementById('lobbyCount');
-  if (lc && netActive()) lc.textContent = `${net.players.size + 1} / ${net.maxPlayers}`;
+  if (lc && netActive()) {
+    lc.textContent = `${net.players.size + 1} / ${net.maxPlayers}`;
+    renderInviteSeats();
+  }
 }
 function inviteLink() { return location.href.split('#')[0] + '#room=' + ROOM_CODE; }
 // Sharing via the system's native sheet (WhatsApp, Messages, etc.); if the device does not

@@ -69,5 +69,19 @@ function pingBandClass(ms) {
 }
 
 function formatPingEstimate(ms) {
-  return ms === null ? '—' : '~' + ms + ' ms';
+  return ms === null ? t('pub.pingUnknown') : '~' + ms + ' ms';
+}
+
+const PICK_MIN_LEFT_SEC = 120;
+
+function pickRecommendedGame(rooms, pingOf) {
+  let pickedRoom = null;
+  let pickedPing = null;
+  for (const room of rooms) {
+    if (isPublicRoomFull(room) || (room.leftSec !== null && room.leftSec <= PICK_MIN_LEFT_SEC)) continue;
+    const ping = pingOf(room);
+    const beatsPick = pickedRoom === null || (ping !== null && (pickedPing === null || ping < pickedPing));
+    if (beatsPick) { pickedRoom = room; pickedPing = ping; }
+  }
+  return pickedRoom;
 }

@@ -547,8 +547,11 @@ function setPublicGameTime(cell, leftSec) {
   cell.textContent = formatTimeLeft(leftSec);
   cell.className = 'tm' + (isTimeLeftLow(leftSec) ? ' low' : '');
 }
+function publicGamePingMs(room) {
+  return estimatedHostPingMs(ownRttEstimateMs(publicGamesFetchDurations), publicRoomHostRttMs(room));
+}
 function setPublicGamePing(cell, room) {
-  const ms = estimatedHostPingMs(ownRttEstimateMs(publicGamesFetchDurations), publicRoomHostRttMs(room));
+  const ms = publicGamePingMs(room);
   const badge = document.createElement('span');
   badge.className = ('ping ' + pingBandClass(ms)).trim();
   badge.append(document.createElement('i'), document.createTextNode(formatPingEstimate(ms)));
@@ -564,6 +567,7 @@ function buildPublicGameRow(room) {
   nameCell.className = 'nm';
   nameCell.textContent = room.title;
   const playersCell = document.createElement('td');
+  playersCell.className = 'pl';
   playersCell.textContent = room.players + '/' + room.max;
   const sizeCell = document.createElement('td');
   sizeCell.textContent = t(publicGameSizeKey(room.code));
@@ -581,25 +585,40 @@ function buildPublicGameRow(room) {
   row.append(nameCell, playersCell, sizeCell, timeCell, pingCell, joinCell);
   return row;
 }
+function fillPublicGamePick(room) {
+  $('#pubPickName').textContent = room.title;
+  $('#pubPickPlayers').textContent = room.players + '/' + room.max;
+  $('#pubPickSize').textContent = t(publicGameSizeKey(room.code));
+  setPublicGameTime($('#pubPickTime'), room.leftSec);
+  setPublicGamePing($('#pubPickPing'), room);
+  $('#pubPickJoin').onclick = () => joinPublicGame(room.code);
+}
 function renderPublicGames() {
   const table = $('#pubTable'), body = $('#pubTable tbody'), msg = $('#pubMsg'), count = $('#pubCount');
-  const empty = $('#pubEmpty'), create = $('#pubCreate');
-  if (!table || !body || !msg || !count || !empty || !create) return;
+  const empty = $('#pubEmpty'), loading = $('#pubLoading'), pick = $('#pubPick'), listHead = $('#pubListHead'), foot = $('#pubFoot');
+  if (!table || !body || !msg || !count || !empty || !loading || !pick || !listHead || !foot) return;
   const loaded = publicGamesFetchedAtMs > 0 && !publicGamesFailed;
   const elapsedSec = Math.max(0, Math.floor((Date.now() - publicGamesFetchedAtMs) / 1000));
   const rooms = loaded ? visiblePublicRooms(publicGamesList, elapsedSec) : [];
-  msg.textContent = publicGamesFailed ? t('pub.error') : '';
+  const pickedRoom = pickRecommendedGame(rooms, publicGamePingMs);
+  const otherRooms = rooms.filter(room => room !== pickedRoom);
   msg.classList.toggle('hidden', !publicGamesFailed);
+  loading.classList.toggle('hidden', loaded || publicGamesFailed);
+  foot.classList.toggle('hidden', !loaded);
+  $('#pubRefresh').disabled = !loaded && !publicGamesFailed;
   count.textContent = loaded ? t(rooms.length === 1 ? 'pub.countOne' : 'pub.count', { n: rooms.length }) : '';
-  table.classList.toggle('hidden', rooms.length === 0);
+  pick.classList.toggle('hidden', !pickedRoom);
+  if (pickedRoom) fillPublicGamePick(pickedRoom);
+  $('#pubListTitle').textContent = t(pickedRoom ? 'pub.others' : 'pub.all');
+  listHead.classList.toggle('hidden', otherRooms.length === 0);
+  table.classList.toggle('hidden', otherRooms.length === 0);
   empty.classList.toggle('hidden', !loaded || rooms.length > 0);
-  create.classList.toggle('hidden', !loaded || rooms.length > 0);
-  const renderedKey = rooms.map(room => room.code + ':' + room.players + '/' + room.max).join('|');
+  const renderedKey = otherRooms.map(room => room.code + ':' + room.players + '/' + room.max).join('|');
   if (renderedKey !== publicGamesRenderedKey) {
-    body.replaceChildren(...rooms.map(buildPublicGameRow));
+    body.replaceChildren(...otherRooms.map(buildPublicGameRow));
     publicGamesRenderedKey = renderedKey;
   } else {
-    rooms.forEach((room, index) => {
+    otherRooms.forEach((room, index) => {
       setPublicGameTime(body.rows[index].cells[3], room.leftSec);
       setPublicGamePing(body.rows[index].cells[4], room);
     });
@@ -622,14 +641,16 @@ function joinPublicGame(code) {
     const joinNameInput = $('#joinName'); if (joinNameInput) joinNameInput.focus();
     return;
   }
-  const joinStatus = $('#joinStatus'); if (joinStatus) joinStatus.textContent = t('join.connecting');
+  showJoinStatus(t('join.connecting'), false, 'joinCode');
   netJoin(code, '', err => {
     publicGamesJoining = false;
-    if (err) { if (joinStatus) joinStatus.textContent = netErrText(err); return; }
+    if (err) { reportJoinError(err); return; }
     startMatch();
   });
 }
 onClick('pubRefresh', fetchPublicGames);
+onClick('pubRetry', fetchPublicGames);
+onClick('pubHaveCode', showJoinPanel);
 onClick('pubCreate', () => { const hostButton = $('#mpHostBtn'); if (hostButton) hostButton.onclick(); });
 onClick('publicBack', () => showPanel('mpPanel'));
 const HOST_INPUT_IDS = ['hostVisibility', 'hostMax', 'hostPolice', 'hostDuration', 'hostDayNight', 'hostSize'];
@@ -733,6 +754,7 @@ function fmtWait(ms) {
 function updateQueuePanel() {
   const q = net.queue; if (!q) return;
   const pos = $('#queuePos'); if (pos) pos.textContent = t('queue.posFmt', { n: q.pos });
+  const sub = $('#queueSub'); if (sub) sub.textContent = t('queue.sub', { rooms: q.rooms, max: q.max });
   const why = $('#queueWhy'); if (why) why.textContent = t('queue.why', { rooms: q.rooms, max: q.max });
   const eta = $('#queueEta'); if (eta) eta.textContent = fmtWait(netQueueEta());
 }
@@ -740,12 +762,69 @@ function showQueuePanel() {
   updateQueuePanel();
   showPanel('queuePanel');
 }
-onClick('queueCancel', () => { netCancelQueue(); showPanel('hostPanel'); });
+function leaveQueue() {
+  netCancelQueue();
+  showPanel('hostPanel');
+}
+onClick('queueCancel', leaveQueue);
+onClick('queueBack', leaveQueue);
+onClick('queueJoin', () => { netCancelQueue(); showJoinPanel(); });
 
-onClick('inviteShare', () => shareInvite($('#inviteShare')));
-onClick('inviteCopy', () => copyInvite($('#inviteCopy')));
+function buildInviteSeat(state, guestName) {
+  const seat = document.createElement('div');
+  seat.className = 'seat ' + state;
+  const avatar = document.createElement('span');
+  avatar.className = 'av';
+  if (state === 'you') avatar.append(makeIcon('crown-simple'));
+  if (state === 'taken') avatar.append(makeIcon('user'));
+  const label = document.createElement('span');
+  if (state === 'you') {
+    const role = document.createElement('small');
+    role.dataset.i18n = 'invite.youHost';
+    role.textContent = t('invite.youHost');
+    label.append(playerName, role);
+  } else if (state === 'taken') {
+    label.textContent = guestName;
+  } else {
+    label.dataset.i18n = 'invite.seatFree';
+    label.textContent = t('invite.seatFree');
+  }
+  seat.append(avatar, label);
+  return seat;
+}
+function renderInviteSeats() {
+  const seatList = $('#inviteSeats'); if (!seatList) return;
+  const guestNames = [...net.players.values()].map(player => player.name);
+  const seats = seatStates(net.players.size + 1, net.maxPlayers);
+  seatList.replaceChildren(...seats.map((state, seatIndex) => buildInviteSeat(state, guestNames[seatIndex - 1])));
+}
+function fillHostedRoomPanels(intent) {
+  const codeTiles = $('#inviteCode');
+  if (codeTiles) {
+    codeTiles.replaceChildren(...[...ROOM_CODE].map(letter => {
+      const tile = document.createElement('span');
+      tile.textContent = letter;
+      return tile;
+    }));
+    codeTiles.setAttribute('aria-label', ROOM_CODE);
+  }
+  const link = $('#inviteLink'); if (link) link.value = inviteLink();
+  const nativeShare = document.body.classList.contains('touch') && typeof navigator.share === 'function';
+  $('#inviteShare').classList.toggle('hidden', !nativeShare);
+  $('#inviteCopy').classList.toggle('hidden', nativeShare);
+  const summary = matchSummaryParts({ visibility: intent.isPublic === true ? 'public' : 'private', maxPlayers: +intent.maxP, minutes: +intent.mins }).join(' · ');
+  for (const summaryId of ['#inviteSummary', '#queueSummary']) { const summaryEl = $(summaryId); if (summaryEl) summaryEl.textContent = summary; }
+}
+function cancelHostedGame() {
+  netShutdown();
+  showMenu();
+}
+
+onClick('inviteShare', () => shareInvite($('#inviteShare span')));
+onClick('inviteCopy', () => copyInvite($('#inviteCopy span')));
 onClick('invitePlay', () => startMatch(false));   // NB: without the lambda the click event would arrive as `resume` (truthy) and skip the clock init → timer stuck at 0:00
-onClick('inviteBack', () => { netShutdown(); showMenu(); });
+onClick('inviteBack', cancelHostedGame);
+onClick('inviteCancel', cancelHostedGame);
 onClick('pauseShare', () => shareInvite($('#pauseShare')));
 
 // ---- Join: panel with name + code + password ----
@@ -756,16 +835,53 @@ function showJoinPanel() {
   const n = $('#joinName'); if (n) n.value = playerName;
   const c = $('#joinCode'); if (c) c.value = ROOM_FROM_URL || (intent && intent.code) || '';
   const p = $('#joinPass'); if (p) p.value = intent && intent.code === ROOM_CODE ? intent.pass || '' : '';
-  const st = $('#joinStatus'); if (st) st.textContent = '';
+  setJoinPasswordShown(!!(p && p.value));
+  showJoinStatus('', false, 'joinCode');
+  updateJoinSummary();
   showPanel('joinPanel');
 }
+function setJoinPasswordShown(shown) {
+  const passField = $('#joinPassField'); if (passField) passField.classList.toggle('hidden', !shown);
+  const passToggle = $('#joinPassToggle'); if (passToggle) passToggle.classList.toggle('hidden', shown);
+}
+function revealJoinPassword() {
+  setJoinPasswordShown(true);
+  const passInput = $('#joinPass'); if (passInput) passInput.focus();
+}
+function showJoinStatus(text, isError, fieldId) {
+  const joinStatus = $('#joinStatus'); if (!joinStatus) return;
+  const fieldInput = $('#' + fieldId);
+  if (fieldInput) fieldInput.parentNode.appendChild(joinStatus);
+  joinStatus.textContent = text;
+  joinStatus.classList.toggle('err', isError);
+  const codeInput = $('#joinCode'); if (codeInput) codeInput.classList.toggle('bad', isError && fieldId === 'joinCode');
+}
+function reportJoinError(err) {
+  const passInput = $('#joinPass');
+  const messageKey = joinErrorKey(err, !!(passInput && passInput.value));
+  if (err === 'pass') revealJoinPassword();
+  showJoinStatus(messageKey ? t(messageKey) : netErrText(err), true, err === 'pass' ? 'joinPass' : 'joinCode');
+}
+function updateJoinSummary() {
+  const summary = $('#joinSummary'); if (!summary) return;
+  const code = ($('#joinCode') ? $('#joinCode').value : '').trim().toUpperCase();
+  summary.textContent = '';
+  if (!code) return;
+  const codeText = document.createElement('b');
+  codeText.textContent = code;
+  summary.append(t('join.room') + ' ', codeText);
+}
+onClick('joinPassToggle', revealJoinPassword);
+{
+  const joinCodeInput = $('#joinCode');
+  if (joinCodeInput) joinCodeInput.addEventListener('input', updateJoinSummary);
+}
 onClick('joinGo', () => {
-  const st = $('#joinStatus');
   const name = $('#joinName') ? $('#joinName').value.trim() : playerName;
   const code = ($('#joinCode') ? $('#joinCode').value : '').trim().toUpperCase();
   const pass = $('#joinPass') ? $('#joinPass').value : '';
   if (!name) { const n = $('#joinName'); if (n) { n.focus(); n.placeholder = t('name.required'); } return; }
-  if (!/^[A-Z0-9]{4,12}$/.test(code)) { if (st) st.textContent = t('join.badCode'); return; }
+  if (!/^[A-Z0-9]{4,12}$/.test(code)) { showJoinStatus(t('join.badCode'), true, 'joinCode'); return; }
   playerName = name; store.set('name', playerName);
   if (code !== ROOM_CODE) {
     // The city has already been generated from a different seed: store the intent and reload
@@ -776,9 +892,9 @@ onClick('joinGo', () => {
     return;
   }
   store.set('joinIntent', null);
-  if (st) st.textContent = t('join.connecting');
+  showJoinStatus(t('join.connecting'), false, 'joinCode');
   netJoin(code, pass, err => {
-    if (err) { if (st) st.textContent = netErrText(err); return; }
+    if (err) { reportJoinError(err); return; }
     startMatch();
   });
 });
@@ -947,8 +1063,7 @@ else if (_hostIntent && ROOM_FROM_URL === _hostIntent.code) {
   if (_hostIntent.name) { playerName = _hostIntent.name; store.set('name', playerName); }
   gameMinutes = _hostIntent.mins;
   showPanel('invitePanel');
-  const c = $('#inviteCode'); if (c) c.textContent = ROOM_CODE;
-  const l = $('#inviteLink'); if (l) l.value = inviteLink();
+  fillHostedRoomPanels(_hostIntent);
   netStartHost(_hostIntent.pass, _hostIntent.maxP, _hostIntent.police !== false, err => {
     if (err) {
       showPanel('hostPanel');
@@ -964,9 +1079,9 @@ else if (_hostIntent && ROOM_FROM_URL === _hostIntent.code) {
 else if (_joinIntent && _joinIntent.auto && ROOM_FROM_URL === _joinIntent.code && playerName) {
   store.set('joinIntent', null);
   showJoinPanel();
-  const autoJoinStatus = $('#joinStatus'); if (autoJoinStatus) autoJoinStatus.textContent = t('join.connecting');
+  showJoinStatus(t('join.connecting'), false, 'joinCode');
   netJoin(_joinIntent.code, '', err => {
-    if (err) { if (autoJoinStatus) autoJoinStatus.textContent = netErrText(err); return; }
+    if (err) { reportJoinError(err); return; }
     startMatch();
   });
 }

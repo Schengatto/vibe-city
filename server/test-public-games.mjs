@@ -10,7 +10,8 @@ const helpers = vm.runInNewContext(
   readSource('public-games.js') +
   '\n({ publicGameSizeKey, formatTimeLeft, isTimeLeftLow, visiblePublicRooms, isPublicRoomFull, publicRoomsUrl, serverHttpBase,' +
   ' recentFetchDurations, ownRttEstimateMs, publicRoomHostRttMs, estimatedHostPingMs, pingBandClass, formatPingEstimate,' +
-  ' PUBLIC_ROOM_RTT_SAMPLES, PING_MID_MS, PING_BAD_MS });'
+  ' PUBLIC_ROOM_RTT_SAMPLES, PING_MID_MS, PING_BAD_MS, PICK_MIN_LEFT_SEC, pickRecommendedGame });',
+  { t: key => '<' + key + '>' }
 );
 
 console.log('1) size key from the room code');
@@ -97,7 +98,40 @@ ok(helpers.estimatedHostPingMs(null, 10) === null && helpers.estimatedHostPingMs
 ok(helpers.estimatedHostPingMs(40, 0) === 40, 'server-sim room = own RTT');
 ok(helpers.pingBandClass(79) === '' && helpers.pingBandClass(80) === 'mid' && helpers.pingBandClass(159) === 'mid', 'green below 80, yellow below 160');
 ok(helpers.pingBandClass(160) === 'bad' && helpers.pingBandClass(null) === 'off', 'red from 160, off when unknown');
-ok(helpers.formatPingEstimate(85) === '~85 ms' && helpers.formatPingEstimate(null) === '—', 'ping label');
+ok(helpers.formatPingEstimate(85) === '~85 ms' && helpers.formatPingEstimate(null) === '<pub.pingUnknown>', 'ping label, unknown through its key');
+
+console.log('8) recommended room');
+const pingByCode = pings => room => pings[room.code] === undefined ? null : pings[room.code];
+const openRoom = (code, extra) => ({ code, players: 1, max: 4, leftSec: 600, ...extra });
+ok(helpers.PICK_MIN_LEFT_SEC === 120, 'pick needs more than 2 minutes left');
+ok(helpers.pickRecommendedGame([openRoom('A'), openRoom('B')], pingByCode({ A: 90, B: 40 })).code === 'B', 'lowest known ping wins');
+ok(helpers.pickRecommendedGame([openRoom('A', { players: 4 }), openRoom('B')], pingByCode({ A: 10, B: 90 })).code === 'B', 'a full room is skipped even with the best ping');
+ok(helpers.pickRecommendedGame([openRoom('A', { leftSec: 100 }), openRoom('B')], pingByCode({ A: 10, B: 90 })).code === 'B', 'a room under 2 minutes is skipped');
+ok(helpers.pickRecommendedGame([openRoom('A', { leftSec: 120 }), openRoom('B')], pingByCode({ A: 10, B: 90 })).code === 'B', 'exactly 2 minutes is not enough');
+ok(helpers.pickRecommendedGame([openRoom('A', { leftSec: null })], pingByCode({ A: 10 })).code === 'A', 'a room without a time limit qualifies');
+ok(helpers.pickRecommendedGame([openRoom('A'), openRoom('B')], pingByCode({})).code === 'A', 'all pings unknown -> first open room');
+ok(helpers.pickRecommendedGame([openRoom('A'), openRoom('B')], pingByCode({ B: 200 })).code === 'B', 'unknown ping ranks after every known one');
+ok(helpers.pickRecommendedGame([openRoom('A'), openRoom('B')], pingByCode({ A: 50, B: 50 })).code === 'A', 'ties keep list order');
+ok(helpers.pickRecommendedGame([openRoom('A', { players: 4 }), openRoom('B', { players: 6, max: 6 })], pingByCode({ A: 10 })) === null, 'only full rooms -> no pick');
+ok(helpers.pickRecommendedGame([], pingByCode({})) === null, 'no rooms -> no pick');
+
+console.log('9) public games screen layout');
+const publicMarkup = indexHtml.slice(indexHtml.indexOf('<div id="publicPanel"'), indexHtml.indexOf('<div id="hostPanel"'));
+ok(['pubPick', 'pubPickJoin', 'pubLoading', 'pubRetry', 'pubTable', 'pubEmpty', 'pubCreate', 'pubCount', 'pubRefresh'].every(id => publicMarkup.includes('id="' + id + '"')), 'the public screen has the pick, loading, retry, table and empty parts');
+ok(/<header class="scr-head">\s*<button id="publicBack" class="back-arrow"/.test(publicMarkup), 'back is the header arrow');
+ok((publicMarkup.match(/class="skel-row"/g) || []).length === 3, 'loading shows 3 skeleton rows');
+ok(/id="pubPickJoin" class="btn-gold"/.test(publicMarkup), 'the pick joins with the gold button');
+const renderSource = functionSource('renderPublicGames');
+ok(renderSource.includes('pickRecommendedGame(rooms, publicGamePingMs)') && renderSource.includes('rooms.filter(room => room !== pickedRoom)'), 'render picks a room and keeps it out of the other rows');
+ok(functionSource('publicGamePingMs').includes('estimatedHostPingMs(ownRttEstimateMs(publicGamesFetchDurations), publicRoomHostRttMs(room))') && functionSource('setPublicGamePing').includes('publicGamePingMs(room)'), 'pick and ping cell share one ping estimate');
+ok(functionSource('fillPublicGamePick').includes('joinPublicGame(room.code)'), 'the pick button joins its room');
+ok(!/innerHTML|insertAdjacentHTML/.test(functionSource('fillPublicGamePick')), 'the pick is filled without HTML');
+const styleSource = indexHtml.slice(indexHtml.indexOf('<style>'), indexHtml.indexOf('</style>'));
+const legacyPingSelectors = ['.ping', '.ping i', '.ping.mid i', '.ping.bad i', '.ping.off i'];
+const pingSelectors = (styleSource.replace(/\/\*[\s\S]*?\*\//g, '').match(/[^{}]+(?=\{)/g) || [])
+  .map(prelude => prelude.trim()).filter(prelude => !prelude.startsWith('@'))
+  .flatMap(prelude => prelude.split(',')).map(selector => selector.trim()).filter(selector => /\.ping\b/.test(selector));
+ok(pingSelectors.length > 0 && pingSelectors.every(selector => legacyPingSelectors.includes(selector) || selector.startsWith('#publicPanel ') || selector.startsWith('#mpBadge ')), 'no new rule targets bare .ping outside #publicPanel and #mpBadge');
 
 console.log(`\n${pass} passed, ${fail} failed`);
 process.exit(fail ? 1 : 0);
