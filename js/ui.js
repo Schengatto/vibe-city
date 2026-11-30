@@ -499,7 +499,29 @@ onClick('settingsBack', showMenu);
 // not wait on the network to open.
 onClick('boardBtn', () => { showPanel('boardPanel'); renderBoardPanel(); });
 onClick('boardBack', showMenu);
-onClick('howtoBtn', () => showPanel('howtoPanel'));
+function howtoTabButtons() { return [...document.querySelectorAll('#howtoTabs [role="tab"]')]; }
+function selectHowtoTab(tabId) {
+  for (const tab of howtoTabButtons()) {
+    const selected = tab.dataset.tab === tabId;
+    tab.setAttribute('aria-selected', String(selected));
+    tab.tabIndex = selected ? 0 : -1;
+    const panel = document.getElementById(tab.getAttribute('aria-controls'));
+    if (panel) panel.hidden = !selected;
+  }
+}
+for (const tab of howtoTabButtons()) {
+  tab.addEventListener('click', () => selectHowtoTab(tab.dataset.tab));
+  tab.addEventListener('keydown', event => {
+    const step = { ArrowRight: 1, ArrowLeft: -1 }[event.key];
+    if (!step) return;
+    event.preventDefault();
+    const tabs = howtoTabButtons();
+    const nextTab = tabs[(tabs.indexOf(tab) + step + tabs.length) % tabs.length];
+    selectHowtoTab(nextTab.dataset.tab);
+    nextTab.focus();
+  });
+}
+onClick('howtoBtn', () => { selectHowtoTab('jobs'); showPanel('howtoPanel'); });
 onClick('howtoBack', showMenu);
 onClick('resumeBtn', togglePause);
 onClick('pauseMissions', () => { togglePause(); toggleMissions(); });

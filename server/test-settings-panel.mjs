@@ -58,5 +58,52 @@ console.log('3) settings wiring');
   ok(backLine.trim() === "onClick('settingsBack', showMenu);", 'back stores nothing');
 }
 
+const howtoMarkup = sliceBetween(html, '<div id="howtoPanel"', '<div id="credits"');
+const css = html.slice(html.indexOf('<style>'), html.indexOf('</style>'));
+const i18nSource = fs.readFileSync(path.join(rootDir, 'js', 'i18n.js'), 'utf8');
+
+console.log('4) how to play tabs');
+{
+  ok(/<div id="howtoPanel" class="menu-screen[ "]/.test(html), 'how to play is a menu screen');
+  ok(/class="scr-head"[^]*?id="howtoBack" class="back-arrow"/.test(howtoMarkup), 'back is the header arrow');
+  ok(/id="howtoTabs"[^>]*role="tablist"/.test(howtoMarkup), 'the tabs are a tablist');
+  ok(howtoMarkup.includes('data-i18n="howto.goal"') && howtoMarkup.indexOf('data-i18n="howto.goal"') < howtoMarkup.indexOf('role="tabpanel"'), 'the goal lead sits above the panels');
+  const tabs = [...howtoMarkup.matchAll(/<button[^>]*role="tab"[^>]*>/g)].map(match => match[0]);
+  ok(tabs.length === 3, 'three tabs');
+  const panelIds = { jobs: 'howtoJobs', city: 'howtoCity', controls: 'howtoControls' };
+  for (const [tabId, panelId] of Object.entries(panelIds)) {
+    const tab = tabs.find(tag => tag.includes(`data-tab="${tabId}"`)) || '';
+    ok(tab.includes(`aria-controls="${panelId}"`) && /aria-selected="(true|false)"/.test(tab), `tab ${tabId} controls ${panelId}`);
+    ok(new RegExp(`id="${panelId}"[^>]*role="tabpanel"`).test(howtoMarkup), `${panelId} is a tabpanel`);
+  }
+  ok(howtoMarkup.includes('class="howto-kb"') && howtoMarkup.includes('class="howto-touch"'), 'both control columns are in the markup');
+  ok(/<kbd class="keycap">/.test(i18nSource), 'keys render as keycaps');
+  const hidingRules = [...css.matchAll(/([^{}]*)\{([^}]*)\}/g)].filter(([, selector, body]) => /body\.touch|:not\(\.touch\)/.test(selector) && /#howtoPanel/.test(selector) && /display\s*:\s*none/.test(body));
+  ok(hidingRules.every(([, selector]) => !/\.howto-(kb|touch)\s*(,|$)/.test(selector.trim())), 'no rule hides a control column by device');
+  ok(/body\.touch #howtoPanel \.howto-touch \{[^}]*order:-1/.test(css), 'touch devices see the touch column first');
+  const controlsPanel = sliceBetween(howtoMarkup, 'id="howtoControls"', '</section>');
+  ok(controlsPanel.includes('data-i18n="howto.volume"'), 'the volume tip sits under the controls');
+  ok(/function selectHowtoTab\(tabId\)/.test(uiSource) && /onClick\('howtoBtn', \(\) => \{[^}]*selectHowtoTab\('jobs'\)/.test(uiSource), 'opening how to play selects the jobs tab');
+  ok(/ArrowRight/.test(uiSource) && /ArrowLeft/.test(uiSource), 'arrow keys move between tabs');
+}
+
+console.log('5) how to play copy');
+{
+  const context = { localStorage: { getItem: () => null, setItem() {} }, navigator: { language: 'it-IT' } };
+  vm.createContext(context);
+  vm.runInContext(i18nSource + '\n;globalThis.catalog = STR;', context);
+  const emoji = /[\u{1F000}-\u{1FAFF}\u{2600}-\u{27BF}\u{2B00}-\u{2BFF}\u{23E9}-\u{23FA}\u{FE0F}]/u;
+  for (const lang of ['it', 'en']) {
+    const howtoEntries = Object.entries(context.catalog[lang]).filter(([key]) => key.startsWith('howto.'));
+    ok(howtoEntries.length > 30, `${lang} has the how to play strings`);
+    ok(howtoEntries.every(([, value]) => !emoji.test(String(value))), `${lang} how to play strings carry no emoji`);
+    const order = howtoEntries.map(([key]) => key).filter(key => /^howto\.(job|city|kb|t)\d+$/.test(key));
+    const expected = [1, 2, 3, 4, 5].map(n => 'howto.job' + n).concat([1, 2, 3, 4, 5, 6].map(n => 'howto.city' + n), [1, 2, 3, 4, 5, 6, 7, 8, 9].map(n => 'howto.kb' + n), [1, 2, 3, 4, 5, 6, 7].map(n => 'howto.t' + n));
+    ok(JSON.stringify(order) === JSON.stringify(expected), `${lang} keeps the LIBRE-44 order`);
+  }
+  const markupOrder = [...howtoMarkup.matchAll(/data-i18n(?:-html)?="(howto\.(?:job|city|kb|t)\d+)"/g)].map(match => match[1]);
+  ok(markupOrder.join() === ['job1', 'job2', 'job3', 'job4', 'job5', 'city1', 'city2', 'city3', 'city4', 'city5', 'city6', 'kb1', 'kb2', 'kb3', 'kb4', 'kb5', 'kb6', 'kb7', 'kb8', 'kb9', 't1', 't2', 't3', 't4', 't5', 't6', 't7'].map(key => 'howto.' + key).join(), 'the markup keeps the LIBRE-44 order');
+}
+
 console.log(`\n${pass} passed, ${fail} failed`);
 process.exit(fail ? 1 : 0);
