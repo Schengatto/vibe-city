@@ -14,6 +14,7 @@ process.env.BOARDS_FILE = path.join(fs.mkdtempSync(path.join(os.tmpdir(), 'lc-sh
 const { validateRun, hasValidator, validatorFor } = require('./run-validate.js');
 require('./validators');
 const { checkShiftLog, shiftScoreExtras } = require('./validators/shift.js');
+shiftScoreExtras.length = 0;
 const { loadPureScript } = require('./pure-scripts.js');
 const { jobScore, SHIFT_MINUTES, SHIFT_RULES_VERSION } = loadPureScript('job-score.js', ['jobScore', 'SHIFT_MINUTES', 'SHIFT_RULES_VERSION']);
 

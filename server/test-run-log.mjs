@@ -27,7 +27,7 @@ function makeContext() {
     var $ = () => null;
     var t = key => key;
   `, context);
-  for (const file of ['game-events.js', 'job-score.js', 'run.js', 'run-log.js']) vm.runInContext(read(file), context, { filename: file });
+  for (const file of ['game-events.js', 'job-score.js', 'combo.js', 'run.js', 'run-log.js', 'combo-run.js']) vm.runInContext(read(file), context, { filename: file });
   return context;
 }
 const evaluate = (context, source) => JSON.parse(vm.runInContext(`JSON.stringify(${source})`, context));
@@ -83,7 +83,7 @@ vm.runInContext(`
   matchElapsedFrames = 60;
   runConfig = { mode: 'shift', job: 'taxi', minutes: 5, roomCode: 'PSHIFT', mutators: [] };
   startRun();
-  gameEvents.on('job:complete', payload => { if (payload.job === runState.job) runState.score += jobScore(payload); });
+  gameEvents.on('job:complete', payload => { if (payload.job === runState.job) runState.score += Math.round(jobScore(payload) * runScoreMultiplier(payload)); });
   const at = (frame, type, payload) => { matchElapsedFrames = 60 + frame; gameEvents.emit(type, payload); };
   at(120, 'job:pickup', { job: 'taxi', x: 1840.4, y: 2210.6 });
   at(120, 'job:start', { job: 'taxi', x: 1840.4, y: 2210.6, pay: 35, timerTotal: 640 });
@@ -102,7 +102,8 @@ vm.runInContext(`
   matchElapsedFrames = 60 + 18000;
 `, context);
 const busLog = evaluate(context, 'encodeShiftLog(runState, matchElapsedFrames - runState.startFrame)');
-ok(busLog.frames === 18000 && busLog.events.length === 11, 'frames counted from the run start, eleven tuples encoded');
+ok(busLog.frames === 18000 && busLog.events.length === 12, 'frames counted from the run start, twelve tuples encoded');
+ok(same(busLog.events.find(tuple => tuple[0] === 'cb'), ['cb', 1140, 'fail', 1]), 'the late fare breaks the x1 streak, the pd after it does not');
 ok(same(busLog.events.find(tuple => tuple[0] === 'vd'), ['vd', 320, 8]), 'damage under the run.js minimum is not recorded, the rest is rounded');
 const startedAt = Date.UTC(2026, 10, 25, 12);
 const run = { mode: 'shift', job: 'taxi', roomCode: 'PSHIFT', mutators: [], startedAt, nonce: 'nonce' };
