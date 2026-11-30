@@ -705,6 +705,12 @@
   #hostPanel .add-link:hover { background:var(--menu-ink-800); color:var(--menu-text); }
   #hostPanel .add-link .ico { font-size:16px; }
   #hostPanel .mpstatus:empty { display:none; }
+  @media (min-width:761px) {
+    #start:has(#spPanel:not(.hidden), #hostPanel:not(.hidden)) :is(h1, .tag) { display:none; }
+    #spPanel, #hostPanel { margin-top:0; gap:16px; }
+    #spPanel .setup-body { row-gap:16px; }
+    #spPanel .group-mut { gap:8px; padding-top:16px; }
+  }
   @media (max-width:760px) {
     #namePanel { padding:20px 16px; }
     #nameLangBtn .lang-full { display:none; }
