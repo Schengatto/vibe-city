@@ -5,7 +5,7 @@ const path = require('node:path');
 const vm = require('node:vm');
 
 const PURE_DIRS = [path.resolve(__dirname, 'sim'), path.resolve(__dirname, '..', 'js')];
-const PURE_FILES = ['job-score.js', 'challenge-def.js'];
+const PURE_FILES = ['job-score.js', 'challenge-def.js', 'ghost.js', 'race-track.js'];
 const RUN_TIMEOUT_MS = 1000;
 
 const contexts = new Map();

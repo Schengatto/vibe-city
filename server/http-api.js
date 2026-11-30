@@ -21,7 +21,7 @@ const FORMAT_CHARS_PATTERN = /\p{Cf}/u;
 
 const ERROR_STATUS = {
   bad_request: 400, unsupported_mode: 400, bad_name: 400, challenge_mismatch: 400, mutators_not_allowed: 400,
-  race_unknown: 400, bad_token: 401, method_not_allowed: 405, timeout: 408, challenge_not_current: 409,
+  race_unknown: 400, bad_token: 401, not_found: 404, method_not_allowed: 405, timeout: 408, challenge_not_current: 409,
   token_expired: 410, too_large: 413, unsupported_type: 415, rejected: 422, rate_limited: 429, server_error: 500,
 };
 const START_CHECK_ERRORS = new Set(['challenge_mismatch', 'challenge_not_current', 'mutators_not_allowed', 'race_unknown']);
@@ -30,6 +30,7 @@ const BUCKET_RATES = {
   submit: { perMinute: 10, burst: 4 },
   boards: { perMinute: 60, burst: 20 },
   challenges: { perMinute: 30, burst: 10 },
+  ghosts: { perMinute: 20, burst: 5 },
 };
 const GLOBAL_BUCKET_RATES = { submit: { perMinute: 600, burst: 600 } };
 const MAPPED_IPV4_PATTERN = /^::ffff:(\d{1,3}(?:\.\d{1,3}){3})$/i;
