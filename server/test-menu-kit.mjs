@@ -137,11 +137,13 @@ console.log('matchSummaryParts');
     context.options = options;
     return JSON.stringify(vm.runInContext('matchSummaryParts(options)', context));
   };
-  ok(summarize('it', { violence: true, minutes: 0, size: 'M', dayNight: false, mutatorCount: 2 }) === JSON.stringify(['con armi', 'senza limite', 'media', 'sempre giorno', '2 modificatori']), 'free play parts, italian, no limit and two mutators');
-  ok(summarize('it', { violence: false, minutes: 10, size: 'P', dayNight: true, mutatorCount: 0 }) === JSON.stringify(['senza armi', '10 min', 'piccola', 'giorno e notte']), 'no mutator part when the count is zero');
-  ok(summarize('it', { violence: true, minutes: 5, size: 'G', dayNight: true, mutatorCount: 1 }) === JSON.stringify(['con armi', '5 min', 'grande', 'giorno e notte', '1 modificatore']), 'singular mutator part');
-  ok(summarize('en', { visibility: 'public', maxPlayers: 4, police: true, minutes: 15, size: 'G', dayNight: true }) === JSON.stringify(['public', '4 players', 'with police', '15 min', 'large', 'day and night']), 'host parts, english');
-  ok(summarize('en', { visibility: 'private', police: false }) === JSON.stringify(['private', 'no police']), 'only the present keys produce parts');
+  ok(summarize('it', { violence: true, minutes: 0, size: 'M', dayNight: false, mutatorCount: 2 }) === JSON.stringify(['Con armi', 'senza limite', 'media', 'sempre giorno', '2 modificatori']), 'free play parts, italian, no limit and two mutators');
+  ok(summarize('it', { violence: false, minutes: 10, size: 'P', dayNight: true, mutatorCount: 0 }) === JSON.stringify(['Senza armi', '10 min', 'piccola', 'giorno e notte']), 'no mutator part when the count is zero');
+  ok(summarize('it', { violence: true, minutes: 5, size: 'G', dayNight: true, mutatorCount: 1 }) === JSON.stringify(['Con armi', '5 min', 'grande', 'giorno e notte', '1 modificatore']), 'singular mutator part');
+  ok(summarize('en', { visibility: 'public', maxPlayers: 4, police: true, minutes: 15, size: 'G', dayNight: true }) === JSON.stringify(['Public', '4 players', 'with police', '15 min', 'large', 'day and night']), 'host parts, english');
+  ok(summarize('en', { visibility: 'private', police: false }) === JSON.stringify(['Private', 'no police']), 'only the present keys produce parts');
+  ok(summarize('it', { visibility: 'private', maxPlayers: 4, minutes: 10 }) === JSON.stringify(['Privata', '4 giocatori', '10 min']), 'only the first part is capitalized, italian');
+  ok(/'sum\.private': 'privata'/.test(i18nSource) && /'sum\.private': 'private'/.test(i18nSource), 'the i18n values stay lowercase');
   ok(summarize('en', {}) === '[]', 'no options, no parts');
 }
 

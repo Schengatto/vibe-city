@@ -67,6 +67,29 @@ for (const id of ['queueBack', 'queueSub', 'queuePos', 'queuePosLabel', 'queueEt
 ok(/<div id="queuePanel" class="menu-screen hidden">/.test(html), 'queue screen uses the menu kit frame');
 ok(/onClick\('queueCancel', leaveQueue\)/.test(uiSource) && /onClick\('queueBack', leaveQueue\)/.test(uiSource), 'the back arrow and the footer button both leave the queue');
 ok(/<footer class="setup-foot">[\s\S]*id="queueCancel"/.test(queueMarkup), 'the footer holds the leave button');
+const queueContext = vm.createContext({ elements: {}, t: (key, params) => key + JSON.stringify(params || {}), fmtWait: () => '', netQueueEta: () => 0 });
+queueContext.$ = selector => (queueContext.elements[selector] ||= { textContent: '' });
+vm.runInContext(functionBody(uiSource, 'updateQueuePanel') + '\n}', queueContext);
+const queueWhyFor = max => {
+  queueContext.net = { queue: { pos: 1, rooms: max, max } };
+  vm.runInContext('updateQueuePanel()', queueContext);
+  return queueContext.elements['#queueWhy'].textContent;
+};
+ok(queueWhyFor(1).startsWith('queue.whyOne'), 'one room at a time uses the singular explanation');
+ok(queueWhyFor(3).startsWith('queue.why{'), 'more rooms use the plural explanation');
+
+console.log('4b) host seat label');
+const fakeElement = () => ({ dataset: {}, children: [], textContent: '', append(...items) { this.children.push(...items); } });
+const seatContext = vm.createContext({ document: { createElement: fakeElement }, makeIcon: () => fakeElement(), t: key => 'T:' + key });
+vm.runInContext(functionBody(uiSource, 'buildInviteSeat') + '\n}', seatContext);
+const hostSeatName = name => {
+  seatContext.playerName = name;
+  return vm.runInContext("buildInviteSeat('you')", seatContext).children[1].children[0];
+};
+const namelessHost = hostSeatName('');
+ok(namelessHost.textContent === 'T:board.you' && namelessHost.dataset.i18n === 'board.you', 'a host without a name falls back to the board.you label, relabelled on language switch');
+const namedHost = hostSeatName('Ada');
+ok(namedHost.textContent === 'Ada' && namedHost.dataset.i18n === undefined, 'a named host shows the name, never translated');
 
 console.log('5) join error messages');
 ok(joinErrorKey('pass', false) === 'join.passNeeded', 'a password error without a typed password asks for one');
@@ -102,6 +125,8 @@ const textOf = (key, english) => {
   if (keyIndex < 0 || (!english && keyIndex > enStart)) return null;
   return /:\s*'((?:[^'\\]|\\.)*)'/.exec(i18nSource.slice(keyIndex))[1];
 };
+ok(textOf('queue.whyOne', false).includes('una partita') && textOf('queue.whyOne', true).includes('one game'), 'the singular queue explanation exists in it and en');
+ok(/@media \(max-width:760px\) \{[^@]*#publicPanel \.scr-head h2 \{[^}]*white-space:nowrap[^}]*text-overflow:ellipsis/.test(html), 'the public games title stays on one line on small screens');
 for (const key of ['join.passNeeded', 'join.passWrong', 'join.full', 'join.notFound', 'join.havePass', 'join.room']) {
   ok(textOf(key, false) && textOf(key, true), key + ' exists in it and en');
 }
