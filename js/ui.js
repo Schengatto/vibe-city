@@ -1073,6 +1073,7 @@ else if (_hostIntent && ROOM_FROM_URL === _hostIntent.code) {
     showPanel('invitePanel');       // if we were in the waiting room: the room is ours now
     netRefreshBadge();
   }, { title: _hostIntent.title, isPublic: _hostIntent.isPublic === true, dayNight: _hostIntent.dayNight !== false });
+  renderInviteSeats();
 }
 // Arrived from an invite link (#room=…): straight to the "join match" panel (which also asks
 // for the name, so it works on a first run too).

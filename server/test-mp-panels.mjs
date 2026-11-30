@@ -54,6 +54,7 @@ ok(/lc\.textContent[^\n]*\n\s*renderInviteSeats\(\);/.test(badgeBody), 'the seat
 const seatsBody = functionBody(uiSource, 'renderInviteSeats') + functionBody(uiSource, 'buildInviteSeat');
 ok(seatsBody.includes('seatStates(net.players.size + 1, net.maxPlayers)'), 'the seats come from seatStates of the lobby count');
 ok(!seatsBody.includes('innerHTML'), 'player names never go through innerHTML');
+ok(/netStartHost\(_hostIntent\.pass[\s\S]*?\}\);\s*\n\s*renderInviteSeats\(\);/.test(uiSource), 'the seats render as soon as the room is created, before the server answers');
 const fillBody = functionBody(uiSource, 'fillHostedRoomPanels');
 ok(fillBody.includes('matchSummaryParts(') && fillBody.includes("'#inviteSummary'") && fillBody.includes("'#queueSummary'"), 'the summary of the created room fills both footers');
 ok(/typeof navigator\.share === 'function'/.test(fillBody), 'the share button shows only where the native share sheet exists');
