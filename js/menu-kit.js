@@ -46,6 +46,7 @@ function matchSummaryParts(options) {
   if (options.size !== undefined) parts.push(t(SUMMARY_SIZE_KEYS[options.size]));
   if (options.dayNight !== undefined) parts.push(t(options.dayNight ? 'sum.dayNightOn' : 'sum.dayNightOff'));
   if (options.mutatorCount > 0) parts.push(options.mutatorCount === 1 ? t('sum.mutatorsOne') : t('sum.mutators', { n: options.mutatorCount }));
+  if (parts.length) parts[0] = parts[0].charAt(0).toLocaleUpperCase() + parts[0].slice(1);
   return parts;
 }
 

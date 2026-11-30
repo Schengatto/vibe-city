@@ -807,7 +807,7 @@ function updateQueuePanel() {
   const q = net.queue; if (!q) return;
   const pos = $('#queuePos'); if (pos) pos.textContent = t('queue.posFmt', { n: q.pos });
   const sub = $('#queueSub'); if (sub) sub.textContent = t('queue.sub', { rooms: q.rooms, max: q.max });
-  const why = $('#queueWhy'); if (why) why.textContent = t('queue.why', { rooms: q.rooms, max: q.max });
+  const why = $('#queueWhy'); if (why) why.textContent = t(q.max === 1 ? 'queue.whyOne' : 'queue.why', { rooms: q.rooms, max: q.max });
   const eta = $('#queueEta'); if (eta) eta.textContent = fmtWait(netQueueEta());
 }
 function showQueuePanel() {
@@ -834,7 +834,10 @@ function buildInviteSeat(state, guestName) {
     const role = document.createElement('small');
     role.dataset.i18n = 'invite.youHost';
     role.textContent = t('invite.youHost');
-    label.append(playerName, role);
+    const name = document.createElement('span');
+    if (playerName) name.textContent = playerName;
+    else { name.dataset.i18n = 'board.you'; name.textContent = t('board.you'); }
+    label.append(name, role);
   } else if (state === 'taken') {
     label.textContent = guestName;
   } else {

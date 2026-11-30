@@ -514,6 +514,7 @@ const STR = {
 
     'queue.title': 'Sala d\'attesa',
     'queue.sub': 'Partite in corso {rooms} su {max}',
+    'queue.whyOne': 'Il server regge bene una partita alla volta. La tua stanza si apre da sola appena finisce: resta su questa schermata.',
     'queue.why': 'Il server regge bene {max} partite alla volta. La tua stanza si apre da sola appena una finisce: resta su questa schermata.',
     'queue.posFmt': '{n}°',
     'queue.posLabel': 'posto in fila',
@@ -1248,6 +1249,7 @@ const STR = {
 
     'queue.title': 'Waiting room',
     'queue.sub': 'Games running {rooms} of {max}',
+    'queue.whyOne': 'The server handles one game at a time well. Your room opens by itself as soon as it finishes: stay on this screen.',
     'queue.why': 'The server handles {max} games at a time well. Your room opens by itself as soon as one finishes: stay on this screen.',
     'queue.posFmt': '#{n}',
     'queue.posLabel': 'place in line',
