@@ -87,5 +87,11 @@ ok(/#btnPause \{[^}]*padding:0[^}]*appearance:none[^}]*outline:none[^}]*font-fam
 ok(/'lad\.hint': 'Premi Tab per chiudere[^']*⏸/.test(i18nSource) && /'lad\.hint': 'Press Tab to close[^']*⏸/.test(i18nSource), 'ladder hint names the pause route on touch');
 ok(/pauseMissions[^\n]*netActive\(\) \|\| isShiftRun\(\)/.test(uiSource), 'pause hides missions in multiplayer and shift runs');
 
+const viewportBound = /width:max-content;[^}]*max-width:calc\(100vw - 24px\)/;
+const toastRule = html.match(/\n  #toast \{[^}]*\}/)[0];
+ok(viewportBound.test(toastRule) && /white-space:normal/.test(toastRule) && !/nowrap/.test(toastRule), '#toast base rule is bounded to the viewport and wraps');
+const emoteBarRule = html.match(/\n  #emoteBar \{[^}]*\}/)[0];
+ok(viewportBound.test(emoteBarRule) && /flex-wrap:wrap/.test(emoteBarRule), '#emoteBar base rule is bounded to the viewport and wraps');
+
 console.log(`\n${pass} passed, ${fail} failed`);
 process.exit(fail ? 1 : 0);
