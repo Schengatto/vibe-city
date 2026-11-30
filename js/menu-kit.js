@@ -102,7 +102,13 @@ function seatStates(count, max) {
   return Array.from({ length: max }, (_, seatIndex) => seatIndex === 0 ? 'you' : seatIndex < occupiedSeats ? 'taken' : 'free');
 }
 
+const JOIN_ERROR_KEYS = { full: 'join.full', notfound: 'join.notFound', badcode: 'join.badCode' };
+
+function joinErrorKey(errCode, passwordTyped) {
+  if (errCode === 'pass') return passwordTyped ? 'join.passWrong' : 'join.passNeeded';
+  return JOIN_ERROR_KEYS[errCode] || null;
+}
 if (typeof module !== 'undefined') module.exports = {
   makeIcon, parseInviteCode, setSegmentValue, syncSegmentedControl, bindSegmentedControls, matchSummaryParts,
-  PLAYER_NAME_MAX, validatePlayerName, nameCounterText, refreshNameField, bindNameField, showNameError, seatStates,
+  PLAYER_NAME_MAX, validatePlayerName, nameCounterText, refreshNameField, bindNameField, showNameError, seatStates, joinErrorKey,
 };

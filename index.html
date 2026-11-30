@@ -669,8 +669,8 @@
   #spPanel .group-mut .group-t { display:flex; align-items:baseline; gap:10px; font-size:15px; font-weight:500; color:var(--menu-text); }
   #spPanel .mut-count { font-size:13px; font-weight:400; color:var(--menu-text-3); }
   #spPanel .mut-count.on { color:var(--menu-gold); }
-  #spPanel .field, #hostPanel .field { width:auto; align-items:stretch; gap:8px; }
-  #spPanel .lbl, #hostPanel .lbl { font-size:13px; color:var(--menu-text-2); }
+  #spPanel .field, #hostPanel .field, #joinPanel .field { width:auto; align-items:stretch; gap:8px; }
+  #spPanel .lbl, #hostPanel .lbl, #joinPanel .lbl { font-size:13px; color:var(--menu-text-2); }
   #start #spPanel .hint, #start #hostPanel .hint { margin:0; padding:0; max-width:none; opacity:1; font-size:13px; line-height:1.35; color:var(--menu-text-3); }
   #spPanel .field .hint, #hostPanel .field .hint { min-height:18px; }
   #spPanel .seg, #hostPanel .seg { align-self:flex-start; }
@@ -706,18 +706,28 @@
   #spPanel .mut-text small { font-size:12px; line-height:1.3; color:var(--menu-text-3); }
   #spPanel .mut-check { opacity:0; color:var(--menu-gold); }
   #spPanel .mut-card:has(input:checked) .mut-check { opacity:1; }
-  #spPanel .setup-foot, #hostPanel .setup-foot { display:flex; align-items:center; justify-content:space-between; gap:16px; padding-top:16px; border-top:1px solid var(--menu-line); }
-  #spPanel .summary, #hostPanel .summary { color:var(--menu-text-2); font-size:14px; }
-  #spPanel .setup-foot .btn-gold, #hostPanel .setup-foot .btn-gold { flex-shrink:0; }
-  #hostPanel .txt { box-sizing:border-box; width:100%; height:44px; padding:0 12px; border-radius:var(--menu-r-ctl); border:1px solid var(--menu-line-strong);
+  #spPanel .setup-foot, #hostPanel .setup-foot, #joinPanel .setup-foot { display:flex; align-items:center; justify-content:space-between; gap:16px; padding-top:16px; border-top:1px solid var(--menu-line); }
+  #spPanel .summary, #hostPanel .summary, #joinPanel .summary { color:var(--menu-text-2); font-size:14px; }
+  #spPanel .setup-foot .btn-gold, #hostPanel .setup-foot .btn-gold, #joinPanel .setup-foot .btn-gold { flex-shrink:0; }
+  :is(#hostPanel, #joinPanel) .txt { box-sizing:border-box; width:100%; height:44px; padding:0 12px; border-radius:var(--menu-r-ctl); border:1px solid var(--menu-line-strong);
     background:var(--menu-ink-950); color:var(--menu-text); font:400 15px 'Rubik','Trebuchet MS',sans-serif; letter-spacing:normal; text-shadow:none; }
-  #hostPanel .txt::placeholder { color:var(--menu-text-3); text-shadow:none; opacity:1; }
-  #hostPanel .txt:focus { border-color:var(--menu-gold); box-shadow:none; }
+  :is(#hostPanel, #joinPanel) .txt::placeholder { color:var(--menu-text-3); text-shadow:none; opacity:1; }
+  :is(#hostPanel, #joinPanel) .txt:focus { border-color:var(--menu-gold); box-shadow:none; }
   #hostPanel .muted { color:var(--menu-text-3); }
-  #hostPanel .add-link { justify-self:start; align-self:flex-start; display:inline-flex; align-items:center; gap:8px; height:36px; padding:0 12px; margin-left:-12px;
+  :is(#hostPanel, #joinPanel) .add-link { justify-self:start; align-self:flex-start; display:inline-flex; align-items:center; gap:8px; height:36px; padding:0 12px; margin-left:-12px;
     border-radius:var(--menu-r-ctl); font-size:14px; color:var(--menu-text-2); }
-  #hostPanel .add-link:hover { background:var(--menu-ink-800); color:var(--menu-text); }
-  #hostPanel .add-link .ico { font-size:16px; }
+  :is(#hostPanel, #joinPanel) .add-link:hover { background:var(--menu-ink-800); color:var(--menu-text); }
+  :is(#hostPanel, #joinPanel) .add-link .ico { font-size:16px; }
+  #joinPanel { position:relative; margin-top:24px; display:flex; flex-direction:column; gap:20px; width:min(420px,100%); min-width:0; padding:24px; }
+  #joinPanel .join-body { display:grid; gap:16px; }
+  #joinPanel .field label.lbl { font:400 13px 'Rubik','Trebuchet MS',sans-serif; letter-spacing:normal; text-transform:none; text-shadow:none; }
+  #joinPanel .txt.code-input { height:56px; padding:0 16px; font:500 24px 'JetBrains Mono',monospace; letter-spacing:.3em; text-align:center; text-transform:uppercase; }
+  #joinPanel .txt.code-input::placeholder { font-size:16px; letter-spacing:normal; text-transform:none; }
+  #joinPanel .txt.bad { border-color:var(--menu-warn); }
+  #joinStatus { font-size:13px; line-height:1.35; color:var(--menu-text-2); }
+  #joinStatus.err { color:var(--menu-warn); }
+  #joinStatus:empty { display:none; }
+  #joinSummary b { font:500 14px 'JetBrains Mono',monospace; color:var(--menu-text); letter-spacing:.08em; }
   #hostPanel .mpstatus:empty { display:none; }
   @media (min-width:761px) {
     #start:has(#spPanel:not(.hidden), #hostPanel:not(.hidden)) :is(h1, .tag) { display:none; }
@@ -732,7 +742,7 @@
     #renameSheet { place-items:end center; padding:0; }
     #renameSheet .rename-box { width:100%; border-radius:var(--menu-r-panel) var(--menu-r-panel) 0 0;
       padding:20px 16px calc(28px + env(safe-area-inset-bottom,0px)); }
-    #menuPanel { padding:16px; }
+    #menuPanel, #joinPanel { padding:16px; }
     #mpPanel, #spHubPanel { padding:16px; }
     #mpPanel .hub-card, #spHubPanel .hub-card { grid-template-columns:56px 1fr auto; gap:12px; }
     #mpPanel .hub-icon, #spHubPanel .hub-thumb, #spHubPanel .hub-icon { width:56px; height:48px; }
@@ -1586,23 +1596,31 @@
     </div>
 
     <!-- Multiplayer: join a room -->
-    <div id="joinPanel" class="panel hidden">
-      <h2 data-i18n="join.title">🔗 Entra in partita</h2>
-      <div class="field">
-        <label for="joinName" data-i18n="join.name">Il tuo nome</label>
-        <input id="joinName" maxlength="14" autocomplete="off">
+    <div id="joinPanel" class="menu-screen hidden">
+      <header class="scr-head">
+        <button id="joinBack" class="back-arrow" data-i18n-aria="common.back" aria-label="Indietro"><svg class="ico" aria-hidden="true"><use href="#ph-arrow-left"></use></svg></button>
+        <h2 data-i18n="join.title">Entra in partita</h2>
+      </header>
+      <div class="join-body">
+        <div class="field">
+          <label class="lbl" for="joinCode" data-i18n="join.code">Codice stanza</label>
+          <input id="joinCode" class="txt code-input" maxlength="12" data-i18n-ph="join.codePh" placeholder="es. MK7PF2" autocomplete="off" spellcheck="false" autocapitalize="characters">
+          <div id="joinStatus" role="status" aria-live="polite"></div>
+        </div>
+        <div class="field">
+          <label class="lbl" for="joinName" data-i18n="join.name">Il tuo nome</label>
+          <input id="joinName" class="txt" maxlength="14" autocomplete="off">
+        </div>
+        <button type="button" id="joinPassToggle" class="add-link"><svg class="ico" aria-hidden="true"><use href="#ph-key"></use></svg><span data-i18n="join.havePass">Ho una password</span></button>
+        <div id="joinPassField" class="field hidden">
+          <label class="lbl" for="joinPass" data-i18n="join.pass">Password</label>
+          <input id="joinPass" class="txt" maxlength="20" autocomplete="off">
+        </div>
       </div>
-      <div class="field">
-        <label for="joinCode" data-i18n="join.code">Codice stanza</label>
-        <input id="joinCode" maxlength="12" data-i18n-ph="join.codePh" placeholder="es. MK7PF2" autocomplete="off" style="text-transform:uppercase">
-      </div>
-      <div class="field">
-        <label for="joinPass" data-i18n="join.pass">Password (se richiesta)</label>
-        <input id="joinPass" maxlength="20" autocomplete="off">
-      </div>
-      <div id="joinStatus" class="mpstatus"></div>
-      <button id="joinGo" class="mbtn" data-i18n="join.go">➜ Entra</button>
-      <button id="joinBack" class="mbtn back" data-i18n="common.back">↩ Indietro</button>
+      <footer class="setup-foot">
+        <span id="joinSummary" class="summary"></span>
+        <button id="joinGo" class="btn-gold"><svg class="ico" aria-hidden="true"><use href="#ph-sign-in"></use></svg><span data-i18n="join.go">Entra</span></button>
+      </footer>
     </div>
 
     <!-- Settings -->

@@ -641,10 +641,10 @@ function joinPublicGame(code) {
     const joinNameInput = $('#joinName'); if (joinNameInput) joinNameInput.focus();
     return;
   }
-  const joinStatus = $('#joinStatus'); if (joinStatus) joinStatus.textContent = t('join.connecting');
+  showJoinStatus(t('join.connecting'), false, 'joinCode');
   netJoin(code, '', err => {
     publicGamesJoining = false;
-    if (err) { if (joinStatus) joinStatus.textContent = netErrText(err); return; }
+    if (err) { reportJoinError(err); return; }
     startMatch();
   });
 }
@@ -835,16 +835,53 @@ function showJoinPanel() {
   const n = $('#joinName'); if (n) n.value = playerName;
   const c = $('#joinCode'); if (c) c.value = ROOM_FROM_URL || (intent && intent.code) || '';
   const p = $('#joinPass'); if (p) p.value = intent && intent.code === ROOM_CODE ? intent.pass || '' : '';
-  const st = $('#joinStatus'); if (st) st.textContent = '';
+  setJoinPasswordShown(!!(p && p.value));
+  showJoinStatus('', false, 'joinCode');
+  updateJoinSummary();
   showPanel('joinPanel');
 }
+function setJoinPasswordShown(shown) {
+  const passField = $('#joinPassField'); if (passField) passField.classList.toggle('hidden', !shown);
+  const passToggle = $('#joinPassToggle'); if (passToggle) passToggle.classList.toggle('hidden', shown);
+}
+function revealJoinPassword() {
+  setJoinPasswordShown(true);
+  const passInput = $('#joinPass'); if (passInput) passInput.focus();
+}
+function showJoinStatus(text, isError, fieldId) {
+  const joinStatus = $('#joinStatus'); if (!joinStatus) return;
+  const fieldInput = $('#' + fieldId);
+  if (fieldInput) fieldInput.parentNode.appendChild(joinStatus);
+  joinStatus.textContent = text;
+  joinStatus.classList.toggle('err', isError);
+  const codeInput = $('#joinCode'); if (codeInput) codeInput.classList.toggle('bad', isError && fieldId === 'joinCode');
+}
+function reportJoinError(err) {
+  const passInput = $('#joinPass');
+  const messageKey = joinErrorKey(err, !!(passInput && passInput.value));
+  if (err === 'pass') revealJoinPassword();
+  showJoinStatus(messageKey ? t(messageKey) : netErrText(err), true, err === 'pass' ? 'joinPass' : 'joinCode');
+}
+function updateJoinSummary() {
+  const summary = $('#joinSummary'); if (!summary) return;
+  const code = ($('#joinCode') ? $('#joinCode').value : '').trim().toUpperCase();
+  summary.textContent = '';
+  if (!code) return;
+  const codeText = document.createElement('b');
+  codeText.textContent = code;
+  summary.append(t('join.room') + ' ', codeText);
+}
+onClick('joinPassToggle', revealJoinPassword);
+{
+  const joinCodeInput = $('#joinCode');
+  if (joinCodeInput) joinCodeInput.addEventListener('input', updateJoinSummary);
+}
 onClick('joinGo', () => {
-  const st = $('#joinStatus');
   const name = $('#joinName') ? $('#joinName').value.trim() : playerName;
   const code = ($('#joinCode') ? $('#joinCode').value : '').trim().toUpperCase();
   const pass = $('#joinPass') ? $('#joinPass').value : '';
   if (!name) { const n = $('#joinName'); if (n) { n.focus(); n.placeholder = t('name.required'); } return; }
-  if (!/^[A-Z0-9]{4,12}$/.test(code)) { if (st) st.textContent = t('join.badCode'); return; }
+  if (!/^[A-Z0-9]{4,12}$/.test(code)) { showJoinStatus(t('join.badCode'), true, 'joinCode'); return; }
   playerName = name; store.set('name', playerName);
   if (code !== ROOM_CODE) {
     // The city has already been generated from a different seed: store the intent and reload
@@ -855,9 +892,9 @@ onClick('joinGo', () => {
     return;
   }
   store.set('joinIntent', null);
-  if (st) st.textContent = t('join.connecting');
+  showJoinStatus(t('join.connecting'), false, 'joinCode');
   netJoin(code, pass, err => {
-    if (err) { if (st) st.textContent = netErrText(err); return; }
+    if (err) { reportJoinError(err); return; }
     startMatch();
   });
 });
@@ -1042,9 +1079,9 @@ else if (_hostIntent && ROOM_FROM_URL === _hostIntent.code) {
 else if (_joinIntent && _joinIntent.auto && ROOM_FROM_URL === _joinIntent.code && playerName) {
   store.set('joinIntent', null);
   showJoinPanel();
-  const autoJoinStatus = $('#joinStatus'); if (autoJoinStatus) autoJoinStatus.textContent = t('join.connecting');
+  showJoinStatus(t('join.connecting'), false, 'joinCode');
   netJoin(_joinIntent.code, '', err => {
-    if (err) { if (autoJoinStatus) autoJoinStatus.textContent = netErrText(err); return; }
+    if (err) { reportJoinError(err); return; }
     startMatch();
   });
 }

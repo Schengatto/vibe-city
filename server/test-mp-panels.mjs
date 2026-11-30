@@ -14,7 +14,7 @@ const same = (actual, expected) => JSON.stringify(actual) === JSON.stringify(exp
 
 const context = vm.createContext({ document: {}, t: key => key });
 vm.runInContext(read('js/menu-kit.js'), context);
-const { seatStates } = context;
+const { seatStates, joinErrorKey } = context;
 
 console.log('1) seat states');
 ok(same(seatStates(1, 4), ['you', 'free', 'free', 'free']), 'host alone: one you seat and three free seats');
@@ -66,6 +66,46 @@ for (const id of ['queueBack', 'queueSub', 'queuePos', 'queuePosLabel', 'queueEt
 ok(/<div id="queuePanel" class="menu-screen hidden">/.test(html), 'queue screen uses the menu kit frame');
 ok(/onClick\('queueCancel', leaveQueue\)/.test(uiSource) && /onClick\('queueBack', leaveQueue\)/.test(uiSource), 'the back arrow and the footer button both leave the queue');
 ok(/<footer class="setup-foot">[\s\S]*id="queueCancel"/.test(queueMarkup), 'the footer holds the leave button');
+
+console.log('5) join error messages');
+ok(joinErrorKey('pass', false) === 'join.passNeeded', 'a password error without a typed password asks for one');
+ok(joinErrorKey('pass', true) === 'join.passWrong', 'a password error with a typed password says it is wrong');
+ok(joinErrorKey('full', false) === 'join.full', 'a full room says the game is full');
+ok(joinErrorKey('notfound', false) === 'join.notFound', 'a room that does not exist says so');
+ok(joinErrorKey('badcode', true) === 'join.badCode', 'a malformed code points at the code format');
+ok(joinErrorKey('timeout', false) === null, 'any other error falls back to the network message');
+
+console.log('6) join screen');
+const joinMarkup = panelMarkup('joinPanel');
+ok(/<div id="joinPanel" class="menu-screen hidden">/.test(html), 'join screen uses the menu kit frame');
+ok(/<header class="scr-head">\s*<button id="joinBack" class="back-arrow"/.test(joinMarkup), 'the back arrow sits in the header');
+ok(/id="joinCode" class="txt code-input"[\s\S]*id="joinStatus"[\s\S]*id="joinName"/.test(joinMarkup), 'the status sits under the code field by default');
+ok(/id="joinPassToggle" class="add-link"[\s\S]*<div id="joinPassField" class="field hidden">[\s\S]*id="joinPass"/.test(joinMarkup), 'the password field stays hidden behind its toggle');
+ok(/<footer class="setup-foot">[\s\S]*id="joinSummary"[\s\S]*id="joinGo" class="btn-gold"/.test(joinMarkup), 'the footer holds the room summary and the gold join button');
+ok(/onClick\('joinBack', \(\) => showPanel\('mpPanel'\)\)/.test(uiSource), 'the back arrow returns to the multiplayer hub');
+const joinGoStart = uiSource.indexOf("onClick('joinGo'");
+const joinGoSlice = uiSource.slice(joinGoStart, uiSource.indexOf('\n});', joinGoStart));
+ok(/netJoin\(code, pass, err => \{\s*if \(err\) \{ reportJoinError\(err\); return; \}/.test(joinGoSlice), 'join errors go through reportJoinError');
+const reportBody = functionBody(uiSource, 'reportJoinError');
+ok(reportBody.includes("if (err === 'pass') revealJoinPassword();") && reportBody.includes("err === 'pass' ? 'joinPass' : 'joinCode'"), 'a password error opens the password field and shows the message under it');
+const revealBody = functionBody(uiSource, 'revealJoinPassword') + functionBody(uiSource, 'setJoinPasswordShown');
+ok(revealBody.includes("$('#joinPassField')") && revealBody.includes('.focus()'), 'opening the password field also focuses it');
+ok(!functionBody(uiSource, 'updateJoinSummary').includes('innerHTML'), 'the typed code never goes through innerHTML');
+ok(functionBody(uiSource, 'joinPublicGame').includes('reportJoinError(err)'), 'a public game join reports errors the same way');
+
+console.log('7) join texts');
+const i18nSource = read('js/i18n.js');
+const enStart = i18nSource.indexOf('\n  en: {');
+const textOf = (key, english) => {
+  const keyIndex = i18nSource.indexOf("'" + key + "':", english ? enStart : 0);
+  if (keyIndex < 0 || (!english && keyIndex > enStart)) return null;
+  return /:\s*'((?:[^'\\]|\\.)*)'/.exec(i18nSource.slice(keyIndex))[1];
+};
+for (const key of ['join.passNeeded', 'join.passWrong', 'join.full', 'join.notFound', 'join.havePass', 'join.room']) {
+  ok(textOf(key, false) && textOf(key, true), key + ' exists in it and en');
+}
+ok(textOf('join.passNeeded', false).startsWith('Serve la password') && textOf('join.passWrong', false).startsWith('Password sbagliata'), 'the Italian password texts match the mockup');
+ok(['join.title', 'join.go'].every(key => /^[\w ]+$/.test(textOf(key, false)) && /^[\w ]+$/.test(textOf(key, true))), 'title and button carry no emoji or arrows');
 
 console.log(`\n${pass} passed, ${fail} failed`);
 process.exit(fail ? 1 : 0);
