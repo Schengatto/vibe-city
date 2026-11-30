@@ -92,7 +92,7 @@ function loop(nowT) {
 // =========================================================
 //  MAIN MENU · SETTINGS · HIGH SCORES · PAUSE
 // =========================================================
-const PANELS = ['langPanel', 'namePanel', 'menuPanel', 'spHubPanel', 'spPanel', 'shiftPanel', 'racePanel', 'settingsPanel', 'boardPanel',
+const PANELS = ['namePanel','menuPanel', 'spHubPanel', 'spPanel', 'shiftPanel', 'racePanel', 'settingsPanel', 'boardPanel',
                 'howtoPanel', 'mpPanel', 'publicPanel', 'hostPanel', 'queuePanel', 'invitePanel', 'joinPanel'];
 const PUBLIC_GAMES_POLL_MS = 5000;
 const PUBLIC_GAMES_TICK_MS = 1000;
@@ -444,8 +444,8 @@ onClick('settingsSave', () => {
   const n = $('#setName'), a = $('#setAudio'), l = $('#setLang');
   const name = n ? n.value.trim() : '';
   if (!name) { if (n) { n.focus(); n.placeholder = t('name.required'); } return; }
-  playerName = name; store.set('name', playerName);
-  audioOn = a ? a.value === 'on' : true; store.set('audio', audioOn);
+  storePlayerName(name);
+  audioOn =a ? a.value === 'on' : true; store.set('audio', audioOn);
   applyAudioSetting();                           // takes effect immediately, even mid-match
   if (l && l.value !== LANG) setLang(l.value);   // re-applies all the wording straight away
   showMenu();
@@ -813,28 +813,57 @@ for (const id of ['joinCode', 'joinPass', 'joinName']) {
 }
 
 // ---- First run: ask for the player's name ----
+function storePlayerName(name) { playerName = name; store.set('name', playerName); }
 function confirmName() {
-  const inp = $('#nameInput');
-  const name = inp ? inp.value.trim() : '';
-  if (!name) { if (inp) { inp.focus(); inp.placeholder = t('name.required'); } return; }
-  playerName = name; store.set('name', playerName);
+  const input = $('#nameInput');
+  const validation = validatePlayerName(input ? input.value : '');
+  if (!validation.ok) { showNameError('nameInput', 'nameError', validation.errorKey); if (input) input.focus(); return; }
+  storePlayerName(validation.name);
   showMenu();
 }
 onClick('nameOk', confirmName);
 const nameInput = $('#nameInput');
 if (nameInput) nameInput.addEventListener('keydown', e => { if (e.key === 'Enter') confirmName(); });
+bindNameField('nameInput', 'nameCount', 'nameError');
 bindSegmentedControls();
 
-// ---- First run: language choice (before anything else) ----
-// After choosing, we continue with the name (or straight to the menu if a name already exists).
-function chooseLang(l) {
-  setLang(l);
-  if (ROOM_FROM_URL) showJoinPanel();            // arrived from an invite link: carry on there (it asks for the name)
-  else if (playerName) showMenu();
-  else { showPanel('namePanel'); if (nameInput) nameInput.focus(); }
+function syncNameLangMenu() {
+  const browserLang = _browserLang();
+  for (const item of document.querySelectorAll('#nameLangMenu button[data-lang]')) {
+    item.setAttribute('aria-checked', item.dataset.lang === LANG ? 'true' : 'false');
+    item.querySelector('small').hidden = item.dataset.lang !== browserLang;
+  }
 }
-onClick('langItBtn', () => chooseLang('it'));
-onClick('langEnBtn', () => chooseLang('en'));
+function toggleNameLangMenu(open) {
+  const menu = $('#nameLangMenu'), button = $('#nameLangBtn');
+  if (!menu || !button) return;
+  menu.hidden = !open;
+  button.setAttribute('aria-expanded', open ? 'true' : 'false');
+  if (!open) return;
+  syncNameLangMenu();
+  menu.querySelector('[aria-checked="true"]').focus();
+}
+function chooseLang(lang) {
+  setLang(lang);
+  toggleNameLangMenu(false);
+  $('#nameLangBtn').focus();
+}
+onClick('nameLangBtn', () => toggleNameLangMenu($('#nameLangMenu').hidden));
+for (const item of document.querySelectorAll('#nameLangMenu button[data-lang]')) item.addEventListener('click', () => chooseLang(item.dataset.lang));
+{
+  const nameLangMenu = $('#nameLangMenu');
+  if (nameLangMenu) nameLangMenu.addEventListener('keydown', e => {
+    if (e.key === 'Escape') { toggleNameLangMenu(false); $('#nameLangBtn').focus(); return; }
+    if (e.key !== 'ArrowDown' && e.key !== 'ArrowUp') return;
+    e.preventDefault();
+    const items = [...nameLangMenu.querySelectorAll('button[data-lang]')];
+    const step = e.key === 'ArrowDown' ? 1 : items.length - 1;
+    items[(items.indexOf(document.activeElement) + step) % items.length].focus();
+  });
+  document.addEventListener('click', e => {
+    if (nameLangMenu && !nameLangMenu.hidden && !e.target.closest('.lang-wrap')) toggleNameLangMenu(false);
+  });
+}
 
 // At start-up we decide WHICH screen to show based on what brought us here (a "Resume
 // match" reload, a room creation, an invite link…).
@@ -894,8 +923,6 @@ else if (_hostIntent && ROOM_FROM_URL === _hostIntent.code) {
     netRefreshBadge();
   }, { title: _hostIntent.title, isPublic: _hostIntent.isPublic === true, dayNight: _hostIntent.dayNight !== false });
 }
-// Very first run: language first of all (then name, then menu).
-else if (!langChosen()) showPanel('langPanel');
 // Arrived from an invite link (#room=…): straight to the "join match" panel (which also asks
 // for the name, so it works on a first run too).
 else if (_joinIntent && _joinIntent.auto && ROOM_FROM_URL === _joinIntent.code && playerName) {

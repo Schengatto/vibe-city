@@ -55,4 +55,49 @@ function parseInviteCode(text) {
   return INVITE_CODE_PATTERN.test(code) ? code : null;
 }
 
-if (typeof module !== 'undefined') module.exports = { makeIcon, parseInviteCode, setSegmentValue, syncSegmentedControl, bindSegmentedControls, matchSummaryParts };
+const PLAYER_NAME_MAX = 14;
+
+function validatePlayerName(raw) {
+  const name = String(raw || '').trim().slice(0, PLAYER_NAME_MAX).trim();
+  return name ? { ok: true, name, errorKey: null } : { ok: false, name: '', errorKey: 'name.required' };
+}
+
+function nameCounterText(value) {
+  return String(value || '').length + '/' + PLAYER_NAME_MAX;
+}
+
+function refreshNameField(inputId, countId, errorId) {
+  const input = document.getElementById(inputId);
+  if (!input) return;
+  const count = document.getElementById(countId);
+  if (count) count.textContent = nameCounterText(input.value);
+  input.removeAttribute('aria-invalid');
+  input.classList.remove('invalid');
+  const error = document.getElementById(errorId);
+  if (error) error.hidden = true;
+}
+
+function bindNameField(inputId, countId, errorId) {
+  const input = document.getElementById(inputId);
+  if (input) input.addEventListener('input', () => refreshNameField(inputId, countId, errorId));
+}
+
+function showNameError(inputId, errorId, key) {
+  const input = document.getElementById(inputId);
+  if (input) {
+    input.setAttribute('aria-invalid', 'true');
+    input.classList.add('invalid');
+  }
+  const error = document.getElementById(errorId);
+  if (!error) return;
+  const message = document.createElement('span');
+  message.setAttribute('data-i18n', key);
+  message.textContent = t(key);
+  error.replaceChildren(makeIcon('warning-circle'), message);
+  error.hidden = false;
+}
+
+if (typeof module !== 'undefined') module.exports = {
+  makeIcon, parseInviteCode, setSegmentValue, syncSegmentedControl, bindSegmentedControls, matchSummaryParts,
+  PLAYER_NAME_MAX, validatePlayerName, nameCounterText, refreshNameField, bindNameField, showNameError,
+};
