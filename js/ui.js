@@ -547,8 +547,11 @@ function setPublicGameTime(cell, leftSec) {
   cell.textContent = formatTimeLeft(leftSec);
   cell.className = 'tm' + (isTimeLeftLow(leftSec) ? ' low' : '');
 }
+function publicGamePingMs(room) {
+  return estimatedHostPingMs(ownRttEstimateMs(publicGamesFetchDurations), publicRoomHostRttMs(room));
+}
 function setPublicGamePing(cell, room) {
-  const ms = estimatedHostPingMs(ownRttEstimateMs(publicGamesFetchDurations), publicRoomHostRttMs(room));
+  const ms = publicGamePingMs(room);
   const badge = document.createElement('span');
   badge.className = ('ping ' + pingBandClass(ms)).trim();
   badge.append(document.createElement('i'), document.createTextNode(formatPingEstimate(ms)));
@@ -564,6 +567,7 @@ function buildPublicGameRow(room) {
   nameCell.className = 'nm';
   nameCell.textContent = room.title;
   const playersCell = document.createElement('td');
+  playersCell.className = 'pl';
   playersCell.textContent = room.players + '/' + room.max;
   const sizeCell = document.createElement('td');
   sizeCell.textContent = t(publicGameSizeKey(room.code));
@@ -581,25 +585,40 @@ function buildPublicGameRow(room) {
   row.append(nameCell, playersCell, sizeCell, timeCell, pingCell, joinCell);
   return row;
 }
+function fillPublicGamePick(room) {
+  $('#pubPickName').textContent = room.title;
+  $('#pubPickPlayers').textContent = room.players + '/' + room.max;
+  $('#pubPickSize').textContent = t(publicGameSizeKey(room.code));
+  setPublicGameTime($('#pubPickTime'), room.leftSec);
+  setPublicGamePing($('#pubPickPing'), room);
+  $('#pubPickJoin').onclick = () => joinPublicGame(room.code);
+}
 function renderPublicGames() {
   const table = $('#pubTable'), body = $('#pubTable tbody'), msg = $('#pubMsg'), count = $('#pubCount');
-  const empty = $('#pubEmpty'), create = $('#pubCreate');
-  if (!table || !body || !msg || !count || !empty || !create) return;
+  const empty = $('#pubEmpty'), loading = $('#pubLoading'), pick = $('#pubPick'), listHead = $('#pubListHead'), foot = $('#pubFoot');
+  if (!table || !body || !msg || !count || !empty || !loading || !pick || !listHead || !foot) return;
   const loaded = publicGamesFetchedAtMs > 0 && !publicGamesFailed;
   const elapsedSec = Math.max(0, Math.floor((Date.now() - publicGamesFetchedAtMs) / 1000));
   const rooms = loaded ? visiblePublicRooms(publicGamesList, elapsedSec) : [];
-  msg.textContent = publicGamesFailed ? t('pub.error') : '';
+  const pickedRoom = pickRecommendedGame(rooms, publicGamePingMs);
+  const otherRooms = rooms.filter(room => room !== pickedRoom);
   msg.classList.toggle('hidden', !publicGamesFailed);
+  loading.classList.toggle('hidden', loaded || publicGamesFailed);
+  foot.classList.toggle('hidden', !loaded);
+  $('#pubRefresh').disabled = !loaded && !publicGamesFailed;
   count.textContent = loaded ? t(rooms.length === 1 ? 'pub.countOne' : 'pub.count', { n: rooms.length }) : '';
-  table.classList.toggle('hidden', rooms.length === 0);
+  pick.classList.toggle('hidden', !pickedRoom);
+  if (pickedRoom) fillPublicGamePick(pickedRoom);
+  $('#pubListTitle').textContent = t(pickedRoom ? 'pub.others' : 'pub.all');
+  listHead.classList.toggle('hidden', otherRooms.length === 0);
+  table.classList.toggle('hidden', otherRooms.length === 0);
   empty.classList.toggle('hidden', !loaded || rooms.length > 0);
-  create.classList.toggle('hidden', !loaded || rooms.length > 0);
-  const renderedKey = rooms.map(room => room.code + ':' + room.players + '/' + room.max).join('|');
+  const renderedKey = otherRooms.map(room => room.code + ':' + room.players + '/' + room.max).join('|');
   if (renderedKey !== publicGamesRenderedKey) {
-    body.replaceChildren(...rooms.map(buildPublicGameRow));
+    body.replaceChildren(...otherRooms.map(buildPublicGameRow));
     publicGamesRenderedKey = renderedKey;
   } else {
-    rooms.forEach((room, index) => {
+    otherRooms.forEach((room, index) => {
       setPublicGameTime(body.rows[index].cells[3], room.leftSec);
       setPublicGamePing(body.rows[index].cells[4], room);
     });
@@ -630,6 +649,8 @@ function joinPublicGame(code) {
   });
 }
 onClick('pubRefresh', fetchPublicGames);
+onClick('pubRetry', fetchPublicGames);
+onClick('pubHaveCode', showJoinPanel);
 onClick('pubCreate', () => { const hostButton = $('#mpHostBtn'); if (hostButton) hostButton.onclick(); });
 onClick('publicBack', () => showPanel('mpPanel'));
 const HOST_INPUT_IDS = ['hostVisibility', 'hostMax', 'hostPolice', 'hostDuration', 'hostDayNight', 'hostSize'];

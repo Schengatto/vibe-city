@@ -300,7 +300,8 @@
     --menu-gold:#ffc24a; --menu-gold-hi:#ffd56e; --menu-gold-ink:#2a1606; --menu-bronze:#cf8d5c; --menu-silver:#c9cfdc;
     --menu-ease:cubic-bezier(.2,.8,.2,1);
     --menu-r-ctl:10px; --menu-r-card:16px; --menu-r-panel:20px;
-    --menu-err:#ff8f80; --menu-err-line:rgba(255,143,128,.55); }
+    --menu-err:#ff8f80; --menu-err-line:rgba(255,143,128,.55);
+    --menu-warn:#f4927c; --menu-warn-line:rgba(244,146,124,.4); --menu-warn-bg:rgba(244,146,124,.08); }
   .menu-screen { color:var(--menu-text); font:400 15px/1.4 'Rubik','Trebuchet MS',sans-serif; font-variant-numeric:tabular-nums;
     text-align:left; background:rgba(17,10,36,.9); border:1px solid var(--menu-line-strong); border-radius:var(--menu-r-panel);
     box-shadow:0 24px 60px rgba(8,3,20,.45); }
@@ -324,6 +325,19 @@
     transition:transform .12s var(--menu-ease), filter .15s var(--menu-ease); }
   .btn-gold:hover { filter:brightness(1.05); }
   .btn-gold:active { transform:scale(.98); }
+  .btn-ghost { display:inline-flex; align-items:center; justify-content:center; gap:8px; height:48px; padding:0 20px; border-radius:var(--menu-r-ctl);
+    background:var(--menu-ink-800); border:1px solid var(--menu-line-strong); color:var(--menu-text); font-weight:500; white-space:nowrap;
+    transition:background-color .15s var(--menu-ease); }
+  .btn-ghost:hover { background:var(--menu-ink-700); }
+  .btn-quiet { display:inline-flex; align-items:center; justify-content:center; gap:8px; height:48px; padding:0 12px; border-radius:var(--menu-r-ctl);
+    color:var(--menu-text-2); white-space:nowrap; transition:background-color .15s var(--menu-ease), color .15s var(--menu-ease); }
+  .btn-quiet:hover { background:var(--menu-ink-800); color:var(--menu-text); }
+  .btn-quiet.danger:hover { color:var(--menu-warn); }
+  .icon-btn { display:inline-grid; place-items:center; width:36px; height:36px; flex:none; border-radius:var(--menu-r-ctl);
+    color:var(--menu-text-2); border:1px solid var(--menu-line); font-size:18px;
+    transition:background-color .15s var(--menu-ease), color .15s var(--menu-ease); }
+  .icon-btn:hover:not(:disabled) { background:var(--menu-ink-800); color:var(--menu-text); }
+  .icon-btn:disabled { opacity:.45; cursor:default; }
   .seg { display:inline-grid; grid-auto-flow:column; grid-auto-columns:1fr; gap:4px; padding:4px;
     border-radius:var(--menu-r-ctl); background:var(--menu-ink-950); border:1px solid var(--menu-line); }
   .seg button { height:34px; padding:0 12px; border-radius:6px; color:var(--menu-text-2); text-align:center;
@@ -332,7 +346,7 @@
   .seg button:hover { color:var(--menu-text); background:var(--menu-ink-800); }
   .seg button[aria-pressed="true"] { background:var(--menu-text); color:var(--menu-ink-900); font-weight:500; }
   @media (prefers-reduced-motion:reduce) {
-    .back-arrow, .seg button, .btn-gold, #nameLangBtn, #menuPanel .who-edit, #renameCancel, #menuPanel .big, #menuPanel .fame-row, #menuPanel .minor-row button, #spHubPanel .hub-card, #mpPanel .hub-card, #shiftPanel .job, #shiftPanel .job-go, #spPanel .maps button, #hostPanel .maps button, #spPanel .mut-card { transition:none !important; }
+    .back-arrow, .seg button, .btn-gold, .btn-ghost, .btn-quiet, .icon-btn, #publicPanel .pubjoin, #nameLangBtn, #menuPanel .who-edit, #renameCancel, #menuPanel .big, #menuPanel .fame-row, #menuPanel .minor-row button, #spHubPanel .hub-card, #mpPanel .hub-card, #shiftPanel .job, #shiftPanel .job-go, #spPanel .maps button, #hostPanel .maps button, #spPanel .mut-card { transition:none !important; }
     #start h1, #start .tag, .panel, #namePanel, #menuPanel, #renameSheet .rename-box, .mbtn::before, #ticker span, #scene .palm, #scene .sea::before,
     #pause h2, #goTitle, #runResultTitle, .roomcode { animation:none !important; } }
   .mbtn { position:relative; font-family:'Bungee','Trebuchet MS',sans-serif; font-weight:normal;
@@ -790,37 +804,76 @@
     padding:10px 14px 8px 24px; border-radius:10px; text-shadow:0 0 14px rgba(61,255,158,.9); }
   .mpstatus { min-height:18px; font:bold 12px 'Courier New',monospace; letter-spacing:.08em; color:#ff6a5a; }
   .mpnote { font-size:13px; opacity:.8; max-width:440px; line-height:1.5; }
-  .pubhead { display:flex; justify-content:space-between; align-items:center; width:min(560px,94vw);
-    font:bold 11px 'Courier New',monospace; letter-spacing:.08em; opacity:.75; }
-  .pubhead button { font:bold 12px 'Courier New',monospace; color:#33e0ff; background:none;
-    border:1px solid rgba(51,224,255,.5); border-radius:8px; padding:5px 10px; cursor:pointer; }
-  #pubTable { border-collapse:collapse; width:min(560px,94vw); font-family:'Courier New',monospace;
-    font-weight:bold; font-size:13px; letter-spacing:.06em; background:rgba(0,0,0,.45);
-    border:2px solid #1d4436; border-radius:10px; overflow:hidden; }
-  #pubTable th { font-size:10px; letter-spacing:.22em; text-transform:uppercase; color:#ff3ea5;
-    text-shadow:0 0 8px rgba(255,62,165,.7); padding:9px 8px; border-bottom:1px solid rgba(51,224,255,.25); }
-  #pubTable td { padding:8px; text-align:center; color:#c9cde8; border-bottom:1px solid rgba(255,255,255,.06); }
-  #pubTable td.nm { text-align:left; color:#fff; max-width:180px; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
-  #pubTable td.tm { color:#3dff9e; text-shadow:0 0 8px rgba(61,255,158,.6); }
-  #pubTable td.tm.low { color:#ff9a5a; text-shadow:0 0 8px rgba(255,154,90,.6); }
-  #pubTable tr.full td { opacity:.45; }
-  #pubTable td.pg { white-space:nowrap; }
+  #publicPanel { position:relative; margin-top:24px; display:flex; flex-direction:column; gap:16px;
+    width:min(560px,100%); min-width:0; padding:24px; }
+  #publicPanel .scr-head .sub + .icon-btn { margin-left:4px; }
+  #publicPanel .mono, #publicPanel .pl, #publicPanel .tm { font-family:'JetBrains Mono',monospace; font-weight:500; }
+  #publicPanel .tm.low { color:var(--menu-warn); }
+  #publicPanel .pick { display:grid; gap:16px; padding:20px; border-radius:var(--menu-r-card); background:var(--menu-ink-950); border:1px solid var(--menu-line-strong); }
+  #publicPanel .pick-t { font-size:13px; color:var(--menu-text-3); }
+  #publicPanel .pick-name { font-size:20px; font-weight:500; overflow-wrap:anywhere; }
+  #publicPanel .pick-hint { font-size:14px; color:var(--menu-text-2); }
+  #publicPanel .pick-meta { display:flex; flex-wrap:wrap; align-items:center; gap:8px 16px; font-size:14px; color:var(--menu-text-2); }
+  #publicPanel .pick-meta > span { display:inline-flex; align-items:center; gap:6px; }
+  #publicPanel .pick-meta .ico { font-size:16px; color:var(--menu-text-3); }
+  #publicPanel .pick .btn-gold { width:100%; margin-top:4px; }
+  #publicPanel .ping { gap:8px; color:var(--menu-text-2); font:500 13px 'JetBrains Mono',monospace; white-space:nowrap;
+    --bar-1:var(--menu-text); --bar-2:var(--menu-text); --bar-3:var(--menu-text); }
+  #publicPanel .ping i { width:13px; height:12px; border-radius:0; box-shadow:none;
+    background:linear-gradient(var(--bar-1),var(--bar-1)) 0 100% / 3px 5px no-repeat,
+      linear-gradient(var(--bar-2),var(--bar-2)) 5px 100% / 3px 8px no-repeat,
+      linear-gradient(var(--bar-3),var(--bar-3)) 10px 100% / 3px 12px no-repeat; }
+  #publicPanel .ping.mid { --bar-1:var(--menu-text-2); --bar-2:var(--menu-text-2); --bar-3:var(--menu-line-strong); }
+  #publicPanel .ping.bad { color:var(--menu-warn); --bar-1:var(--menu-warn); --bar-2:var(--menu-line-strong); --bar-3:var(--menu-line-strong); }
+  #publicPanel .ping.off { color:var(--menu-text-3); --bar-1:var(--menu-line-strong); --bar-2:var(--menu-line-strong); --bar-3:var(--menu-line-strong); }
+  #publicPanel .list-t { display:flex; align-items:baseline; justify-content:space-between; gap:12px; margin-top:8px; font-size:15px; font-weight:500; }
+  #publicPanel .list-t small { font-size:13px; font-weight:400; color:var(--menu-text-3); text-align:right; }
+  #publicPanel .list-foot { font-size:13px; color:var(--menu-text-3); }
+  #publicPanel .pub-board { width:100%; border-collapse:separate; border-spacing:0; border-radius:var(--menu-r-card); border:1px solid var(--menu-line);
+    background:var(--menu-ink-900); overflow:hidden; }
+  #pubTable th { height:36px; padding:0 8px; font-size:12px; font-weight:400; color:var(--menu-text-3); text-align:left; border-bottom:1px solid var(--menu-line); }
+  #pubTable td { height:52px; padding:0 8px; font-size:14px; color:var(--menu-text-2); text-align:left; white-space:nowrap; }
+  #pubTable th:first-child, #pubTable td:first-child { padding-left:16px; }
+  #pubTable th:last-child, #pubTable td:last-child { padding-right:12px; text-align:right; }
+  #pubTable tr + tr td { border-top:1px solid var(--menu-line); }
+  #pubTable td.nm { width:100%; max-width:0; overflow:hidden; text-overflow:ellipsis; color:var(--menu-text); font-size:15px; font-weight:500; }
+  #pubTable tr.full td:not(:last-child) { opacity:.45; }
+  #publicPanel .pubjoin { height:36px; padding:0 14px; border-radius:var(--menu-r-ctl); border:1px solid var(--menu-line-strong); color:var(--menu-text);
+    white-space:nowrap; transition:background-color .15s var(--menu-ease); }
+  #publicPanel .pubjoin:hover:not(:disabled) { background:var(--menu-ink-700); }
+  #publicPanel .pubjoin:disabled { color:var(--menu-text-3); border-color:var(--menu-line); cursor:default; }
+  #pubLoading { display:grid; }
+  #pubLoading .skel-row { display:grid; grid-template-columns:minmax(0,1fr) 64px 64px; align-items:center; gap:16px; height:52px; padding:0 12px 0 16px; }
+  #pubLoading .skel-row + .skel-row { border-top:1px solid var(--menu-line); }
+  #pubLoading .skel { display:block; height:12px; border-radius:4px; background:rgba(236,226,255,.07); }
+  #pubLoading .skel:first-child { width:60%; }
+  #pubLoading .skel:last-child { height:36px; border-radius:var(--menu-r-ctl); }
+  #pubMsg { display:grid; gap:12px; }
+  #publicPanel .msg { display:grid; grid-template-columns:20px 1fr; gap:4px 12px; align-items:start; padding:12px 16px; border-radius:var(--menu-r-ctl);
+    border:1px solid var(--menu-warn-line); background:var(--menu-warn-bg); }
+  #publicPanel .msg .ico { font-size:20px; color:var(--menu-warn); }
+  #publicPanel .msg b { font-weight:500; }
+  #publicPanel .msg span { grid-column:2; font-size:13px; color:var(--menu-text-3); }
+  #publicPanel .msg-actions { display:flex; flex-wrap:wrap; gap:8px; }
+  @media (max-width:760px) {
+    #publicPanel { padding:16px; }
+    #publicPanel .scr-head .sub { display:none; }
+    #publicPanel .scr-head .sub + .icon-btn { margin-left:auto; }
+    #pubTable, #pubTable tbody { display:block; }
+    #pubTable thead { display:none; }
+    #pubTable tr { display:grid; grid-template-columns:auto auto auto minmax(0,1fr) auto; align-items:center; gap:2px 8px; padding:10px 12px 10px 16px; }
+    #pubTable tr + tr { border-top:1px solid var(--menu-line); }
+    #pubTable td, #pubTable tr + tr td { height:auto; padding:0; border-top:0; font-size:13px; color:var(--menu-text-3); }
+    #pubTable td.nm { grid-column:1 / 5; max-width:none; width:auto; padding:0; font-size:15px; color:var(--menu-text); }
+    #pubTable td:last-child { grid-column:5; grid-row:1; padding:0; }
+    #pubTable td:not(.nm):not(:last-child) { grid-row:2; }
+    #pubTable td:nth-child(n+3):not(:last-child)::before { content:"\00b7"; margin-right:8px; color:var(--menu-text-3); }
+  }
   .ping { display:inline-flex; align-items:center; gap:4px; }
   .ping i { display:inline-block; width:8px; height:8px; border-radius:50%; background:#5ee06a; box-shadow:0 0 6px #5ee06a; }
   .ping.mid i { background:#ffd23a; box-shadow:0 0 6px #ffd23a; }
   .ping.bad i { background:#ff5a4a; box-shadow:0 0 6px #ff5a4a; }
   .ping.off i { background:#666; box-shadow:none; }
-  .pubjoin { font-family:'Bungee','Trebuchet MS',sans-serif; font-size:12px; color:#fff; padding:6px 10px;
-    background:linear-gradient(#31195e,#1b0e38); border:2px solid #ff3ea5; border-radius:9px; cursor:pointer;
-    box-shadow:0 3px 0 #7c1150; }
-  .pubjoin:disabled { border-color:#555; box-shadow:none; color:#999; cursor:default; }
-  #pubEmpty { max-width:min(420px,90vw); text-align:center; opacity:.8; font-size:15px; line-height:1.5; }
-  @media (max-width:480px) { #publicPanel { min-width:0; width:calc(100vw - 16px); padding:18px 8px 20px; box-sizing:border-box; }
-    #pubTable, .pubhead { width:100%; }
-    #pubTable th, #pubTable td { padding:7px 3px; font-size:11px; letter-spacing:.02em; }
-    #pubTable th { letter-spacing:.08em; font-size:9px; }
-    #pubTable td.nm { max-width:120px; white-space:normal; } .pubjoin { padding:5px 6px; font-size:10px; }
-    #pubTable .ping { gap:3px; } #pubTable .ping i { width:6px; height:6px; } }
   #lobbyLine { font:bold 13px 'Courier New',monospace; letter-spacing:.1em; }
   #lobbyLine b { color:#3dff9e; text-shadow:0 0 8px rgba(61,255,158,.6); }
   /* Waiting room: the same LED display as the room code, but in a "please wait" amber. */
@@ -1037,6 +1090,16 @@
       <symbol id="ph-arrow-right" viewBox="0 0 256 256"><path d="M221.66,133.66l-72,72a8,8,0,0,1-11.32-11.32L196.69,136H40a8,8,0,0,1,0-16H196.69L138.34,61.66a8,8,0,0,1,11.32-11.32l72,72A8,8,0,0,1,221.66,133.66Z"/></symbol>
       <symbol id="ph-warning-circle" viewBox="0 0 256 256"><path d="M128,24A104,104,0,1,0,232,128,104.11,104.11,0,0,0,128,24Zm0,192a88,88,0,1,1,88-88A88.1,88.1,0,0,1,128,216Zm-8-80V80a8,8,0,0,1,16,0v56a8,8,0,0,1-16,0Zm20,36a12,12,0,1,1-12-12A12,12,0,0,1,140,172Z"/></symbol>
       <symbol id="ph-pencil-simple" viewBox="0 0 256 256"><path d="M227.31,73.37,182.63,28.68a16,16,0,0,0-22.63,0L36.69,152A15.86,15.86,0,0,0,32,163.31V208a16,16,0,0,0,16,16H92.69A15.86,15.86,0,0,0,104,219.31L227.31,96a16,16,0,0,0,0-22.63ZM92.69,208H48V163.31l88-88L180.69,120ZM192,108.68,147.31,64l24-24L216,84.68Z"/></symbol>
+      <symbol id="ph-arrow-clockwise" viewBox="0 0 256 256"><path d="M240,56v48a8,8,0,0,1-8,8H184a8,8,0,0,1,0-16H211.4L184.81,71.64l-.25-.24a80,80,0,1,0-1.67,114.78,8,8,0,0,1,11,11.63A95.44,95.44,0,0,1,128,224h-1.32A96,96,0,1,1,195.75,60L224,85.8V56a8,8,0,1,1,16,0Z"/></symbol>
+      <symbol id="ph-users" viewBox="0 0 256 256"><path d="M117.25,157.92a60,60,0,1,0-66.5,0A95.83,95.83,0,0,0,3.53,195.63a8,8,0,1,0,13.4,8.74,80,80,0,0,1,134.14,0,8,8,0,0,0,13.4-8.74A95.83,95.83,0,0,0,117.25,157.92ZM40,108a44,44,0,1,1,44,44A44.05,44.05,0,0,1,40,108Zm210.14,98.7a8,8,0,0,1-11.07-2.33A79.83,79.83,0,0,0,172,168a8,8,0,0,1,0-16,44,44,0,1,0-16.34-84.87,8,8,0,1,1-5.94-14.85,60,60,0,0,1,55.53,105.64,95.83,95.83,0,0,1,47.22,37.71A8,8,0,0,1,250.14,206.7Z"/></symbol>
+      <symbol id="ph-map-trifold" viewBox="0 0 256 256"><path d="M228.92,49.69a8,8,0,0,0-6.86-1.45L160.93,63.52,99.58,32.84a8,8,0,0,0-5.52-.6l-64,16A8,8,0,0,0,24,56V200a8,8,0,0,0,9.94,7.76l61.13-15.28,61.35,30.68A8.15,8.15,0,0,0,160,224a8,8,0,0,0,1.94-.24l64-16A8,8,0,0,0,232,200V56A8,8,0,0,0,228.92,49.69ZM104,52.94l48,24V203.06l-48-24ZM40,62.25l48-12v127.5l-48,12Zm176,131.5-48,12V78.25l48-12Z"/></symbol>
+      <symbol id="ph-sign-in" viewBox="0 0 256 256"><path d="M141.66,133.66l-40,40a8,8,0,0,1-11.32-11.32L116.69,136H24a8,8,0,0,1,0-16h92.69L90.34,93.66a8,8,0,0,1,11.32-11.32l40,40A8,8,0,0,1,141.66,133.66ZM200,32H136a8,8,0,0,0,0,16h56V208H136a8,8,0,0,0,0,16h64a8,8,0,0,0,8-8V40A8,8,0,0,0,200,32Z"/></symbol>
+      <symbol id="ph-copy" viewBox="0 0 256 256"><path d="M216,32H88a8,8,0,0,0-8,8V80H40a8,8,0,0,0-8,8V216a8,8,0,0,0,8,8H168a8,8,0,0,0,8-8V176h40a8,8,0,0,0,8-8V40A8,8,0,0,0,216,32ZM160,208H48V96H160Zm48-48H176V88a8,8,0,0,0-8-8H96V48H208Z"/></symbol>
+      <symbol id="ph-share-network" viewBox="0 0 256 256"><path d="M176,160a39.89,39.89,0,0,0-28.62,12.09l-46.1-29.63a39.8,39.8,0,0,0,0-28.92l46.1-29.63a40,40,0,1,0-8.66-13.45l-46.1,29.63a40,40,0,1,0,0,55.82l46.1,29.63A40,40,0,1,0,176,160Zm0-128a24,24,0,1,1-24,24A24,24,0,0,1,176,32ZM64,152a24,24,0,1,1,24-24A24,24,0,0,1,64,152Zm112,72a24,24,0,1,1,24-24A24,24,0,0,1,176,224Z"/></symbol>
+      <symbol id="ph-crown-simple" viewBox="0 0 256 256"><path d="M230.9,73.6A15.85,15.85,0,0,0,212,77.39l-33.67,36.29-35.8-80.29a1,1,0,0,1,0-.1,16,16,0,0,0-29.06,0,1,1,0,0,1,0,.1l-35.8,80.29L44,77.39A16,16,0,0,0,16.25,90.81c0,.11,0,.21.07.32L39,195a16,16,0,0,0,15.72,13H201.29A16,16,0,0,0,217,195L239.68,91.13c0-.11,0-.21.07-.32A15.85,15.85,0,0,0,230.9,73.6ZM201.35,191.68l-.06.32H54.71l-.06-.32L32,88l.14.16,42,45.24a8,8,0,0,0,13.18-2.18L128,40l40.69,91.25a8,8,0,0,0,13.18,2.18l42-45.24L224,88Z"/></symbol>
+      <symbol id="ph-cloud-slash" viewBox="0 0 256 256"><path d="M53.92,34.62A8,8,0,1,0,42.08,45.38L81.32,88.55l-.06.12A65,65,0,0,0,72,88a64,64,0,0,0,0,128h88a87.34,87.34,0,0,0,31.8-5.93l10.28,11.31a8,8,0,1,0,11.84-10.76ZM160,200H72a48,48,0,0,1,0-96c1.1,0,2.2,0,3.3.12A88.4,88.4,0,0,0,72,128a8,8,0,0,0,16,0,72.25,72.25,0,0,1,5.06-26.54l87,95.7A71.66,71.66,0,0,1,160,200Zm88-72a87.89,87.89,0,0,1-22.35,58.61A8,8,0,0,1,213.71,176,72,72,0,0,0,117.37,70a8,8,0,0,1-9.48-12.89A88,88,0,0,1,248,128Z"/></symbol>
+      <symbol id="ph-device-mobile" viewBox="0 0 256 256"><path d="M176,16H80A24,24,0,0,0,56,40V216a24,24,0,0,0,24,24h96a24,24,0,0,0,24-24V40A24,24,0,0,0,176,16ZM72,64H184V192H72Zm8-32h96a8,8,0,0,1,8,8v8H72V40A8,8,0,0,1,80,32Zm96,192H80a8,8,0,0,1-8-8v-8H184v8A8,8,0,0,1,176,224Z"/></symbol>
+      <symbol id="ph-user" viewBox="0 0 256 256"><path d="M230.92,212c-15.23-26.33-38.7-45.21-66.09-54.16a72,72,0,1,0-73.66,0C63.78,166.78,40.31,185.66,25.08,212a8,8,0,1,0,13.85,8c18.84-32.56,52.14-52,89.07-52s70.23,19.44,89.07,52a8,8,0,1,0,13.85-8ZM72,96a56,56,0,1,1,56,56A56.06,56.06,0,0,1,72,96Z"/></symbol>
     </svg>
     <div id="scene" aria-hidden="true">
       <svg width="0" height="0" style="position:absolute">
@@ -1300,17 +1363,48 @@
       <div class="hub-note" data-i18n="mp.tabNote">In partita, Tab o il pulsante trofeo aprono la classifica della stanza</div>
     </div>
 
-    <div id="publicPanel" class="panel hidden">
-      <h2 data-i18n="pub.title">🌍 Partite pubbliche</h2>
-      <div class="pubhead"><span id="pubCount"></span><button id="pubRefresh" data-i18n="pub.refresh">⟳ Aggiorna</button></div>
-      <div id="pubMsg" class="mpstatus hidden"></div>
-      <table id="pubTable" class="hidden">
-        <thead><tr><th data-i18n="pub.name">Nome</th><th data-i18n="pub.players">Giocatori</th><th data-i18n="pub.map">Mappa</th><th data-i18n="pub.time">Tempo</th><th data-i18n="pub.ping">Ping</th><th></th></tr></thead>
+    <div id="publicPanel" class="menu-screen hidden">
+      <header class="scr-head">
+        <button id="publicBack" class="back-arrow" data-i18n-aria="common.back" aria-label="Indietro"><svg class="ico" aria-hidden="true"><use href="#ph-arrow-left"></use></svg></button>
+        <h2 data-i18n="pub.title">Partite pubbliche</h2>
+        <span id="pubCount" class="sub"></span>
+        <button id="pubRefresh" class="icon-btn" data-i18n-aria="pub.refresh" aria-label="Aggiorna"><svg class="ico" aria-hidden="true"><use href="#ph-arrow-clockwise"></use></svg></button>
+      </header>
+      <div id="pubLoading" class="pub-board" aria-busy="true">
+        <div class="skel-row"><span class="skel"></span><span class="skel"></span><span class="skel"></span></div>
+        <div class="skel-row"><span class="skel"></span><span class="skel"></span><span class="skel"></span></div>
+        <div class="skel-row"><span class="skel"></span><span class="skel"></span><span class="skel"></span></div>
+      </div>
+      <div id="pubMsg" class="hidden">
+        <div class="msg err" role="alert"><svg class="ico" aria-hidden="true"><use href="#ph-cloud-slash"></use></svg><b data-i18n="pub.error">Elenco non raggiungibile</b><span data-i18n="pub.errorHint">Il server non risponde. Riprovo da solo fra 5 secondi.</span></div>
+        <div class="msg-actions">
+          <button id="pubRetry" class="btn-ghost"><svg class="ico" aria-hidden="true"><use href="#ph-arrow-clockwise"></use></svg><span data-i18n="pub.retry">Riprova adesso</span></button>
+          <button id="pubHaveCode" class="btn-quiet"><svg class="ico" aria-hidden="true"><use href="#ph-key"></use></svg><span data-i18n="pub.haveCode">Ho un codice invito</span></button>
+        </div>
+      </div>
+      <div id="pubPick" class="pick hidden">
+        <span class="pick-t" data-i18n="pub.pick">Consigliata per te</span>
+        <span id="pubPickName" class="pick-name"></span>
+        <span class="pick-meta">
+          <span id="pubPickPing"></span>
+          <span><svg class="ico" aria-hidden="true"><use href="#ph-users"></use></svg><span id="pubPickPlayers" class="mono"></span></span>
+          <span><svg class="ico" aria-hidden="true"><use href="#ph-map-trifold"></use></svg><span id="pubPickSize"></span></span>
+          <span><svg class="ico" aria-hidden="true"><use href="#ph-timer"></use></svg><span id="pubPickTime"></span></span>
+        </span>
+        <button id="pubPickJoin" class="btn-gold"><svg class="ico" aria-hidden="true"><use href="#ph-sign-in"></use></svg><span data-i18n="pub.pickJoin">Entra subito</span></button>
+      </div>
+      <div id="pubEmpty" class="pick hidden">
+        <span class="pick-t" data-i18n="pub.empty">Nessuna partita pubblica in corso</span>
+        <span class="pick-name" data-i18n="pub.emptyTitle">Aprine una tu</span>
+        <span class="pick-hint" data-i18n="pub.emptyHint">Scegli Pubblica quando crei la stanza: comparirà qui per tutti, e gli altri entrano senza codice.</span>
+        <button id="pubCreate" class="btn-gold"><svg class="ico" aria-hidden="true"><use href="#ph-plus"></use></svg><span data-i18n="mp.host">Crea una partita</span></button>
+      </div>
+      <div id="pubListHead" class="list-t hidden"><span id="pubListTitle"></span><small data-i18n="pub.pingTitle">Ping stimato verso chi ospita</small></div>
+      <table id="pubTable" class="pub-board hidden">
+        <thead><tr><th data-i18n="pub.name">Partita</th><th data-i18n="pub.players">Gioc.</th><th data-i18n="pub.map">Mappa</th><th data-i18n="pub.time">Tempo</th><th data-i18n="pub.ping">Ping</th><th></th></tr></thead>
         <tbody></tbody>
       </table>
-      <div id="pubEmpty" class="hidden" data-i18n="pub.empty">Nessuna partita pubblica in corso. Creane una e falla trovare agli altri!</div>
-      <button id="pubCreate" class="mbtn hidden" data-i18n="mp.host">Crea una partita</button>
-      <button id="publicBack" class="mbtn back" data-i18n="common.back">↩ Indietro</button>
+      <div id="pubFoot" class="list-foot hidden" data-i18n="pub.autoRefresh">Aggiornata ogni 5 secondi</div>
     </div>
 
     <!-- Multiplayer: create the room -->
