@@ -128,19 +128,19 @@ function sameMutators(logMutators, runMutators) {
     && logMutators.every((mutatorId, index) => mutatorId === runMutators[index]);
 }
 
-function headerFailure(log, run) {
+function headerFailure(log, run, minutes) {
   if (!log || typeof log !== 'object' || log.v !== LOG_VERSION) return 'shape';
   if (!SHIFT_RULES_VERSIONS.has(log.rules)) return 'rules_version';
-  const expectedFrames = SHIFT_MINUTES * FRAMES_PER_MINUTE;
-  if (log.job !== run.job || !Object.hasOwn(JOB_RULES, log.job) || log.minutes !== SHIFT_MINUTES) return 'shape';
+  const expectedFrames = minutes * FRAMES_PER_MINUTE;
+  if (log.job !== run.job || !Object.hasOwn(JOB_RULES, log.job) || log.minutes !== minutes) return 'shape';
   if (!isInt(log.frames, expectedFrames - FRAME_SLACK, expectedFrames + FRAME_SLACK) || !Number.isInteger(log.score)) return 'shape';
   if (!sameMutators(log.mutators, run.mutators)) return 'shape';
   if (!Array.isArray(log.events) || log.events.length > MAX_EVENTS) return 'events';
   return null;
 }
 
-function checkShiftLog(log, run, { timerScale = 1 } = {}) {
-  const headerReason = headerFailure(log, run);
+function checkShiftLog(log, run, { timerScale = 1, minutes = SHIFT_MINUTES } = {}) {
+  const headerReason = headerFailure(log, run, minutes);
   if (headerReason) return { ok: false, reason: headerReason };
   const world = worldSize(run.roomCode);
   const events = parseEvents(log.events, log.frames, world);

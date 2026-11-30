@@ -29,6 +29,7 @@ const BUCKET_RATES = {
   start: { perMinute: 20, burst: 6 },
   submit: { perMinute: 10, burst: 4 },
   boards: { perMinute: 60, burst: 20 },
+  challenges: { perMinute: 30, burst: 10 },
 };
 const GLOBAL_BUCKET_RATES = { submit: { perMinute: 600, burst: 600 } };
 const MAPPED_IPV4_PATTERN = /^::ffff:(\d{1,3}(?:\.\d{1,3}){3})$/i;
