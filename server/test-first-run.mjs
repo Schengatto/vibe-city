@@ -138,5 +138,44 @@ console.log('6) language toggle persists the choice');
   ok(context.i18nApi.langChosen() === true && storage.get('vibeCity.lang') === '"en"', 'langChosen() is true after the toggle and the choice is stored');
 }
 
+console.log('7) rename from the home');
+{
+  const menuStart = html.indexOf('<div id="menuPanel"');
+  const whoLine = html.slice(html.indexOf('<div class="who"', menuStart), html.indexOf('<div id="menuRank"', menuStart));
+  ok(/<button id="renameBtn"[^>]*data-i18n-aria="menu\.rename"/.test(whoLine) && whoLine.indexOf('id="menuName"') < whoLine.indexOf('id="renameBtn"'), '#renameBtn follows #menuName with its aria-label from menu.rename');
+  ok(!/data-i18n-html="menu\.playingAs"[^>]*>[^]*id="renameBtn"[^]*<\/span>/.test(whoLine) && whoLine.includes('<span data-i18n-html="menu.playingAs">'), 'the pencil sits outside the translated playing-as text');
+  ok(whoLine.includes('#ph-pencil-simple'), 'the pencil icon comes from the sprite');
+  const startOpen = html.indexOf('<div id="start">');
+  const sheetStart = html.indexOf('<div id="renameSheet"');
+  const startChildren = html.slice(startOpen + '<div id="start">'.length, sheetStart);
+  ok(sheetStart > startOpen && (startChildren.match(/<div\b/g) || []).length === (startChildren.match(/<\/div>/g) || []).length, '#renameSheet is a direct child of #start');
+  const sheetTag = html.slice(sheetStart, html.indexOf('>', sheetStart));
+  ok(sheetTag.includes('role="dialog"') && sheetTag.includes('aria-modal="true"') && sheetTag.includes('aria-labelledby="renameTitle"'), '#renameSheet is a labelled modal dialog');
+  const sheetMarkup = html.slice(sheetStart, html.indexOf('id="renameSave"', sheetStart) + 200);
+  ok(['id="renameTitle"', 'id="renameInput"', 'id="renameCount"', 'id="renameError"', 'id="renameCancel"', 'id="renameSave"'].every(id => sheetMarkup.includes(id)), 'sheet has title, input, counter, error, Annulla and Salva');
+  ok(/<input id="renameInput"[^>]*maxlength="14"/.test(sheetMarkup) && sheetMarkup.includes('data-i18n="rename.note"'), 'rename input caps at 14 and shows the records note');
+  ok(/<button id="renameSave"[^>]*class="btn-gold"/.test(sheetMarkup), 'Salva is the gold button');
+  ok(i18nSource.includes(`'rename.title': 'Cambia nome'`) && i18nSource.includes(`'rename.note': 'I record già salvati restano col nome di allora'`), 'it rename copy matches the mockup');
+  ok(i18nSource.includes(`'rename.cancel': 'Annulla'`) && i18nSource.includes(`'rename.save': 'Salva'`) && i18nSource.includes(`'menu.rename': 'Cambia nome'`), 'it rename actions match the mockup');
+  ok(/#start > \*:not\(#scene\)[^{]*:not\(#renameSheet\)/.test(html), 'the sheet is excluded from the relative positioning of #start children');
+}
+
+console.log('8) rename wiring');
+{
+  ok(uiSource.includes("onClick('renameBtn', openRenameSheet)"), 'pencil opens the sheet');
+  ok(uiSource.includes("onClick('renameCancel', closeRenameSheet)"), 'Annulla closes the sheet');
+  ok(uiSource.includes("onClick('renameSave', saveRename)"), 'Salva saves');
+  ok(/renameSheet[^;]*addEventListener\('keydown', e => \{ if \(e\.key === 'Escape'\) closeRenameSheet\(\)/.test(uiSource), 'Escape closes the sheet');
+  const openBody = functionBody(uiSource, 'openRenameSheet');
+  ok(openBody.includes('playerName') && openBody.includes('.focus()'), 'opening fills the current name and focuses the input');
+  ok(functionBody(uiSource, 'closeRenameSheet').includes("$('#renameBtn').focus()"), 'focus returns to the pencil on close');
+  const saveBody = functionBody(uiSource, 'saveRename');
+  ok(saveBody.includes('validatePlayerName(') && saveBody.includes("showNameError('renameInput', 'renameError'"), 'Salva validates and shows the inline error');
+  ok(saveBody.includes('storePlayerName(') && saveBody.includes('#menuName') && saveBody.includes('closeRenameSheet()'), 'Salva stores the name like Settings, updates the home and closes');
+  ok(functionBody(uiSource, 'storePlayerName').includes("store.set('name', playerName)"), 'storePlayerName is the shared save path');
+  ok(/onClick\('settingsSave'[^]*?storePlayerName\(name\)/.test(uiSource), 'Settings saves the name through storePlayerName');
+  ok(uiSource.includes("bindNameField('renameInput', 'renameCount', 'renameError')"), 'rename counter is bound');
+}
+
 console.log(`\n${pass} passed, ${fail} failed`);
 process.exit(fail ? 1 : 0);

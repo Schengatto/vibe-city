@@ -347,9 +347,14 @@ const STR = {
     'name.langMenu': 'Lingua',
     'name.langBrowser': 'Lingua del browser',
     'name.langNote': 'Puoi cambiarla in Impostazioni',
+    'rename.title': 'Cambia nome',
+    'rename.note': 'I record già salvati restano col nome di allora',
+    'rename.cancel': 'Annulla',
+    'rename.save': 'Salva',
 
     // ---- Main menu ----
     'menu.playingAs': 'Giochi come <b id="menuName"></b>',
+    'menu.rename': 'Cambia nome',
     'menu.play': 'Giocatore singolo',
     'menu.playSub': 'Gira libero o corri contro il tempo',
     'menu.mpSub': 'Partite pubbliche, stanze e inviti',
@@ -1015,8 +1020,13 @@ const STR = {
     'name.langMenu': 'Language',
     'name.langBrowser': 'Browser language',
     'name.langNote': 'You can change it in Settings',
+    'rename.title': 'Change name',
+    'rename.note': 'Saved records keep the name they were set with',
+    'rename.cancel': 'Cancel',
+    'rename.save': 'Save',
 
     'menu.playingAs': 'Playing as <b id="menuName"></b>',
+    'menu.rename': 'Change name',
     'menu.play': 'Single player',
     'menu.playSub': 'Roam free or race the clock',
     'menu.mpSub': 'Public games, rooms and invites',

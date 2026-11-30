@@ -865,6 +865,42 @@ for (const item of document.querySelectorAll('#nameLangMenu button[data-lang]'))
   });
 }
 
+function openRenameSheet() {
+  const input = $('#renameInput');
+  input.value = playerName;
+  refreshNameField('renameInput', 'renameCount', 'renameError');
+  $('#renameSheet').classList.remove('hidden');
+  input.focus();
+  input.select();
+}
+function closeRenameSheet() {
+  $('#renameSheet').classList.add('hidden');
+  $('#renameBtn').focus();
+}
+function saveRename() {
+  const input = $('#renameInput');
+  const validation = validatePlayerName(input.value);
+  if (!validation.ok) { showNameError('renameInput', 'renameError', validation.errorKey); input.focus(); return; }
+  storePlayerName(validation.name);
+  $('#menuName').textContent = playerName;
+  closeRenameSheet();
+}
+onClick('renameBtn', openRenameSheet);
+onClick('renameCancel', closeRenameSheet);
+onClick('renameSave', saveRename);
+bindNameField('renameInput', 'renameCount', 'renameError');
+{
+  const renameSheet = $('#renameSheet'), renameInput = $('#renameInput');
+  if (renameInput) renameInput.addEventListener('keydown', e => { if (e.key === 'Enter') saveRename(); });
+  const keepFocusInRenameSheet = e => {
+    const first = renameInput, last = $('#renameSave');
+    if (e.shiftKey && document.activeElement === first) { e.preventDefault(); last.focus(); }
+    else if (!e.shiftKey && document.activeElement === last) { e.preventDefault(); first.focus(); }
+  };
+  if (renameSheet) renameSheet.addEventListener('keydown', e => { if (e.key === 'Escape') closeRenameSheet(); else if (e.key === 'Tab') keepFocusInRenameSheet(e); });
+  if (renameSheet) renameSheet.addEventListener('click', e => { if (e.target === renameSheet) closeRenameSheet(); });
+}
+
 // At start-up we decide WHICH screen to show based on what brought us here (a "Resume
 // match" reload, a room creation, an invite link…).
 const _loadIntent = store.get('loadIntent', null);
