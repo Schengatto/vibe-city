@@ -1,0 +1,71 @@
+import vm from 'node:vm';
+import fs from 'node:fs';
+import path from 'node:path';
+
+const rootDir = path.join(import.meta.dirname, '..');
+const read = file => fs.readFileSync(path.join(rootDir, file), 'utf8');
+const html = read('index.html');
+const uiSource = read('js/ui.js');
+const netSource = read('js/net.js');
+
+let pass = 0, fail = 0;
+const ok = (cond, msg) => { if (cond) { pass++; console.log('  OK ', msg); } else { fail++; console.log('  XX FAIL:', msg); } };
+const same = (actual, expected) => JSON.stringify(actual) === JSON.stringify(expected);
+
+const context = vm.createContext({ document: {}, t: key => key });
+vm.runInContext(read('js/menu-kit.js'), context);
+const { seatStates } = context;
+
+console.log('1) seat states');
+ok(same(seatStates(1, 4), ['you', 'free', 'free', 'free']), 'host alone: one you seat and three free seats');
+ok(same(seatStates(3, 4), ['you', 'taken', 'taken', 'free']), 'two guests: two taken seats and one free seat');
+const overfull = seatStates(9, 4);
+ok(overfull.length === 4 && !overfull.includes('free'), 'more players than seats: no free seat and no extra seat');
+ok(same(seatStates(0, 2), ['you', 'free']), 'zero players still shows the host seat');
+
+const panelMarkup = id => {
+  const start = html.indexOf('<div id="' + id + '"');
+  return html.slice(start, html.indexOf('\n    </div>', start));
+};
+const functionBody = (source, name) => {
+  const start = source.indexOf('function ' + name + '(');
+  return source.slice(start, source.indexOf('\n}', start));
+};
+
+console.log('2) invite screen');
+const inviteMarkup = panelMarkup('invitePanel');
+for (const id of ['inviteBack', 'inviteCode', 'inviteLink', 'inviteCopy', 'inviteShare', 'inviteSeats', 'lobbyCount', 'inviteSummary', 'invitePlay', 'inviteCancel']) {
+  ok(inviteMarkup.includes('id="' + id + '"'), 'invite screen has #' + id);
+}
+ok(/<div id="invitePanel" class="menu-screen hidden">/.test(html), 'invite screen uses the menu kit frame');
+ok(/<header class="scr-head">\s*<button id="inviteBack" class="back-arrow"/.test(inviteMarkup), 'the back arrow in the header cancels the game');
+ok(/<footer class="setup-foot">[\s\S]*id="inviteSummary"[\s\S]*id="invitePlay" class="btn-gold"/.test(inviteMarkup), 'the footer holds the summary and the gold start button');
+const backHandler = /onClick\('inviteBack', (\w+)\)/.exec(uiSource);
+const cancelHandler = /onClick\('inviteCancel', (\w+)\)/.exec(uiSource);
+ok(backHandler && cancelHandler && backHandler[1] === cancelHandler[1], 'the back arrow and the cancel button share one handler');
+ok(/netShutdown\(\);\s*showMenu\(\);/.test(functionBody(uiSource, cancelHandler ? cancelHandler[1] : 'none')), 'cancelling shuts the room down and goes back to the menu');
+ok(uiSource.includes("copyInvite($('#inviteCopy span'))") && uiSource.includes("shareInvite($('#inviteShare span'))"), 'the copied feedback replaces the label, not the icon');
+ok(netSource.includes("'#room=' + ROOM_CODE"), 'the invite link keeps the room in the hash');
+
+console.log('3) seats follow the lobby count');
+const badgeBody = functionBody(netSource, 'netRefreshBadge');
+ok(/lc\.textContent = `\$\{net\.players\.size \+ 1\} \/ \$\{net\.maxPlayers\}`/.test(badgeBody), 'netRefreshBadge still updates #lobbyCount');
+ok(/lc\.textContent[^\n]*\n\s*renderInviteSeats\(\);/.test(badgeBody), 'the seat grid re-renders where #lobbyCount is updated');
+const seatsBody = functionBody(uiSource, 'renderInviteSeats') + functionBody(uiSource, 'buildInviteSeat');
+ok(seatsBody.includes('seatStates(net.players.size + 1, net.maxPlayers)'), 'the seats come from seatStates of the lobby count');
+ok(!seatsBody.includes('innerHTML'), 'player names never go through innerHTML');
+const fillBody = functionBody(uiSource, 'fillHostedRoomPanels');
+ok(fillBody.includes('matchSummaryParts(') && fillBody.includes("'#inviteSummary'") && fillBody.includes("'#queueSummary'"), 'the summary of the created room fills both footers');
+ok(/typeof navigator\.share === 'function'/.test(fillBody), 'the share button shows only where the native share sheet exists');
+
+console.log('4) queue screen');
+const queueMarkup = panelMarkup('queuePanel');
+for (const id of ['queueBack', 'queueSub', 'queuePos', 'queuePosLabel', 'queueEta', 'queueWhy', 'queueJoin', 'queueSummary', 'queueCancel']) {
+  ok(queueMarkup.includes('id="' + id + '"'), 'queue screen has #' + id);
+}
+ok(/<div id="queuePanel" class="menu-screen hidden">/.test(html), 'queue screen uses the menu kit frame');
+ok(/onClick\('queueCancel', leaveQueue\)/.test(uiSource) && /onClick\('queueBack', leaveQueue\)/.test(uiSource), 'the back arrow and the footer button both leave the queue');
+ok(/<footer class="setup-foot">[\s\S]*id="queueCancel"/.test(queueMarkup), 'the footer holds the leave button');
+
+console.log(`\n${pass} passed, ${fail} failed`);
+process.exit(fail ? 1 : 0);
