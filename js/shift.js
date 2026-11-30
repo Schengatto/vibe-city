@@ -55,6 +55,18 @@ function nextShiftMedal(job, score) {
   return medal ? { medal, threshold: thresholds[medal] } : null;
 }
 
+const MEDAL_TRACK_HEADROOM = 1.25;
+
+function medalTrackView(thresholds, best, previous) {
+  const end = Math.max(thresholds.gold * MEDAL_TRACK_HEADROOM, best == null ? 0 : best);
+  return {
+    end,
+    ticks: SHIFT_MEDAL_ORDER.map(medal => ({ medal, at: thresholds[medal] / end })),
+    fill: Math.min(best == null ? 0 : best, end) / end,
+    previousAt: previous == null ? null : Math.min(previous, end) / end,
+  };
+}
+
 function shiftVehicleFor(job, point) {
   if (job === 'taxi') return makeTaxi(makeParked(point.x, point.y, point.angle));
   return makeServiceCar(SHIFT_SERVICE_TYPES[job], point);

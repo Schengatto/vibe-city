@@ -87,6 +87,17 @@ console.log('1) registry holds the three contexts in order');
   ok(viewOf(elements).textContent === 'global stub', 'an unknown id falls back to the first tab');
 }
 
+console.log('1b) position summary');
+{
+  const { run } = makeContext();
+  const topTen = JSON.stringify(Array.from({ length: 10 }, (_, index) => ({ rank: index + 1, name: 'P' + (index + 1), value: 500 - index * 10 })));
+  const seventh = JSON.parse(run(`JSON.stringify(positionSummary(${topTen}, { rank: 7, value: 440 }))`));
+  ok(seventh.rank === 7 && seventh.value === 440 && seventh.ahead.name === 'P6' && seventh.ahead.rank === 6 && seventh.ahead.gap === 10, 'rank 7 sees the rank 6 player and the gap');
+  ok(JSON.parse(run(`JSON.stringify(positionSummary(${topTen}, { rank: 1, value: 500 }))`)).ahead === null, 'rank 1 has nobody ahead');
+  ok(run(`positionSummary(${topTen}, null)`) === null, 'no player position gives null');
+  ok(JSON.parse(run(`JSON.stringify(positionSummary(${topTen}, { rank: 23, value: 90 }))`)).ahead === null, 'rank 23 with rows 1-10 has no known player ahead');
+}
+
 console.log('2) Singleplayer reads the local scores');
 {
   const scores = [

@@ -47,6 +47,7 @@ ok(formatWith('it', 12.6) === '13', 'it rounds before grouping');
 ok(formatWith('en', 4210) === '4,210', 'en groups with a comma');
 ok(formatWith('en', -1234.4) === '-1,234', 'en negative rounds and groups');
 ok(formatWith('fr', 4210) === '4,210', 'unknown language falls back to the comma');
+ok(formatWith('it', 4720) === '4.720' && formatWith('en', 4720) === '4,720', 'a 4720 record reads 4.720 in it and 4,720 in en');
 vm.runInContext("LANG = 'en'", context);
 
 console.log('2) launchRun');

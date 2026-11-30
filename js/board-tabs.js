@@ -61,6 +61,13 @@ function createBoardMessage(key, params) {
   return message;
 }
 
+function positionSummary(rows, me) {
+  if (!me) return null;
+  const aheadRow = me.rank > 1 ? rows.find(row => row.rank === me.rank - 1) : null;
+  const ahead = aheadRow ? { name: aheadRow.name, rank: aheadRow.rank, gap: aheadRow.value - me.value } : null;
+  return { rank: me.rank, value: me.value, ahead };
+}
+
 function boardRankLabel(rank) {
   return rank === 1 ? '🥇' : rank === 2 ? '🥈' : rank === 3 ? '🥉' : rank;
 }
@@ -69,4 +76,4 @@ registerBoardTab({ id: 'global', labelKey: 'board.global', render: view => rende
 registerBoardTab({ id: 'singleplayer', labelKey: 'board.singleplayer', render: view => renderScores(view) });
 registerBoardTab({ id: 'missions', labelKey: 'board.missions', render: view => renderShiftBestsBoard(view) });
 
-if (typeof module !== 'undefined') module.exports = { boardTabs, registerBoardTab, renderBoardPanel, createBoardTable, appendBoardRow, createBoardMessage, boardRankLabel };
+if (typeof module !== 'undefined') module.exports = { boardTabs, registerBoardTab, renderBoardPanel, createBoardTable, appendBoardRow, createBoardMessage, boardRankLabel, positionSummary };
