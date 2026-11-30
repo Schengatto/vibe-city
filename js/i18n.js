@@ -13,27 +13,22 @@
 //       data-i18n-aria="k"  → aria-label
 //     `applyI18n()` fills them in; `setLang('en')` saves the choice and reapplies.
 //   • The language lives in localStorage ('vibeCity.lang'): on a first run it is null →
-//     ui.js shows the language choice before the name (see #langPanel).
+//     the browser's language is used until the name card's language menu saves a choice.
 //
 // NB: this file is in the headless sim bundle (server/sim-runtime.js), where neither
 // localStorage nor document exists: every access is guarded.
 
 const LANGS = ['it', 'en'];
 
-// The saved language, otherwise the browser's (only as the selector's default: until the
-// user chooses, `langChosen()` stays false and ui.js asks).
+// The saved language, otherwise the browser's.
 function _storedLang() {
   try { const v = localStorage.getItem('vibeCity.lang'); return v ? JSON.parse(v) : null; } catch { return null; }
 }
 function _browserLang() {
   try { return /^it/i.test(navigator.language || '') ? 'it' : 'en'; } catch { return 'it'; }
 }
-// `_langChosen` captures the SAVED choice: LANG falls back to the browser's language so a
-// screen is never left without text, but until a choice is made ui.js shows #langPanel (see
-// langChosen()).
-const _langChosen = LANGS.includes(_storedLang());
-let LANG = _langChosen ? _storedLang() : _browserLang();
-function langChosen() { return _langChosen; }
+function langChosen() { return LANGS.includes(_storedLang()); }
+let LANG = langChosen() ? _storedLang() : _browserLang();
 
 function setLang(l) {
   if (!LANGS.includes(l)) return;
@@ -104,7 +99,6 @@ const STR = {
   // =======================================================================
   it: {
     // ---- Language choice ----
-    'lang.title': '🌍 Lingua · Language',
     'lang.it': 'Italiano',
     'lang.en': 'English',
     'lang.label': 'Lingua del gioco',
@@ -344,12 +338,23 @@ const STR = {
     // ---- First run: name ----
     'name.title': 'Come ti chiami?',
     'name.label': 'Nome del personaggio',
-    'name.ph': 'Il tuo nome',
-    'name.next': 'Avanti ➜',
-    'name.required': 'Serve un nome!',
+    'name.hint': 'Compare nella Hall of Fame e nelle partite online',
+    'name.start': 'Inizia',
+    'name.required': 'Serve un nome',
+    'name.langName': 'Italiano',
+    'name.langShort': 'IT',
+    'name.langAria': 'Lingua: Italiano',
+    'name.langMenu': 'Lingua',
+    'name.langBrowser': 'Lingua del browser',
+    'name.langNote': 'Puoi cambiarla in Impostazioni',
+    'rename.title': 'Cambia nome',
+    'rename.note': 'I record già salvati restano col nome di allora',
+    'rename.cancel': 'Annulla',
+    'rename.save': 'Salva',
 
     // ---- Main menu ----
     'menu.playingAs': 'Giochi come <b id="menuName"></b>',
+    'menu.rename': 'Cambia nome',
     'menu.play': 'Giocatore singolo',
     'menu.playSub': 'Gira libero o corri contro il tempo',
     'menu.mpSub': 'Partite pubbliche, stanze e inviti',
@@ -775,7 +780,6 @@ const STR = {
   //  ENGLISH
   // =======================================================================
   en: {
-    'lang.title': '🌍 Language · Lingua',
     'lang.it': 'Italiano',
     'lang.en': 'English',
     'lang.label': 'Game language',
@@ -1007,11 +1011,22 @@ const STR = {
 
     'name.title': 'What\'s your name?',
     'name.label': 'Character name',
-    'name.ph': 'Your name',
-    'name.next': 'Next ➜',
-    'name.required': 'A name is required!',
+    'name.hint': 'Shown in the Hall of Fame and in online matches',
+    'name.start': 'Start',
+    'name.required': 'A name is required',
+    'name.langName': 'English',
+    'name.langShort': 'EN',
+    'name.langAria': 'Language: English',
+    'name.langMenu': 'Language',
+    'name.langBrowser': 'Browser language',
+    'name.langNote': 'You can change it in Settings',
+    'rename.title': 'Change name',
+    'rename.note': 'Saved records keep the name they were set with',
+    'rename.cancel': 'Cancel',
+    'rename.save': 'Save',
 
     'menu.playingAs': 'Playing as <b id="menuName"></b>',
+    'menu.rename': 'Change name',
     'menu.play': 'Single player',
     'menu.playSub': 'Roam free or race the clock',
     'menu.mpSub': 'Public games, rooms and invites',
