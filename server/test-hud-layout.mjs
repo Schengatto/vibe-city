@@ -38,6 +38,11 @@ ok(/hudBandBottom\(\)/.test(renderSource), 'gunshop box offsets itself with hudB
 const raceHudSource = raceSource.slice(raceSource.indexOf('function drawRaceHud()'), raceSource.indexOf('function drawRaceGhost()'));
 ok(/top = hudBandBottom\(\) \+ 8/.test(raceHudSource), 'race box offsets itself with hudBandBottom()');
 ok(!/roundRect\([^,]+, 10,/.test(raceHudSource) && !/, 30\)/.test(raceHudSource), 'race box has no fixed top or baseline');
+ok(/#hudCentre:has\(#shiftHud:not\(\.hidden\)\) #missionLine \{[^}]*display:block; white-space:nowrap/.test(html), 'mission line clamps to one line while the shift row is visible');
+ok(/body\.touch #hudCentre \{[^}]*align-self:stretch/.test(html), 'narrow touch centre zone takes the column width, so the clamped line ellipsises');
+const touchShiftRule = html.match(/body\.touch #shiftHud \{[^}]*\}/)[0];
+ok(/display:-webkit-box/.test(touchShiftRule) && /-webkit-line-clamp:2/.test(touchShiftRule), 'touch shift row clamps to two lines');
+ok(/\n  #missionLine \{[^}]*white-space:nowrap/.test(html) && /\n  #shiftHud \{[^}]*white-space:nowrap/.test(html), 'desktop mission and shift rows stay on one line');
 
 ok(i18nSource.split("'pause.missions'").length === 3 && i18nSource.split("'pause.ladder'").length === 3, 'pause.missions and pause.ladder exist in both languages');
 
