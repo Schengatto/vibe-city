@@ -118,7 +118,8 @@
   /* ---- Toast ---- */
   #toast { position:absolute; top:58px; left:50%; transform:translateX(-50%); z-index:30;
     background:rgba(0,0,0,.8); padding:9px 20px; border-radius:22px; font-size:15px; font-weight:bold;
-    opacity:0; transition:opacity .3s; pointer-events:none; border:1px solid #ffd23a55; white-space:nowrap; }
+    opacity:0; transition:opacity .3s; pointer-events:none; border:1px solid #ffd23a55;
+    width:max-content; max-width:calc(100vw - 24px); white-space:normal; text-align:center; }
   #toast.show { opacity:1; }
 
   /* ---- "Update the client" banner (the server is on a newer build) ---- */
@@ -704,7 +705,7 @@
   body.touch #timer { font-size:12px; padding:2px 8px; }
   body.touch #mini { position:static; width:96px; height:96px; }
   body.touch #toast { top:auto; bottom:calc(100px + env(safe-area-inset-bottom,0px));
-    font-size:13px; padding:7px 14px; max-width:92vw; white-space:normal; text-align:center; }
+    font-size:13px; padding:7px 14px; }
   /* Passive elements must not steal touches from the virtual sticks. */
   body.touch #wanted, body.touch #status, body.touch #mpBadge {
     pointer-events:none; }
@@ -1065,6 +1066,7 @@
   #goLadderWrap { max-height:220px; overflow-y:auto; background:rgba(0,0,0,.3); border-radius:12px; }
   #emoteBar { position:absolute; left:50%; bottom:22px; transform:translate(-50%,12px); z-index:20;
     display:none; gap:6px; padding:8px 10px; border-radius:16px; background:rgba(15,15,22,.82);
+    width:max-content; max-width:calc(100vw - 24px); flex-wrap:wrap; justify-content:center;
     border:1px solid #ffd23a55; box-shadow:0 8px 26px rgba(0,0,0,.55);
     opacity:0; pointer-events:none; transition:opacity .15s, transform .15s; }
   body.mp #emoteBar { display:flex; }
