@@ -433,21 +433,65 @@ onClick('spGo', () => {
 
 // ---- Panel navigation ----
 function onClick(id, fn) { const el = $('#' + id); if (el) el.onclick = fn; }
+function savedSettings() {
+  return { name: playerName, lang: LANG, audio: audioOn ? 'on' : 'off', music: musicOn ? 'on' : 'off' };
+}
+function settingsDraft() {
+  const field = id => { const input = $('#' + id); return input ? input.value : ''; };
+  return { name: field('setName'), lang: field('setLang'), audio: field('setAudio'), music: field('setMusic') };
+}
+function refreshSettingsForm() {
+  const draft = settingsDraft();
+  const preview = $('#setNamePreview');
+  if (preview) preview.textContent = validatePlayerName(draft.name).name;
+  const audioOff = draft.audio === 'off';
+  const musicField = $('#setMusicField');
+  if (musicField) {
+    musicField.classList.toggle('dim', audioOff);
+    musicField.querySelector('.seg').setAttribute('aria-disabled', String(audioOff));
+  }
+  const musicHint = $('#setMusicHint');
+  if (musicHint) {
+    musicHint.setAttribute('data-i18n', audioOff ? 'set.musicMuted' : 'set.musicHint');
+    musicHint.textContent = t(musicHint.getAttribute('data-i18n'));
+  }
+  const summary = $('#settingsSummary');
+  if (!summary) return;
+  const pendingKeys = pendingSettingsKeys(savedSettings(), draft);
+  if (!pendingKeys.length) { summary.textContent = t('set.noChanges'); return; }
+  const parts = [t('set.pendingLead') + ' '];
+  pendingKeys.forEach((key, index) => {
+    const item = document.createElement('b');
+    item.textContent = t(key);
+    parts.push(item);
+    if (index < pendingKeys.length - 1) parts.push(', ');
+  });
+  summary.replaceChildren(...parts);
+}
+for (const id of ['setLang', 'setAudio', 'setMusic']) { const input = $('#' + id); if (input) input.addEventListener('change', refreshSettingsForm); }
+{ const settingsNameInput = $('#setName'); if (settingsNameInput) settingsNameInput.addEventListener('input', refreshSettingsForm); }
+bindNameField('setName', 'setNameCount', 'setNameError');
 onClick('settingsBtn', () => {
-  const n = $('#setName'), a = $('#setAudio'), l = $('#setLang');
-  if (n) n.value = playerName;
-  if (a) a.value = audioOn ? 'on' : 'off';
-  if (l) l.value = LANG;
+  const settings = savedSettings();
+  const settingsNameInput = $('#setName');
+  if (settingsNameInput) settingsNameInput.value = settings.name;
+  refreshNameField('setName', 'setNameCount', 'setNameError');
+  setSegmentValue('setLang', settings.lang);
+  setSegmentValue('setAudio', settings.audio);
+  setSegmentValue('setMusic', settings.music);
+  refreshSettingsForm();
   showPanel('settingsPanel');
 });
 onClick('settingsSave', () => {
-  const n = $('#setName'), a = $('#setAudio'), l = $('#setLang');
-  const name = n ? n.value.trim() : '';
-  if (!name) { if (n) { n.focus(); n.placeholder = t('name.required'); } return; }
+  const draft = settingsDraft();
+  const validation = validatePlayerName(draft.name);
+  if (!validation.ok) { showNameError('setName', 'setNameError', validation.errorKey); $('#setName').focus(); return; }
+  const name = validation.name;
   storePlayerName(name);
-  audioOn =a ? a.value === 'on' : true; store.set('audio', audioOn);
-  applyAudioSetting();                           // takes effect immediately, even mid-match
-  if (l && l.value !== LANG) setLang(l.value);   // re-applies all the wording straight away
+  if (draft.lang !== LANG) setLang(draft.lang);
+  audioOn = draft.audio === 'on'; store.set('audio', audioOn);
+  applyAudioSetting();
+  if ((draft.music === 'on') !== musicOn) toggleMenuMusic();
   showMenu();
 });
 onClick('settingsBack', showMenu);
@@ -455,7 +499,29 @@ onClick('settingsBack', showMenu);
 // not wait on the network to open.
 onClick('boardBtn', () => { showPanel('boardPanel'); renderBoardPanel(); });
 onClick('boardBack', showMenu);
-onClick('howtoBtn', () => showPanel('howtoPanel'));
+function howtoTabButtons() { return [...document.querySelectorAll('#howtoTabs [role="tab"]')]; }
+function selectHowtoTab(tabId) {
+  for (const tab of howtoTabButtons()) {
+    const selected = tab.dataset.tab === tabId;
+    tab.setAttribute('aria-selected', String(selected));
+    tab.tabIndex = selected ? 0 : -1;
+    const panel = document.getElementById(tab.getAttribute('aria-controls'));
+    if (panel) panel.hidden = !selected;
+  }
+}
+for (const tab of howtoTabButtons()) {
+  tab.addEventListener('click', () => selectHowtoTab(tab.dataset.tab));
+  tab.addEventListener('keydown', event => {
+    const step = { ArrowRight: 1, ArrowLeft: -1 }[event.key];
+    if (!step) return;
+    event.preventDefault();
+    const tabs = howtoTabButtons();
+    const nextTab = tabs[(tabs.indexOf(tab) + step + tabs.length) % tabs.length];
+    selectHowtoTab(nextTab.dataset.tab);
+    nextTab.focus();
+  });
+}
+onClick('howtoBtn', () => { selectHowtoTab('jobs'); showPanel('howtoPanel'); });
 onClick('howtoBack', showMenu);
 onClick('resumeBtn', togglePause);
 onClick('pauseMissions', () => { togglePause(); toggleMissions(); });

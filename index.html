@@ -252,19 +252,6 @@
     text-shadow:0 1px 2px #1a0628, 0 0 3px #1a0628, 0 0 8px rgba(26,6,40,.9); animation:tagIn .6s ease .3s both; }
   @keyframes tagIn { from { opacity:0; transform:translateY(8px) } to { opacity:1; transform:none } }
   #start p { margin-top:18px; opacity:.92; max-width:560px; line-height:1.7; font-size:15px; }
-  #start .keys { margin-top:16px; display:grid; grid-template-columns:auto auto; gap:6px 20px;
-    font-size:14px; text-align:left; background:rgba(0,0,0,.4); padding:14px 20px;
-    border:1px solid rgba(51,224,255,.25); border-radius:12px; }
-  #start .keys b { color:#ffd23a; }
-  #howtoPanel { width:min(640px,94vw); align-items:stretch; text-align:left; }
-  #howtoPanel #howtoBack { align-self:center; }
-  #howtoPanel .goal, #howtoPanel .note { margin:0; max-width:none; line-height:1.5; opacity:.85; }
-  #howtoPanel .note { font-size:13px; opacity:.7; }
-  #howtoPanel .howtoSection { display:grid; gap:8px; }
-  #howtoPanel h3 { font:600 13px 'Trebuchet MS','Segoe UI',sans-serif; color:#33e0ff; }
-  #howtoPanel ul { list-style:none; margin:0; padding:0; display:grid; gap:8px; font-size:14px; line-height:1.5; }
-  #howtoPanel b { color:#ffd23a; }
-  #howtoPanel .keys { margin-top:0; }
   /* The cabinet's ▶ cursor blinks next to the highlighted entry. */
   .mbtn:not(.back)::before { content:'▶'; position:absolute; left:16px; top:50%;
     transform:translateY(-50%); color:#33e0ff; font-size:13px;
@@ -659,23 +646,23 @@
   }
   #start { overflow-y:auto; }
   /* On short screens (phone in landscape) skip the centring: scroll from the top. */
-  #spPanel, #hostPanel { position:relative; margin-top:24px; display:flex; flex-direction:column; gap:20px;
+  #spPanel, #hostPanel, #settingsPanel { position:relative; margin-top:24px; display:flex; flex-direction:column; gap:20px;
     width:min(880px,100%); min-width:0; padding:24px; }
-  #spPanel .setup-body, #hostPanel .setup-body { display:grid; grid-template-columns:1fr 1fr; gap:24px 32px; }
-  #spPanel .group, #hostPanel .group { display:grid; gap:16px; align-content:start; min-width:0; }
-  #spPanel .group:nth-child(2), #hostPanel .group:nth-child(2) { padding-left:32px; border-left:1px solid var(--menu-line); }
+  #spPanel .setup-body, #hostPanel .setup-body, #settingsPanel .setup-body { display:grid; grid-template-columns:1fr 1fr; gap:24px 32px; }
+  #spPanel .group, #hostPanel .group, #settingsPanel .group { display:grid; gap:16px; align-content:start; min-width:0; }
+  #spPanel .group:nth-child(2), #hostPanel .group:nth-child(2), #settingsPanel .group:nth-child(2) { padding-left:32px; border-left:1px solid var(--menu-line); }
   #spPanel .group-mut { grid-column:1 / -1; padding-top:20px; border-top:1px solid var(--menu-line); }
-  #spPanel .group-t, #hostPanel .group-t { font-size:13px; font-weight:400; color:var(--menu-text-3); }
+  #spPanel .group-t, #hostPanel .group-t, #settingsPanel .group-t { font-size:13px; font-weight:400; color:var(--menu-text-3); }
   #spPanel .group-mut .group-t { display:flex; align-items:baseline; gap:10px; font-size:15px; font-weight:500; color:var(--menu-text); }
   #spPanel .mut-count { font-size:13px; font-weight:400; color:var(--menu-text-3); }
   #spPanel .mut-count.on { color:var(--menu-gold); }
-  #spPanel .field, #hostPanel .field, #joinPanel .field { width:auto; align-items:stretch; gap:8px; }
-  #spPanel .lbl, #hostPanel .lbl, #joinPanel .lbl { font-size:13px; color:var(--menu-text-2); }
-  #start #spPanel .hint, #start #hostPanel .hint { margin:0; padding:0; max-width:none; opacity:1; font-size:13px; line-height:1.35; color:var(--menu-text-3); }
-  #spPanel .field .hint, #hostPanel .field .hint { min-height:18px; }
-  #spPanel .seg, #hostPanel .seg { align-self:flex-start; }
+  #spPanel .field, #hostPanel .field, #joinPanel .field, #settingsPanel .field { width:auto; align-items:stretch; gap:8px; }
+  #spPanel .lbl, #hostPanel .lbl, #joinPanel .lbl, #settingsPanel .lbl { font-size:13px; color:var(--menu-text-2); }
+  #start #spPanel .hint, #start #hostPanel .hint, #start #settingsPanel .hint { margin:0; padding:0; max-width:none; opacity:1; font-size:13px; line-height:1.35; color:var(--menu-text-3); }
+  #spPanel .field .hint, #hostPanel .field .hint, #settingsPanel .field .hint { min-height:18px; }
+  #spPanel .seg, #hostPanel .seg, #settingsPanel .seg { align-self:flex-start; }
   #spPanel .seg-dur { grid-auto-columns:minmax(40px,1fr); }
-  #spPanel .seg .ico, #hostPanel .seg .ico { font-size:16px; }
+  #spPanel .seg .ico, #hostPanel .seg .ico, #settingsPanel .seg .ico { font-size:16px; }
   #spPanel .maps, #hostPanel .maps { align-self:stretch; display:grid; grid-template-columns:repeat(3,1fr); gap:8px; padding:0; background:none; border:0; }
   #spPanel .maps button, #hostPanel .maps button { display:grid; grid-template-rows:60px auto auto; justify-items:center; gap:4px; height:auto; padding:12px 8px 10px;
     border-radius:var(--menu-r-ctl); border:1px solid var(--menu-line); background:var(--menu-ink-950); color:var(--menu-text); font-weight:400;
@@ -706,9 +693,12 @@
   #spPanel .mut-text small { font-size:12px; line-height:1.3; color:var(--menu-text-3); }
   #spPanel .mut-check { opacity:0; color:var(--menu-gold); }
   #spPanel .mut-card:has(input:checked) .mut-check { opacity:1; }
-  #spPanel .setup-foot, #hostPanel .setup-foot, #joinPanel .setup-foot { display:flex; align-items:center; justify-content:space-between; gap:16px; padding-top:16px; border-top:1px solid var(--menu-line); }
-  #spPanel .summary, #hostPanel .summary, #joinPanel .summary { color:var(--menu-text-2); font-size:14px; }
-  #spPanel .setup-foot .btn-gold, #hostPanel .setup-foot .btn-gold, #joinPanel .setup-foot .btn-gold { flex-shrink:0; }
+  #spPanel .setup-foot, #hostPanel .setup-foot, #joinPanel .setup-foot, #settingsPanel .setup-foot { display:flex; align-items:center; justify-content:space-between; gap:16px; padding-top:16px; border-top:1px solid var(--menu-line); }
+  #spPanel .summary, #hostPanel .summary, #joinPanel .summary, #settingsPanel .summary { color:var(--menu-text-2); font-size:14px; }
+  #spPanel .setup-foot .btn-gold, #hostPanel .setup-foot .btn-gold, #joinPanel .setup-foot .btn-gold, #settingsPanel .setup-foot .btn-gold { flex-shrink:0; }
+  #settingsPanel .field.dim .seg { opacity:.45; }
+  #settingsPanel .seg[aria-disabled="true"] button { cursor:not-allowed; }
+  #settingsPanel .name-hint b { color:var(--menu-text); font-weight:500; }
   :is(#hostPanel, #joinPanel) .txt { box-sizing:border-box; width:100%; height:44px; padding:0 12px; border-radius:var(--menu-r-ctl); border:1px solid var(--menu-line-strong);
     background:var(--menu-ink-950); color:var(--menu-text); font:400 15px 'Rubik','Trebuchet MS',sans-serif; letter-spacing:normal; text-shadow:none; }
   :is(#hostPanel, #joinPanel) .txt::placeholder { color:var(--menu-text-3); text-shadow:none; opacity:1; }
@@ -730,8 +720,8 @@
   #joinSummary b { font:500 14px 'JetBrains Mono',monospace; color:var(--menu-text); letter-spacing:.08em; }
   #hostPanel .mpstatus:empty { display:none; }
   @media (min-width:761px) {
-    #start:has(#spPanel:not(.hidden), #hostPanel:not(.hidden)) :is(h1, .tag) { display:none; }
-    #spPanel, #hostPanel { margin-top:0; gap:16px; }
+    #start:has(#spPanel:not(.hidden), #hostPanel:not(.hidden), #settingsPanel:not(.hidden), #howtoPanel:not(.hidden)) :is(h1, .tag) { display:none; }
+    #spPanel, #hostPanel, #settingsPanel { margin-top:0; gap:16px; }
     #spPanel .setup-body { row-gap:16px; }
     #spPanel .group-mut { gap:8px; padding-top:16px; }
   }
@@ -759,13 +749,13 @@
     #shiftPanel .job-next::before { content:none; }
     #shiftPanel .job-next::first-letter { text-transform:uppercase; }
     #shiftPanel .job-go { display:none; }
-    #spPanel, #hostPanel { padding:16px; }
-    #spPanel .setup-body, #hostPanel .setup-body { grid-template-columns:1fr; }
-    #spPanel .group:nth-child(2), #hostPanel .group:nth-child(2) { padding-left:0; border-left:0; padding-top:16px; border-top:1px solid var(--menu-line); }
-    #spPanel .seg, #hostPanel .seg { align-self:stretch; }
-    #spPanel .seg button, #hostPanel .seg button { min-width:0; padding:0 6px; }
+    #spPanel, #hostPanel, #settingsPanel { padding:16px; }
+    #spPanel .setup-body, #hostPanel .setup-body, #settingsPanel .setup-body { grid-template-columns:1fr; }
+    #spPanel .group:nth-child(2), #hostPanel .group:nth-child(2), #settingsPanel .group:nth-child(2) { padding-left:0; border-left:0; padding-top:16px; border-top:1px solid var(--menu-line); }
+    #spPanel .seg, #hostPanel .seg, #settingsPanel .seg { align-self:stretch; }
+    #spPanel .seg button, #hostPanel .seg button, #settingsPanel .seg button { min-width:0; padding:0 6px; }
     #spPanel .mut-grid { grid-template-columns:1fr; }
-    #spPanel .setup-foot, #hostPanel .setup-foot { position:sticky; bottom:0; margin:0 -16px -16px; padding:12px 16px; background:var(--menu-ink-900);
+    #spPanel .setup-foot, #hostPanel .setup-foot, #settingsPanel .setup-foot { position:sticky; bottom:0; margin:0 -16px -16px; padding:12px 16px; background:var(--menu-ink-900);
       border-radius:0 0 var(--menu-r-panel) var(--menu-r-panel); }
     #start:has(#hostPanel:not(.hidden)) { padding-left:0; padding-right:0; }
     #start:has(#hostPanel:not(.hidden)) #credits { display:none; }
@@ -781,6 +771,52 @@
     #hostPanel .setup-foot .btn-gold { flex:1; }
     #hostPanel .setup-foot { bottom:-46px; }
   }
+  #howtoPanel { position:relative; margin-top:24px; display:flex; flex-direction:column; gap:20px; width:min(880px,100%); min-width:0; padding:24px; }
+  #howtoPanel .howto-head { display:flex; align-items:center; gap:12px; flex-wrap:wrap; }
+  #howtoPanel .howto-head .seg { margin-left:auto; }
+  #howtoPanel .seg button[role="tab"] { display:inline-flex; align-items:center; gap:8px; }
+  #howtoPanel .seg button[aria-selected="true"] { background:var(--menu-text); color:var(--menu-ink-900); font-weight:500; }
+  #start #howtoPanel p { margin:0; padding:0; opacity:1; max-width:none; font-size:14px; line-height:1.45; color:var(--menu-text-2); }
+  #start #howtoPanel p.lead { font-size:16px; line-height:1.5; color:var(--menu-text); }
+  #start #howtoPanel .note-line { display:flex; align-items:center; gap:8px; margin-bottom:12px; }
+  #howtoPanel .note-line .ico { font-size:16px; color:var(--menu-text-3); }
+  #howtoPanel .cards { display:grid; grid-template-columns:repeat(6,minmax(0,1fr)); gap:8px; }
+  #howtoPanel .card { grid-column:span 2; display:flex; align-items:flex-start; gap:12px; padding:16px; border-radius:var(--menu-r-card); border:1px solid var(--menu-line); background:var(--menu-ink-900); }
+  #howtoPanel .card.wide, #howtoPanel .cards.city .card { grid-column:span 3; }
+  #howtoPanel .ico-tile { display:grid; place-items:center; width:40px; height:40px; border-radius:var(--menu-r-ctl); background:var(--menu-ink-800); color:var(--menu-text-2); font-size:22px; flex-shrink:0; }
+  #howtoPanel .card-d b { display:block; margin-bottom:4px; font-size:16px; font-weight:500; color:var(--menu-text); }
+  #howtoPanel .ctl-cols { display:grid; grid-template-columns:1fr 1fr; gap:16px 32px; }
+  #howtoPanel .howto-kb, #howtoPanel .howto-touch { display:grid; gap:4px; align-content:start; min-width:0; }
+  #howtoPanel .howto-touch { padding-left:32px; border-left:1px solid var(--menu-line); }
+  body.touch #howtoPanel .howto-touch { order:-1; padding-left:0; border-left:0; }
+  body.touch #howtoPanel .howto-kb { padding-left:32px; border-left:1px solid var(--menu-line); }
+  #howtoPanel .ctl-h { display:flex; align-items:center; gap:8px; min-height:28px; font-size:15px; color:var(--menu-text); }
+  #howtoPanel .ctl-h .ico { font-size:18px; color:var(--menu-text-2); }
+  #howtoPanel .ctl-h .yours { margin-left:auto; font-size:12px; font-weight:400; color:var(--menu-gold); }
+  body.touch #howtoPanel .howto-kb .yours, body:not(.touch) #howtoPanel .howto-touch .yours { visibility:hidden; }
+  #howtoPanel .krow { display:grid; grid-template-columns:212px minmax(0,1fr); align-items:center; gap:12px; min-height:40px; }
+  #howtoPanel .howto-touch .krow { grid-template-columns:152px minmax(0,1fr); }
+  #howtoPanel .krow + .krow { border-top:1px solid var(--menu-line); }
+  #howtoPanel .act { font-size:14px; color:var(--menu-text-2); }
+  #howtoPanel .kcs { display:inline-flex; align-items:center; gap:4px; flex-wrap:wrap; font-size:12px; color:var(--menu-text-3); }
+  #howtoPanel .keycap { display:inline-flex; align-items:center; justify-content:center; min-width:28px; height:28px; padding:0 8px; border-radius:6px; background:var(--menu-ink-800); border:1px solid var(--menu-line-strong); border-bottom-width:2px; font:500 13px 'JetBrains Mono',monospace; color:var(--menu-text); white-space:nowrap; }
+  #howtoPanel .tb { display:inline-grid; place-items:center; width:32px; height:32px; border-radius:50%; background:var(--menu-ink-800); border:1px solid var(--menu-line-strong); color:var(--menu-text); font-size:17px; }
+  #howtoPanel .tb.stick { width:36px; height:36px; box-shadow:inset 0 0 0 6px var(--menu-ink-900); }
+  #howtoPanel .tb-label { margin-left:6px; font-size:13px; color:var(--menu-text-2); }
+  #start #howtoPanel .tip { display:flex; align-items:center; gap:10px; margin-top:12px; padding-top:12px; border-top:1px solid var(--menu-line); }
+  #howtoPanel .tip .ico { font-size:18px; color:var(--menu-text-3); }
+  @media (max-width:760px) {
+    #howtoPanel { margin-top:12px; padding:16px; gap:16px; }
+    #howtoPanel .howto-head .seg { margin-left:0; width:100%; display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); }
+    #howtoPanel .seg button[role="tab"] { justify-content:center; padding-inline:6px; }
+    #howtoPanel .cards { grid-template-columns:minmax(0,1fr); }
+    #howtoPanel .card, #howtoPanel .card.wide, #howtoPanel .cards.city .card { grid-column:auto; }
+    #howtoPanel .ctl-cols { grid-template-columns:minmax(0,1fr); }
+    #howtoPanel .howto-touch { padding-left:0; border-left:0; padding-top:16px; border-top:1px solid var(--menu-line); }
+    body.touch #howtoPanel .howto-touch { padding-top:0; border-top:0; }
+    body.touch #howtoPanel .howto-kb { padding-left:0; border-left:0; padding-top:16px; border-top:1px solid var(--menu-line); }
+    #howtoPanel .krow { grid-template-columns:188px minmax(0,1fr); }
+  }
   @media (max-height:560px) {
     #start { justify-content:flex-start; padding:44px 10px 64px; }
     #start p { margin-top:10px; }
@@ -788,11 +824,7 @@
     #start #credits { bottom:24px; }
     #hostPanel .setup-foot { bottom:-40px; }
   }
-  body.touch #start .keys.kb { display:none; }
-  #start .keys.touchhelp { display:none; }
-  body.touch #start .keys.touchhelp { display:grid; }
   body.touch #start p { font-size:14px; padding:0 14px; }
-  body.touch #howtoPanel .goal, body.touch #howtoPanel .note { padding:0; }
 
   /* ---- Multiplayer ---- */
   #mpBadge { font-size:14px; background:rgba(0,0,0,.45); padding:4px 14px; border-radius:14px; white-space:nowrap; }
@@ -1146,6 +1178,26 @@
       <symbol id="ph-cloud-slash" viewBox="0 0 256 256"><path d="M53.92,34.62A8,8,0,1,0,42.08,45.38L81.32,88.55l-.06.12A65,65,0,0,0,72,88a64,64,0,0,0,0,128h88a87.34,87.34,0,0,0,31.8-5.93l10.28,11.31a8,8,0,1,0,11.84-10.76ZM160,200H72a48,48,0,0,1,0-96c1.1,0,2.2,0,3.3.12A88.4,88.4,0,0,0,72,128a8,8,0,0,0,16,0,72.25,72.25,0,0,1,5.06-26.54l87,95.7A71.66,71.66,0,0,1,160,200Zm88-72a87.89,87.89,0,0,1-22.35,58.61A8,8,0,0,1,213.71,176,72,72,0,0,0,117.37,70a8,8,0,0,1-9.48-12.89A88,88,0,0,1,248,128Z"/></symbol>
       <symbol id="ph-device-mobile" viewBox="0 0 256 256"><path d="M176,16H80A24,24,0,0,0,56,40V216a24,24,0,0,0,24,24h96a24,24,0,0,0,24-24V40A24,24,0,0,0,176,16ZM72,64H184V192H72Zm8-32h96a8,8,0,0,1,8,8v8H72V40A8,8,0,0,1,80,32Zm96,192H80a8,8,0,0,1-8-8v-8H184v8A8,8,0,0,1,176,224Z"/></symbol>
       <symbol id="ph-user" viewBox="0 0 256 256"><path d="M230.92,212c-15.23-26.33-38.7-45.21-66.09-54.16a72,72,0,1,0-73.66,0C63.78,166.78,40.31,185.66,25.08,212a8,8,0,1,0,13.85,8c18.84-32.56,52.14-52,89.07-52s70.23,19.44,89.07,52a8,8,0,1,0,13.85-8ZM72,96a56,56,0,1,1,56,56A56.06,56.06,0,0,1,72,96Z"/></symbol>
+      <symbol id="ph-speaker-high" viewBox="0 0 256 256"><path d="M155.51,24.81a8,8,0,0,0-8.42.88L77.25,80H32A16,16,0,0,0,16,96v64a16,16,0,0,0,16,16H77.25l69.84,54.31A8,8,0,0,0,160,224V32A8,8,0,0,0,155.51,24.81ZM32,96H72v64H32ZM144,207.64,88,164.09V91.91l56-43.55Zm54-106.08a40,40,0,0,1,0,52.88,8,8,0,0,1-12-10.58,24,24,0,0,0,0-31.72,8,8,0,0,1,12-10.58ZM248,128a79.9,79.9,0,0,1-20.37,53.34,8,8,0,0,1-11.92-10.67,64,64,0,0,0,0-85.33,8,8,0,1,1,11.92-10.67A79.83,79.83,0,0,1,248,128Z"/></symbol>
+      <symbol id="ph-speaker-slash" viewBox="0 0 256 256"><path d="M53.92,34.62A8,8,0,1,0,42.08,45.38L73.55,80H32A16,16,0,0,0,16,96v64a16,16,0,0,0,16,16H77.25l69.84,54.31A8,8,0,0,0,160,224V175.09l42.08,46.29a8,8,0,1,0,11.84-10.76ZM32,96H72v64H32ZM144,207.64,88,164.09V95.89l56,61.6Zm42-63.77a24,24,0,0,0,0-31.72,8,8,0,1,1,12-10.57,40,40,0,0,1,0,52.88,8,8,0,0,1-12-10.59Zm-80.16-76a8,8,0,0,1,1.4-11.23l39.85-31A8,8,0,0,1,160,32v74.83a8,8,0,0,1-16,0V48.36l-26.94,21A8,8,0,0,1,105.84,67.91ZM248,128a79.9,79.9,0,0,1-20.37,53.34,8,8,0,0,1-11.92-10.67,64,64,0,0,0,0-85.33,8,8,0,1,1,11.92-10.67A79.83,79.83,0,0,1,248,128Z"/></symbol>
+      <symbol id="ph-briefcase" viewBox="0 0 256 256"><path d="M216,56H176V48a24,24,0,0,0-24-24H104A24,24,0,0,0,80,48v8H40A16,16,0,0,0,24,72V200a16,16,0,0,0,16,16H216a16,16,0,0,0,16-16V72A16,16,0,0,0,216,56ZM96,48a8,8,0,0,1,8-8h48a8,8,0,0,1,8,8v8H96ZM216,72v41.61A184,184,0,0,1,128,136a184.07,184.07,0,0,1-88-22.38V72Zm0,128H40V131.64A200.19,200.19,0,0,0,128,152a200.25,200.25,0,0,0,88-20.37V200ZM104,112a8,8,0,0,1,8-8h32a8,8,0,0,1,0,16H112A8,8,0,0,1,104,112Z"/></symbol>
+      <symbol id="ph-buildings" viewBox="0 0 256 256"><path d="M240,208H224V96a16,16,0,0,0-16-16H144V32a16,16,0,0,0-24.88-13.32L39.12,72A16,16,0,0,0,32,85.34V208H16a8,8,0,0,0,0,16H240a8,8,0,0,0,0-16ZM208,96V208H144V96ZM48,85.34,128,32V208H48ZM112,112v16a8,8,0,0,1-16,0V112a8,8,0,1,1,16,0Zm-32,0v16a8,8,0,0,1-16,0V112a8,8,0,1,1,16,0Zm0,56v16a8,8,0,0,1-16,0V168a8,8,0,0,1,16,0Zm32,0v16a8,8,0,0,1-16,0V168a8,8,0,0,1,16,0Z"/></symbol>
+      <symbol id="ph-game-controller" viewBox="0 0 256 256"><path d="M176,112H152a8,8,0,0,1,0-16h24a8,8,0,0,1,0,16ZM104,96H96V88a8,8,0,0,0-16,0v8H72a8,8,0,0,0,0,16h8v8a8,8,0,0,0,16,0v-8h8a8,8,0,0,0,0-16ZM241.48,200.65a36,36,0,0,1-54.94,4.81c-.12-.12-.24-.24-.35-.37L146.48,160h-37L69.81,205.09l-.35.37A36.08,36.08,0,0,1,44,216,36,36,0,0,1,8.56,173.75a.68.68,0,0,1,0-.14L24.93,89.52A59.88,59.88,0,0,1,83.89,40H172a60.08,60.08,0,0,1,59,49.25c0,.06,0,.12,0,.18l16.37,84.17a.68.68,0,0,1,0,.14A35.74,35.74,0,0,1,241.48,200.65ZM172,144a44,44,0,0,0,0-88H83.89A43.9,43.9,0,0,0,40.68,92.37l0,.13L24.3,176.59A20,20,0,0,0,58,194.3l41.92-47.59a8,8,0,0,1,6-2.71Zm59.7,32.59-8.74-45A60,60,0,0,1,172,160h-4.2L198,194.31a20.09,20.09,0,0,0,17.46,5.39,20,20,0,0,0,16.23-23.11Z"/></symbol>
+      <symbol id="ph-info" viewBox="0 0 256 256"><path d="M128,24A104,104,0,1,0,232,128,104.11,104.11,0,0,0,128,24Zm0,192a88,88,0,1,1,88-88A88.1,88.1,0,0,1,128,216Zm16-40a8,8,0,0,1-8,8,16,16,0,0,1-16-16V128a8,8,0,0,1,0-16,16,16,0,0,1,16,16v40A8,8,0,0,1,144,176ZM112,84a12,12,0,1,1,12,12A12,12,0,0,1,112,84Z"/></symbol>
+      <symbol id="ph-car" viewBox="0 0 256 256"><path d="M240,104H229.2L201.42,41.5A16,16,0,0,0,186.8,32H69.2a16,16,0,0,0-14.62,9.5L26.8,104H16a8,8,0,0,0,0,16h8v80a16,16,0,0,0,16,16H64a16,16,0,0,0,16-16V184h96v16a16,16,0,0,0,16,16h24a16,16,0,0,0,16-16V120h8a8,8,0,0,0,0-16ZM69.2,48H186.8l24.89,56H44.31ZM64,200H40V184H64Zm128,0V184h24v16Zm24-32H40V120H216ZM56,144a8,8,0,0,1,8-8H80a8,8,0,0,1,0,16H64A8,8,0,0,1,56,144Zm112,0a8,8,0,0,1,8-8h16a8,8,0,0,1,0,16H176A8,8,0,0,1,168,144Z"/></symbol>
+      <symbol id="ph-coins" viewBox="0 0 256 256"><path d="M184,89.57V84c0-25.08-37.83-44-88-44S8,58.92,8,84v40c0,20.89,26.25,37.49,64,42.46V172c0,25.08,37.83,44,88,44s88-18.92,88-44V132C248,111.3,222.58,94.68,184,89.57ZM232,132c0,13.22-30.79,28-72,28-3.73,0-7.43-.13-11.08-.37C170.49,151.77,184,139,184,124V105.74C213.87,110.19,232,122.27,232,132ZM72,150.25V126.46A183.74,183.74,0,0,0,96,128a183.74,183.74,0,0,0,24-1.54v23.79A163,163,0,0,1,96,152,163,163,0,0,1,72,150.25Zm96-40.32V124c0,8.39-12.41,17.4-32,22.87V123.5C148.91,120.37,159.84,115.71,168,109.93ZM96,56c41.21,0,72,14.78,72,28s-30.79,28-72,28S24,97.22,24,84,54.79,56,96,56ZM24,124V109.93c8.16,5.78,19.09,10.44,32,13.57v23.37C36.41,141.4,24,132.39,24,124Zm64,48v-4.17c2.63.1,5.29.17,8,.17,3.88,0,7.67-.13,11.39-.35A121.92,121.92,0,0,0,120,171.41v23.46C100.41,189.4,88,180.39,88,172Zm48,26.25V174.4a179.48,179.48,0,0,0,24,1.6,183.74,183.74,0,0,0,24-1.54v23.79a165.45,165.45,0,0,1-48,0Zm64-3.38V171.5c12.91-3.13,23.84-7.79,32-13.57V172C232,180.39,219.59,189.4,200,194.87Z"/></symbol>
+      <symbol id="ph-hospital" viewBox="0 0 256 256"><path d="M248,208h-8V128a16,16,0,0,0-16-16H168V48a16,16,0,0,0-16-16H56A16,16,0,0,0,40,48V208H32a8,8,0,0,0,0,16H248a8,8,0,0,0,0-16Zm-24-80v80H168V128ZM56,48h96V208H136V160a8,8,0,0,0-8-8H80a8,8,0,0,0-8,8v48H56Zm64,160H88V168h32ZM72,96a8,8,0,0,1,8-8H96V72a8,8,0,0,1,16,0V88h16a8,8,0,0,1,0,16H112v16a8,8,0,0,1-16,0V104H80A8,8,0,0,1,72,96Z"/></symbol>
+      <symbol id="ph-crosshair" viewBox="0 0 256 256"><path d="M232,120h-8.34A96.14,96.14,0,0,0,136,32.34V24a8,8,0,0,0-16,0v8.34A96.14,96.14,0,0,0,32.34,120H24a8,8,0,0,0,0,16h8.34A96.14,96.14,0,0,0,120,223.66V232a8,8,0,0,0,16,0v-8.34A96.14,96.14,0,0,0,223.66,136H232a8,8,0,0,0,0-16Zm-96,87.6V200a8,8,0,0,0-16,0v7.6A80.15,80.15,0,0,1,48.4,136H56a8,8,0,0,0,0-16H48.4A80.15,80.15,0,0,1,120,48.4V56a8,8,0,0,0,16,0V48.4A80.15,80.15,0,0,1,207.6,120H200a8,8,0,0,0,0,16h7.6A80.15,80.15,0,0,1,136,207.6ZM128,88a40,40,0,1,0,40,40A40,40,0,0,0,128,88Zm0,64a24,24,0,1,1,24-24A24,24,0,0,1,128,152Z"/></symbol>
+      <symbol id="ph-shield-warning" viewBox="0 0 256 256"><path d="M120,136V96a8,8,0,0,1,16,0v40a8,8,0,0,1-16,0Zm8,48a12,12,0,1,0-12-12A12,12,0,0,0,128,184ZM224,56v56c0,52.72-25.52,84.67-46.93,102.19-23.06,18.86-46,25.27-47,25.53a8,8,0,0,1-4.2,0c-1-.26-23.91-6.67-47-25.53C57.52,196.67,32,164.72,32,112V56A16,16,0,0,1,48,40H208A16,16,0,0,1,224,56Zm-16,0L48,56l0,56c0,37.3,13.82,67.51,41.07,89.81A128.25,128.25,0,0,0,128,223.62a129.3,129.3,0,0,0,39.41-22.2C194.34,179.16,208,149.07,208,112Z"/></symbol>
+      <symbol id="ph-star" viewBox="0 0 256 256"><path d="M239.18,97.26A16.38,16.38,0,0,0,224.92,86l-59-4.76L143.14,26.15a16.36,16.36,0,0,0-30.27,0L90.11,81.23,31.08,86a16.46,16.46,0,0,0-9.37,28.86l45,38.83L53,211.75a16.38,16.38,0,0,0,24.5,17.82L128,198.49l50.53,31.08A16.4,16.4,0,0,0,203,211.75l-13.76-58.07,45-38.83A16.43,16.43,0,0,0,239.18,97.26Zm-15.34,5.47-48.7,42a8,8,0,0,0-2.56,7.91l14.88,62.8a.37.37,0,0,1-.17.48c-.18.14-.23.11-.38,0l-54.72-33.65a8,8,0,0,0-8.38,0L69.09,215.94c-.15.09-.19.12-.38,0a.37.37,0,0,1-.17-.48l14.88-62.8a8,8,0,0,0-2.56-7.91l-48.7-42c-.12-.1-.23-.19-.13-.5s.18-.27.33-.29l63.92-5.16A8,8,0,0,0,103,91.86l24.62-59.61c.08-.17.11-.25.35-.25s.27.08.35.25L153,91.86a8,8,0,0,0,6.75,4.92l63.92,5.16c.15,0,.24,0,.33.29S224,102.63,223.84,102.73Z"/></symbol>
+      <symbol id="ph-keyboard" viewBox="0 0 256 256"><path d="M224,48H32A16,16,0,0,0,16,64V192a16,16,0,0,0,16,16H224a16,16,0,0,0,16-16V64A16,16,0,0,0,224,48Zm0,144H32V64H224V192Zm-16-64a8,8,0,0,1-8,8H56a8,8,0,0,1,0-16H200A8,8,0,0,1,208,128Zm0-32a8,8,0,0,1-8,8H56a8,8,0,0,1,0-16H200A8,8,0,0,1,208,96ZM72,160a8,8,0,0,1-8,8H56a8,8,0,0,1,0-16h8A8,8,0,0,1,72,160Zm96,0a8,8,0,0,1-8,8H96a8,8,0,0,1,0-16h64A8,8,0,0,1,168,160Zm40,0a8,8,0,0,1-8,8h-8a8,8,0,0,1,0-16h8A8,8,0,0,1,208,160Z"/></symbol>
+      <symbol id="ph-hand-tap" viewBox="0 0 256 256"><path d="M56,76a60,60,0,0,1,120,0,8,8,0,0,1-16,0,44,44,0,0,0-88,0,8,8,0,1,1-16,0Zm140,44a27.9,27.9,0,0,0-13.36,3.39A28,28,0,0,0,144,106.7V76a28,28,0,0,0-56,0v80l-3.82-6.13a28,28,0,0,0-48.41,28.17l29.32,50A8,8,0,1,0,78.89,220L49.6,170a12,12,0,1,1,20.78-12l.14.23,18.68,30A8,8,0,0,0,104,184V76a12,12,0,0,1,24,0v68a8,8,0,1,0,16,0V132a12,12,0,0,1,24,0v20a8,8,0,0,0,16,0v-4a12,12,0,0,1,24,0v36c0,21.61-7.1,36.3-7.16,36.42a8,8,0,0,0,3.58,10.73A7.9,7.9,0,0,0,208,232a8,8,0,0,0,7.16-4.42c.37-.73,8.85-18,8.85-43.58V148A28,28,0,0,0,196,120Z"/></symbol>
+      <symbol id="ph-joystick" viewBox="0 0 256 256"><path d="M208,144H136V95.19a40,40,0,1,0-16,0V144H48a16,16,0,0,0-16,16v48a16,16,0,0,0,16,16H208a16,16,0,0,0,16-16V160A16,16,0,0,0,208,144ZM104,56a24,24,0,1,1,24,24A24,24,0,0,1,104,56ZM208,208H48V160H208v48Zm-40-96h32a8,8,0,0,1,0,16H168a8,8,0,0,1,0-16Z"/></symbol>
+      <symbol id="ph-crosshair-simple" viewBox="0 0 256 256"><path d="M128,24A104,104,0,1,0,232,128,104.11,104.11,0,0,0,128,24Zm8,191.63V184a8,8,0,0,0-16,0v31.63A88.13,88.13,0,0,1,40.37,136H72a8,8,0,0,0,0-16H40.37A88.13,88.13,0,0,1,120,40.37V72a8,8,0,0,0,16,0V40.37A88.13,88.13,0,0,1,215.63,120H184a8,8,0,0,0,0,16h31.63A88.13,88.13,0,0,1,136,215.63Z"/></symbol>
+      <symbol id="ph-megaphone" viewBox="0 0 256 256"><path d="M248,120a48.05,48.05,0,0,0-48-48H160.2c-2.91-.17-53.62-3.74-101.91-44.24A16,16,0,0,0,32,40V200a16,16,0,0,0,26.29,12.25c37.77-31.68,77-40.76,93.71-43.3v31.72A16,16,0,0,0,159.12,214l11,7.33A16,16,0,0,0,194.5,212l11.77-44.36A48.07,48.07,0,0,0,248,120ZM48,199.93V40h0c42.81,35.91,86.63,45,104,47.24v65.48C134.65,155,90.84,164.07,48,199.93Zm131,8,0,.11-11-7.33V168h21.6ZM200,152H168V88h32a32,32,0,1,1,0,64Z"/></symbol>
+      <symbol id="ph-sword" viewBox="0 0 256 256"><path d="M216,32H152a8,8,0,0,0-6.34,3.12l-64,83.21L72,108.69a16,16,0,0,0-22.64,0l-12.69,12.7a16,16,0,0,0,0,22.63l20,20-28,28a16,16,0,0,0,0,22.63l12.69,12.68a16,16,0,0,0,22.62,0l28-28,20,20a16,16,0,0,0,22.64,0l12.69-12.7a16,16,0,0,0,0-22.63l-9.64-9.64,83.21-64A8,8,0,0,0,224,104V40A8,8,0,0,0,216,32ZM52.69,216,40,203.32l28-28L80.68,188Zm70.61-8L48,132.71,60.7,120,136,195.31ZM208,100.06l-81.74,62.88L115.32,152l50.34-50.34a8,8,0,0,0-11.32-11.31L104,140.68,93.07,129.74,155.94,48H208Z"/></symbol>
+      <symbol id="ph-pause" viewBox="0 0 256 256"><path d="M200,32H160a16,16,0,0,0-16,16V208a16,16,0,0,0,16,16h40a16,16,0,0,0,16-16V48A16,16,0,0,0,200,32Zm0,176H160V48h40ZM96,32H56A16,16,0,0,0,40,48V208a16,16,0,0,0,16,16H96a16,16,0,0,0,16-16V48A16,16,0,0,0,96,32Zm0,176H56V48H96Z"/></symbol>
+      <symbol id="ph-chat-circle-dots" viewBox="0 0 256 256"><path d="M140,128a12,12,0,1,1-12-12A12,12,0,0,1,140,128ZM84,116a12,12,0,1,0,12,12A12,12,0,0,0,84,116Zm88,0a12,12,0,1,0,12,12A12,12,0,0,0,172,116Zm60,12A104,104,0,0,1,79.12,219.82L45.07,231.17a16,16,0,0,1-20.24-20.24l11.35-34.05A104,104,0,1,1,232,128Zm-16,0A88,88,0,1,0,51.81,172.06a8,8,0,0,1,.66,6.54L40,216,77.4,203.53a7.85,7.85,0,0,1,2.53-.42,8,8,0,0,1,4,1.08A88,88,0,0,0,216,128Z"/></symbol>
     </svg>
     <div id="scene" aria-hidden="true">
       <svg width="0" height="0" style="position:absolute">
@@ -1624,28 +1676,58 @@
     </div>
 
     <!-- Settings -->
-    <div id="settingsPanel" class="panel hidden">
-      <h2 data-i18n="set.title">⚙️ Impostazioni</h2>
-      <div class="field">
-        <label for="setLang" data-i18n="lang.label">Lingua del gioco</label>
-        <select id="setLang">
-          <option value="it">Italiano</option>
-          <option value="en">English</option>
-        </select>
+    <div id="settingsPanel" class="menu-screen hidden">
+      <header class="scr-head">
+        <button id="settingsBack" class="back-arrow" data-i18n-aria="common.back" aria-label="Indietro"><svg class="ico" aria-hidden="true"><use href="#ph-arrow-left"></use></svg></button>
+        <h2 data-i18n="set.title">Impostazioni</h2>
+      </header>
+      <div class="setup-body">
+        <div class="group">
+          <h3 class="group-t" data-i18n="set.player">Giocatore</h3>
+          <div class="name-field">
+            <label class="name-lbl" for="setName" data-i18n="name.label">Nome del personaggio</label>
+            <input id="setName" class="name-txt" maxlength="14" autocomplete="off" spellcheck="false" aria-describedby="setNameFoot">
+            <div id="setNameFoot" class="name-foot" aria-live="polite">
+              <span class="name-hint"><span data-i18n="set.namePreview">Sul menu: Giochi come</span> <b id="setNamePreview"></b></span>
+              <span id="setNameCount" class="name-count">0/14</span>
+              <span id="setNameError" class="name-msg" hidden></span>
+            </div>
+          </div>
+          <div class="field">
+            <span class="lbl" data-i18n="lang.label">Lingua del gioco</span>
+            <div class="seg" data-input="setLang">
+              <button type="button" data-value="it" aria-pressed="true" data-i18n="lang.it">Italiano</button>
+              <button type="button" data-value="en" aria-pressed="false" data-i18n="lang.en">English</button>
+            </div>
+            <input type="hidden" id="setLang" value="it">
+          </div>
+        </div>
+        <div class="group">
+          <h3 class="group-t" data-i18n="set.audio">Audio</h3>
+          <div class="field">
+            <span class="lbl" data-i18n="set.audio">Audio</span>
+            <div class="seg" data-input="setAudio">
+              <button type="button" data-value="on" aria-pressed="true"><svg class="ico" aria-hidden="true"><use href="#ph-speaker-high"></use></svg><span data-i18n="set.audioOn">Attivo</span></button>
+              <button type="button" data-value="off" aria-pressed="false"><svg class="ico" aria-hidden="true"><use href="#ph-speaker-slash"></use></svg><span data-i18n="set.audioOff">Disattivato</span></button>
+            </div>
+            <input type="hidden" id="setAudio" value="on">
+            <p class="hint" data-i18n="set.audioHint">Tutti i suoni del gioco, musica compresa</p>
+          </div>
+          <div id="setMusicField" class="field">
+            <span class="lbl" data-i18n="set.music">Musica del menu</span>
+            <div class="seg" data-input="setMusic">
+              <button type="button" data-value="on" aria-pressed="true" data-i18n="set.musicOn">Accesa</button>
+              <button type="button" data-value="off" aria-pressed="false" data-i18n="set.musicOff">Spenta</button>
+            </div>
+            <input type="hidden" id="setMusic" value="on">
+            <p id="setMusicHint" class="hint" data-i18n="set.musicHint">La cambi anche dal tasto in alto a destra</p>
+          </div>
+        </div>
       </div>
-      <div class="field">
-        <label for="setAudio" data-i18n="set.audio">Audio</label>
-        <select id="setAudio">
-          <option value="on" selected data-i18n="set.audioOn">🔊 Attivo</option>
-          <option value="off" data-i18n="set.audioOff">🔇 Disattivato</option>
-        </select>
-      </div>
-      <div class="field">
-        <label for="setName" data-i18n="name.label">Nome del personaggio</label>
-        <input id="setName" maxlength="14" autocomplete="off">
-      </div>
-      <button id="settingsSave" class="mbtn" data-i18n="set.save">💾 Salva</button>
-      <button id="settingsBack" class="mbtn back" data-i18n="common.back">↩ Indietro</button>
+      <footer class="setup-foot">
+        <span id="settingsSummary" class="summary" aria-live="polite"></span>
+        <button id="settingsSave" class="btn-gold"><svg class="ico" aria-hidden="true"><use href="#ph-check"></use></svg><span data-i18n="set.save">Salva</span></button>
+      </footer>
     </div>
 
     <div id="boardPanel" class="panel hidden">
@@ -1656,54 +1738,66 @@
     </div>
 
     <!-- How to play -->
-    <div id="howtoPanel" class="panel hidden">
-    <h2 data-i18n="menu.howto">Come si gioca</h2>
-    <p class="goal" data-i18n="howto.goal">Fai soldi in una città aperta: lavora, esplora, e quando serve scappa dalla polizia.</p>
-    <section class="howtoSection">
-      <h3 data-i18n="howto.jobsTitle">Lavori</h3>
-      <p class="note" data-i18n="howto.jobsNote">Ogni struttura ha i suoi mezzi parcheggiati davanti: sali a bordo per iniziare.</p>
-      <ul>
-        <li data-i18n-html="howto.job1"><b>Taxi</b>: carica i clienti e segui la freccia fino a destinazione. Più la corsa è lunga e veloce, più paga.</li>
-        <li data-i18n-html="howto.job2"><b>Consegne</b>: prendi la moto alla pizzeria e porta il cibo ai clienti finché è caldo. Se sei veloce arriva la mancia.</li>
-        <li data-i18n-html="howto.job3"><b>Ambulanza</b>: parte dall'ospedale, soccorri i feriti.</li>
-        <li data-i18n-html="howto.job4"><b>Volante</b>: parte dalla centrale, insegui i rapinatori di banche e mercati.</li>
-        <li data-i18n-html="howto.job5"><b>Autopompa</b>: parte dalla caserma dei pompieri, spegni gli incendi con l'idrante.</li>
-      </ul>
-    </section>
-    <section class="howtoSection">
-      <h3 data-i18n="howto.cityTitle">In città</h3>
-      <ul>
-        <li data-i18n-html="howto.city1"><b>Auto</b>: puoi rubare qualsiasi veicolo e sfrecciare nel traffico.</li>
-        <li data-i18n-html="howto.city2"><b>Monetine</b>: sono nascoste nei vicoli.</li>
-        <li data-i18n-html="howto.city3"><b>Ospedale</b>: entra per curarti.</li>
-        <li data-i18n-html="howto.city4"><b>Armeria</b>: parti a mani nude, tre pugni stendono un passante. Coi soldi compri pistola, mitra, fucile a pompa e lanciarazzi.</li>
-        <li data-i18n-html="howto.city5"><b>Caserma dell'esercito</b>: area recintata con jeep militari e carro armato, che spara razzi e schiaccia le auto. I soldati sparano a vista.</li>
-        <li data-i18n-html="howto.city6"><b>Polizia</b>: se investi, picchi o spari la gente ti dà la caccia. Più stelle hai, più si fa dura.</li>
-      </ul>
-    </section>
-    <h3 data-i18n="howto.controlsTitle">Comandi</h3>
-    <div class="keys kb">
-      <span data-i18n-html="howto.kb1"><b>WASD</b> / frecce</span><span data-i18n="howto.kb1v">muovere / guidare</span>
-      <span data-i18n-html="howto.kb2"><b>Mouse</b></span><span data-i18n="howto.kb2v">mirare</span>
-      <span data-i18n-html="howto.kb3"><b>Click sinistro</b></span><span data-i18n="howto.kb3v">pugni / sparare (a piedi)</span>
-      <span data-i18n-html="howto.kb4"><b>E</b></span><span data-i18n="howto.kb4v">salire / scendere dall'auto</span>
-      <span data-i18n-html="howto.kb5"><b>Spazio</b></span><span data-i18n="howto.kb5v">clacson / sirena</span>
-      <span data-i18n-html="howto.kb6"><b>M</b></span><span data-i18n="howto.kb6v">missioni on / off</span>
-      <span data-i18n-html="howto.kb7"><b>1-7</b></span><span data-i18n="howto.kb7v">cambiare / comprare arma</span>
-      <span data-i18n-html="howto.kb8"><b>Q</b> / <b>Maiusc+Q</b> / <b>rotella</b></span><span data-i18n="howto.kb8v">scorrere le armi che possiedi</span>
-      <span data-i18n-html="howto.kb9"><b>Esc</b></span><span data-i18n="howto.kb9v">menu pausa: missioni e classifica</span>
-    </div>
-    <div class="keys touchhelp">
-      <span data-i18n-html="howto.t1"><b>Stick sinistro</b></span><span data-i18n="howto.t1v">muovere / guidare</span>
-      <span data-i18n-html="howto.t2"><b>Stick destro</b></span><span data-i18n="howto.t2v">mirare, spingi a fondo per sparare</span>
-      <span data-i18n-html="howto.t3"><b>🚗</b></span><span data-i18n="howto.t3v">compare vicino a un'auto libera o alla guida: sali / scendi</span>
-      <span data-i18n-html="howto.t4"><b>📣</b></span><span data-i18n="howto.t4v">clacson alla guida (🚨 sirena sui mezzi di emergenza)</span>
-      <span data-i18n-html="howto.t5"><b>🔫</b></span><span data-i18n="howto.t5v">selettore armi: tocca per equipaggiare; all'armeria le mostra tutte coi prezzi, tocca per comprare</span>
-      <span data-i18n-html="howto.t6"><b>⏸</b></span><span data-i18n="howto.t6v">menu pausa: 📋 missioni e 🏆 classifica</span>
-      <span data-i18n-html="howto.t7"><b>💬</b></span><span data-i18n="howto.t7v">emoji (multiplayer)</span>
-    </div>
-    <p class="note" data-i18n="howto.volume">Alza il volume: motori, spari e sirene fanno metà del gioco.</p>
-    <button id="howtoBack" class="mbtn back" data-i18n="common.back">↩ Indietro</button>
+    <div id="howtoPanel" class="menu-screen hidden">
+      <div class="howto-head">
+        <header class="scr-head">
+          <button id="howtoBack" class="back-arrow" data-i18n-aria="common.back" aria-label="Indietro"><svg class="ico" aria-hidden="true"><use href="#ph-arrow-left"></use></svg></button>
+          <h2 data-i18n="menu.howto">Come si gioca</h2>
+        </header>
+        <div id="howtoTabs" class="seg" role="tablist" data-i18n-aria="menu.howto" aria-label="Come si gioca">
+          <button type="button" id="howtoJobsTab" role="tab" data-tab="jobs" aria-controls="howtoJobs" aria-selected="true" tabindex="0"><svg class="ico" aria-hidden="true"><use href="#ph-briefcase"></use></svg><span data-i18n="howto.jobsTitle">Lavori</span></button>
+          <button type="button" id="howtoCityTab" role="tab" data-tab="city" aria-controls="howtoCity" aria-selected="false" tabindex="-1"><svg class="ico" aria-hidden="true"><use href="#ph-buildings"></use></svg><span data-i18n="howto.cityTitle">In città</span></button>
+          <button type="button" id="howtoControlsTab" role="tab" data-tab="controls" aria-controls="howtoControls" aria-selected="false" tabindex="-1"><svg class="ico" aria-hidden="true"><use href="#ph-game-controller"></use></svg><span data-i18n="howto.controlsTitle">Comandi</span></button>
+        </div>
+      </div>
+      <p class="lead" data-i18n="howto.goal">Fai soldi in una città aperta: lavora, esplora, e quando serve scappa dalla polizia.</p>
+      <section id="howtoJobs" class="howto-tab" role="tabpanel" aria-labelledby="howtoJobsTab">
+        <p class="note-line"><svg class="ico" aria-hidden="true"><use href="#ph-info"></use></svg><span data-i18n="howto.jobsNote">Ogni struttura ha i suoi mezzi parcheggiati davanti: sali a bordo per iniziare.</span></p>
+        <div class="cards">
+          <div class="card wide"><span class="ico-tile"><svg class="ico" aria-hidden="true"><use href="#ph-taxi"></use></svg></span><p class="card-d" data-i18n-html="howto.job1"><b>Taxi</b> Carica i clienti e segui la freccia fino a destinazione. Più la corsa è lunga e veloce, più paga.</p></div>
+          <div class="card wide"><span class="ico-tile"><svg class="ico" aria-hidden="true"><use href="#ph-pizza"></use></svg></span><p class="card-d" data-i18n-html="howto.job2"><b>Consegne</b> Prendi la moto alla pizzeria e porta il cibo ai clienti finché è caldo. Se sei veloce arriva la mancia.</p></div>
+          <div class="card"><span class="ico-tile"><svg class="ico" aria-hidden="true"><use href="#ph-ambulance"></use></svg></span><p class="card-d" data-i18n-html="howto.job3"><b>Ambulanza</b> Parte dall'ospedale, soccorri i feriti.</p></div>
+          <div class="card"><span class="ico-tile"><svg class="ico" aria-hidden="true"><use href="#ph-police-car"></use></svg></span><p class="card-d" data-i18n-html="howto.job4"><b>Volante</b> Parte dalla centrale, insegui i rapinatori di banche e mercati.</p></div>
+          <div class="card"><span class="ico-tile"><svg class="ico" aria-hidden="true"><use href="#ph-fire-truck"></use></svg></span><p class="card-d" data-i18n-html="howto.job5"><b>Autopompa</b> Parte dalla caserma dei pompieri, spegni gli incendi con l'idrante.</p></div>
+        </div>
+      </section>
+      <section id="howtoCity" class="howto-tab" role="tabpanel" aria-labelledby="howtoCityTab" hidden>
+        <div class="cards city">
+          <div class="card"><span class="ico-tile"><svg class="ico" aria-hidden="true"><use href="#ph-car"></use></svg></span><p class="card-d" data-i18n-html="howto.city1"><b>Auto</b> Puoi rubare qualsiasi veicolo e sfrecciare nel traffico.</p></div>
+          <div class="card"><span class="ico-tile"><svg class="ico" aria-hidden="true"><use href="#ph-coins"></use></svg></span><p class="card-d" data-i18n-html="howto.city2"><b>Monetine</b> Sono nascoste nei vicoli.</p></div>
+          <div class="card"><span class="ico-tile"><svg class="ico" aria-hidden="true"><use href="#ph-hospital"></use></svg></span><p class="card-d" data-i18n-html="howto.city3"><b>Ospedale</b> Entra per curarti.</p></div>
+          <div class="card"><span class="ico-tile"><svg class="ico" aria-hidden="true"><use href="#ph-crosshair"></use></svg></span><p class="card-d" data-i18n-html="howto.city4"><b>Armeria</b> Parti a mani nude, tre pugni stendono un passante. Coi soldi compri pistola, mitra, fucile a pompa e lanciarazzi.</p></div>
+          <div class="card"><span class="ico-tile"><svg class="ico" aria-hidden="true"><use href="#ph-shield-warning"></use></svg></span><p class="card-d" data-i18n-html="howto.city5"><b>Caserma dell'esercito</b> Area recintata con jeep militari e carro armato, che spara razzi e schiaccia le auto. I soldati sparano a vista.</p></div>
+          <div class="card"><span class="ico-tile"><svg class="ico" aria-hidden="true"><use href="#ph-star"></use></svg></span><p class="card-d" data-i18n-html="howto.city6"><b>Polizia</b> Se investi, picchi o spari la gente ti dà la caccia. Più stelle hai, più si fa dura.</p></div>
+        </div>
+      </section>
+      <section id="howtoControls" class="howto-tab" role="tabpanel" aria-labelledby="howtoControlsTab" hidden>
+        <div class="ctl-cols">
+          <div class="howto-kb">
+            <h3 class="ctl-h"><svg class="ico" aria-hidden="true"><use href="#ph-keyboard"></use></svg><span data-i18n="howto.kbTitle">Tastiera e mouse</span><span class="yours" data-i18n="howto.yourDevice">Il tuo dispositivo</span></h3>
+            <div class="krow"><span class="kcs" data-i18n-html="howto.kb1"><kbd class="keycap">W</kbd><kbd class="keycap">A</kbd><kbd class="keycap">S</kbd><kbd class="keycap">D</kbd> o <kbd class="keycap">frecce</kbd></span><span class="act" data-i18n="howto.kb1v">muovere / guidare</span></div>
+            <div class="krow"><span class="kcs" data-i18n-html="howto.kb2"><kbd class="keycap">Mouse</kbd></span><span class="act" data-i18n="howto.kb2v">mirare</span></div>
+            <div class="krow"><span class="kcs" data-i18n-html="howto.kb3"><kbd class="keycap">Click sinistro</kbd></span><span class="act" data-i18n="howto.kb3v">pugni / sparare (a piedi)</span></div>
+            <div class="krow"><span class="kcs" data-i18n-html="howto.kb4"><kbd class="keycap">E</kbd></span><span class="act" data-i18n="howto.kb4v">salire / scendere dall'auto</span></div>
+            <div class="krow"><span class="kcs" data-i18n-html="howto.kb5"><kbd class="keycap">Spazio</kbd></span><span class="act" data-i18n="howto.kb5v">clacson / sirena</span></div>
+            <div class="krow"><span class="kcs" data-i18n-html="howto.kb6"><kbd class="keycap">M</kbd></span><span class="act" data-i18n="howto.kb6v">missioni on / off</span></div>
+            <div class="krow"><span class="kcs" data-i18n-html="howto.kb7"><kbd class="keycap">1</kbd> a <kbd class="keycap">7</kbd></span><span class="act" data-i18n="howto.kb7v">cambiare / comprare arma</span></div>
+            <div class="krow"><span class="kcs" data-i18n-html="howto.kb8"><kbd class="keycap">Q</kbd> / <kbd class="keycap">Maiusc+Q</kbd> / <kbd class="keycap">rotella</kbd></span><span class="act" data-i18n="howto.kb8v">scorrere le armi che possiedi</span></div>
+            <div class="krow"><span class="kcs" data-i18n-html="howto.kb9"><kbd class="keycap">Esc</kbd></span><span class="act" data-i18n="howto.kb9v">menu pausa: missioni e classifica</span></div>
+          </div>
+          <div class="howto-touch">
+            <h3 class="ctl-h"><svg class="ico" aria-hidden="true"><use href="#ph-hand-tap"></use></svg><span data-i18n="howto.touchTitle">Touch</span><span class="yours" data-i18n="howto.yourDevice">Il tuo dispositivo</span></h3>
+            <div class="krow"><span class="kcs"><span class="tb stick"><svg class="ico" aria-hidden="true"><use href="#ph-joystick"></use></svg></span><span class="tb-label" data-i18n="howto.t1">Stick sinistro</span></span><span class="act" data-i18n="howto.t1v">muovere / guidare</span></div>
+            <div class="krow"><span class="kcs"><span class="tb stick"><svg class="ico" aria-hidden="true"><use href="#ph-crosshair-simple"></use></svg></span><span class="tb-label" data-i18n="howto.t2">Stick destro</span></span><span class="act" data-i18n="howto.t2v">mirare, spingi a fondo per sparare</span></div>
+            <div class="krow"><span class="kcs"><span class="tb"><svg class="ico" aria-hidden="true"><use href="#ph-car"></use></svg></span><span class="tb-label" data-i18n="howto.t3">Tasto auto</span></span><span class="act" data-i18n="howto.t3v">compare vicino a un'auto libera o alla guida: sali / scendi</span></div>
+            <div class="krow"><span class="kcs"><span class="tb"><svg class="ico" aria-hidden="true"><use href="#ph-megaphone"></use></svg></span><span class="tb-label" data-i18n="howto.t4">Tasto clacson</span></span><span class="act" data-i18n="howto.t4v">clacson alla guida (sirena sui mezzi di emergenza)</span></div>
+            <div class="krow"><span class="kcs"><span class="tb"><svg class="ico" aria-hidden="true"><use href="#ph-sword"></use></svg></span><span class="tb-label" data-i18n="howto.t5">Tasto armi</span></span><span class="act" data-i18n="howto.t5v">selettore armi: tocca per equipaggiare; all'armeria le mostra tutte coi prezzi, tocca per comprare; si chiude da solo dopo 4 s o con Esc</span></div>
+            <div class="krow"><span class="kcs"><span class="tb"><svg class="ico" aria-hidden="true"><use href="#ph-pause"></use></svg></span><span class="tb-label" data-i18n="howto.t6">Tasto pausa</span></span><span class="act" data-i18n="howto.t6v">menu pausa: missioni e classifica</span></div>
+            <div class="krow"><span class="kcs"><span class="tb"><svg class="ico" aria-hidden="true"><use href="#ph-chat-circle-dots"></use></svg></span><span class="tb-label" data-i18n="howto.t7">Tasto emoji</span></span><span class="act" data-i18n="howto.t7v">emoji (multiplayer)</span></div>
+          </div>
+        </div>
+        <p class="tip"><svg class="ico" aria-hidden="true"><use href="#ph-speaker-high"></use></svg><span data-i18n="howto.volume">Alza il volume: motori, spari e sirene fanno metà del gioco.</span></p>
+      </section>
     </div><!-- /howtoPanel -->
 
     <div id="credits" data-i18n-html="start.credit">Realizzato da <a href="https://enricoschintu.com" target="_blank"
