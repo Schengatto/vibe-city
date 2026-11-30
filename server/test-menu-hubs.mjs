@@ -238,6 +238,10 @@ console.log('create game');
   ok(mobileDeclares('#hostPanel .seg:not(.maps) button', 'height:38px') && !mobileRules.some(rule => rule.selectors.includes('#hostPanel .seg button') && rule.body.includes('height:')), 'mobile: the 38px segment height stays off the map tiles');
   ok(mobileDeclares('#hostPanel .maps button', 'padding:8px 6px') && mobileDeclares('#hostPanel .maps .sq', 'calc(var(--s) * .7)'), 'mobile: map tiles are smaller');
   ok(mobileDeclares('#hostPanel .setup-body', 'grid-template-columns:1fr'), 'mobile: one column');
+  ok(['#spPanel .setup-foot', '#settingsPanel .setup-foot'].every(selector => mobileDeclares(selector, 'position:sticky; bottom:-20px;')), 'mobile: the sticky play and settings footers reach down to the credits');
+  const shortScreenStart = html.indexOf('@media (max-height:560px) {');
+  const shortScreenBlock = html.slice(shortScreenStart, html.indexOf('\n  }', shortScreenStart));
+  ok(shortScreenBlock.includes('#spPanel .setup-foot, #settingsPanel .setup-foot { bottom:-14px; }') && shortScreenBlock.includes('#hostPanel .setup-foot { bottom:-40px; }'), 'short screens: the sticky play and settings footers follow the lower credits, the create footer keeps its own offset');
 
   const reducedMotionStart = html.indexOf('@media (prefers-reduced-motion:reduce)');
   const mediaOpenBrace = html.indexOf('{', reducedMotionStart);
