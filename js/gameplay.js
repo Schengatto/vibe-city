@@ -1091,9 +1091,9 @@ function awardScore(pl, n, x, y) {
 // As above, but on the current player (global `player`, the way `cash += …` does).
 function addScore(n, x, y) { awardScore(player, n, x, y); }
 // Floating score number: only on the rendering client (pointless on the MP server).
-function scorePop(n, x, y) {
+function scorePop(n, x, y, multiplier = 1) {
   if (MP || !n) return;
-  pops.push({ x, y: y - 6, vy: -0.45, life: 55, text: '+' + n });
+  pops.push({ x, y: y - 6, vy: -0.45, life: 55, text: '+' + n + (multiplier > 1 ? ' x' + multiplier : '') });
   if (pops.length > 40) pops.shift();
 }
 function updatePops() {

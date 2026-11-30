@@ -209,7 +209,7 @@ console.log('# submit rejected');
   ok(reasonOf(null) === 'shape', 'missing log -> shape');
   ok(reasonOf(log, startedAt + playedMs(def) - 6000) === 'elapsed', 'wall time too short -> elapsed');
   ok(reasonOf(log, startedAt + playedMs(def) + 30 * MINUTE_MS + 1000) === 'elapsed', 'wall time too long -> elapsed');
-  ok(reasonOf(mutated(log, copy => { copy.score += 1; })) === 'score', 'score mismatch -> score');
+  ok(reasonOf(mutated(log, copy => { copy.score += 1; })) === 'combo_mismatch', 'score mismatch on rules 2 -> combo_mismatch');
   ok(reasonOf(log, startedAt + 8 * DAY_MS) === 'expired', 'past retention -> expired');
   ok(reasonOf(log, onTime, { ...run, mode: 'weekly' }) === 'challenge', 'daily id on a weekly run -> challenge');
   ok(reasonOf(log, onTime, { ...run, challengeId: 'daily:2026-11-20' }) === 'challenge', 'pre-epoch id -> challenge');

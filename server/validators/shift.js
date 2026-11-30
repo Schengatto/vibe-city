@@ -34,7 +34,7 @@ const JOB_RULES = {
   fire: { minDistance: 570, maxDistance: 1900, pay: steppedPay(35, 0.02), timer: scaledTimer(2.2, 960), tip: quickBonus, pickup: false },
 };
 
-const SHIFT_RULES_VERSIONS = new Map([[1, 'score']]);
+const SHIFT_RULES_VERSIONS = new Map([[2, 'combo_mismatch']]);
 const shiftScoreExtras = [];
 
 const TUPLE_FIELDS = {
