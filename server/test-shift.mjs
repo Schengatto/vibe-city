@@ -12,7 +12,7 @@ const ok = (cond, msg) => { if (cond) { pass++; console.log('  OK ', msg); } els
 const context = vm.createContext(stubs.makeSimStubs('PSHIFT', 900, { setTimeout, clearTimeout, setInterval, clearInterval }));
 vm.runInContext(BUNDLE, context, { timeout: 5000 });
 vm.runInContext("LANG = 'en'; var SVG_NAMESPACE = 'http://www.w3.org/2000/svg';", context);
-for (const file of ['job-score.js', 'run.js', 'shift.js']) vm.runInContext(fs.readFileSync(path.join(JS_DIR, file), 'utf8'), context, { filename: file });
+for (const file of ['job-score.js', 'run.js', 'shift.js', 'medal-track.js']) vm.runInContext(fs.readFileSync(path.join(JS_DIR, file), 'utf8'), context, { filename: file });
 vm.runInContext(`
   var armCalls = 0;
   function armMissionForCar() { armCalls++; }
@@ -268,6 +268,18 @@ ok(JSON.stringify(run("shiftEarnedMedals('police')")) === '[]', 'a job without a
 ok(JSON.stringify(run('shiftMedalTally()')) === '{"gold":1,"silver":2,"bronze":2}', 'the tally counts the jobs that earned each medal');
 exec('savedBests = null');
 ok(JSON.stringify(run('shiftMedalTally()')) === '{"gold":0,"silver":0,"bronze":0}', 'the tally is zero without bests');
+
+console.log('medal track view');
+{
+  const view = run('medalTrackView({ bronze: 1500, silver: 3000, gold: 4500 }, 4720, 4340)');
+  ok(view.end === 5625, 'the track ends at a quarter past gold');
+  ok(JSON.stringify(view.ticks) === JSON.stringify([{ medal: 'bronze', at: 1500 / 5625 }, { medal: 'silver', at: 3000 / 5625 }, { medal: 'gold', at: 4500 / 5625 }]), 'ticks sit at each threshold over the end');
+  ok(view.fill === 4720 / 5625 && view.previousAt === 4340 / 5625, 'fill follows the best and the marker the previous record');
+  const empty = run('medalTrackView({ bronze: 1500, silver: 3000, gold: 4500 }, null, null)');
+  ok(empty.fill === 0 && empty.previousAt === null && empty.end === 5625, 'no best gives an empty track without a marker');
+  const beyond = run('medalTrackView({ bronze: 1500, silver: 3000, gold: 4500 }, 8000, 9000)');
+  ok(beyond.end === 8000 && beyond.fill === 1 && beyond.previousAt === 1, 'a best past the headroom stretches the track and clamps the marker');
+}
 
 console.log(fail === 0 ? `\n✅  ${pass} ok, 0 fail` : `\n❌  ${pass} ok, ${fail} FAIL`);
 process.exit(fail === 0 ? 0 : 1);

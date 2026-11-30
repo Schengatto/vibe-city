@@ -21,7 +21,7 @@ function makeContext() {
     var $ = selector => elements[selector] || null;
     var t = key => key;
   `, context);
-  for (const file of ['game-events.js', 'job-score.js', 'run.js']) vm.runInContext(read(file), context, { filename: file });
+  for (const file of ['game-events.js', 'job-score.js', 'run.js', 'board-tabs.js', 'result-screen.js']) vm.runInContext(read(file), context, { filename: file });
   return context;
 }
 const evaluate = (context, source) => JSON.parse(vm.runInContext(`JSON.stringify(${source})`, context));
@@ -47,6 +47,7 @@ ok(formatWith('it', 12.6) === '13', 'it rounds before grouping');
 ok(formatWith('en', 4210) === '4,210', 'en groups with a comma');
 ok(formatWith('en', -1234.4) === '-1,234', 'en negative rounds and groups');
 ok(formatWith('fr', 4210) === '4,210', 'unknown language falls back to the comma');
+ok(formatWith('it', 4720) === '4.720' && formatWith('en', 4720) === '4,720', 'a 4720 record reads 4.720 in it and 4,720 in en');
 vm.runInContext("LANG = 'en'", context);
 
 console.log('2) launchRun');
@@ -185,20 +186,37 @@ console.log('5) results screen and unregistered modes');
 const resultScreenSetup = `
   const makeElement = () => {
     const classes = new Set();
-    const element = { textContent: '', onclick: null, children: [], className: '', append(...nodes) { this.children.push(...nodes); }, appendChild(node) { this.children.push(node); } };
+    const element = {
+      ownText: '', onclick: null, children: [], className: '', attributes: {},
+      get textContent() { return this.ownText + this.children.map(child => child.textContent).join(''); },
+      set textContent(value) { this.ownText = String(value); this.children = []; },
+      append(...nodes) { this.children.push(...nodes); }, appendChild(node) { this.children.push(node); },
+      setAttribute(name, value) { this.attributes[name] = String(value); },
+    };
     element.classList = { add: name => classes.add(name), remove: name => classes.delete(name), toggle: (name, force) => (force ? classes.add(name) : classes.delete(name)), contains: name => classes.has(name) };
     return element;
   };
   document = { createElement: makeElement };
-  for (const id of ['#runResultPanel', '#runResultTitle', '#runResultScore', '#runResultMedal', '#runResultBest', '#runResultTarget', '#runResultStats', '#runRetry', '#runShare', '#runMenu', '#shiftHud']) elements[id] = makeElement();
-  elements['#runResultPanel'].classList.add('hidden');
+  makeIcon = (name, className) => ({ textContent: '', icon: name, iconClass: className || '' });
+  const resultIds = ['#runResultPanel', '#runResultTitle', '#runResultScore', '#runResultUnit', '#runResultMedal', '#runResultTrack', '#runResultBest', '#runResultTarget', '#runResultSub', '#runResultRows',
+    '#runResultStats', '#runResultMutators', '#runResultMutatorChips', '#runResultNote', '#runRetry', '#runShare', '#runMenu', '#shiftHud'];
+  for (const id of resultIds) elements[id] = makeElement();
+  for (const id of ['#runResultPanel', '#runResultUnit', '#runResultTrack', '#runResultBest', '#runResultTarget', '#runResultSub', '#runResultRows', '#runResultMutators', '#runResultNote', '#runShare']) elements[id].classList.add('hidden');
+  const isHidden = id => elements[id].classList.contains('hidden');
   const panelState = () => ({
-    title: elements['#runResultTitle'].textContent, score: elements['#runResultScore'].textContent, medal: elements['#runResultMedal'].textContent,
-    best: elements['#runResultBest'].textContent, bestHidden: elements['#runResultBest'].classList.contains('hidden'),
-    target: elements['#runResultTarget'].textContent, targetHidden: elements['#runResultTarget'].classList.contains('hidden'),
+    title: elements['#runResultTitle'].textContent, titleIcon: elements['#runResultTitle'].children[0].icon,
+    score: elements['#runResultScore'].textContent, unit: elements['#runResultUnit'].textContent, unitHidden: isHidden('#runResultUnit'),
+    medal: elements['#runResultMedal'].textContent, medalIcon: elements['#runResultMedal'].children[0].icon + ' ' + elements['#runResultMedal'].children[0].iconClass,
+    medalMissing: elements['#runResultMedal'].children[1].className === 'none',
+    track: elements['#runResultTrack'].children.map(child => child.trackOf), trackHidden: isHidden('#runResultTrack'),
+    best: elements['#runResultBest'].textContent, bestHidden: isHidden('#runResultBest'),
+    target: elements['#runResultTarget'].textContent, targetHidden: isHidden('#runResultTarget'),
+    sub: elements['#runResultSub'].textContent, subHidden: isHidden('#runResultSub'),
+    rows: elements['#runResultRows'].children.flatMap(table => table.children[1].children.map(row => row.className + ':' + row.children.map(cell => cell.textContent).join('|'))), rowsHidden: isHidden('#runResultRows'),
     stats: elements['#runResultStats'].children.map(row => row.children.map(cell => cell.textContent)),
-    shareHidden: elements['#runShare'].classList.contains('hidden'), panelHidden: elements['#runResultPanel'].classList.contains('hidden'),
-    hudHidden: elements['#shiftHud'].classList.contains('hidden'),
+    mutators: elements['#runResultMutatorChips'].children.map(chip => chip.className + ':' + chip.textContent), mutatorsHidden: isHidden('#runResultMutators'),
+    note: elements['#runResultNote'].textContent, noteHidden: isHidden('#runResultNote'),
+    shareHidden: isHidden('#runShare'), panelHidden: isHidden('#runResultPanel'), hudHidden: isHidden('#shiftHud'),
   });
 `;
 const shownResult = evaluate(makeContext(), `(() => {
@@ -207,6 +225,7 @@ const shownResult = evaluate(makeContext(), `(() => {
   t = (key, params) => (params && !key.startsWith('ch.') ? key + '|' + Object.values(params).join('|') : key);
   launchRun = config => calls.push(['launch', config.job]);
   gameEvents.enabled = true;
+  runModes.shift = { resultIcon: result => 'icon-' + result.job, resultTrack: result => ({ textContent: '', trackOf: result.job + ':' + result.score + ':' + result.bestBefore }) };
   runConfig = { mode: 'shift', job: 'taxi', roomCode: 'PSHIFT' };
   const complete = { mode: 'shift', job: 'taxi', titleKey: 'shift.done', score: 4210, medal: 'silver', bestBefore: 3590, newBest: true, complete: true, stats: [{ key: 'shift.jobsDone', value: 14 }, { key: 'shift.jobsFailed', value: 2 }], target: null };
   showRunResult(complete);
@@ -218,19 +237,35 @@ const shownResult = evaluate(makeContext(), `(() => {
   const first = panelState();
   showRunResult({ ...complete, titleKey: 'shift.abandoned', medal: null, complete: false, newBest: false });
   const quit = panelState();
+  runConfig = { mode: 'shift', job: 'taxi', roomCode: 'PSHIFT', mutators: ['lowGravity', 'rain'] };
+  showRunResult({ ...complete, newBest: false });
+  const withMutators = panelState();
+  runConfig = { mode: 'shift', job: 'taxi', roomCode: 'PSHIFT' };
+  runModes.shift = {};
+  showRunResult(complete);
+  const noTrack = panelState();
   runShareHandler = result => calls.push(['share', result.score]);
   showRunResult(complete);
   elements['#runShare'].onclick();
-  return { newBest, behind, first, quit, withShare: panelState(), calls, reloads: location.reloads };
+  return { newBest, behind, first, quit, withMutators, noTrack, withShare: panelState(), calls, reloads: location.reloads };
 })()`);
-ok(shownResult.newBest.title === 'shift.done|SHIFT.JOB.TAXI' && shownResult.newBest.score === '🏆 4,210' && shownResult.newBest.medal === 'shift.medal.silver', 'result shows the job-named title, formatted score and medal label');
+ok(shownResult.newBest.title === 'shift.done|shift.job.taxi' && shownResult.newBest.titleIcon === 'icon-taxi', 'title: the mode icon and the job-named copy');
+ok(shownResult.newBest.score === '4,210' && shownResult.newBest.unit === 'result.points' && !shownResult.newBest.unitHidden, 'score is a plain localized number with its unit');
+ok(shownResult.newBest.medal === 'shift.medal.silver' && shownResult.newBest.medalIcon === 'medal-fill medal silver' && !shownResult.newBest.medalMissing, 'medal badge: filled icon in the medal colour and the medal word');
+ok(JSON.stringify(shownResult.newBest.track) === '["taxi:4210:3590"]' && !shownResult.newBest.trackHidden, 'the mode builds the medal track from the score and the previous best');
 ok(shownResult.newBest.best === 'shift.newBest (+620)' && !shownResult.newBest.bestHidden, 'new best line carries the positive delta');
-ok(JSON.stringify(shownResult.newBest.stats) === '[["shift.jobsDone",14],["shift.jobsFailed",2]]', 'stats rows render in order');
+ok(JSON.stringify(shownResult.newBest.stats) === '[["shift.jobsDone","14"],["shift.jobsFailed","2"]]', 'stats rows render in order');
 ok(shownResult.newBest.targetHidden && shownResult.newBest.shareHidden && !shownResult.newBest.panelHidden && shownResult.newBest.hudHidden, 'no target slot or Share without data, panel shown, shift HUD hidden');
+ok(shownResult.newBest.mutatorsHidden && shownResult.newBest.noteHidden && shownResult.newBest.subHidden && shownResult.newBest.rowsHidden, 'a clean finished run has no mutator list, no note and no free play rows');
 ok(shownResult.behind.best === 'shift.bestDelta|3,590|−590' && !shownResult.behind.bestHidden, 'a worse run shows the best value and the signed delta');
 ok(shownResult.behind.targetHidden === true, 'target slot stays hidden while the challenge keys are not in the catalogue');
 ok(shownResult.first.best === 'shift.firstRun', 'first run line when there is no previous best');
-ok(shownResult.quit.medal === '—' && shownResult.quit.bestHidden === true && shownResult.quit.title === 'shift.abandoned|SHIFT.JOB.TAXI', 'abandoned run: no medal glyph, no best line');
+ok(shownResult.quit.medal === 'result.noMedal' && shownResult.quit.medalIcon === 'medal medal missing' && shownResult.quit.medalMissing, 'abandoned run: outlined medal and the no-medal word');
+ok(shownResult.quit.bestHidden === true && shownResult.quit.title === 'shift.abandoned|shift.job.taxi', 'abandoned run: abandoned title, no best line');
+ok(shownResult.quit.note === 'result.quitNote' && !shownResult.quit.noteHidden, 'abandoned run: note that records and boards stay as they were');
+ok(JSON.stringify(shownResult.withMutators.mutators) === '["mut-chip:mut.lowGravity","mut-chip:mut.rain"]' && !shownResult.withMutators.mutatorsHidden, 'mutators of the run are listed by name, no icons');
+ok(shownResult.withMutators.note === 'result.mutatorsNote' && !shownResult.withMutators.noteHidden, 'a finished run with mutators gets the mutators note');
+ok(shownResult.noTrack.trackHidden && shownResult.noTrack.titleIcon === 'flag-checkered' && JSON.stringify(shownResult.noTrack.track) === '[]', 'a mode without track or icon hooks hides the track and uses the flag');
 ok(shownResult.calls[0][0] === 'launch' && shownResult.calls[0][1] === 'taxi' && shownResult.reloads === 1, 'Retry relaunches the run config and Menu reloads');
 ok(shownResult.withShare.shareHidden === false && shownResult.calls[1][0] === 'share' && shownResult.calls[1][1] === 4210, 'Share appears only with a handler and receives the result');
 
@@ -257,7 +292,34 @@ const unregistered = evaluate(context, `(() => {
   finishRun('quit');
   return panelState();
 })()`);
-ok(unregistered.title === 'go.quit' && unregistered.score === '🏆 42' && unregistered.bestHidden === true && !unregistered.panelHidden, 'unregistered mode still gets the results screen');
+ok(unregistered.title === 'result.gameOver' && unregistered.score === '42' && unregistered.bestHidden === true && !unregistered.panelHidden, 'unregistered mode still gets the results screen');
+const freePlay = evaluate(makeContext(), `(() => {
+  ${resultScreenSetup}
+  t = (key, params) => (params ? key + '|' + Object.values(params).join('|') : key);
+  store.get = (key, fallback) => (key in store.data ? store.data[key] : fallback);
+  store.data.scores = [{ name: 'Bo', score: 900 }, { name: 'Ada', score: 700 }, { name: 'Cy', score: 500 }, { name: 'Di', score: 300 }, { name: 'Ed', score: 100 }];
+  localScoreRows = scores => scores.map((score, index) => ({ rank: index + 1, name: score.name, value: score.score }));
+  cash = 500; player = { score: 1234 }; gameMinutes = 5; violenceOn = true; dayNightOn = false; activeMutatorIds = ['lowGravity']; ROOM_CODE = 'ABC123';
+  showFreePlayResult('time', 3);
+  const ranked = panelState();
+  elements['#runRetry'].onclick();
+  const replay = { intent: store.data.spIntent, hash: location.hash, reloads: location.reloads };
+  activeMutatorIds = []; gameMinutes = 0;
+  showFreePlayResult('quit', 0);
+  const unranked = panelState();
+  elements['#runMenu'].onclick();
+  return { ranked, replay, unranked, reloads: location.reloads };
+})()`);
+ok(freePlay.ranked.title === 'result.timeUp' && freePlay.ranked.titleIcon === 'timer' && freePlay.ranked.score === '$500' && !freePlay.ranked.panelHidden, 'free play time up: timer title and the cash as the big number');
+ok(freePlay.ranked.unit === 'result.freeUnitTimed|1,234|5' && freePlay.ranked.medal === 'result.rank|3' && freePlay.ranked.medalIcon === 'trophy ' && !freePlay.ranked.medalMissing, 'points and minutes under the cash, trophy badge with the local rank');
+ok(freePlay.ranked.sub === 'result.rankLine|Ada|3' && JSON.stringify(freePlay.ranked.rows) === '[":|Ada|$700","me:|result.thisRun|$500",":4|Di|$300"]', 'the local neighbours of the run, the run row framed');
+ok(JSON.stringify(freePlay.ranked.mutators) === '["mut-chip:mut.lowGravity"]' && freePlay.ranked.trackHidden && freePlay.ranked.noteHidden, 'free play lists its mutators, no medal track and no note');
+ok(freePlay.replay.intent.code === 'ABC123' && freePlay.replay.intent.mins === 5 && freePlay.replay.intent.violence === true && freePlay.replay.intent.dayNight === false && freePlay.replay.intent.name === 'Ada', 'Play again stores the same map, duration and toggles');
+ok(JSON.stringify(freePlay.replay.intent.mutators) === '["lowGravity"]' && freePlay.replay.hash === 'room=ABC123' && freePlay.replay.reloads === 1, 'Play again keeps the mutators and reloads on the same room code');
+ok(freePlay.unranked.title === 'result.gameOver' && freePlay.unranked.titleIcon === 'flag-checkered' && freePlay.unranked.unit === 'result.freeUnit|1,234', 'free play quit: flag title, points without minutes in open games');
+ok(freePlay.unranked.medal === 'result.unranked' && freePlay.unranked.medalMissing && freePlay.unranked.sub === 'result.noRankLine' && freePlay.unranked.rowsHidden && freePlay.unranked.mutatorsHidden, 'outside the top 10: muted badge, no neighbour rows, no mutators');
+ok(freePlay.reloads === 2, 'Menu reloads to the menu');
+
 ok(!read('run.js').includes('showRunFallbackResult') && !read('run.js').includes('#gameOver'), 'the game over fallback is gone');
 
 console.log('6) wiring guards');
@@ -266,12 +328,15 @@ const endGameBody = ui.slice(ui.indexOf('function endGame('), ui.indexOf('functi
 ok(endGameBody.indexOf('if (runConfig) { finishRun(reason); return; }') > 0
   && endGameBody.indexOf('if (runConfig) { finishRun(reason); return; }') < endGameBody.indexOf('saveScore()'), 'endGame leaves through finishRun before saveScore when runConfig is set');
 ok(/saveScore\(\)/.test(endGameBody), 'endGame still calls saveScore for free play');
+ok(endGameBody.includes('if (!netActive()) { showFreePlayResult(reason, rank); sfx.coin(); return; }') && endGameBody.indexOf('saveScore()') < endGameBody.indexOf('showFreePlayResult(') && endGameBody.indexOf('showFreePlayResult(') < endGameBody.indexOf("$('#gameOver')"), 'free play ends on the results screen, #gameOver is left to multiplayer');
 ok(ui.includes('runConfig = _spIntent.runConfig || null;') && ui.indexOf('runConfig = _spIntent.runConfig || null;') < ui.indexOf('startMatch(false);', ui.indexOf('runConfig = _spIntent.runConfig')), 'startup branch sets runConfig before startMatch(false)');
 ok(/if \(runConfig\) startRun\(\);/.test(ui), 'startMatch starts the run');
 ok(ui.includes("ps.classList.toggle('hidden', netActive() || !!runConfig)") && ui.includes("t(runConfig ? (runConfig.mode === 'race' ? 'race.quit' : 'shift.quit') : 'pause.quit')"), 'pause hides Save and relabels Quit in a run');
 ok(read('save.js').includes('function canSave() { return started && !netActive() && !runConfig && !survivalRun; }'), 'canSave is false in a run');
 const html = read('../index.html');
 ok(html.indexOf('js/job-score.js') < html.indexOf('js/run.js') && html.indexOf('js/run.js') < html.indexOf('js/ui.js'), 'index.html loads run.js after job-score.js and before ui.js');
+ok(html.indexOf('js/run.js') < html.indexOf('js/result-screen.js') && html.indexOf('js/result-screen.js') < html.indexOf('js/ui.js'), 'index.html loads result-screen.js between run.js and ui.js');
+ok(!/innerHTML/.test(read('result-screen.js')) && !/[\u{1F300}-\u{1FAFF}☀-➿]/u.test(read('result-screen.js')), 'result screen builds nodes without innerHTML or emoji');
 
 console.log(`\n${pass} passed, ${fail} failed`);
 process.exit(fail ? 1 : 0);

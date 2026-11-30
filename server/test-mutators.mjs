@@ -122,10 +122,14 @@ ok(/activeMutatorIds\.length > 0 && !netActive\(\)/.test(ui), 'badges are hidden
 ok(ui.includes("badges.title = t('hud.mutators');"), 'the badge row is labelled with hud.mutators');
 ok(daynightSource.includes('TUNING.forceNight && !netActive()'), 'forced night is ignored in multiplayer');
 const endGameBody = ui.slice(ui.indexOf('function endGame('), ui.indexOf('// ---- Starting a match'));
-ok(endGameBody.includes("$('#goMutators')") && endGameBody.includes("MUTATORS[id].icon + ' ' + t('mut.' + id)") && endGameBody.includes('netActive() ? [] : activeMutatorIds'), 'endGame lists the active mutators on the free-play results screen, none in multiplayer');
-ok(endGameBody.indexOf('finishRun(reason); return;') < endGameBody.indexOf("$('#goMutators')"), 'the mutator line is filled only on the non-run path');
-const gameOverBlock = indexHtml.slice(indexHtml.indexOf('<div id="gameOver"'));
-ok(gameOverBlock.indexOf('id="goMutators"') > 0 && gameOverBlock.indexOf('id="goMutators"') < gameOverBlock.indexOf('id="goLadderWrap"'), 'index.html has #goMutators inside #gameOver');
+const resultScreenSource = readSource('result-screen.js');
+const freePlayResultBody = resultScreenSource.slice(resultScreenSource.indexOf('function showFreePlayResult('));
+ok(endGameBody.includes('if (!netActive()) { showFreePlayResult(reason, rank);') && endGameBody.indexOf('finishRun(reason); return;') < endGameBody.indexOf('showFreePlayResult('), 'free play, and only free play, ends on the results screen');
+ok(freePlayResultBody.includes('renderRunMutators(activeMutatorIds);') && resultScreenSource.includes('renderRunMutators(runConfig.mutators || []);'), 'the results screen lists the free play mutators and the run mutators');
+ok(resultScreenSource.includes("chip.textContent = t('mut.' + id);") && !resultScreenSource.includes('MUTATORS[id].icon'), 'mutator chips carry the names, no icons');
+ok(!indexHtml.includes('goMutators') && !ui.includes('goMutators'), '#goMutators is gone from #gameOver');
+const resultPanelBlock = indexHtml.slice(indexHtml.indexOf('<div id="runResultPanel"'), indexHtml.indexOf('<div id="runResultButtons"'));
+ok(/id="runResultMutators" class="r-muts hidden">\s*<small data-i18n="hud.mutators">[^<]*<\/small>\s*<div id="runResultMutatorChips"/.test(resultPanelBlock), 'index.html has the labelled mutator list inside #runResultPanel');
 ok(ui.indexOf('function updateMutatorBadges()') > ui.indexOf('function startMatch(') && ui.indexOf('function updateMutatorBadges()') < ui.indexOf('// ---- Single-player: creation panel'), 'mutator UI helpers sit next to startMatch, above the single-player banner');
 const i18nKeys = ['hud.mutators', 'mut.title', 'mut.countNone', 'mut.countOne', 'mut.count', ...mutatorIds.flatMap(id => ['mut.' + id, 'mut.' + id + 'Desc'])];
 ok(i18nKeys.every(key => occurrences(i18nSource, `'${key}':`) === 2), 'every mutator i18n key exists in both catalogs');

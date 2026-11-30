@@ -106,25 +106,6 @@ function updateShiftRecovery() {
   toast(t('shift.newVehicle'));
 }
 
-function createShiftJobRow(job, best) {
-  const row = document.createElement('div'); row.className = 'shiftRow';
-  const name = document.createElement('span'); name.className = 'shiftJob'; name.textContent = t('shift.job.' + job);
-  const bestLabel = document.createElement('span'); bestLabel.className = 'shiftBest';
-  if (!best) bestLabel.textContent = t('shift.noBest');
-  else {
-    bestLabel.textContent = t('shift.best', { score: formatRunScore(best.score) }) + (best.medal ? ' ' + RUN_MEDAL_GLYPHS[best.medal] : '');
-    if (!best.current) { bestLabel.classList.add('old'); bestLabel.title = t('shift.oldRules'); }
-  }
-  row.append(name, bestLabel);
-  return row;
-}
-
-function renderShiftBestsBoard(container) {
-  const bests = SHIFT_JOBS.map(job => ({ job, best: shiftBestEntry(job) }));
-  if (!bests.some(entry => entry.best)) { container.appendChild(createBoardMessage('board.missionsEmpty')); return; }
-  for (const { job, best } of bests) container.appendChild(createShiftJobRow(job, best));
-}
-
 function createShiftMedalIcon(medal, earned, goalScore) {
   const icon = makeIcon(earned ? 'medal-fill' : 'medal', 'medal ' + medal + (earned ? '' : ' missing'));
   const tooltip = document.createElementNS(SVG_NAMESPACE, 'title');
@@ -190,6 +171,8 @@ runModes.shift = {
       stats: [{ key: 'shift.jobsDone', value: state.jobsDone }, { key: 'shift.jobsFailed', value: state.jobsFailed }],
     };
   },
+  resultIcon: result => SHIFT_JOB_ICONS[result.job],
+  resultTrack: result => createMedalTrack(result.job, result.score, { previous: result.bestBefore, labels: true, hero: true }),
   hud(state) {
     const head = t('shift.hud', {
       job: t('shift.job.' + state.job).toUpperCase(), score: formatRunScore(state.score), done: state.jobsDone, failed: state.jobsFailed,

@@ -45,7 +45,7 @@ function makeContext(fetchHandler) {
     var nowForTest = 1000;
     Date.now = () => nowForTest;
   `, context);
-  for (const file of ['game-events.js', 'job-score.js', 'run.js', 'run-log.js', 'run-client.js']) vm.runInContext(read(file), context, { filename: file });
+  for (const file of ['game-events.js', 'job-score.js', 'run.js', 'result-screen.js', 'run-log.js', 'run-client.js']) vm.runInContext(read(file), context, { filename: file });
   return { context, calls, delays, callsAtDelay, element };
 }
 
