@@ -6,7 +6,6 @@ const RUN_LOG_TYPES = ['run:start', 'job:pickup', 'job:start', 'job:complete', '
 const RUN_LOG_MAX = 600;
 const RUN_LOG_DAMAGE_MIN = 4;
 const RUN_MEDAL_GLYPHS = { gold: '🥇', silver: '🥈', bronze: '🥉' };
-const RUN_NO_MEDAL_GLYPH = '—';
 const RUN_TARGET_KEYS = { beaten: 'ch.targetBeaten', missed: 'ch.targetMissed' };
 
 let runScoreMultiplier = () => 1;
@@ -78,38 +77,6 @@ function runTargetLine(target, modeName) {
   const key = target.beaten ? RUN_TARGET_KEYS.beaten : RUN_TARGET_KEYS.missed;
   const text = t(key, { score: formatRunValue(modeName, target.score), from: target.from });
   return text === key ? '' : text;
-}
-
-function renderRunStats(container, stats) {
-  container.textContent = '';
-  for (const stat of stats) {
-    const row = document.createElement('div'); row.className = 'runStat';
-    const label = document.createElement('span'); label.textContent = t(stat.key);
-    const value = document.createElement('b'); value.textContent = stat.value;
-    row.append(label, value);
-    container.appendChild(row);
-  }
-}
-
-function showRunResult(result) {
-  const panel = $('#runResultPanel'); if (!panel) return;
-  const hud = $('#shiftHud'); if (hud) hud.classList.add('hidden');
-  const jobName = result.job ? t('shift.job.' + result.job).toUpperCase() : '';
-  $('#runResultTitle').textContent = t(result.titleKey || (result.complete ? 'go.time' : 'go.quit'), { job: jobName });
-  $('#runResultScore').textContent = runModeOf(result.mode).formatScore ? formatRunValue(result.mode, result.score) : '🏆 ' + formatRunScore(result.score);
-  $('#runResultMedal').textContent = RUN_MEDAL_GLYPHS[result.medal] ? t('shift.medal.' + result.medal) : RUN_NO_MEDAL_GLYPH;
-  const bestLine = runBestLine(result);
-  $('#runResultBest').textContent = bestLine;
-  $('#runResultBest').classList.toggle('hidden', !bestLine);
-  const targetLine = runTargetLine(result.target, result.mode);
-  $('#runResultTarget').textContent = targetLine;
-  $('#runResultTarget').classList.toggle('hidden', !targetLine);
-  renderRunStats($('#runResultStats'), result.stats);
-  $('#runRetry').onclick = () => launchRun(runConfig);
-  $('#runShare').classList.toggle('hidden', typeof runShareHandler !== 'function');
-  $('#runShare').onclick = () => runShareHandler(result);
-  $('#runMenu').onclick = () => location.reload();
-  panel.classList.remove('hidden');
 }
 
 function finishRun(outcome) {

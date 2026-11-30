@@ -218,6 +218,8 @@ runModes.shift = {
       stats: [{ key: 'shift.jobsDone', value: state.jobsDone }, { key: 'shift.jobsFailed', value: state.jobsFailed }],
     };
   },
+  resultIcon: result => SHIFT_JOB_ICONS[result.job],
+  resultTrack: result => createMedalTrack(result.job, result.score, { previous: result.bestBefore, labels: true, hero: true }),
   hud(state) {
     const head = t('shift.hud', {
       job: t('shift.job.' + state.job).toUpperCase(), score: formatRunScore(state.score), done: state.jobsDone, failed: state.jobsFailed,

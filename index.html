@@ -335,7 +335,7 @@
   @media (prefers-reduced-motion:reduce) {
     .back-arrow, .seg button, .btn-gold, .btn-ghost, .btn-quiet, .icon-btn, #publicPanel .pubjoin, #nameLangBtn, #menuPanel .who-edit, #renameCancel, #menuPanel .big, #menuPanel .fame-row, #menuPanel .minor-row button, #spHubPanel .hub-card, #mpPanel .hub-card, #shiftPanel .job, #shiftPanel .job-go, #spPanel .maps button, #hostPanel .maps button, #spPanel .mut-card { transition:none !important; }
     #start h1, #start .tag, .panel, #namePanel, #menuPanel, #renameSheet .rename-box, .mbtn::before, #ticker span, #scene .palm, #scene .sea::before,
-    #pause h2, #goTitle, #runResultTitle { animation:none !important; } }
+    #pause h2, #goTitle { animation:none !important; } }
   .mbtn { position:relative; font-family:'Bungee','Trebuchet MS',sans-serif; font-weight:normal;
     font-size:15px; letter-spacing:.05em; padding:12px 0; width:min(320px,84vw); color:#fff;
     background:linear-gradient(#31195e,#1b0e38); border:3px solid #ff3ea5; border-radius:13px;
@@ -469,7 +469,7 @@
   .rank-t5 { color:#ff3ea5; }
   .rank-t6 { color:#ff7a3c; }
   .rank-t7 { color:#ffd23a; }
-  #runResultXp, #goXp { font:bold 14px 'Courier New',monospace; letter-spacing:.1em; color:#ffd23a; text-align:center; }
+  #goXp { font:bold 14px 'Courier New',monospace; letter-spacing:.1em; color:#ffd23a; text-align:center; }
   .field { display:flex; flex-direction:column; gap:6px; align-items:flex-start; width:min(320px,84vw); }
   .field label { font:bold 10px 'Courier New',monospace; letter-spacing:.24em; text-transform:uppercase;
     color:#33e0ff; text-shadow:0 0 6px rgba(51,224,255,.5); }
@@ -612,22 +612,42 @@
   #pause, #gameOver, #runResultPanel { position:absolute; inset:0; z-index:45; display:flex; flex-direction:column;
     align-items:center; justify-content:center; gap:14px;
     background:repeating-linear-gradient(0deg, rgba(0,0,0,.15) 0 2px, transparent 2px 5px), rgba(8,6,16,.86); }
-  #pause h2, #goTitle, #runResultTitle { font-family:'Bungee','Trebuchet MS',sans-serif; font-weight:normal;
+  #pause h2, #goTitle { font-family:'Bungee','Trebuchet MS',sans-serif; font-weight:normal;
     font-size:clamp(30px,6vw,52px); letter-spacing:.02em; animation:neonFlick 3.2s infinite; }
   #pause h2 { color:#33e0ff; text-shadow:0 0 8px #33e0ff, 0 0 30px #33e0ff, 3px 3px 0 #0d3f52; }
-  #goTitle, #runResultTitle { color:#ff3ea5; text-shadow:0 0 8px #ff3ea5, 0 0 30px #ff3ea5, 3px 3px 0 #7c1150; }
-  #runResultTitle { text-align:center; padding:0 12px; }
+  #goTitle { color:#ff3ea5; text-shadow:0 0 8px #ff3ea5, 0 0 30px #ff3ea5, 3px 3px 0 #7c1150; }
   @keyframes neonFlick { 0%,92%,100% { opacity:1 } 93%,95% { opacity:.4 } 96%,98% { opacity:.85 } }
-  #goScore, #runResultScore { font-family:'Courier New',monospace; font-weight:bold; font-size:clamp(36px,8vw,68px);
+  #goScore { font-family:'Courier New',monospace; font-weight:bold; font-size:clamp(36px,8vw,68px);
     letter-spacing:.14em; color:#ffd23a; text-shadow:0 0 18px rgba(255,210,58,.8); }
-  #goMutators { font:14px 'Courier New',monospace; color:#e9e6ff; text-align:center; padding:0 12px; }
-  #goMutators.hidden { display:none; }
-  #goRank, #runResultBest, #runResultTarget, #runBoardStatus { font:bold 14px 'Courier New',monospace; letter-spacing:.1em; color:#33e0ff;
+  #goRank { font:bold 14px 'Courier New',monospace; letter-spacing:.1em; color:#33e0ff;
     text-shadow:0 0 8px rgba(51,224,255,.6); text-align:center; }
-  #runResultMedal { font-size:clamp(36px,7vw,56px); line-height:1; }
-  #runResultStats { display:flex; flex-wrap:wrap; justify-content:center; gap:6px 24px; font:14px 'Courier New',monospace; color:#e9e6ff; }
-  #runResultStats b { margin-left:6px; color:#ffd23a; }
-  #runResultButtons { display:flex; flex-wrap:wrap; justify-content:center; gap:10px; }
+  #runResultPanel { overflow-y:auto; padding:16px; justify-content:flex-start; }
+  #runResultPanel .result-card { width:min(420px,100%); margin:auto; padding:24px; display:grid; }
+  .result-card .r-title { display:flex; align-items:center; gap:8px; font-family:'Bungee','Trebuchet MS',sans-serif; font-weight:400; font-size:18px; color:var(--menu-text); }
+  .result-card .r-title .ico { font-size:20px; color:var(--menu-text-2); }
+  .result-card .r-hero { display:grid; grid-template-columns:minmax(0,1fr) auto; align-items:end; gap:16px; margin-top:20px; }
+  .result-card .big { font-family:'Bungee','Trebuchet MS',sans-serif; font-size:52px; line-height:1; color:var(--menu-text); overflow-wrap:anywhere; }
+  .result-card .unit { display:block; margin-top:6px; font-size:13px; color:var(--menu-text-3); }
+  .result-card .r-badge { display:grid; justify-items:center; gap:2px; }
+  .result-card .r-badge .ico { font-size:56px; }
+  .result-card .r-badge .ico:not(.medal) { color:var(--menu-text-2); }
+  .result-card .r-badge span { font-size:13px; font-weight:500; color:var(--menu-gold); }
+  .result-card .r-badge span.none { font-weight:400; color:var(--menu-text-3); }
+  .result-card .r-track { margin:36px 4px 0; padding-bottom:28px; }
+  .result-card .r-delta, #runResultTarget, #runBoardStatus { margin-top:4px; font-size:13px; color:var(--menu-text-2); }
+  .result-card .r-stats { display:flex; flex-wrap:wrap; gap:4px 16px; margin-top:12px; font-size:13px; color:var(--menu-text-3); }
+  .result-card .r-stats b { margin-left:6px; font-family:'JetBrains Mono',monospace; font-weight:500; color:var(--menu-text-2); }
+  .result-card .r-sub { margin-top:20px; font-size:12px; color:var(--menu-text-3); }
+  .result-card .r-rows { margin-top:6px; }
+  .result-card .r-rows thead { display:none; }
+  .result-card #runResultXp { display:flex; align-items:center; gap:6px; margin-top:12px; font-size:13px; color:var(--menu-text-2); }
+  .result-card .r-muts { display:grid; gap:6px; margin-top:16px; }
+  .result-card .r-muts small { font-size:12px; color:var(--menu-text-3); }
+  .result-card .mut-chips { display:flex; flex-wrap:wrap; gap:8px; }
+  .result-card .mut-chip { display:inline-flex; align-items:center; height:30px; padding:0 10px; border-radius:8px; border:1px solid var(--menu-line-strong); background:var(--menu-ink-850); color:var(--menu-text-2); font-size:13px; }
+  .result-card .r-note { margin-top:12px; font-size:13px; color:var(--menu-text-3); }
+  .result-card .r-actions { display:grid; grid-template-columns:1fr auto; gap:8px; margin-top:24px; }
+  .result-card .r-actions .btn-quiet { height:48px; margin-top:0; }
 
   /* ---- Touch controls (only visible on touch devices) ---- */
   #touchUI { display:none; }
@@ -797,6 +817,9 @@
     #spHubPanel .hub-soon { grid-column:2 / span 2; justify-self:start; }
     #shiftPanel { padding:16px; }
     #boardPanel { padding:16px; }
+    #runResultPanel .result-card { padding:16px; }
+    .result-card .big { font-size:44px; }
+    .result-card .r-badge .ico { font-size:48px; }
     #boardPanel .boardTabs { grid-auto-columns:minmax(0,1fr); }
     #boardPanel .boardTabs button { font-size:0; }
     #boardPanel .boardTabs button::after { content:attr(data-short); font-size:15px; }
@@ -1137,7 +1160,6 @@
     <div id="goScore">$0</div>
     <div id="goRank"></div>
     <div id="goXp" class="hidden"></div>
-    <div id="goMutators" class="hidden"></div>
     <div id="goLadderWrap" class="hidden">
       <table class="ladtab" id="goLadderTable">
         <thead><tr><th>#</th><th data-i18n="lad.name">Nome</th><th data-i18n="lad.points">🏆 Punti</th>
@@ -1150,19 +1172,31 @@
   </div>
 
   <div id="runResultPanel" class="hidden">
-    <div id="runResultTitle"></div>
-    <div id="runResultScore"></div>
-    <div id="runResultMedal"></div>
-    <div id="runResultXp" class="hidden"></div>
-    <div id="runResultBest" class="hidden"></div>
-    <div id="runResultTarget" class="hidden"></div>
-    <div id="runBoardStatus" class="hidden"></div>
-    <div id="runResultStats"></div>
-    <div id="runResultButtons">
-      <button id="runRetry" class="mbtn" data-i18n="shift.retry">🔁 Riprova</button>
-      <button id="runShare" class="mbtn hidden" data-i18n="shift.share">📤 Condividi</button>
-      <button id="runMenu" class="mbtn" data-i18n="shift.menu">↩ Menu</button>
-    </div>
+    <section class="result-card menu-screen" aria-labelledby="runResultTitle">
+      <h2 id="runResultTitle" class="r-title"></h2>
+      <div class="r-hero">
+        <div><div id="runResultScore" class="big"></div><span id="runResultUnit" class="unit hidden"></span></div>
+        <div id="runResultMedal" class="r-badge"></div>
+      </div>
+      <div id="runResultTrack" class="r-track hidden"></div>
+      <div id="runResultBest" class="r-delta hidden"></div>
+      <div id="runResultTarget" class="hidden"></div>
+      <div id="runBoardStatus" class="hidden"></div>
+      <p id="runResultSub" class="r-sub hidden"></p>
+      <div id="runResultRows" class="r-rows hidden"></div>
+      <div id="runResultStats" class="r-stats"></div>
+      <div id="runResultXp" class="hidden"></div>
+      <div id="runResultMutators" class="r-muts hidden">
+        <small data-i18n="hud.mutators">Modificatori attivi</small>
+        <div id="runResultMutatorChips" class="mut-chips"></div>
+      </div>
+      <p id="runResultNote" class="r-note hidden"></p>
+      <div id="runResultButtons" class="r-actions">
+        <button id="runRetry" class="btn-gold"><svg class="ico" aria-hidden="true"><use href="#ph-arrow-counter-clockwise"></use></svg><span data-i18n="shift.retry">Rigioca</span></button>
+        <button id="runShare" class="mbtn hidden" data-i18n="shift.share">📤 Condividi</button>
+        <button id="runMenu" class="btn-quiet" data-i18n="shift.menu">Menu</button>
+      </div>
+    </section>
   </div>
 
   <!-- Multiplayer match scoreboard: Tab (or 🏆) to open/close -->
@@ -1916,6 +1950,7 @@
   <script src="js/achievements.js"></script>
   <script src="js/challenge-def.js"></script>
   <script src="js/run.js"></script>
+  <script src="js/result-screen.js"></script>
   <script src="js/run-log.js"></script>
   <script src="js/run-client.js"></script>
   <script src="js/menu-kit.js"></script>

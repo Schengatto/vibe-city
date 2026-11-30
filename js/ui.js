@@ -260,32 +260,21 @@ function endGame(reason) {
   const lad = $('#ladder'); if (lad) lad.classList.add('hidden');
   if (runConfig) { finishRun(reason); return; }
   const rank = saveScore();
+  if (!netActive()) { showFreePlayResult(reason, rank); sfx.coin(); return; }
   const gt = $('#goTitle'); if (gt) gt.textContent = t(reason === 'time' ? 'go.time' : 'go.quit');
-  const sc = netActive() ? (net.score | 0) : (player.score | 0);
+  const sc = net.score | 0;
   const s = $('#goScore'); if (s) s.textContent = `🏆 ${sc} · $${cash}`;
   const r = $('#goRank');
   const glw = $('#goLadderWrap');
-  let matchXp = { gained: 0, level: 0 };
-  if (netActive()) {
-    // Multiplayer: the server calls time ('end' message); here we only show the summary
-    // with the ladder.
-    renderLadder();
-    if (glw) glw.classList.remove('hidden');
-    const rows = ladderRows(), my = rows.findIndex(x => x.me) + 1;
-    matchXp = awardMatchXp({ reason, playedFrames: matchElapsedFrames, place: my, players: rows.length, kills: net.kills });
-    if (r) r.textContent = t('go.mpRank', { name: playerName, rank: my, tot: rows.length,
-                                            kills: net.kills, deaths: net.deaths });
-  } else {
-    if (glw) glw.classList.add('hidden');
-    if (r) r.textContent = rank > 0 ? t('go.rank', { name: playerName, rank }) : t('go.noRank');
-  }
+  // Multiplayer: the server calls time ('end' message); here we only show the summary
+  // with the ladder.
+  renderLadder();
+  if (glw) glw.classList.remove('hidden');
+  const rows = ladderRows(), my = rows.findIndex(x => x.me) + 1;
+  const matchXp = awardMatchXp({ reason, playedFrames: matchElapsedFrames, place: my, players: rows.length, kills: net.kills });
+  if (r) r.textContent = t('go.mpRank', { name: playerName, rank: my, tot: rows.length,
+                                          kills: net.kills, deaths: net.deaths });
   renderRunXp(matchXp.gained, matchXp.level, 'goXp');
-  const goMutators = $('#goMutators');
-  if (goMutators) {
-    const listed = netActive() ? [] : activeMutatorIds;
-    goMutators.textContent = listed.map(id => MUTATORS[id].icon + ' ' + t('mut.' + id)).join(' · ');
-    goMutators.classList.toggle('hidden', listed.length === 0);
-  }
   const go = $('#gameOver'); if (go) go.classList.remove('hidden');
   sfx.coin();
 }
