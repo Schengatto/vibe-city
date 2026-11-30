@@ -524,35 +524,89 @@
   #renameCancel { display:inline-flex; align-items:center; justify-content:center; height:48px; padding:0 20px; border-radius:var(--menu-r-ctl);
     border:1px solid var(--menu-line-strong); color:var(--menu-text); font-size:15px; transition:background-color .15s var(--menu-ease); }
   #renameCancel:hover { background:var(--menu-ink-700); }
-  /* The local high scores and the server's shared leaderboard share one look: same table,
-     two data sources (localStorage · GET /leaderboard). */
-  .boardTabs { display:flex; flex-wrap:wrap; justify-content:center; gap:8px; }
-  .boardTab { font:bold 13px 'Trebuchet MS','Segoe UI',sans-serif; padding:8px 14px; border-radius:10px; cursor:pointer;
-    color:#e6ddf5; background:rgba(14,8,30,.55); border:2px solid rgba(255,255,255,.16); }
-  .boardTab:hover { border-color:#ff3ea5; color:#fff; }
-  .boardTab.active { color:#2a0830; background:#33e0ff; border-color:#33e0ff; }
-  .boardView { display:flex; flex-direction:column; align-items:center; gap:12px; }
-  .boardTable { border-collapse:collapse; width:min(440px,92vw); font-family:'Courier New',monospace;
-    font-weight:bold; font-size:13px; letter-spacing:.08em; background:rgba(0,0,0,.45);
-    border:2px solid #1d4436; border-radius:10px; overflow:hidden; }
-  .boardTable th { font-size:10px; letter-spacing:.28em; text-transform:uppercase; color:#ff3ea5;
-    text-shadow:0 0 8px rgba(255,62,165,.7); padding:9px 10px; border-bottom:1px solid rgba(51,224,255,.25); }
-  .boardTable td { padding:8px 10px; text-align:center; color:#c9cde8; border-bottom:1px solid rgba(255,255,255,.06); }
-  .boardTable td.nm { text-align:left; }
-  .boardTable td.sc { color:#3dff9e; text-shadow:0 0 8px rgba(61,255,158,.6); }
-  /* Gold, silver and bronze on the first three rows, as in any hall of fame. */
-  .boardTable tbody tr:nth-child(1) td { color:#ffd23a; text-shadow:0 0 8px rgba(255,210,58,.6); }
-  .boardTable tbody tr:nth-child(2) td { color:#e4e9f2; }
-  .boardTable tbody tr:nth-child(3) td { color:#ff9a5a; }
-  .boardMsg { opacity:.7; font-size:15px; }
-  .boardArea { display:flex; flex-direction:column; align-items:center; gap:12px; }
-  .boardTable.wide { width:min(520px,94vw); }
-  .boardTable.wide td.sc { font-size:15px; }
-  /* Your own row, wherever it lands: you should spot yourself without reading every name. */
-  .boardTable tbody tr.me td { color:#33e0ff !important; text-shadow:0 0 9px rgba(51,224,255,.7) !important;
-    background:rgba(51,224,255,.08); }
-  .boardNote { max-width:min(520px,94vw); font:bold 11px 'Courier New',monospace; letter-spacing:.06em;
-    line-height:1.5; opacity:.65; }
+  #boardPanel { position:relative; margin-top:24px; display:flex; flex-direction:column; gap:16px;
+    width:min(560px,100%); min-width:0; padding:24px; }
+  #boardPanel .boardTabs { display:grid; grid-auto-flow:column; grid-auto-columns:auto; }
+  #boardPanel .boardTabs button { min-width:0; padding:0 8px; font-size:13px; white-space:nowrap; }
+  #boardContent, #boardPanel .boardView, #boardPanel .boardArea { display:grid; gap:16px; min-width:0; }
+  #boardPanel .boardChips { display:flex; flex-wrap:wrap; }
+  #boardPanel .boardChips button { flex:1 1 auto; }
+  .you-card { display:grid; grid-template-columns:auto minmax(0,1fr); align-items:center; gap:20px; padding:16px 20px;
+    border-radius:var(--menu-r-card); background:var(--menu-ink-800); border:1px solid var(--menu-line-strong); }
+  .you-card .pos { font-family:'Bungee','Trebuchet MS',sans-serif; font-size:44px; line-height:1; color:var(--menu-gold); white-space:nowrap; }
+  .you-card .pos small { font-size:22px; }
+  .you-text { display:grid; gap:2px; min-width:0; }
+  .you-card .lbl { font-size:12px; color:var(--menu-text-3); }
+  .you-card .val { font-family:'JetBrains Mono',monospace; font-weight:500; font-size:20px; color:var(--menu-text); }
+  .you-card .val small { font-family:'Rubik','Trebuchet MS',sans-serif; font-weight:400; font-size:13px; color:var(--menu-text-3); margin-left:4px; }
+  .you-card .gap { display:flex; align-items:center; gap:6px; font-size:13px; color:var(--menu-text-2); }
+  .you-card .gap .ico { font-size:14px; color:var(--menu-text-3); }
+  .boardTable { width:100%; border-collapse:collapse; font-size:14px; color:var(--menu-text-2); }
+  .boardTable th { padding:0 12px 6px; font-size:12px; font-weight:400; color:var(--menu-text-3); text-align:left; }
+  .boardTable th:first-child { width:28px; text-align:right; }
+  .boardTable th:last-child { text-align:right; }
+  .boardTable td { height:36px; padding:0 12px; }
+  .boardTable td.r { width:28px; text-align:right; font-size:13px; color:var(--menu-text-3); }
+  .boardTable td.r, .boardTable td.v { font-family:'JetBrains Mono',monospace; font-weight:500; white-space:nowrap; }
+  .boardTable td.v { text-align:right; }
+  .boardTable td.n { max-width:0; width:100%; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; color:var(--menu-text); }
+  .boardTable td.n .meta { margin-left:8px; font-size:12px; color:var(--menu-text-3); }
+  .boardTable tr.me td { background:var(--menu-ink-800); box-shadow:inset 0 1px 0 var(--menu-line-strong), inset 0 -1px 0 var(--menu-line-strong); }
+  .boardTable tr.me td:first-child { border-radius:8px 0 0 8px; box-shadow:inset 1px 1px 0 var(--menu-line-strong), inset 0 -1px 0 var(--menu-line-strong); color:var(--menu-gold); }
+  .boardTable tr.me td:last-child { border-radius:0 8px 8px 0; box-shadow:inset -1px 1px 0 var(--menu-line-strong), inset 0 -1px 0 var(--menu-line-strong); }
+  .boardTable tr.sep td { height:16px; text-align:center; color:var(--menu-text-3); line-height:1; }
+  .rank-medal { display:inline-flex; font-size:16px; vertical-align:-3px; }
+  .medal.gold { color:var(--menu-gold); }
+  .medal.silver { color:var(--menu-silver); }
+  .medal.bronze { color:var(--menu-bronze); }
+  .medal.missing { color:var(--menu-text-3); opacity:.45; }
+  .tag-you { display:inline-flex; align-items:center; height:18px; margin-left:8px; padding:0 6px; border-radius:5px;
+    font-size:11px; font-weight:500; color:var(--menu-gold-ink); background:var(--menu-gold); vertical-align:1px; }
+  .boardNote { margin:0; font-size:12px; line-height:1.45; color:var(--menu-text-3); }
+  .board-state { display:grid; justify-items:center; gap:8px; padding:32px 16px; text-align:center; }
+  .board-state .state-ico { font-size:32px; color:var(--menu-text-3); }
+  .board-state b { font-weight:500; font-size:16px; color:var(--menu-text); }
+  .board-state p { max-width:36ch; margin:0; font-size:14px; color:var(--menu-text-3); }
+  .board-state.not-ranked { grid-template-columns:auto minmax(0,1fr); justify-items:start; gap:2px 16px; padding:16px 20px; text-align:left;
+    border-radius:var(--menu-r-card); border:1px dashed var(--menu-line-strong); }
+  .board-state.not-ranked .state-ico { grid-row:span 2; align-self:center; }
+  .btn-quiet { display:inline-flex; align-items:center; justify-content:center; gap:8px; height:40px; margin-top:8px; padding:0 16px;
+    border-radius:var(--menu-r-ctl); border:1px solid var(--menu-line-strong); background:var(--menu-ink-800); color:var(--menu-text); font-size:14px;
+    transition:background-color .15s var(--menu-ease); }
+  .menu-screen .btn-quiet { padding:0 16px; text-align:center; }
+  .btn-quiet:hover { background:var(--menu-ink-700); }
+  .board-skeleton { display:grid; gap:8px; }
+  .skel { border-radius:6px; background:var(--menu-ink-800); }
+  .skel-card { height:84px; margin-bottom:12px; border-radius:var(--menu-r-card); }
+  .skel-row { height:28px; }
+  @keyframes skelPulse { 50% { opacity:.55; } }
+  @media (prefers-reduced-motion:no-preference) { .skel { animation:skelPulse 1.4s var(--menu-ease) infinite; } }
+  .medal-track { position:relative; height:6px; margin:8px 0; border-radius:3px; background:var(--menu-ink-700); }
+  .medal-track .fill { position:absolute; inset:0 auto 0 0; border-radius:3px; background:rgba(244,239,252,.38); }
+  .medal-track.hero .fill { background:var(--menu-gold); }
+  .medal-track .tick { position:absolute; top:50%; display:grid; justify-items:center; transform:translate(-50%,-50%); }
+  .medal-track .tick .ico { font-size:16px; border-radius:50%; background:var(--menu-ink-850); }
+  .medal-track.hero .tick .ico { font-size:22px; background:var(--menu-ink-900); }
+  .medal-track .tick small { position:absolute; top:24px; font-family:'JetBrains Mono',monospace; font-size:11px; color:var(--menu-text-3); white-space:nowrap; }
+  .medal-track .prev { position:absolute; top:-5px; bottom:-5px; width:2px; border-radius:1px; background:var(--menu-text-2); }
+  .medal-track .prev small { position:absolute; bottom:18px; left:50%; transform:translateX(-50%); font-size:11px; color:var(--menu-text-3); white-space:nowrap; }
+  #boardPanel .jobs-list { display:grid; gap:8px; }
+  #boardPanel .you-slot:empty { display:none; }
+  #boardPanel .job-card { display:grid; gap:12px; padding:14px 16px 18px; border-radius:12px; background:var(--menu-ink-950); border:1px solid var(--menu-line); }
+  #boardPanel .job-card.open { background:var(--menu-ink-850); border-color:var(--menu-line-strong); }
+  #boardPanel .job-top { display:grid; grid-template-columns:22px minmax(0,1fr) auto; align-items:center; gap:10px; width:100%; }
+  #boardPanel .job-top .job-ico { font-size:20px; color:var(--menu-text-2); }
+  #boardPanel .job-top .nm { min-width:0; font-weight:500; color:var(--menu-text); }
+  #boardPanel .job-top .nm small { display:block; font-weight:400; font-size:12px; color:var(--menu-text-3); }
+  #boardPanel .job-top .nm small::first-letter { text-transform:uppercase; }
+  #boardPanel .job-top .nm small.old-note { display:inline-block; margin-top:2px; padding:0 5px; border:1px solid var(--menu-line); border-radius:5px; font-size:11px; }
+  #boardPanel .job-top .rec { text-align:right; white-space:nowrap; }
+  #boardPanel .job-top .rec b { font-family:'JetBrains Mono',monospace; font-weight:500; font-size:16px; color:var(--menu-text); }
+  #boardPanel .job-top .rec b.old, #boardPanel .job-card.none .rec b { color:var(--menu-text-3); }
+  #boardPanel .job-card.none .rec b { font-family:'Rubik','Trebuchet MS',sans-serif; font-weight:400; font-size:13px; }
+  #boardPanel .job-top .rec small { display:block; font-size:12px; color:var(--menu-text-3); }
+  #boardPanel .job-open { display:grid; gap:8px; padding-top:12px; border-top:1px solid var(--menu-line); }
+  #boardPanel .job-open .seg button { height:30px; font-size:13px; }
 
   /* ---- Pause and end-of-match overlays: neon over scanlines ---- */
   #pause, #gameOver, #runResultPanel { position:absolute; inset:0; z-index:45; display:flex; flex-direction:column;
@@ -742,6 +796,13 @@
     #spHubPanel .hub-caret { grid-column:3; }
     #spHubPanel .hub-soon { grid-column:2 / span 2; justify-self:start; }
     #shiftPanel { padding:16px; }
+    #boardPanel { padding:16px; }
+    #boardPanel .boardTabs { grid-auto-columns:minmax(0,1fr); }
+    #boardPanel .boardTabs button { font-size:0; }
+    #boardPanel .boardTabs button::after { content:attr(data-short); font-size:15px; }
+    .you-card { gap:16px; padding:14px 16px; }
+    .you-card .pos { font-size:36px; }
+    .boardTable td.n .meta { display:block; margin-left:0; line-height:1.2; }
     #shiftPanel .scr-head .sub { display:none; }
     #shiftPanel .job { grid-template-columns:40px 1fr auto; gap:12px; }
     #shiftPanel .job-medals { font-size:18px; }
@@ -1132,6 +1193,10 @@
 
   <div id="start">
     <svg id="iconSprite" width="0" height="0" style="position:absolute" aria-hidden="true">
+      <symbol id="ph-arrow-up" viewBox="0 0 256 256"><path d="M205.66,117.66a8,8,0,0,1-11.32,0L136,59.31V216a8,8,0,0,1-16,0V59.31L61.66,117.66a8,8,0,0,1-11.32-11.32l72-72a8,8,0,0,1,11.32,0l72,72A8,8,0,0,1,205.66,117.66Z"/></symbol>
+      <symbol id="ph-arrow-counter-clockwise" viewBox="0 0 256 256"><path d="M224,128a96,96,0,0,1-94.71,96H128A95.38,95.38,0,0,1,62.1,197.8a8,8,0,0,1,11-11.63A80,80,0,1,0,71.43,71.39a3.07,3.07,0,0,1-.26.25L44.59,96H72a8,8,0,0,1,0,16H24a8,8,0,0,1-8-8V56a8,8,0,0,1,16,0V85.8L60.25,60A96,96,0,0,1,224,128Z"/></symbol>
+      <symbol id="ph-wifi-slash" viewBox="0 0 256 256"><path d="M213.92,210.62a8,8,0,1,1-11.84,10.76l-52-57.15a60,60,0,0,0-57.41,7.24,8,8,0,1,1-9.42-12.93A75.43,75.43,0,0,1,128,144c1.28,0,2.55,0,3.82.1L104.9,114.49A108,108,0,0,0,61,135.31,8,8,0,0,1,49.73,134,8,8,0,0,1,51,122.77a124.27,124.27,0,0,1,41.71-21.66L69.37,75.4a155.43,155.43,0,0,0-40.29,24A8,8,0,0,1,18.92,87,171.87,171.87,0,0,1,58,62.86L42.08,45.38A8,8,0,1,1,53.92,34.62ZM128,192a12,12,0,1,0,12,12A12,12,0,0,0,128,192ZM237.08,87A172.3,172.3,0,0,0,106,49.4a8,8,0,1,0,2,15.87A158.33,158.33,0,0,1,128,64a156.25,156.25,0,0,1,98.92,35.37A8,8,0,0,0,237.08,87ZM195,135.31a8,8,0,0,0,11.24-1.3,8,8,0,0,0-1.3-11.24,124.25,124.25,0,0,0-51.73-24.2A8,8,0,1,0,150,114.24,108.12,108.12,0,0,1,195,135.31Z"/></symbol>
+      <symbol id="ph-user-circle-dashed" viewBox="0 0 256 256"><path d="M96.26,37A8,8,0,0,1,102,27.29a104.11,104.11,0,0,1,52,0,8,8,0,0,1-2,15.75,8.15,8.15,0,0,1-2-.26,88,88,0,0,0-44,0A8,8,0,0,1,96.26,37ZM33.35,110a8,8,0,0,0,9.85-5.57,87.88,87.88,0,0,1,22-38.09A8,8,0,0,0,53.8,55.14a103.92,103.92,0,0,0-26,45A8,8,0,0,0,33.35,110ZM150,213.22a88,88,0,0,1-44,0,8,8,0,0,0-4,15.49,104.11,104.11,0,0,0,52,0,8,8,0,0,0-4-15.49Zm62.8-108.77a8,8,0,0,0,15.42-4.28,104,104,0,0,0-26-45,8,8,0,1,0-11.41,11.21A88.14,88.14,0,0,1,212.79,104.45Zm15.44,51.39a103.68,103.68,0,0,1-30.68,49.47A8,8,0,0,1,185.07,203a64,64,0,0,0-114.14,0,8,8,0,0,1-12.48,2.32,103.74,103.74,0,0,1-30.68-49.49,8,8,0,0,1,15.42-4.27,87.58,87.58,0,0,0,19,34.88,79.57,79.57,0,0,1,36.1-28.77,48,48,0,1,1,59.38,0,79.57,79.57,0,0,1,36.1,28.77,87.58,87.58,0,0,0,19-34.88,8,8,0,1,1,15.42,4.28ZM128,152a32,32,0,1,0-32-32A32,32,0,0,0,128,152Z"/></symbol>
       <symbol id="ph-arrow-left" viewBox="0 0 256 256"><path d="M224,128a8,8,0,0,1-8,8H59.31l58.35,58.34a8,8,0,0,1-11.32,11.32l-72-72a8,8,0,0,1,0-11.32l72-72a8,8,0,0,1,11.32,11.32L59.31,120H216A8,8,0,0,1,224,128Z"/></symbol>
       <symbol id="ph-caret-right" viewBox="0 0 256 256"><path d="M181.66,133.66l-80,80a8,8,0,0,1-11.32-11.32L164.69,128,90.34,53.66a8,8,0,0,1,11.32-11.32l80,80A8,8,0,0,1,181.66,133.66Z"/></symbol>
       <symbol id="ph-check" viewBox="0 0 256 256"><path d="M229.66,77.66l-128,128a8,8,0,0,1-11.32,0l-56-56a8,8,0,0,1,11.32-11.32L96,188.69,218.34,66.34a8,8,0,0,1,11.32,11.32Z"/></symbol>
@@ -1730,11 +1795,13 @@
       </footer>
     </div>
 
-    <div id="boardPanel" class="panel hidden">
-      <h2 data-i18n="board.title">Hall of Fame</h2>
-      <div id="boardTabs" class="boardTabs"></div>
+    <div id="boardPanel" class="menu-screen hidden">
+      <header class="scr-head">
+        <button id="boardBack" class="back-arrow" data-i18n-aria="common.back" aria-label="Indietro"><svg class="ico" aria-hidden="true"><use href="#ph-arrow-left"></use></svg></button>
+        <h2 data-i18n="board.title">Hall of Fame</h2>
+      </header>
+      <div id="boardTabs" class="seg boardTabs"></div>
       <div id="boardContent"></div>
-      <button id="boardBack" class="mbtn back" data-i18n="common.back">↩ Indietro</button>
     </div>
 
     <!-- How to play -->

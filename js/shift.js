@@ -67,6 +67,41 @@ function medalTrackView(thresholds, best, previous) {
   };
 }
 
+function createMedalTrack(job, best, { previous = null, labels = false, hero = false } = {}) {
+  const thresholds = MEDAL_THRESHOLDS[job];
+  const view = medalTrackView(thresholds, best, previous);
+  const percent = share => (share * 100).toFixed(1) + '%';
+  const track = document.createElement('div');
+  track.className = hero ? 'medal-track hero' : 'medal-track';
+  track.setAttribute('aria-hidden', 'true');
+  const fill = document.createElement('span');
+  fill.className = 'fill';
+  fill.setAttribute('style', 'width:' + percent(view.fill));
+  track.appendChild(fill);
+  if (view.previousAt !== null) {
+    const marker = document.createElement('span');
+    marker.className = 'prev';
+    marker.setAttribute('style', 'left:' + percent(view.previousAt));
+    const markerLabel = document.createElement('small');
+    markerLabel.textContent = t('shift.previous', { score: formatRunScore(previous) });
+    marker.appendChild(markerLabel);
+    track.appendChild(marker);
+  }
+  for (const tick of view.ticks) {
+    const mark = document.createElement('span');
+    mark.className = 'tick';
+    mark.setAttribute('style', 'left:' + percent(tick.at));
+    mark.appendChild(createShiftMedalIcon(tick.medal, best != null && best >= thresholds[tick.medal], thresholds[tick.medal]));
+    if (labels) {
+      const thresholdLabel = document.createElement('small');
+      thresholdLabel.textContent = formatRunScore(thresholds[tick.medal]);
+      mark.appendChild(thresholdLabel);
+    }
+    track.appendChild(mark);
+  }
+  return track;
+}
+
 function shiftVehicleFor(job, point) {
   if (job === 'taxi') return makeTaxi(makeParked(point.x, point.y, point.angle));
   return makeServiceCar(SHIFT_SERVICE_TYPES[job], point);
@@ -116,25 +151,6 @@ function updateShiftRecovery() {
   if (!spot) return;
   cars.push(shiftVehicleFor(job, spot));
   toast(t('shift.newVehicle'));
-}
-
-function createShiftJobRow(job, best) {
-  const row = document.createElement('div'); row.className = 'shiftRow';
-  const name = document.createElement('span'); name.className = 'shiftJob'; name.textContent = t('shift.job.' + job);
-  const bestLabel = document.createElement('span'); bestLabel.className = 'shiftBest';
-  if (!best) bestLabel.textContent = t('shift.noBest');
-  else {
-    bestLabel.textContent = t('shift.best', { score: formatRunScore(best.score) }) + (best.medal ? ' ' + RUN_MEDAL_GLYPHS[best.medal] : '');
-    if (!best.current) { bestLabel.classList.add('old'); bestLabel.title = t('shift.oldRules'); }
-  }
-  row.append(name, bestLabel);
-  return row;
-}
-
-function renderShiftBestsBoard(container) {
-  const bests = SHIFT_JOBS.map(job => ({ job, best: shiftBestEntry(job) }));
-  if (!bests.some(entry => entry.best)) { container.appendChild(createBoardMessage('board.missionsEmpty')); return; }
-  for (const { job, best } of bests) container.appendChild(createShiftJobRow(job, best));
 }
 
 function createShiftMedalIcon(medal, earned, goalScore) {

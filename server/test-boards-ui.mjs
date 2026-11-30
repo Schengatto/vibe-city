@@ -36,18 +36,23 @@ const byClass = (root, className) => findAll(root, node => node.className.split(
 const boardsUiSource = readSource('boards-ui.js');
 const shiftJobsSource = extractTopLevel(readSource('shift.js'), 'SHIFT_JOBS');
 
-function makeContext({ serverUrl = 'http://board.test', fetchHandler = () => Promise.reject(new Error('offline')), playerName = 'Ada' } = {}) {
+function makeContext({ serverUrl = 'http://board.test', fetchHandler = () => Promise.reject(new Error('offline')), playerName = 'Ada', shiftBests = {} } = {}) {
   const rootHolder = { element: null };
   const elements = { '#boardTabs': makeElement('div', rootHolder), '#boardContent': makeElement('div', rootHolder) };
   rootHolder.element = elements['#boardContent'];
   const fetchCalls = [];
+  const makeStub = (tagName, className, attributes) => Object.assign(makeElement(tagName, rootHolder), { className }, { attributes });
   const context = vm.createContext({
     console,
     Date,
     document: { createElement: tagName => makeElement(tagName, rootHolder) },
     $: selector => elements[selector] || null,
     t: (key, params) => (params ? key + JSON.stringify(params) : key),
-    dateLocale: () => 'en-GB',
+    makeIcon: (name, className) => makeStub('svg', className ? 'ico ' + className : 'ico', { icon: name }),
+    createMedalTrack: (job, best) => makeStub('div', 'medal-track', { best: String(best) }),
+    shiftBestEntry: job => shiftBests[job] || null,
+    nextShiftMedal: (job, score) => (score < 5000 ? { medal: 'gold', threshold: 5000 } : null),
+    SHIFT_JOB_ICONS: { taxi: 'taxi', pizza: 'pizza', fire: 'fire-truck', patrol: 'police-car', ambulance: 'first-aid' },
     playerName,
     formatRunScore: value => Number(value).toLocaleString('en-US'),
     runClient: { boardsUrl: (id, limit, name) => (serverUrl ? `${serverUrl}/boards?id=${id}&limit=${limit}${name ? '&name=' + name : ''}` : null) },
@@ -107,24 +112,34 @@ console.log('3) client ISO week id matches the server');
   ok(run(`publicShiftWeekId(${Date.UTC(2026, 10, 29, 23, 59)})`) === '2026-W48', '2026-11-29 23:59 UTC is W48');
 }
 
-console.log('4) columns and me row');
+console.log('4) you-card, rows and pinned player');
 {
   const outside = makeContext({ fetchHandler: answerOf({ ok: true, entries: sampleEntries, total: 40, me: { rank: 31, value: 4200 } }) });
   outside.run(`renderBoardPanel('shifts')`);
   await settle();
-  const table = byTag(viewOf(outside.elements), 'table')[0];
-  ok(byTag(table, 'th').map(cell => cell.textContent).join(',') === '#,scores.name,scores.score,board.colJobs,scores.date', 'headers');
+  const area = byClass(viewOf(outside.elements), 'boardArea')[0];
+  const card = area.children[0];
+  ok(card.className === 'you-card' && byClass(card, 'pos')[0].textContent === '#31' && byClass(card, 'val')[0].textContent === '4,200board.unitPoints', 'you-card: world rank and record');
+  ok(byClass(card, 'lbl')[0].textContent === 'board.youShiftAll{"job":"shift.job.taxi"}' && byClass(card, 'gap').length === 0, 'you-card names the job, no gap line when the player ahead is not fetched');
+  const table = byTag(area, 'table')[0];
+  ok(byTag(table, 'th').map(cell => cell.textContent).join(',') === '#,board.capShift,scores.score', 'headers');
   const rows = rowTexts(table);
-  ok(rows.length === 3, 'two entries plus the me row');
-  ok(rows[0].join('|') === '🥇|Ada|12,345|7|25 Nov', 'score thousands, jobs and short date');
-  ok(rows[1].join('|') === '🥈|Bob|900||3 Nov', 'missing meta leaves jobs empty');
-  ok(rows[2].join('|') === '31|board.you{"name":"Ada"}|4,200||', 'me row: rank, you label, value, empty jobs and date');
+  ok(rows.length === 4, 'two entries, a separator and the pinned player');
+  ok(rows[0].join('|') === '|Ada|12,345' && rows[1].join('|') === '|Bob|900', 'medal ranks, names and localized scores');
+  ok(rows[2].join('|') === '…' && rows[3].join('|') === '31|Adaboard.you|4,200', 'player outside the list is pinned last with the You tag');
   ok(byClass(table, 'me').length === 1, 'me row has the me class');
 
   const inside = makeContext({ fetchHandler: answerOf({ ok: true, entries: sampleEntries, total: 2, me: { rank: 2, value: 900 } }) });
   inside.run(`renderBoardPanel('shifts')`);
   await settle();
-  ok(byClass(viewOf(inside.elements), 'me').length === 0, 'no me row when the player is listed');
+  ok(byClass(viewOf(inside.elements), 'sep').length === 0 && byClass(viewOf(inside.elements), 'me').length === 1, 'no pinned row when the player is listed, the listed row is framed');
+  ok(byClass(viewOf(inside.elements), 'gap')[0].textContent === 'board.gapAhead{"gap":"11,445 board.unitPoints","name":"Ada","rank":1}', 'gap to the player ahead');
+
+  const unranked = makeContext({ fetchHandler: answerOf({ ok: true, entries: sampleEntries, total: 2 }) });
+  unranked.run(`renderBoardPanel('shifts')`);
+  await settle();
+  const notRanked = byClass(viewOf(unranked.elements), 'not-ranked')[0];
+  ok(!!notRanked && byTag(notRanked, 'p')[0].textContent === 'board.shiftNotRankedHint{"job":"shift.job.taxi"}', 'no me field: not ranked copy');
 
   const anonymous = makeContext({ playerName: '', fetchHandler: answerOf({ ok: true, entries: sampleEntries, total: 2 }) });
   anonymous.run(`renderBoardPanel('shifts')`);
@@ -136,12 +151,13 @@ console.log('5) empty, offline and loading states');
 {
   const loading = makeContext({ fetchHandler: () => new Promise(() => {}) });
   loading.run(`renderBoardPanel('shifts')`);
-  ok(byClass(viewOf(loading.elements), 'boardMsg')[0].textContent === 'board.loading', 'loading message while waiting');
+  ok(byClass(viewOf(loading.elements), 'board-skeleton').length === 1, 'loading skeleton while waiting');
 
   const empty = makeContext({ fetchHandler: answerOf({ ok: true, entries: [], total: 0 }) });
   empty.run(`renderBoardPanel('shifts')`);
   await settle();
-  ok(byClass(viewOf(empty.elements), 'boardMsg')[0].textContent === 'board.empty' && byTag(viewOf(empty.elements), 'table').length === 0, 'empty board message');
+  const emptyState = byClass(viewOf(empty.elements), 'board-state')[0];
+  ok(byTag(emptyState, 'b')[0].textContent === 'board.emptyTitle' && byTag(emptyState, 'p')[0].textContent === 'board.shiftEmptyHint' && byTag(viewOf(empty.elements), 'table').length === 0, 'empty board state');
 
   const cases = {
     'no server': { serverUrl: '' },
@@ -153,12 +169,21 @@ console.log('5) empty, offline and loading states');
     const offline = makeContext(options);
     offline.run(`renderBoardPanel('shifts')`);
     await settle();
-    ok(byClass(viewOf(offline.elements), 'boardMsg')[0].textContent === 'board.offline', `offline message: ${label}`);
+    const offlineState = byClass(viewOf(offline.elements), 'board-state')[0];
+    ok(byTag(offlineState, 'b')[0].textContent === 'board.offlineTitle' && byTag(offlineState, 'p')[0].textContent === 'board.shiftOfflineHint' && byClass(offlineState, 'btn-quiet').length === 1, `offline state with Retry: ${label}`);
   }
   const noServer = makeContext({ serverUrl: '' });
   noServer.run(`renderBoardPanel('shifts')`);
   await settle();
   ok(noServer.fetchCalls.length === 0, 'no request without a server');
+
+  let attempts = 0;
+  const flaky = makeContext({ fetchHandler: () => (++attempts === 1 ? Promise.reject(new Error('down')) : answerOf({ ok: true, entries: sampleEntries, total: 2 })()) });
+  flaky.run(`renderBoardPanel('shifts')`);
+  await settle();
+  byClass(viewOf(flaky.elements), 'btn-quiet')[0].onclick();
+  await settle();
+  ok(flaky.fetchCalls.length === 2 && flaky.fetchCalls[1] === flaky.fetchCalls[0] && byTag(viewOf(flaky.elements), 'table').length === 1, 'Retry re-runs the same board load');
 }
 
 console.log('6) stale replies are ignored');
@@ -194,7 +219,51 @@ console.log('6) stale replies are ignored');
   ok(viewOf(reopened.elements).textContent.includes('NewView') && !viewOf(reopened.elements).textContent.includes('OldView'), 'reply of a previous render of the tab is ignored');
 }
 
-console.log('7) source guard');
+console.log('7) Contro il tempo: one card per job, the selected one opens in place');
+{
+  const shiftBests = { taxi: { score: 3420, medal: 'silver', current: true }, fire: { score: 900, medal: null, current: false } };
+  const detailEntries = Array.from({ length: 8 }, (_, index) => ({ rank: index + 1, name: 'P' + (index + 1), value: 8000 - index * 500, ms: 1, at: 0 }));
+  const fetchHandler = url => {
+    if (url.includes('limit=1&')) return answerOf({ ok: true, entries: [], me: url.includes('shift:taxi:') ? { rank: 7, value: 3420 } : undefined })();
+    return answerOf({ ok: true, entries: detailEntries, me: { rank: 7, value: 3420 } })();
+  };
+  const { run, elements, fetchCalls } = makeContext({ shiftBests, fetchHandler });
+  const jobs = run('SHIFT_JOBS.slice()');
+  run(`renderBoardPanel('missions')`);
+  const view = viewOf(elements);
+  ok(view.children[0].className === 'you-slot' && view.children[1].className === 'jobs-list', 'view holds the you-slot above the job list');
+  const cards = () => byClass(viewOf(elements), 'job-card');
+  ok(cards().length === 5 && cards().length === jobs.length, 'five job cards');
+  const cardOf = job => cards()[jobs.indexOf(job)];
+  ok(cardOf('taxi').className === 'job-card open' && byClass(cardOf('taxi'), 'job-top')[0].attributes['aria-expanded'] === 'true', 'the selected job opens in place');
+  ok(jobs.filter(job => job !== 'taxi').every(job => byClass(cardOf(job), 'job-open').length === 0 && byClass(cardOf(job), 'job-top')[0].attributes['aria-expanded'] === 'false'), 'other cards stay closed');
+  ok(byTag(cardOf('taxi'), 'b')[0].textContent === '3,420' && byTag(byClass(cardOf('taxi'), 'nm')[0], 'small')[0].textContent === 'shift.goal.gold{"score":"5,000"}', 'record and next medal goal');
+  ok(byClass(cardOf('taxi'), 'medal-track')[0].attributes.best === '3420', 'medal track follows the current record');
+  ok(byTag(cardOf('fire'), 'b')[0].className === 'old' && byClass(cardOf('fire'), 'old-note')[0].textContent === 'board.oldRules' && byClass(cardOf('fire'), 'medal-track')[0].attributes.best === 'null', 'record under old rules is marked and leaves the track empty');
+  ok(cardOf('pizza').className === 'job-card none' && byTag(cardOf('pizza'), 'b')[0].textContent === 'shift.noBest' && byTag(byClass(cardOf('pizza'), 'nm')[0], 'small')[0].textContent === 'board.noShiftYet', 'job without a record says so');
+  ok(fetchCalls[0] === 'http://board.test/boards?id=shift:taxi:all&limit=20&name=Ada', 'the open card loads the public board');
+  ok(fetchCalls.slice(1).sort().join(',') === jobs.map(job => `http://board.test/boards?id=shift:${job}:all&limit=1&name=Ada`).sort().join(','), 'one world rank request per job, limit 1');
+  await settle();
+  ok(byClass(cardOf('taxi'), 'world-rank')[0].textContent === 'board.rankAllShort{"rank":7}' && byClass(cardOf('pizza'), 'world-rank')[0].textContent === 'board.unranked', 'world rank from the boards me field');
+  const detail = byClass(cardOf('taxi'), 'job-open')[0];
+  ok(byTag(detail, 'button').length === 2, 'the open card has the period chips');
+  const rows = rowTexts(byTag(detail, 'table')[0]);
+  ok(rows.length === 7 && rows[4][1] === 'P5' && rows[5].join('') === '…' && rows[6].join('|') === '7|Adaboard.you|3,420', 'public top 5 and the pinned player row');
+  const youCard = byClass(byClass(viewOf(elements), 'you-slot')[0], 'you-card')[0];
+  ok(!!youCard && byClass(youCard, 'pos')[0].textContent === '#7' && byClass(youCard, 'gap')[0].textContent === 'board.gapAhead{"gap":"2,080 board.unitPoints","name":"P6","rank":6}', 'you-card at the top of the tab, gap to the player ahead');
+
+  byClass(cardOf('fire'), 'job-top')[0].onclick();
+  ok(cardOf('fire').className.split(' ').includes('open') && cardOf('taxi').className === 'job-card', 'selecting another card moves the open state');
+  ok(fetchCalls.length === 7 && fetchCalls[6] === 'http://board.test/boards?id=shift:fire:all&limit=20&name=Ada', 'only the new open board is fetched, world ranks are kept');
+  ok(byClass(cardOf('taxi'), 'world-rank')[0].textContent === 'board.rankAllShort{"rank":7}', 'world rank label survives the redraw');
+
+  const anonymous = makeContext({ playerName: '', shiftBests, fetchHandler });
+  anonymous.run(`renderBoardPanel('missions')`);
+  await settle();
+  ok(anonymous.fetchCalls.length === 1 && byClass(viewOf(anonymous.elements), 'world-rank').every(label => label.textContent === ''), 'no nickname: no world rank requests, empty labels');
+}
+
+console.log('8) source guard');
 {
   ok(!/innerHTML/.test(boardsUiSource), 'boards-ui.js never uses innerHTML');
 }

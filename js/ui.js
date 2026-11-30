@@ -148,18 +148,22 @@ function saveScore() {
   store.set('scores', scores.slice(0, 10));
   return rank <= 10 ? rank : 0;
 }
+const formatBoardDate = ms => new Date(ms).toLocaleDateString(dateLocale(), { day: '2-digit', month: '2-digit' });
+function localScoreRows(scores) {
+  return scores.map((score, index) => ({
+    rank: index + 1, name: score.name, value: score.score, date: score.date,
+    meta: (score.min > 0 ? t('common.min_short', { n: score.min }) : t('common.free')) + ', ' + formatBoardDate(score.date),
+  }));
+}
 function renderScores(container) {
-  const scores = store.get('scores', []);
-  if (!scores.length) { container.appendChild(createBoardMessage('scores.empty')); return; }
-  const { table, body } = createBoardTable(['#', t('scores.name'), t('scores.score'), t('scores.duration'), t('scores.date')]);
-  scores.forEach((s, i) => appendBoardRow(body, [
-    ['', boardRankLabel(i + 1)],
-    ['nm', s.name],
-    ['sc', '$' + s.score],
-    ['', s.min > 0 ? t('common.min_short', { n: s.min }) : t('common.free')],
-    ['', new Date(s.date).toLocaleDateString(dateLocale(), { day: '2-digit', month: '2-digit' })],
-  ]));
-  container.appendChild(table);
+  const rows = localScoreRows(store.get('scores', []));
+  if (!rows.length) { container.appendChild(createBoardState({ icon: 'trophy', titleKey: 'board.spEmptyTitle', hintKey: 'board.spEmptyHint' })); return; }
+  const last = rows.reduce((latest, row) => (row.date > latest.date ? row : latest));
+  const formatCash = value => '$' + formatRunScore(value);
+  container.append(
+    createYouCard({ rank: last.rank, label: t('board.youLast', { date: formatBoardDate(last.date) }), value: formatCash(last.value), gap: boardGapText(positionSummary(rows, last), formatCash) }),
+    createBoardRows(rows, last, { caption: t('board.capSingle'), unit: t('scores.score'), formatValue: formatCash }),
+  );
 }
 
 // ---- Shared online leaderboard (the server's, not this device's) ----
@@ -168,48 +172,41 @@ function renderScores(container) {
 // multiplayer, ranked on POINTS PER MINUTE — the score divided by the minutes actually
 // played, so a 5-minute room and a 20-minute one are comparable (see server/leaderboard.js).
 // It is fetched over plain HTTP: it is read from the menu, with no match and no socket open.
+const LEADERBOARD_FETCH_LIMIT = 100;
 function leaderboardUrl() {
   const ws = netServerUrl();
   if (!ws) return null;
-  return serverHttpBase(ws) + '/leaderboard?limit=20';
-}
-// "2h 05m" / "48m": the total played, which for a regular player quickly goes past the hour.
-function fmtPlayed(ms) {
-  const min = Math.max(0, Math.round(ms / 60000));
-  return min >= 60 ? t('lb.dur_hm', { h: Math.floor(min / 60), m: String(min % 60).padStart(2, '0') })
-                   : t('lb.dur_m', { m: min });
+  return serverHttpBase(ws) + '/leaderboard?limit=' + LEADERBOARD_FETCH_LIMIT;
 }
 async function renderLeaderboard(container) {
-  const message = createBoardMessage('lb.loading');
-  container.appendChild(message);
+  container.textContent = '';
   const url = leaderboardUrl();
-  if (!url) { message.textContent = t('lb.noServer'); return; }
+  if (!url) { container.appendChild(createBoardState({ icon: 'wifi-slash', titleKey: 'board.offlineTitle', hintKey: 'lb.noServer' })); return; }
+  container.appendChild(createBoardSkeleton());
+  let data;
   try {
-    const res = await fetch(url, { cache: 'no-store' });
-    if (!res.ok) throw new Error('HTTP ' + res.status);
-    const data = await res.json();
-    const rows = data.top || [];
-    if (!rows.length) { message.textContent = t('lb.empty'); return; }
-    const { table, body } = createBoardTable(['#', t('lb.player'), t('lb.ppm'), t('lb.matches'), t('lb.time'), t('lb.best')], 'wide');
-    const meKey = String(playerName || '').trim().toLowerCase();
-    for (const r of rows) appendBoardRow(body, [
-      ['', boardRankLabel(r.rank)],
-      ['nm', r.name],
-      ['sc', r.ppm],
-      ['', r.matches],
-      ['', fmtPlayed(r.ms)],
-      ['', r.best ? r.best.ppm : '—'],
-    ], String(r.name).trim().toLowerCase() === meKey ? 'me' : '');
-    const note = document.createElement('div');
-    note.className = 'boardNote';
-    // The qualifying threshold explains the absences: without it, "I played and I'm not
-    // there" looks like a bug.
-    note.textContent = t('lb.note') + ' ' + t('lb.qualify', { n: Math.round((data.qualifyMs || 0) / 60000) });
+    const response = await fetch(url, { cache: 'no-store' });
+    if (!response.ok) throw new Error('HTTP ' + response.status);
+    data = await response.json();
+  } catch (error) {
     container.textContent = '';
-    container.append(table, note);
-  } catch (e) {
-    message.textContent = t('lb.error');
+    container.appendChild(createBoardState({ icon: 'wifi-slash', titleKey: 'board.offlineTitle', hintKey: 'board.offlineHint', onRetry: () => renderLeaderboard(container) }));
+    return;
   }
+  container.textContent = '';
+  const rows = (data.top || []).map(row => ({ rank: row.rank, name: row.name, value: row.ppm }));
+  if (!rows.length) { container.appendChild(createBoardState({ icon: 'trophy', titleKey: 'board.emptyTitle', hintKey: 'board.emptyHint' })); return; }
+  const playerKey = String(playerName || '').trim().toLowerCase();
+  const mine = rows.find(row => String(row.name).trim().toLowerCase() === playerKey) || null;
+  const qualifyMinutes = Math.round((data.qualifyMs || 0) / 60000);
+  const formatPpm = value => value + ' ' + t('board.unitPpm');
+  container.append(
+    mine
+      ? createYouCard({ rank: mine.rank, label: t('board.youGlobal'), value: String(mine.value), unit: t('board.unitPpm'), gap: boardGapText(positionSummary(rows, mine), formatPpm) })
+      : createBoardState({ icon: 'user-circle-dashed', titleKey: 'board.notRankedTitle', hintKey: 'board.notRankedHint', hintParams: { n: qualifyMinutes }, className: 'not-ranked' }),
+    createBoardRows(rows, mine, { caption: t('board.capGlobal'), unit: t('lb.ppm'), formatValue: String }),
+    createBoardNode('p', 'boardNote', t('lb.note') + ' ' + t('lb.qualify', { n: qualifyMinutes })),
+  );
 }
 
 const missionLineEl = $('#missionLine');

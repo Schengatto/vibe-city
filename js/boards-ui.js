@@ -1,9 +1,13 @@
 const PUBLIC_SHIFT_BOARD_LIMIT = 20;
+const PUBLIC_SHIFT_DETAIL_ROWS = 5;
+const PUBLIC_SHIFT_RANK_LIMIT = 1;
 const PUBLIC_SHIFT_DAY_MS = 86400000;
 const PUBLIC_SHIFT_WEEK_MS = 7 * PUBLIC_SHIFT_DAY_MS;
 const PUBLIC_SHIFT_ALL_TIME = 'all';
 const publicShiftBoardSelection = { job: SHIFT_JOBS[0], period: PUBLIC_SHIFT_ALL_TIME };
 let publicShiftBoardRequestId = 0;
+let shiftWorldRanks = {};
+let shiftRankLabels = {};
 
 function publicShiftWeekId(ms) {
   const date = new Date(ms);
@@ -24,57 +28,50 @@ async function fetchPublicShiftBoard(url) {
   }
 }
 
-function createPublicShiftBoardTable(answer) {
-  const { table, body } = createBoardTable(['#', t('scores.name'), t('scores.score'), t('board.colJobs'), t('scores.date')], 'wide');
-  for (const entry of answer.entries) {
-    const jobs = entry.meta && entry.meta.jobs != null ? String(entry.meta.jobs) : '';
-    appendBoardRow(body, [
-      ['', boardRankLabel(entry.rank)],
-      ['nm', entry.name],
-      ['sc', formatRunScore(entry.value)],
-      ['', jobs],
-      ['', new Date(entry.at).toLocaleDateString(dateLocale(), { day: 'numeric', month: 'short' })],
-    ]);
-  }
-  const lastRank = answer.entries[answer.entries.length - 1].rank;
-  if (answer.me && answer.me.rank > lastRank) {
-    appendBoardRow(body, [
-      ['', String(answer.me.rank)],
-      ['nm', t('board.you', { name: playerName })],
-      ['sc', formatRunScore(answer.me.value)],
-      ['', ''],
-      ['', ''],
-    ], 'me');
-  }
-  return table;
+function publicShiftRows(answer) {
+  return answer.entries.map(entry => ({ rank: entry.rank, name: entry.name, value: entry.value }));
 }
 
-async function loadPublicShiftBoard(area) {
+function createPublicShiftYouCard(answer, job, period) {
+  const jobName = t('shift.job.' + job);
+  if (!answer.me) return createBoardState({ icon: 'user-circle-dashed', titleKey: 'board.notRankedTitle', hintKey: 'board.shiftNotRankedHint', hintParams: { job: jobName }, className: 'not-ranked' });
+  const formatPoints = value => formatRunScore(value) + ' ' + t('board.unitPoints');
+  return createYouCard({
+    rank: answer.me.rank,
+    label: t(period === PUBLIC_SHIFT_ALL_TIME ? 'board.youShiftAll' : 'board.youShiftWeek', { job: jobName }),
+    value: formatRunScore(answer.me.value),
+    unit: t('board.unitPoints'),
+    gap: boardGapText(positionSummary(publicShiftRows(answer), answer.me), formatPoints),
+  });
+}
+
+async function loadPublicShiftBoard(area, { rowLimit = PUBLIC_SHIFT_BOARD_LIMIT, youSlot = null } = {}) {
   const requestId = ++publicShiftBoardRequestId;
   const { job, period } = publicShiftBoardSelection;
   area.textContent = '';
-  area.appendChild(createBoardMessage('board.loading'));
+  if (youSlot) youSlot.textContent = '';
+  area.appendChild(createBoardSkeleton());
   const periodId = period === PUBLIC_SHIFT_ALL_TIME ? PUBLIC_SHIFT_ALL_TIME : publicShiftWeekId(Date.now());
   const url = runClient.boardsUrl(`shift:${job}:${periodId}`, PUBLIC_SHIFT_BOARD_LIMIT, playerName || '');
   const answer = url ? await fetchPublicShiftBoard(url) : null;
   if (requestId !== publicShiftBoardRequestId || !area.isConnected) return;
   area.textContent = '';
-  if (!answer) area.appendChild(createBoardMessage('board.offline'));
-  else if (!answer.entries.length) area.appendChild(createBoardMessage('board.empty'));
-  else area.appendChild(createPublicShiftBoardTable(answer));
+  if (!answer) {
+    area.appendChild(createBoardState({ icon: 'wifi-slash', titleKey: 'board.offlineTitle', hintKey: 'board.shiftOfflineHint', onRetry: () => loadPublicShiftBoard(area, { rowLimit, youSlot }) }));
+    return;
+  }
+  if (!answer.entries.length) {
+    area.appendChild(createBoardState({ icon: 'trophy', titleKey: 'board.emptyTitle', hintKey: 'board.shiftEmptyHint' }));
+    return;
+  }
+  const me = answer.me ? { rank: answer.me.rank, name: playerName, value: answer.me.value } : null;
+  (youSlot || area).appendChild(createPublicShiftYouCard(answer, job, period));
+  area.appendChild(createBoardRows(publicShiftRows(answer), me, { caption: t('board.capShift'), unit: t('scores.score'), formatValue: formatRunScore, limit: rowLimit }));
 }
 
-function renderShiftPublicBoard(view) {
-  const jobBar = document.createElement('div'), periodBar = document.createElement('div'), area = document.createElement('div');
-  jobBar.className = periodBar.className = 'boardTabs';
-  area.className = 'boardArea';
-  const weekLabel = t('board.thisWeek', { week: publicShiftWeekId(Date.now()).split('-')[1] });
-  const choices = [
-    ...SHIFT_JOBS.map(job => ({ bar: jobBar, key: 'job', value: job, label: t('shift.job.' + job) })),
-    { bar: periodBar, key: 'period', value: PUBLIC_SHIFT_ALL_TIME, label: t('board.allTime') },
-    { bar: periodBar, key: 'period', value: 'week', label: weekLabel },
-  ];
-  const syncChips = () => {
+function createPublicShiftChoiceBar(choices, onPick) {
+  const bar = createBoardNode('div', 'seg boardChips');
+  const syncChoices = () => {
     for (const choice of choices) {
       const isActive = publicShiftBoardSelection[choice.key] === choice.value;
       choice.button.className = isActive ? 'boardTab active' : 'boardTab';
@@ -82,18 +79,100 @@ function renderShiftPublicBoard(view) {
     }
   };
   for (const choice of choices) {
-    choice.button = document.createElement('button');
-    choice.button.textContent = choice.label;
+    choice.button = createBoardNode('button', '', choice.label);
+    choice.button.setAttribute('type', 'button');
     choice.button.onclick = () => {
       publicShiftBoardSelection[choice.key] = choice.value;
-      syncChips();
-      loadPublicShiftBoard(area);
+      syncChoices();
+      onPick();
     };
-    choice.bar.appendChild(choice.button);
+    bar.appendChild(choice.button);
   }
-  syncChips();
-  view.append(jobBar, periodBar, area);
-  loadPublicShiftBoard(area);
+  syncChoices();
+  return bar;
 }
 
-registerBoardTab({ id: 'shifts', labelKey: 'board.shifts', render: view => renderShiftPublicBoard(view) });
+function publicShiftPeriodChoices() {
+  return [
+    { key: 'period', value: PUBLIC_SHIFT_ALL_TIME, label: t('board.allTime') },
+    { key: 'period', value: 'week', label: t('board.thisWeek', { week: publicShiftWeekId(Date.now()).split('-')[1] }) },
+  ];
+}
+
+function renderShiftPublicBoard(view) {
+  const area = createBoardNode('div', 'boardArea');
+  const reload = () => loadPublicShiftBoard(area);
+  const jobChoices = SHIFT_JOBS.map(job => ({ key: 'job', value: job, label: t('shift.job.' + job) }));
+  view.append(createPublicShiftChoiceBar(jobChoices, reload), createPublicShiftChoiceBar(publicShiftPeriodChoices(), reload), area);
+  reload();
+}
+
+function shiftWorldRankText(job) {
+  const rank = shiftWorldRanks[job];
+  if (rank === undefined) return '';
+  return rank === null ? t('board.unranked') : t('board.rankAllShort', { rank });
+}
+
+async function loadShiftWorldRank(job) {
+  const url = playerName ? runClient.boardsUrl(`shift:${job}:${PUBLIC_SHIFT_ALL_TIME}`, PUBLIC_SHIFT_RANK_LIMIT, playerName) : null;
+  const answer = url ? await fetchPublicShiftBoard(url) : null;
+  if (!answer) return;
+  shiftWorldRanks[job] = answer.me ? answer.me.rank : null;
+  const label = shiftRankLabels[job];
+  if (label && label.isConnected) label.textContent = shiftWorldRankText(job);
+}
+
+function shiftJobCardSub(job, best) {
+  if (!best) return t('board.noShiftYet');
+  if (!best.current) return t('board.oldRules');
+  const next = nextShiftMedal(job, best.score);
+  return next ? t('shift.goal.' + next.medal, { score: formatRunScore(next.threshold) }) : t('shift.goal.all');
+}
+
+function createShiftJobDetail(youSlot) {
+  const detail = createBoardNode('div', 'job-open');
+  const area = createBoardNode('div', 'boardArea');
+  const reload = () => loadPublicShiftBoard(area, { rowLimit: PUBLIC_SHIFT_DETAIL_ROWS, youSlot });
+  detail.append(createPublicShiftChoiceBar(publicShiftPeriodChoices(), reload), area);
+  reload();
+  return detail;
+}
+
+function createShiftJobCard(job, isOpen, onSelect, youSlot) {
+  const best = shiftBestEntry(job);
+  const isOld = !!best && !best.current;
+  const card = createBoardNode('article', 'job-card' + (isOpen ? ' open' : '') + (best ? '' : ' none'));
+  const top = createBoardNode('button', 'job-top');
+  top.setAttribute('type', 'button');
+  top.setAttribute('aria-expanded', String(isOpen));
+  const name = createBoardNode('span', 'nm', t('shift.job.' + job));
+  name.appendChild(createBoardNode('small', isOld ? 'old-note' : '', shiftJobCardSub(job, best)));
+  const record = createBoardNode('span', 'rec');
+  record.appendChild(createBoardNode('b', isOld ? 'old' : '', best ? formatRunScore(best.score) : t('shift.noBest')));
+  shiftRankLabels[job] = record.appendChild(createBoardNode('small', 'world-rank', shiftWorldRankText(job)));
+  top.append(makeIcon(SHIFT_JOB_ICONS[job], 'job-ico'), name, record);
+  top.onclick = onSelect;
+  card.append(top, createMedalTrack(job, best && best.current ? best.score : null));
+  if (isOpen) card.appendChild(createShiftJobDetail(youSlot));
+  return card;
+}
+
+function drawShiftJobCards(view) {
+  view.textContent = '';
+  shiftRankLabels = {};
+  const youSlot = createBoardNode('div', 'you-slot');
+  const list = createBoardNode('div', 'jobs-list');
+  view.append(youSlot, list);
+  for (const job of SHIFT_JOBS) {
+    const select = () => { publicShiftBoardSelection.job = job; drawShiftJobCards(view); };
+    list.appendChild(createShiftJobCard(job, job === publicShiftBoardSelection.job, select, youSlot));
+  }
+}
+
+function renderShiftBestsBoard(view) {
+  shiftWorldRanks = {};
+  drawShiftJobCards(view);
+  for (const job of SHIFT_JOBS) loadShiftWorldRank(job);
+}
+
+registerBoardTab({ id: 'shifts', labelKey: 'board.shifts', shortLabelKey: 'board.shiftsShort', render: view => renderShiftPublicBoard(view) });
