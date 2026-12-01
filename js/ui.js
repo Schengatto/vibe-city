@@ -248,7 +248,7 @@ function togglePause() {
   const ps = $('#pauseSave');                                                         // 💾 save: single-player only
   if (ps) { ps.classList.toggle('hidden', netActive() || !!runConfig); ps.textContent = t('pause.save'); ps.disabled = false; }
   const qb = $('#quitBtn'); if (qb) qb.textContent = t(runConfig ? (runConfig.mode === 'race' ? 'race.quit' : 'shift.quit') : 'pause.quit');
-  if (paused) { engineGain(0); for (const k in keys) keys[k] = false; mDownL = false; }
+  if (paused) { engineGain(0); releaseHeldInput(false); }
 }
 
 // ---- End of match: time up, or quitting from the pause menu ----
@@ -515,7 +515,7 @@ for (const tab of howtoTabButtons()) {
 onClick('howtoBtn', () => { selectHowtoTab('jobs'); showPanel('howtoPanel'); });
 onClick('howtoBack', showMenu);
 onClick('resumeBtn', togglePause);
-onClick('pauseMissions', () => { togglePause(); toggleMissions(); });
+onClick('pauseMissions', () => { togglePause(); queueSimAction(SIM_ACTION.jobs); });
 onClick('pauseLadder', () => { togglePause(); toggleLadder(); });
 // 💾 Saves the running match (single-player only): feedback on the button itself.
 onClick('pauseSave', () => {

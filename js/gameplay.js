@@ -1470,6 +1470,7 @@ function updateCamera() {
 // ---------- Main update ----------
 const SERVER_END_GRACE_FRAMES = 5 * 60;
 function update() {
+  if (!netActive()) captureSimInput();
   matchElapsedFrames++;
   // Timed match: the clock always runs, even while dead/busted and even on an
   // authoritative server (where updateNetClient RENDERS the rest of the world). In MP the
@@ -1486,7 +1487,7 @@ function update() {
   // Out of play (dead/busted): the scene freezes and only the countdown runs (the network
   // stays alive though: ghosts keep moving and the "down" state is still sent).
   if (downT > 0) { updateDown(); netTick(); frame++; return; }
-  applyTouchInput();
+  if (netActive()) applyTouchInput();
   if (player.hurtCd > 0) player.hurtCd--;
   if (flashT > 0) flashT--;
   updateLights();
