@@ -150,5 +150,15 @@ ok(indexHtml.includes('<script src="js/survival.js"></script>\n  <script src="js
 ok(/resetSurvivalRun\(\);\n\s+if \(runConfig\) startRun\(\);/.test(ui), 'startMatch resets the survival run');
 ok(/function resetSurvivalRun\(\) \{[\s\S]*?survivalRun = null;/.test(gameplay), 'resetSurvivalRun sets survivalRun = null');
 
+console.log('survival run wiring');
+const survivalRunSource = readSource('survival-run.js');
+ok(survivalRunSource.includes('runModes.survival = {') && !survivalSource.includes('runModes'), 'survival-run.js registers the mode and survival.js stays free of the run layer');
+ok(!/document|\$\(/.test(survivalSource), 'survival.js stays free of the DOM');
+ok(/start\(\) \{\s+startSurvivalRun\(\);\s+startSurvivalHud\(\);/.test(survivalRunSource), 'the start hook begins the survival run and its HUD');
+const endSurvivalRunBody = gameplay.slice(gameplay.indexOf('function endSurvivalRun(kind)'), gameplay.indexOf('\n}', gameplay.indexOf('function endSurvivalRun(kind)')));
+ok(endSurvivalRunBody.includes("endGame('down');") && !endSurvivalRunBody.includes('finishRun('), 'endSurvivalRun stops the match through endGame, which then finishes the run');
+const scriptIndex = name => indexHtml.indexOf('<script src="js/' + name + '"></script>');
+ok(['run.js', 'result-screen.js', 'race.js'].every(name => scriptIndex(name) > 0 && scriptIndex(name) < scriptIndex('survival-run.js')) && scriptIndex('survival-run.js') < scriptIndex('ui.js'), 'index.html loads survival-run.js after the run layer and before ui.js');
+ok(survivalRunSource.split('\n').length <= 181 && !/^\s*\/\//m.test(survivalRunSource), 'survival-run.js stays within 180 lines with no comments');
 console.log(`\n${pass} passed, ${fail} failed`);
 if (fail) process.exit(1);

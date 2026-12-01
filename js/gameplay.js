@@ -1213,7 +1213,7 @@ function endSurvivalRun(kind) {
   if (survivalRun.endFrame === null) survivalRun.endFrame = matchElapsedFrames;
   if (survivalKillHandler) gameEvents.off('kill', survivalKillHandler);
   survivalKillHandler = null;
-  if (typeof finishRun === 'function') finishRun('down');
+  if (typeof endGame === 'function') endGame('down');
 }
 function resetSurvivalRun() {
   if (survivalKillHandler) gameEvents.off('kill', survivalKillHandler);

@@ -338,5 +338,84 @@ ok(html.indexOf('js/job-score.js') < html.indexOf('js/run.js') && html.indexOf('
 ok(html.indexOf('js/run.js') < html.indexOf('js/result-screen.js') && html.indexOf('js/result-screen.js') < html.indexOf('js/ui.js'), 'index.html loads result-screen.js between run.js and ui.js');
 ok(!/innerHTML/.test(read('result-screen.js')) && !/[\u{1F300}-\u{1FAFF}☀-➿]/u.test(read('result-screen.js')), 'result screen builds nodes without innerHTML or emoji');
 
+console.log('7) survival mode');
+const survivalSetup = `
+  store.get = function (key, fallback) { return Object.prototype.hasOwnProperty.call(this.data, key) ? this.data[key] : fallback; };
+  var survivalRun = null;
+  var roomCounter = 0;
+  var toasts = [];
+  var toast = text => toasts.push(text);
+  var setInterval = () => 1;
+  var clearInterval = () => {};
+  var makeSizedRoomCode = size => size + 'ROOM' + (++roomCounter);
+  var startSurvivalRun = () => { survivalRun = { startFrame: matchElapsedFrames, wave: 1, kills: { cop: 0, soldier: 0 }, ended: false, endKind: null, endFrame: null }; };
+`;
+const makeSurvivalContext = () => {
+  const context = makeContext();
+  vm.runInContext(survivalSetup, context);
+  for (const file of ['survival.js', 'import-validators.js', 'survival-run.js']) vm.runInContext(read(file), context, { filename: file });
+  return context;
+};
+const survivalRuns = evaluate(makeSurvivalContext(), `(() => {
+  const playSurvival = (frames, kills, endKind, outcome) => {
+    matchElapsedFrames = 600;
+    runConfig = survivalRunConfig();
+    startRun();
+    matchElapsedFrames = 600 + frames;
+    Object.assign(survivalRun, { kills, endKind, endFrame: matchElapsedFrames, ended: true });
+    return buildRunResult(runState, outcome);
+  };
+  const first = playSurvival(15000, { cop: 6, soldier: 2 }, 'dead', 'down');
+  const storedAfterFirst = store.get('survivalBest', null);
+  const shorter = playSurvival(9000, { cop: 9, soldier: 0 }, 'busted', 'down');
+  const sameTimeMorePoints = playSurvival(15000, { cop: 7, soldier: 2 }, 'dead', 'down');
+  return {
+    first, storedAfterFirst, shorter, sameTimeMorePoints, stored: store.get('survivalBest', null),
+    firstLine: runBestLine(first), formatted: formatRunValue('survival', 250000), retryRoom: runModes.survival.retryConfig(runConfig).roomCode, lastRoom: runConfig.roomCode,
+  };
+})()`);
+ok(survivalRuns.first.complete === true && survivalRuns.first.score === 250000 && survivalRuns.first.medal === 'silver' && survivalRuns.first.titleKey === 'surv.result.dead', 'a 4:10 death completes the run with the silver medal and the Wasted title');
+ok(survivalRuns.first.bestBefore === null && survivalRuns.first.newBest === true && survivalRuns.firstLine === 'surv.firstRun', 'the first run is a new best with the first-run line');
+ok(JSON.stringify(survivalRuns.first.stats.map(stat => stat.key + '=' + stat.value)) === JSON.stringify(['surv.stat.time=4:10', 'surv.stat.wave=5', 'surv.stat.cops=6', 'surv.stat.soldiers=2', 'surv.stat.points=2,950']), 'stats list time, wave, cops, soldiers and points');
+ok(survivalRuns.storedAfterFirst.ms === 250000 && survivalRuns.storedAfterFirst.score === 2950 && survivalRuns.storedAfterFirst.wave === 5 && survivalRuns.storedAfterFirst.kills.cop === 6, 'the personal best is stored locally');
+ok(survivalRuns.shorter.titleKey === 'surv.result.busted' && survivalRuns.shorter.bestBefore === 250000 && survivalRuns.shorter.newBest === false && survivalRuns.shorter.medal === 'bronze', 'a shorter busted run keeps the best and shows its own medal');
+ok(survivalRuns.sameTimeMorePoints.newBest === true && survivalRuns.stored.score === 3000, 'an equal time with more points replaces the best');
+ok(survivalRuns.formatted === '4:10', 'survival scores format as m:ss');
+ok(survivalRuns.retryRoom !== survivalRuns.lastRoom && survivalRuns.retryRoom.startsWith('P'), 'retry asks for a fresh small room code');
+
+const survivalQuit = evaluate(makeSurvivalContext(), `(() => {
+  runConfig = survivalRunConfig();
+  startRun();
+  matchElapsedFrames = 9000;
+  finishRun('quit');
+  return { ended: runState.ended, reloads: location.reloads, stored: store.get('survivalBest', null), enabled: gameEvents.enabled };
+})()`);
+ok(survivalQuit.ended === true && survivalQuit.reloads === 1 && survivalQuit.stored === null && survivalQuit.enabled === false, 'quitting survival returns to the menu with no result and no best saved');
+
+const survivalScreen = evaluate(makeSurvivalContext(), `(() => {
+  ${resultScreenSetup}
+  const launches = [];
+  launchRun = config => launches.push(config);
+  runConfig = survivalRunConfig();
+  startRun();
+  matchElapsedFrames = 3600;
+  Object.assign(survivalRun, { kills: { cop: 1, soldier: 0 }, endKind: 'dead', endFrame: 3600, ended: true });
+  finishRun('down');
+  const shown = panelState();
+  elements['#runRetry'].onclick();
+  return { shown, launches, hud: runModes.survival.hud(runState) };
+})()`);
+ok(!survivalScreen.shown.panelHidden && survivalScreen.shown.titleIcon === 'shield-chevron' && survivalScreen.shown.score === '1:00' && survivalScreen.shown.unitHidden, 'the results screen shows the survived time under the survival icon');
+ok(survivalScreen.launches.length === 1 && survivalScreen.launches[0].mode === 'survival' && survivalScreen.launches[0].roomCode === 'PROOM2', 'Retry launches a new survival run on a fresh room');
+
+const survivalHud = evaluate(makeSurvivalContext(), `(() => {
+  const at = frames => survivalHudParts({ startFrame: 0, endFrame: frames });
+  return { start: at(0), late: at(3599), second: at(3600) };
+})()`);
+ok(survivalHud.start.wave === 1 && survivalHud.start.time === '0:00' && survivalHud.start.nextIn === '1:00' && survivalHud.start.progress === 0, 'HUD starts on wave 1 with a minute to the next wave');
+ok(survivalHud.late.wave === 1 && survivalHud.late.nextIn === '0:01', 'the countdown rounds up to whole seconds');
+ok(survivalHud.second.wave === 2 && survivalHud.second.time === '1:00' && survivalHud.second.nextIn === '1:00', 'wave 2 starts at 1:00');
+ok(read('../index.html').indexOf('js/survival-run.js') > read('../index.html').indexOf('js/result-screen.js'), 'index.html loads survival-run.js after result-screen.js');
+
 console.log(`\n${pass} passed, ${fail} failed`);
 process.exit(fail ? 1 : 0);
