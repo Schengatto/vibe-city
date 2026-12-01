@@ -14,6 +14,7 @@ const RACE_STRAIGHT_CHANCE = 0.55;
 const RACE_ATTEMPTS = 200;
 const RACE_PAR_SPEEDS = { gold: 5.0, silver: 4.4, bronze: 3.8 };
 const RACE_FPS = 60;
+const RACE_CAR = { mass: 1.0, accel: 0.16, top: 6.2, gears: 5, livery: 'race' };
 
 function raceUnitDirection(from, to) {
   const dx = to.x - from.x, dy = to.y - from.y;
