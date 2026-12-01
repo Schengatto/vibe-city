@@ -12,7 +12,7 @@ const ok = (cond, msg) => { if (cond) { pass++; console.log('  OK ', msg); } els
 const context = vm.createContext(stubs.makeSimStubs('PSHIFT', 900, { setTimeout, clearTimeout, setInterval, clearInterval }));
 vm.runInContext(BUNDLE, context, { timeout: 5000 });
 vm.runInContext("LANG = 'en'; var SVG_NAMESPACE = 'http://www.w3.org/2000/svg';", context);
-for (const file of ['job-score.js', 'combo.js', 'run.js', 'shift.js', 'medal-track.js', 'combo-run.js']) vm.runInContext(fs.readFileSync(path.join(JS_DIR, file), 'utf8'), context, { filename: file });
+for (const file of ['job-score.js', 'combo.js', 'run.js', 'shift.js', 'shift-panel.js', 'medal-track.js', 'combo-run.js']) vm.runInContext(fs.readFileSync(path.join(JS_DIR, file), 'utf8'), context, { filename: file });
 vm.runInContext(`
   var armCalls = 0;
   function armMissionForCar() { armCalls++; }
@@ -107,73 +107,71 @@ for (const [job, check] of [['taxi', 'car.isTaxi'], ['pizza', 'car.isDelivery'],
   ok(startedVehicles[job] === true, `${job} shift starts seated in its vehicle with jobs on`);
 }
 
-console.log('5) vehicle recovery after 180 frames on foot');
+console.log('5) locked in the vehicle; wreck, death and arrest end the run');
+const toggleCarSource = fs.readFileSync(path.join(JS_DIR, 'input.js'), 'utf8').replace(/\r\n/g, '\n');
+const toggleCarStart = toggleCarSource.indexOf('function toggleCar() {');
+vm.runInContext(toggleCarSource.slice(toggleCarStart, toggleCarSource.indexOf('\n}\n', toggleCarStart) + 2), context, { filename: 'input.js' });
+exec(`
+  var endCalls = [];
+  function endGame(reason) { endCalls.push(reason); }
+  var net = { authoritative: false, enterEdge: false };
+`);
 resetRun('taxi');
-const recovery = run(`(() => {
-  cars.length = 0; toasts.length = 0; player.car = null;
-  const snapshot = () => cars.filter(c => c.isTaxi).length;
-  for (let i = 0; i < SHIFT_RECOVERY_FRAMES - 1; i++) updateShiftRecovery();
-  const before = snapshot();
-  updateShiftRecovery();
-  const spawned = cars.find(c => c.isTaxi);
-  return { before, after: snapshot(), toasted: toasts.length, free: !!spawned && !spawned.driver };
+const locked = run(`(() => {
+  started = true; downT = 0; toasts.length = 0;
+  net.authoritative = true; net.enterEdge = false;
+  const car = { x: player.x, y: player.y };
+  player.car = car;
+  toggleCar();
+  const inShift = { kept: player.car === car, toasts: toasts.slice(), edge: net.enterEdge };
+  runConfig = null; toasts.length = 0;
+  toggleCar();
+  const freePlay = { edge: net.enterEdge, toasts: toasts.length };
+  net.authoritative = false; net.enterEdge = false; player.car = null; started = false;
+  return { inShift, freePlay };
 })()`);
-ok(recovery.before === 0 && recovery.after === 1 && recovery.toasted === 1 && recovery.free, 'a taxi spawns on frame 180, not before, with a toast');
-const spawnRuns = run(`(() => {
-  const results = [];
+ok(locked.inShift.kept && !locked.inShift.edge && locked.inShift.toasts.length === 1 && locked.inShift.toasts[0] === run("t('shift.lockedIn')"), 'in a shift run the exit key keeps the player in the vehicle and explains why');
+ok(locked.freePlay.edge === true && locked.freePlay.toasts === 0, 'outside a shift run the exit key still works');
+resetRun('taxi');
+const wreck = run(`(() => {
+  endCalls.length = 0; shiftWreckFrames = 0;
+  player.car = { x: player.x, y: player.y };
+  for (let i = 0; i < SHIFT_WRECK_END_FRAMES * 2; i++) endShiftOnVehicleLoss();
+  const whileDriving = endCalls.length;
   player.car = null;
-  for (let trial = 0; trial < 30; trial++) {
-    cars.length = 0; shiftOnFootFrames = 0;
-    for (let i = 0; i < SHIFT_RECOVERY_FRAMES; i++) updateShiftRecovery();
-    const spawned = cars.filter(c => c.isTaxi);
-    const distance = spawned.length ? dist(spawned[0].x, spawned[0].y, player.x, player.y) : null;
-    for (let i = 0; i < SHIFT_RECOVERY_FRAMES * 3; i++) updateShiftRecovery();
-    results.push({ distance, total: cars.length });
-  }
-  return results;
+  for (let i = 0; i < SHIFT_WRECK_END_FRAMES - 1; i++) endShiftOnVehicleLoss();
+  const beforeEnd = endCalls.length;
+  endShiftOnVehicleLoss();
+  return { whileDriving, beforeEnd, calls: endCalls.slice() };
 })()`);
-ok(spawnRuns.every(r => r.distance !== null && r.distance <= 400), `recovered vehicle always lies within 400 px (max ${Math.max(...spawnRuns.map(r => r.distance))})`);
-ok(spawnRuns.every(r => r.total === 1), 'no second recovery while the recovered vehicle stays there');
-const noSpotRetry = run(`(() => {
-  const original = randomParkingNear;
-  let searches = 0;
-  randomParkingNear = () => { searches++; return null; };
-  cars.length = 0; shiftOnFootFrames = 0; player.car = null;
-  for (let i = 0; i < SHIFT_RECOVERY_FRAMES * 2; i++) updateShiftRecovery();
-  randomParkingNear = original;
-  return searches;
+ok(wreck.whileDriving === 0, 'no end while the player drives');
+ok(wreck.beforeEnd === 0 && wreck.calls.join() === 'wrecked', 'losing the vehicle ends the run as wrecked after a short beat');
+for (const kind of ['dead', 'busted']) {
+  resetRun('taxi');
+  const down = run(`(() => {
+    endCalls.length = 0; downT = 1; downKind = '${kind}';
+    updateDown();
+    return { calls: endCalls.slice(), downT };
+  })()`);
+  ok(down.calls.join() === kind && down.downT === 1, `a ${kind} player ends the shift run instead of respawning`);
+}
+const freePlayDown = run(`(() => {
+  runConfig = null; endCalls.length = 0; downT = 1; downKind = 'dead';
+  updateDown();
+  return { calls: endCalls.length, downT };
 })()`);
-ok(noSpotRetry === 2, `without a free spot the search repeats only every 180 frames (${noSpotRetry} searches in 360 frames)`);
-const nearbyKeepsCounter = run(`(() => {
-  cars.length = 0; toasts.length = 0; player.car = null; shiftOnFootFrames = 0;
-  cars.push(shiftVehicleFor('taxi', { x: player.x + 200, y: player.y, angle: 0 }));
-  for (let i = 0; i < SHIFT_RECOVERY_FRAMES * 2; i++) updateShiftRecovery();
-  return cars.length;
+ok(freePlayDown.calls === 0 && freePlayDown.downT === 0, 'outside a shift run a downed player respawns');
+resetRun('taxi');
+const burning = run(`(() => {
+  toasts.length = 0;
+  igniteCar({ driver: 'player' });
+  runConfig = null;
+  igniteCar({ driver: 'player' });
+  return toasts.slice();
 })()`);
-ok(nearbyKeepsCounter === 1, 'a job vehicle within 400 px prevents recovery');
-const farTriggers = run(`(() => {
-  cars.length = 0; player.car = null; shiftOnFootFrames = 0;
-  cars.push(shiftVehicleFor('taxi', { x: player.x + SHIFT_RECOVERY_RADIUS + 100, y: player.y, angle: 0 }));
-  for (let i = 0; i < SHIFT_RECOVERY_FRAMES; i++) updateShiftRecovery();
-  return cars.length;
-})()`);
-ok(farTriggers === 2, 'a job vehicle beyond 400 px does not count');
-const drivingNoRecovery = run(`(() => {
-  cars.length = 0; player.car = { x: player.x, y: player.y }; shiftOnFootFrames = 0;
-  for (let i = 0; i < SHIFT_RECOVERY_FRAMES * 2; i++) updateShiftRecovery();
-  player.car = null;
-  return cars.length;
-})()`);
-ok(drivingNoRecovery === 0, 'no recovery while driving');
-const occupiedIgnored = run(`(() => {
-  cars.length = 0; player.car = null; shiftOnFootFrames = 0;
-  const taken = shiftVehicleFor('taxi', { x: player.x + 50, y: player.y, angle: 0 });
-  taken.driver = 'npc';
-  cars.push(taken);
-  for (let i = 0; i < SHIFT_RECOVERY_FRAMES; i++) updateShiftRecovery();
-  return cars.length;
-})()`);
-ok(occupiedIgnored === 2, 'an occupied job vehicle does not count');
+ok(burning[0] === run("t('shift.burning')") && burning[1] === run("t('veh.burning')"), 'a burning vehicle warns that the run ends, instead of saying to get out');
+const gameplaySource = fs.readFileSync(path.join(JS_DIR, 'gameplay.js'), 'utf8');
+ok(gameplaySource.includes('if (inShiftRun()) endShiftOnVehicleLoss();'), 'the main update checks for the lost vehicle in shift runs');
 
 console.log('6) shift panel rows and launch');
 run(`(() => {
@@ -255,6 +253,10 @@ finished = finishShift({}, 3200);
 ok(finished.bests.taxi.score === 3200 && finished.bests.taxi.medal === 'gold', 'the best medal never downgrades when a higher score earns a lower medal');
 finished = finishShift({}, 9000, 'quit');
 ok(finished.bests.taxi.score === 3200 && finished.result.medal === null && finished.result.newBest === false, 'an abandoned shift records nothing');
+for (const outcome of ['wrecked', 'dead', 'busted']) {
+  finished = finishShift({}, 9000, outcome);
+  ok(finished.result.titleKey === 'shift.' + outcome && finished.result.complete === false && finished.result.medal === null && finished.bests.taxi.score === 3200, `a shift ended as ${outcome} names the cause and records nothing`);
+}
 finished = finishShift({ mutators: ['fog'] }, 9000);
 ok(finished.bests.taxi.score === 3200 && finished.result.newBest === false, 'a run with mutators writes no best');
 exec(`savedBests = { taxi: { score: 9000, medal: 'gold', jobs: 20, rules: ${run('SHIFT_RULES_VERSION')} - 1, date: 1 } }`);
@@ -314,6 +316,8 @@ console.log('challenge run modes');
   ok(run("typeof runModes.weekly.start === 'function' && runModes.weekly.result === runModes.daily.result"), 'weekly shares the challenge mode');
   const abandoned = run(`(() => { runState.ended = false; shownResults = []; finishRun('quit'); return shownResults[0]; })()`);
   ok(abandoned.titleKey === 'shift.abandoned' && abandoned.complete === false, 'an abandoned challenge uses the shift abandoned title');
+  const busted = run(`(() => { runState.ended = false; shownResults = []; finishRun('busted'); return shownResults[0]; })()`);
+  ok(busted.titleKey === 'shift.busted' && busted.complete === false, 'a challenge ended by an arrest names the cause');
 }
 
 console.log(fail === 0 ? `\n✅  ${pass} ok, 0 fail` : `\n❌  ${pass} ok, ${fail} FAIL`);

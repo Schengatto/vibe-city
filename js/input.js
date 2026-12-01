@@ -143,6 +143,7 @@ bindBtn('btnEmote', toggleEmoteBar);
 // ---------- Enter / exit a vehicle ----------
 function toggleCar() {
   if (!started || downT > 0) return;
+  if (player.car && isShiftRun()) { toast(t('shift.lockedIn')); return; }
   if (net.authoritative) { net.enterEdge = true; return; }   // the server decides enter/exit
   if (player.car) {
     const c = player.car;
