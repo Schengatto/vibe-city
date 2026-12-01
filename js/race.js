@@ -308,10 +308,10 @@ function drawRaceHud() {
   const headText = split ? head + '   ' : head;
   const headWidth = ctx.measureText(headText).width;
   const width = headWidth + (split ? ctx.measureText(split).width : 0);
-  const left = vw / 2 - width / 2;
-  ctx.fillStyle = 'rgba(0,0,0,.55)'; roundRect(left - 12, 10, width + 24, 28, 14); ctx.fill();
-  ctx.fillStyle = RACE_HUD_COLOR; ctx.fillText(headText, left, 30);
-  if (split) { ctx.fillStyle = raceState.splitDelta <= 0 ? RACE_AHEAD_COLOR : RACE_BEHIND_COLOR; ctx.fillText(split, left + headWidth, 30); }
+  const left = vw / 2 - width / 2, top = hudBandBottom() + 8;
+  ctx.fillStyle = 'rgba(0,0,0,.55)'; roundRect(left - 12, top, width + 24, 28, 14); ctx.fill();
+  ctx.fillStyle = RACE_HUD_COLOR; ctx.fillText(headText, left, top + 20);
+  if (split) { ctx.fillStyle = raceState.splitDelta <= 0 ? RACE_AHEAD_COLOR : RACE_BEHIND_COLOR; ctx.fillText(split, left + headWidth, top + 20); }
 }
 
 function drawRaceGhost() {

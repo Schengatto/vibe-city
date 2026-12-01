@@ -14,6 +14,7 @@ process.env.BOARDS_FILE = path.join(fs.mkdtempSync(path.join(os.tmpdir(), 'lc-sh
 const { validateRun, hasValidator, validatorFor } = require('./run-validate.js');
 require('./validators');
 const { checkShiftLog, shiftScoreExtras } = require('./validators/shift.js');
+shiftScoreExtras.length = 0;
 const { loadPureScript } = require('./pure-scripts.js');
 const { jobScore, SHIFT_MINUTES, SHIFT_RULES_VERSION } = loadPureScript('job-score.js', ['jobScore', 'SHIFT_MINUTES', 'SHIFT_RULES_VERSION']);
 
@@ -96,6 +97,7 @@ console.log('# header');
   const log = shiftLog('taxi');
   ok(reasonOf(mutated(log, copy => { copy.rules = 99; })) === 'rules_version', 'unknown rules version -> rules_version');
   ok(reasonOf(mutated(log, copy => { delete copy.rules; })) === 'rules_version', 'missing rules version -> rules_version');
+  ok(reasonOf(mutated(log, copy => { copy.rules = 1; })) === 'rules_version', 'rules-1 log -> rules_version');
   ok(reasonOf(mutated(log, copy => { copy.v = 2; })) === 'shape', 'log version 2 -> shape');
   ok(reasonOf(null, { job: 'taxi' }) === 'shape', 'null log -> shape');
   ok(reasonOf(log, { job: 'pizza' }) === 'shape', 'job mismatch with the token -> shape');
@@ -223,7 +225,7 @@ console.log('# travel and pacing');
 console.log('# score');
 {
   const log = shiftLog('ambulance');
-  ok(reasonOf(mutated(log, copy => { copy.score += 1; })) === 'score', 'score mismatch -> score');
+  ok(reasonOf(mutated(log, copy => { copy.score += 1; })) === 'combo_mismatch', 'score mismatch on rules 2 -> combo_mismatch');
   ok(reasonOf({ ...log, score: 0, events: [] }) === 'empty', 'empty shift -> empty');
 }
 
@@ -242,7 +244,7 @@ console.log('# shiftScoreExtras');
   const log = shiftLog('taxi');
   const withCombo = mutated(log, copy => { copy.events.push(['cc', lastFrame(log), 2, 1], ['cc', lastFrame(log) + 1, 3, 2]); });
   ok(verdictOf({ ...withCombo, score: log.score + 14 }).value === log.score + 14, 'stub extra adds its points to the recomputed score');
-  ok(reasonOf(withCombo) === 'score', 'a log missing the extra points -> score');
+  ok(reasonOf(withCombo) === 'combo_mismatch', 'a log missing the extra points -> combo_mismatch');
   shiftScoreExtras.splice(shiftScoreExtras.indexOf(comboBonus), 1);
   ok(verdictOf(withCombo).ok, 'without the extra the base score passes again');
 }

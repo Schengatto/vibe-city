@@ -45,23 +45,23 @@ function nextOwnedWeapon(ownedFlags, currentIndex, step) {
 
 let dockCarTarget = null;
 let dockCarSeenAt = -Infinity;
-let dockState = {};
+let dockHiddenCache = {}, dockTextCache = {}, dockFlags = {};
 
 function setDockHidden(id, hidden) {
-  if (dockState[id] === hidden) return;
-  dockState[id] = hidden;
+  if (dockHiddenCache[id] === hidden) return;
+  dockHiddenCache[id] = hidden;
   document.getElementById(id).classList.toggle('hidden', hidden);
 }
 
 function setDockText(id, text) {
-  if (dockState[id] === text) return;
-  dockState[id] = text;
+  if (dockTextCache[id] === text) return;
+  dockTextCache[id] = text;
   document.getElementById(id).textContent = text;
 }
 
 function setDockCarLead(hasCar) {
-  if (dockState.hasCar === hasCar) return;
-  dockState.hasCar = hasCar;
+  if (dockFlags.hasCar === hasCar) return;
+  dockFlags.hasCar = hasCar;
   document.getElementById('btnCar').classList.toggle('primary', hasCar);
   document.getElementById('actionDock').classList.toggle('carLead', hasCar);
 }
@@ -73,7 +73,7 @@ function updateActionDock(now) {
   else if (car) dockCarSeenAt = -Infinity;
   const nearCar = !car && carButtonVisible(!!nearest, dockCarSeenAt, now);
   if (!nearCar) dockCarTarget = null;
-  if (dockState.inCar !== !!car) { dockState.inCar = !!car; closeAllPickers(); }
+  if (dockFlags.inCar !== !!car) { dockFlags.inCar = !!car; closeAllPickers(); }
   const slots = dockSlotsFor({
     inCar: !!car, nearCar, multiplayer: netActive(), tank: !!(car && car.isTank), peace: peaceMode(), pickerOpen: isPickerOpen('weapon'),
   });
@@ -90,7 +90,7 @@ function updateActionDock(now) {
 function resetActionDock() {
   dockCarTarget = null;
   dockCarSeenAt = -Infinity;
-  dockState = {};
+  dockHiddenCache = {}; dockTextCache = {}; dockFlags = {};
   closeAllPickers();
 }
 

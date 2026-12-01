@@ -3,7 +3,7 @@ let runState = null;
 const runModes = {};
 const SHIFT_SCORED_MODES = ['shift', 'daily', 'weekly'];
 
-const RUN_LOG_TYPES = ['run:start', 'job:pickup', 'job:start', 'job:complete', 'job:fail', 'wanted:change', 'player:down', 'vehicle:enter', 'vehicle:damage', 'run:end'];
+const RUN_LOG_TYPES = ['run:start', 'job:pickup', 'job:start', 'job:complete', 'job:fail', 'wanted:change', 'player:down', 'vehicle:enter', 'vehicle:damage', 'combo:change', 'combo:break', 'run:end'];
 const RUN_LOG_MAX = 600;
 const RUN_LOG_DAMAGE_MIN = 4;
 const RUN_MEDAL_GLYPHS = { gold: '🥇', silver: '🥈', bronze: '🥉' };

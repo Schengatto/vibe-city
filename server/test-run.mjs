@@ -77,7 +77,7 @@ const started = evaluate(context, `(() => {
 ok(started.order.join(',') === 'reset,sim-reset,run:start,mode.start', `resetJobRandom, resetSimRandom, then run:start, then the mode start (${started.order.join(',')})`);
 ok(started.state.mode === 'shift' && started.state.job === 'taxi' && started.state.score === 0 && started.state.jobsDone === 0
   && started.state.jobsFailed === 0 && started.state.startFrame === 90 && started.state.logTruncated === false && started.state.ended === false, 'runState shape');
-ok(started.first.type === 'run:start' && started.first.rules === 1 && started.first.frame === 90 && started.first.mutators.join() === 'm1', 'run:start is logged with rules, frame and mutators');
+ok(started.first.type === 'run:start' && started.first.rules === 2 && started.first.frame === 90 && started.first.mutators.join() === 'm1', 'run:start is logged with rules, frame and mutators');
 
 const filtered = evaluate(context, `(() => {
   gameEvents.emit('job:start', { job: 'taxi', x: 1, y: 2, pay: 45, timerTotal: 800 });
