@@ -6,8 +6,9 @@ const RUN_FRAME_MS = 1000 / 60;
 const RUN_BOARD_STATUS_KEYS = {
   sending: 'board.status.sending', offline: 'board.status.offline', pausedTooLong: 'board.status.pausedTooLong',
   noName: 'board.status.noName', badName: 'board.status.badName', serverRestarted: 'board.status.serverRestarted', tooLong: 'board.status.tooLong',
-  rejected: 'board.status.rejected',
+  rejected: 'board.status.rejected', practice: 'chal.practiceUnranked',
 };
+const RUN_CHALLENGE_RANK_KEYS = { daily: 'chal.rankDaily', weekly: 'chal.rankWeekly' };
 const RUN_BOARD_ERROR_STATUS = {
   bad_name: 'badName', bad_token: 'serverRestarted', token_expired: 'pausedTooLong', too_large: 'tooLong', rejected: 'rejected',
 };
@@ -43,8 +44,8 @@ function postRunApi(path, body) {
 }
 
 const runClient = {
-  async start({ mode, job, roomCode, challengeId, race }) {
-    const answer = await postRunApi('/runs/start', { mode, job, roomCode, challengeId, race });
+  async start({ mode, job, roomCode, challengeId, race, mutators }) {
+    const answer = await postRunApi('/runs/start', { mode, job, roomCode, challengeId, race, mutators });
     return answer.ok ? { token: answer.token, startedAt: answer.startedAt } : null;
   },
   submit(token, log) {
@@ -61,12 +62,25 @@ const runClient = {
 
 const runBoardStatusFor = answer => (answer.ok ? 'ranked' : RUN_BOARD_ERROR_STATUS[answer.error] || 'offline');
 
+function rankedRunRequest(config) {
+  if (!config) return null;
+  const mutators = Array.isArray(config.mutators) ? config.mutators : [];
+  if (config.mode === 'shift') return mutators.length ? null : { mode: 'shift', job: config.job, roomCode: config.roomCode };
+  if (!RUN_CHALLENGE_RANK_KEYS[config.mode] || config.practice || !config.challengeId) return null;
+  return { mode: config.mode, job: config.job, roomCode: config.roomCode, challengeId: config.challengeId, mutators: mutators.slice() };
+}
+
+function runBoardRankKey(boardId) {
+  if (boardId.endsWith(':all')) return 'board.rankAll';
+  return RUN_CHALLENGE_RANK_KEYS[boardId.split(':')[0]] || 'board.rankWeek';
+}
+
 function runBoardRankText(boards, job) {
   const jobName = t('shift.job.' + job);
   const isAllTime = board => board.id.endsWith(':all');
   const ranks = boards.filter(board => Number.isInteger(board.rank))
     .sort((first, second) => isAllTime(first) - isAllTime(second))
-    .map(board => t(isAllTime(board) ? 'board.rankAll' : 'board.rankWeek', { rank: board.rank, job: jobName }));
+    .map(board => t(runBoardRankKey(board.id), { rank: board.rank, job: jobName }));
   if (!ranks.length) return t('board.status.unranked');
   return ranks.join('  ·  ') + (boards.some(board => isAllTime(board) && board.improved) ? '   ' + t('board.newBest') : '');
 }
@@ -100,11 +114,12 @@ async function submitShiftRun(session, log, job) {
   }
 }
 
-gameEvents.on('run:start', payload => {
+gameEvents.on('run:start', () => {
   runBoardSession = null;
-  if (payload.mode !== 'shift' || payload.mutators.length) return;
+  const request = rankedRunRequest(runConfig);
+  if (!request) return;
   const session = { startedLocally: Date.now(), tokenReadyAt: null, tokenRequest: null };
-  session.tokenRequest = runClient.start({ mode: 'shift', job: payload.job, roomCode: runConfig.roomCode }).then(started => {
+  session.tokenRequest = runClient.start(request).then(started => {
     session.tokenReadyAt = Date.now();
     return started;
   });
@@ -114,8 +129,11 @@ gameEvents.on('run:start', payload => {
 gameEvents.on('run:end', payload => {
   const session = runBoardSession;
   runBoardSession = null;
-  if (!session || payload.complete !== true) return;
-  submitShiftRun(session, encodeShiftLog(runState, payload.frame - runState.startFrame), payload.job);
+  if (payload.complete !== true) return;
+  if (session) return submitShiftRun(session, encodeShiftLog(runState, payload.frame - runState.startFrame, runConfig), payload.job);
+  if (runConfig && runConfig.practice) showRunBoardStatus('practice');
 });
 
-if (typeof module !== 'undefined') module.exports = { runClient, runBoardStatusFor, showRunBoardStatus, RUN_API_TIMEOUT_MS, RUN_API_RETRY_MS };
+if (typeof module !== 'undefined') {
+  module.exports = { runClient, runBoardStatusFor, showRunBoardStatus, rankedRunRequest, RUN_API_TIMEOUT_MS, RUN_API_RETRY_MS };
+}

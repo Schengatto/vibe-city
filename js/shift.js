@@ -11,7 +11,7 @@ const SHIFT_SERVICE_TYPES = { pizza: 'pizzeria', ambulance: 'hospital', patrol: 
 
 let shiftOnFootFrames = 0;
 
-const isShiftRun = () => !!runConfig && runConfig.mode === 'shift';
+const isShiftRun = () => !!runConfig && SHIFT_SCORED_MODES.includes(runConfig.mode);
 
 function readShiftBests() {
   const bests = store.get('shiftBests', {});
@@ -83,7 +83,7 @@ function showShiftGoMessage(job) {
 
 function updateShiftHud() {
   const el = $('#shiftHud'); if (!el) return;
-  const active = !!runState && runState.mode === 'shift';
+  const active = !!runState && SHIFT_SCORED_MODES.includes(runState.mode);
   el.classList.toggle('hidden', !active);
   if (active) el.textContent = runModes.shift.hud(runState);
 }
@@ -192,7 +192,7 @@ gameEvents.on('job:complete', payload => {
 });
 
 gameEvents.on('run:end', payload => {
-  if (!isShiftRun() || !payload.complete || hasRunMutators()) return;
+  if (!runConfig || runConfig.mode !== 'shift' || !payload.complete || hasRunMutators()) return;
   recordShiftBest(payload.job, payload.score, payload.medal, payload.jobsDone);
 });
 
