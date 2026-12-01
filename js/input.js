@@ -33,7 +33,7 @@ addEventListener('keydown', e => {
   if (['ArrowUp','ArrowDown','ArrowLeft','ArrowRight','Space'].includes(e.code)) e.preventDefault();
 });
 addEventListener('keyup', e => { keys[e.code] = false; });
-addEventListener('blur', () => releaseHeldInput(true));
+addEventListener('blur', () => { releaseHeldInput(true); releaseTouchSticks(); });
 canvas.addEventListener('mousemove', e => { mouseX = e.clientX; mouseY = e.clientY; });
 canvas.addEventListener('mousedown', e => { if (e.button === 0) { initAudio(); writeFireInput(true, true); } });
 addEventListener('mouseup', e => { if (e.button === 0) writeFireInput(false, false); });
@@ -98,11 +98,11 @@ canvas.addEventListener('touchmove', e => {
 function onTouchEnd(e) {
   e.preventDefault();
   for (const t of e.changedTouches) {
-    if (t.identifier === lStick.id) { lStick.id = null; lStick.dx = lStick.dy = 0; padHide(padL); }
+    if (t.identifier === lStick.id) releaseTouchStick(lStick, padL);
     else if (t.identifier === rStick.id) {
       // Quick tap without dragging = one single shot in the last aimed direction.
       if (!rStick.fired && frame - rStick.t0 < 18) touchTap = true;
-      rStick.id = null; rStick.dx = rStick.dy = 0; padHide(padR);
+      releaseTouchStick(rStick, padR);
     }
   }
 }
