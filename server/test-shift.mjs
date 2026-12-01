@@ -115,6 +115,9 @@ exec(`
   var endCalls = [];
   function endGame(reason) { endCalls.push(reason); }
   var net = { authoritative: false, enterEdge: false };
+  var endRaceCalls = [];
+  function endRace(reason) { endRaceCalls.push(reason); }
+  var isRaceRun = () => !!runConfig && runConfig.mode === 'race';
 `);
 resetRun('taxi');
 const locked = run(`(() => {
@@ -127,11 +130,15 @@ const locked = run(`(() => {
   runConfig = null; toasts.length = 0;
   toggleCar();
   const freePlay = { edge: net.enterEdge, toasts: toasts.length };
+  runConfig = { mode: 'race', mutators: [] }; player.car = car; toasts.length = 0;
+  toggleCar();
+  const inRace = { kept: player.car === car, toasts: toasts.length };
   net.authoritative = false; net.enterEdge = false; player.car = null; started = false;
-  return { inShift, freePlay };
+  return { inShift, freePlay, inRace };
 })()`);
-ok(locked.inShift.kept && !locked.inShift.edge && locked.inShift.toasts.length === 1 && locked.inShift.toasts[0] === run("t('shift.lockedIn')"), 'in a shift run the exit key keeps the player in the vehicle and explains why');
+ok(locked.inShift.kept && !locked.inShift.edge && locked.inShift.toasts.length === 1 && locked.inShift.toasts[0] === run("t('run.lockedIn')"), 'in a shift run the exit key keeps the player in the vehicle and explains why');
 ok(locked.freePlay.edge === true && locked.freePlay.toasts === 0, 'outside a shift run the exit key still works');
+ok(locked.inRace.kept && locked.inRace.toasts === 1, 'in a race the exit key keeps the player in the car');
 resetRun('taxi');
 const wreck = run(`(() => {
   endCalls.length = 0; shiftWreckFrames = 0;
@@ -161,6 +168,16 @@ const freePlayDown = run(`(() => {
   return { calls: endCalls.length, downT };
 })()`);
 ok(freePlayDown.calls === 0 && freePlayDown.downT === 0, 'outside a shift run a downed player respawns');
+for (const kind of ['dead', 'busted']) {
+  const raceDown = run(`(() => {
+    runConfig = { mode: 'race', mutators: [] }; endCalls.length = 0; endRaceCalls.length = 0; downT = 1; downKind = '${kind}';
+    updateDown();
+    return { race: endRaceCalls.slice(), game: endCalls.length, downT };
+  })()`);
+  ok(raceDown.race.join() === kind && raceDown.game === 0 && raceDown.downT === 1, `a ${kind} player ends the race as a DNF instead of respawning`);
+}
+const raceBurning = run(`(() => { runConfig = { mode: 'race', mutators: [] }; toasts.length = 0; igniteCar({ driver: 'player' }); return toasts[0]; })()`);
+ok(raceBurning === run("t('run.burning')"), 'a burning race car warns that the race ends');
 resetRun('taxi');
 const burning = run(`(() => {
   toasts.length = 0;
@@ -169,7 +186,7 @@ const burning = run(`(() => {
   igniteCar({ driver: 'player' });
   return toasts.slice();
 })()`);
-ok(burning[0] === run("t('shift.burning')") && burning[1] === run("t('veh.burning')"), 'a burning vehicle warns that the run ends, instead of saying to get out');
+ok(burning[0] === run("t('run.burning')") && burning[1] === run("t('veh.burning')"), 'a burning vehicle warns that the run ends, instead of saying to get out');
 const gameplaySource = fs.readFileSync(path.join(JS_DIR, 'gameplay.js'), 'utf8');
 ok(gameplaySource.includes('if (inShiftRun()) endShiftOnVehicleLoss();'), 'the main update checks for the lost vehicle in shift runs');
 
