@@ -62,15 +62,28 @@ const fullProgress = progress({
 });
 ok(isImportable(fullProgress), 'every catalogue id in each map accepted');
 
+console.log('unknown ids dropped, real progress kept');
+const paddedCounters = progress({ unlocked: { firstShift: 7 }, counters: { ...fill(100, () => 1), taxi25: 4 }, sets: { garage: ['car'] } });
+const keptOnly = progress({ unlocked: { firstShift: 7 }, counters: { taxi25: 4 }, sets: { garage: ['car'] } });
+ok(!isImportable(paddedCounters), 'strict validator still rejects unknown ids');
+ok(decodeAchievements(paddedCounters) === JSON.stringify(keptOnly), 'import with a0..a99 junk keeps only the catalogue ids');
+const sanitize = value => { context.__v = value; return run('JSON.stringify(achSanitizeImport(__v))'); };
+const pruneCases = [
+  [progress({ unlocked: { futureId: 1, firstShift: 2 } }), progress({ unlocked: { firstShift: 2 } }), 'unknown unlocked id'],
+  [progress({ sets: { futureSet: [], garage: [] } }), progress({ sets: { garage: [] } }), 'unknown set id'],
+  [progress({ counters: { tankDriver: 1, taxi25: 1 } }), progress({ counters: { taxi25: 1 } }), 'flag id in counters'],
+  [progress({ sets: { taxi25: [] } }), progress({}), 'counter id in sets'],
+  [progress({ counters: { garage: 1 } }), progress({}), 'set id in counters'],
+  [progress({ unlocked: fill(101, () => 1) }), progress({}), '101 unknown unlocked entries'],
+  [progress({ unlocked: { 'bad-id': 1, '': 1, constructor: 1, hasOwnProperty: 1 } }), progress({}), 'malformed and prototype member ids'],
+];
+for (const [value, expected, label] of pruneCases) ok(sanitize(value) === JSON.stringify(expected), 'dropped: ' + label);
+const protoSave = JSON.parse('{"v":1,"unlocked":{"__proto__":{"polluted":1},"firstShift":3},"counters":{},"sets":{}}');
+context.__v = protoSave;
+ok(run('const kept = achSanitizeImport(__v); Object.getPrototypeOf(kept.unlocked) === Object.prototype && !("polluted" in kept.unlocked) && JSON.stringify(kept.unlocked) === \'{"firstShift":3}\''), '__proto__ id dropped without touching the prototype');
+ok(run('({}).polluted === undefined'), 'Object.prototype not polluted');
+
 console.log('exploit inputs');
-const paddedCounters = progress({ counters: fill(100, () => 1) });
-ok(!isImportable(paddedCounters) && decodeAchievements(paddedCounters) === undefined, 'counters padded with a0..a99 rejected and dropped');
-ok(!isImportable(progress({ counters: { taxi25: 1, a0: 1 } })), 'one unknown counter id next to a real one rejected');
-ok(!isImportable(progress({ unlocked: { futureId: 1 } })), 'unknown unlocked id rejected');
-ok(!isImportable(progress({ sets: { futureSet: [] } })), 'unknown set id rejected');
-ok(!isImportable(progress({ counters: { tankDriver: 1 } })), 'flag id in counters rejected');
-ok(!isImportable(progress({ sets: { taxi25: [] } })), 'counter id in sets rejected');
-ok(!isImportable(progress({ counters: { garage: 1 } })), 'set id in counters rejected');
 for (const date of [1e300, -1e300, 8.64e15 + 1, -1, 1.5, Infinity]) {
   const value = progress({ unlocked: { firstShift: date } });
   ok(!isImportable(value) && decodeAchievements(value) === undefined, 'unlock date rejected: ' + date);
@@ -91,12 +104,7 @@ const rejected = [
   [progress({ unlocked: [] }), 'unlocked as array'],
   [progress({ counters: null }), 'counters null'],
   [progress({ sets: 'x' }), 'sets as string'],
-  [progress({ unlocked: fill(101, () => 1) }), '101 unknown unlocked entries'],
-  [progress({ sets: fill(101, () => []) }), '101 unknown sets'],
-  [progress({ unlocked: { 'bad-id': 1 } }), 'id with a dash'],
-  [progress({ counters: { '': 1 } }), 'empty id'],
-  [JSON.parse('{"v":1,"unlocked":{"__proto__":1},"counters":{},"sets":{}}'), '__proto__ id'],
-  [progress({ unlocked: { constructor: 1 } }), 'prototype member name as id'],
+  [JSON.parse('{"__proto__":{"v":1},"unlocked":{},"counters":{},"sets":{}}'), 'top-level __proto__ key'],
   [progress({ unlocked: { firstShift: 'now' } }), 'unlocked value as string'],
   [progress({ unlocked: { firstShift: null } }), 'unlocked value null'],
   [progress({ counters: { taxi25: -1 } }), 'negative counter'],
@@ -109,7 +117,7 @@ const rejected = [
   [progress({ sets: { garage: [1] } }), 'set item not a string'],
 ];
 for (const [value, label] of rejected) {
-  ok(!isImportable(value), 'rejected: ' + label);
+  ok(!isImportable(value) && sanitize(value) === 'null', 'rejected: ' + label);
   ok(decodeAchievements(value) === undefined, 'dropped on import: ' + label);
 }
 

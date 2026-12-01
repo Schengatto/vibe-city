@@ -3,18 +3,39 @@ const ACH_IMPORT_COUNTER_MAX = 1000000;
 const ACH_IMPORT_SET_MAX = 16;
 const ACH_IMPORT_SET_ITEM_MAX_LENGTH = 16;
 const ACH_IMPORT_KEYS = ['v', 'unlocked', 'counters', 'sets'];
+const ACH_IMPORT_MAP_KINDS = [['unlocked', null], ['counters', 'counter'], ['sets', 'set']];
 
 function achIsImportObject(value) {
   return value !== null && typeof value === 'object' && !Array.isArray(value);
 }
 
-function achIsCatalogueId(id, kind) {
-  return typeof ACH_CATALOGUE !== 'undefined' && ACH_CATALOGUE.some(row => row.id === id && (!kind || row.kind === kind));
+function achCatalogueKinds() {
+  if (typeof ACH_CATALOGUE === 'undefined') return {};
+  return Object.fromEntries(ACH_CATALOGUE.map(row => [row.id, row.kind]));
 }
 
-function achIsImportMap(value, kind, isValidEntry) {
+function achIsCatalogueId(kinds, id, kind) {
+  return Object.prototype.hasOwnProperty.call(kinds, id) && (!kind || kinds[id] === kind);
+}
+
+function achKeepCatalogueIds(map, kinds, kind) {
+  if (!achIsImportObject(map)) return map;
+  return Object.fromEntries(Object.keys(map).filter(id => achIsCatalogueId(kinds, id, kind)).map(id => [id, map[id]]));
+}
+
+function achDropUnknownIds(value) {
+  if (!achIsImportObject(value)) return value;
+  const kinds = achCatalogueKinds();
+  const pruned = { ...value };
+  for (const [mapKey, kind] of ACH_IMPORT_MAP_KINDS) {
+    if (Object.prototype.hasOwnProperty.call(value, mapKey)) pruned[mapKey] = achKeepCatalogueIds(value[mapKey], kinds, kind);
+  }
+  return pruned;
+}
+
+function achIsImportMap(value, kinds, kind, isValidEntry) {
   return achIsImportObject(value)
-    && Object.keys(value).every(id => achIsCatalogueId(id, kind) && isValidEntry(value[id]));
+    && Object.keys(value).every(id => achIsCatalogueId(kinds, id, kind) && isValidEntry(value[id]));
 }
 
 function achIsImportDate(value) {
@@ -32,12 +53,18 @@ function achIsImportSet(value) {
 }
 
 function achIsImportable(value) {
+  const kinds = achCatalogueKinds();
   return achIsImportObject(value)
     && value.v === 1
     && Object.keys(value).every(key => ACH_IMPORT_KEYS.includes(key))
-    && achIsImportMap(value.unlocked, null, achIsImportDate)
-    && achIsImportMap(value.counters, 'counter', achIsImportCounter)
-    && achIsImportMap(value.sets, 'set', achIsImportSet);
+    && achIsImportMap(value.unlocked, kinds, null, achIsImportDate)
+    && achIsImportMap(value.counters, kinds, 'counter', achIsImportCounter)
+    && achIsImportMap(value.sets, kinds, 'set', achIsImportSet);
 }
 
-if (typeof module !== 'undefined') module.exports = { achIsImportable };
+function achSanitizeImport(value) {
+  const pruned = achDropUnknownIds(value);
+  return achIsImportable(pruned) ? pruned : null;
+}
+
+if (typeof module !== 'undefined') module.exports = { achIsImportable, achDropUnknownIds, achSanitizeImport };

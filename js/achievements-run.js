@@ -11,8 +11,7 @@ let achSession = achSessionInitial();
 const achToastQueue = [];
 
 function achLoad() {
-  const stored = store.get('achievements', null);
-  return achIsImportable(stored) ? stored : achInitial();
+  return achSanitizeImport(store.get('achievements', null)) || achInitial();
 }
 
 function achSave() {

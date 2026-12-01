@@ -45,6 +45,8 @@ ok(json(run('achProgress')) === json(run('achInitial()')), 'non-object stored va
 const stored = { v: 1, unlocked: { tankDriver: 5 }, counters: { taxi25: 3 }, sets: { garage: ['car'] } };
 run = boot({ achievements: stored });
 ok(json(run('achProgress')) === json(stored), 'valid stored value is loaded as is');
+run = boot({ achievements: { ...stored, unlocked: { ...stored.unlocked, retiredId: 9 }, counters: { ...stored.counters, renamedCounter: 4 } } });
+ok(json(run('achProgress')) === json(stored), 'stale ids dropped on load, real progress kept');
 
 console.log('silent backfill');
 const shiftBests = { taxi: { score: 900, medal: 'gold', jobs: 6, rules: 1, date: 1 }, pizza: { score: 300, medal: 'bronze', jobs: 2, rules: 1, date: 1 } };
