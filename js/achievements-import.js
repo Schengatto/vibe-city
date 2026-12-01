@@ -1,5 +1,4 @@
-const ACH_IMPORT_MAP_MAX = 100;
-const ACH_IMPORT_ID_PATTERN = /^[a-zA-Z0-9]{1,32}$/;
+const ACH_IMPORT_DATE_MAX = 8.64e15;
 const ACH_IMPORT_COUNTER_MAX = 1000000;
 const ACH_IMPORT_SET_MAX = 16;
 const ACH_IMPORT_SET_ITEM_MAX_LENGTH = 16;
@@ -9,10 +8,17 @@ function achIsImportObject(value) {
   return value !== null && typeof value === 'object' && !Array.isArray(value);
 }
 
-function achIsImportMap(value, isValidEntry) {
-  if (!achIsImportObject(value)) return false;
-  const ids = Object.keys(value);
-  return ids.length <= ACH_IMPORT_MAP_MAX && ids.every(id => ACH_IMPORT_ID_PATTERN.test(id) && isValidEntry(value[id]));
+function achIsCatalogueId(id, kind) {
+  return typeof ACH_CATALOGUE !== 'undefined' && ACH_CATALOGUE.some(row => row.id === id && (!kind || row.kind === kind));
+}
+
+function achIsImportMap(value, kind, isValidEntry) {
+  return achIsImportObject(value)
+    && Object.keys(value).every(id => achIsCatalogueId(id, kind) && isValidEntry(value[id]));
+}
+
+function achIsImportDate(value) {
+  return Number.isInteger(value) && value >= 0 && value <= ACH_IMPORT_DATE_MAX;
 }
 
 function achIsImportCounter(value) {
@@ -29,9 +35,9 @@ function achIsImportable(value) {
   return achIsImportObject(value)
     && value.v === 1
     && Object.keys(value).every(key => ACH_IMPORT_KEYS.includes(key))
-    && achIsImportMap(value.unlocked, Number.isFinite)
-    && achIsImportMap(value.counters, achIsImportCounter)
-    && achIsImportMap(value.sets, achIsImportSet);
+    && achIsImportMap(value.unlocked, null, achIsImportDate)
+    && achIsImportMap(value.counters, 'counter', achIsImportCounter)
+    && achIsImportMap(value.sets, 'set', achIsImportSet);
 }
 
 if (typeof module !== 'undefined') module.exports = { achIsImportable };

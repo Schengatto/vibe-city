@@ -13,7 +13,7 @@ const loadContext = files => {
   for (const file of files) vm.runInContext(fs.readFileSync(path.join(JS_DIR, file), 'utf8'), context, { filename: file });
   return context;
 };
-const context = loadContext(['race-track.js', 'achievements-import.js', 'storage-move.js']);
+const context = loadContext(['race-track.js', 'achievements.js', 'achievements-import.js', 'storage-move.js']);
 const run = source => vm.runInContext(source, context);
 const b64url = text => Buffer.from(text, 'utf8').toString('base64url');
 const decodeEntries = entries => { context.__e = b64url(JSON.stringify(entries)); return run('decodeStorageImport(__e)'); };
@@ -34,13 +34,13 @@ const progress = patch => ({ v: 1, unlocked: {}, counters: {}, sets: {}, ...patc
 
 console.log('valid values');
 const sample = progress({
-  unlocked: { firstJob: 1764000000000, futureId: 1 },
-  counters: { taxi200: 37, cleanTaxi10: 0 },
-  sets: { allJobs: ['taxi', 'pizza'] },
+  unlocked: { firstShift: 1764000000000, tankDriver: 0 },
+  counters: { taxi25: 20, cleanTaxi10: 0 },
+  sets: { allRounder: ['taxi', 'pizza'] },
 });
 ok(isImportable(sample), 'sample progress is importable');
 ok(isImportable(progress({})), 'empty progress is importable');
-ok(decodeAchievements(sample) === JSON.stringify(sample), 'valid value carried through import unchanged, unknown ids kept');
+ok(decodeAchievements(sample) === JSON.stringify(sample), 'valid value carried through import unchanged');
 const exportStorage = makeStorage({ 'vibeCity.achievements': JSON.stringify(sample), 'vibeCity.lang': '"en"' });
 context.__s = exportStorage;
 const exported = run('encodeStorageExport(__s)');
@@ -51,9 +51,30 @@ context.__s = importTarget;
 context.__e = run('decodeStorageImport(__e)');
 run('importStorage(__s, __e)');
 ok(importTarget.getItem('vibeCity.achievements') === JSON.stringify(sample), 'importStorage writes the achievements key');
-ok(isImportable(progress({ counters: { a: 1000000 }, sets: { a: Array(16).fill('x'.repeat(16)) } })), 'bounds at the limit accepted');
-ok(isImportable(progress({ unlocked: fill(100, () => 1), counters: fill(100, () => 1), sets: fill(100, () => []) })), '100 entries per map accepted');
-ok(isImportable(progress({ unlocked: { a: -5.5 } })), 'any finite unlock date accepted');
+ok(isImportable(progress({ counters: { jobs200: 1000000 }, sets: { garage: Array(16).fill('x'.repeat(16)) } })), 'bounds at the limit accepted');
+ok(isImportable(progress({ unlocked: { firstShift: 8.64e15 } })), 'unlock date at the Date limit accepted');
+const catalogue = run('ACH_CATALOGUE');
+const idsOfKind = kind => catalogue.filter(row => !kind || row.kind === kind).map(row => row.id);
+const fullProgress = progress({
+  unlocked: Object.fromEntries(idsOfKind(null).map(id => [id, 1])),
+  counters: Object.fromEntries(idsOfKind('counter').map(id => [id, 1])),
+  sets: Object.fromEntries(idsOfKind('set').map(id => [id, ['x']])),
+});
+ok(isImportable(fullProgress), 'every catalogue id in each map accepted');
+
+console.log('exploit inputs');
+const paddedCounters = progress({ counters: fill(100, () => 1) });
+ok(!isImportable(paddedCounters) && decodeAchievements(paddedCounters) === undefined, 'counters padded with a0..a99 rejected and dropped');
+ok(!isImportable(progress({ counters: { taxi25: 1, a0: 1 } })), 'one unknown counter id next to a real one rejected');
+ok(!isImportable(progress({ unlocked: { futureId: 1 } })), 'unknown unlocked id rejected');
+ok(!isImportable(progress({ sets: { futureSet: [] } })), 'unknown set id rejected');
+ok(!isImportable(progress({ counters: { tankDriver: 1 } })), 'flag id in counters rejected');
+ok(!isImportable(progress({ sets: { taxi25: [] } })), 'counter id in sets rejected');
+ok(!isImportable(progress({ counters: { garage: 1 } })), 'set id in counters rejected');
+for (const date of [1e300, -1e300, 8.64e15 + 1, -1, 1.5, Infinity]) {
+  const value = progress({ unlocked: { firstShift: date } });
+  ok(!isImportable(value) && decodeAchievements(value) === undefined, 'unlock date rejected: ' + date);
+}
 
 console.log('invalid shapes');
 const rejected = [
@@ -70,23 +91,22 @@ const rejected = [
   [progress({ unlocked: [] }), 'unlocked as array'],
   [progress({ counters: null }), 'counters null'],
   [progress({ sets: 'x' }), 'sets as string'],
-  [progress({ unlocked: fill(101, () => 1) }), '101 unlocked entries'],
-  [progress({ counters: fill(101, () => 1) }), '101 counters'],
-  [progress({ sets: fill(101, () => []) }), '101 sets'],
+  [progress({ unlocked: fill(101, () => 1) }), '101 unknown unlocked entries'],
+  [progress({ sets: fill(101, () => []) }), '101 unknown sets'],
   [progress({ unlocked: { 'bad-id': 1 } }), 'id with a dash'],
-  [progress({ counters: { ['a'.repeat(33)]: 1 } }), 'id over 32 chars'],
   [progress({ counters: { '': 1 } }), 'empty id'],
   [JSON.parse('{"v":1,"unlocked":{"__proto__":1},"counters":{},"sets":{}}'), '__proto__ id'],
-  [progress({ unlocked: { a: 'now' } }), 'unlocked value as string'],
-  [progress({ unlocked: { a: null } }), 'unlocked value null'],
-  [progress({ counters: { a: -1 } }), 'negative counter'],
-  [progress({ counters: { a: 1.5 } }), 'fractional counter'],
-  [progress({ counters: { a: 1000001 } }), 'counter over 1e6'],
-  [progress({ counters: { a: '3' } }), 'counter as string'],
-  [progress({ sets: { a: 'taxi' } }), 'set as string'],
-  [progress({ sets: { a: Array(17).fill('x') } }), 'set with 17 items'],
-  [progress({ sets: { a: ['x'.repeat(17)] } }), 'set item over 16 chars'],
-  [progress({ sets: { a: [1] } }), 'set item not a string'],
+  [progress({ unlocked: { constructor: 1 } }), 'prototype member name as id'],
+  [progress({ unlocked: { firstShift: 'now' } }), 'unlocked value as string'],
+  [progress({ unlocked: { firstShift: null } }), 'unlocked value null'],
+  [progress({ counters: { taxi25: -1 } }), 'negative counter'],
+  [progress({ counters: { taxi25: 1.5 } }), 'fractional counter'],
+  [progress({ counters: { taxi25: 1000001 } }), 'counter over 1e6'],
+  [progress({ counters: { taxi25: '3' } }), 'counter as string'],
+  [progress({ sets: { garage: 'taxi' } }), 'set as string'],
+  [progress({ sets: { garage: Array(17).fill('x') } }), 'set with 17 items'],
+  [progress({ sets: { garage: ['x'.repeat(17)] } }), 'set item over 16 chars'],
+  [progress({ sets: { garage: [1] } }), 'set item not a string'],
 ];
 for (const [value, label] of rejected) {
   ok(!isImportable(value), 'rejected: ' + label);
@@ -103,6 +123,7 @@ console.log('wiring');
 const html = fs.readFileSync(path.join(JS_DIR, '..', 'index.html'), 'utf8');
 const scriptAt = file => html.indexOf(`<script src="js/${file}"></script>`);
 ok(scriptAt('achievements-import.js') >= 0 && scriptAt('achievements-import.js') < scriptAt('storage-move.js'), 'index.html loads achievements-import.js before storage-move.js');
+ok(scriptAt('achievements.js') >= 0 && scriptAt('achievements.js') < scriptAt('achievements-import.js'), 'index.html loads the catalogue before the import validator');
 
 console.log(fail === 0 ? `\n✅  ${pass} ok, 0 fail` : `\n❌  ${pass} ok, ${fail} FAIL`);
 process.exit(fail === 0 ? 0 : 1);
