@@ -96,9 +96,9 @@ vm.runInContext(`
   var dist = (ax, ay, bx, by) => Math.hypot(ax - bx, ay - by);
   var player = { car: null };
   var cars = [];
-  var dcos = Math.cos, dsin = Math.sin, T = 32, ROAD = 0, tileAt = () => ROAD;
+  var dcos = Math.cos, dsin = Math.sin, T = 32, LANE = 18, ROAD = 0, tileAt = () => ROAD;
 `, context);
-for (const file of ['game-events.js', 'job-score.js', 'run.js', 'race-track.js', 'ghost.js', 'race.js']) vm.runInContext(readSource(file), context, { filename: file });
+for (const file of ['game-events.js', 'job-score.js', 'run.js', 'race-track.js', 'ghost.js', 'race-rival.js', 'race.js']) vm.runInContext(readSource(file), context, { filename: file });
 const evaluate = source => JSON.parse(vm.runInContext(`JSON.stringify(${source})`, context));
 const STUB_TRACK = `{ code: 'PRACE1', index: 0, start: { x: 100, y: 100, angle: 0 }, checkpoints: [{ x: 1000, y: 100 }], parMs: { gold: 60000, silver: 70000, bronze: 80000 } }`;
 

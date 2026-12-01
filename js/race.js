@@ -10,14 +10,7 @@ const RACE_RING_FADED_ALPHA = 0.3;
 const RACE_HUD_COLOR = '#ffd23a';
 const RACE_AHEAD_COLOR = '#3dff9e';
 const RACE_BEHIND_COLOR = '#ff5a5a';
-const RACE_RIVALS = [
-  { name: 'race.rival.0', color: '#3dd6ff', cruise: 5.3, corner: 2.6 },
-  { name: 'race.rival.1', color: '#ffb02e', cruise: 4.5, corner: 2.2 },
-];
 const RACE_GRID_SIDE = 40, RACE_GRID_BACK = 60, RACE_GRID_AHEAD = 30;
-const RACE_RIVAL_LOOKAHEAD = 90, RACE_RIVAL_STEER = 0.09, RACE_RIVAL_CORNER_RANGE = 160, RACE_RIVAL_NODE_RADIUS = 70;
-const RACE_RIVAL_ACCEL = 0.12, RACE_RIVAL_BRAKE = 0.25;
-const RACE_RIVAL_STUCK_SPEED = 0.5, RACE_RIVAL_STUCK_FRAMES = 90;
 const RACE_GHOSTS_LIMIT = 12;
 const RACE_GHOST_ALPHA = 0.4;
 
@@ -143,74 +136,6 @@ function raceGridSlot(start, slot) {
   const ahead = { x: start.x + forwardX * RACE_GRID_AHEAD * slot, y: start.y + forwardY * RACE_GRID_AHEAD * slot };
   const spot = [beside, behind].find(raceOnRoad) || ahead;
   return { x: spot.x, y: spot.y, angle: start.angle };
-}
-
-function makeRaceRival(track, slot, profile) {
-  const grid = raceGridSlot(track.start, slot);
-  const car = makeRaceCar(grid);
-  Object.assign(car, { role: 'racer', driver: 'cpu', color: profile.color, rival: { profile, pathIndex: 1, next: 0, finishFrame: null, stuckFrames: 0, grid } });
-  return car;
-}
-
-function raceRivalTarget(path, pathIndex, x, y) {
-  const from = path[pathIndex - 1], to = path[pathIndex];
-  const firstLength = dist(from.x, from.y, to.x, to.y);
-  const along = clamp(((x - from.x) * (to.x - from.x) + (y - from.y) * (to.y - from.y)) / firstLength, 0, firstLength);
-  let index = pathIndex, remaining = along + RACE_RIVAL_LOOKAHEAD, segmentLength = firstLength;
-  while (index < path.length - 1 && remaining > segmentLength) {
-    remaining -= segmentLength;
-    index++;
-    segmentLength = dist(path[index - 1].x, path[index - 1].y, path[index].x, path[index].y);
-  }
-  const segmentStart = path[index - 1];
-  const direction = raceUnitDirection(segmentStart, path[index]);
-  const reach = Math.min(remaining, segmentLength);
-  return {
-    x: segmentStart.x + direction.x * reach - direction.y * LANE,
-    y: segmentStart.y + direction.y * reach + direction.x * LANE,
-  };
-}
-
-function raceRivalTargetSpeed(car, path) {
-  const { profile, pathIndex } = car.rival;
-  const corner = path[pathIndex];
-  if (pathIndex >= path.length - 1 || dist(car.x, car.y, corner.x, corner.y) > RACE_RIVAL_CORNER_RANGE) return profile.cruise;
-  const incoming = raceUnitDirection(path[pathIndex - 1], corner), outgoing = raceUnitDirection(corner, path[pathIndex + 1]);
-  const straightness = clamp(incoming.x * outgoing.x + incoming.y * outgoing.y, 0, 1);
-  return profile.corner + (profile.cruise - profile.corner) * straightness;
-}
-
-function advanceRaceRival(car, track, frames) {
-  const rival = car.rival, path = track.path;
-  while (rival.pathIndex < path.length - 1 && dist(car.x, car.y, path[rival.pathIndex].x, path[rival.pathIndex].y) <= RACE_RIVAL_NODE_RADIUS) rival.pathIndex++;
-  if (!raceCheckpointReached(track, rival.next, car.x, car.y)) return;
-  rival.next++;
-  if (rival.next === track.checkpoints.length) rival.finishFrame = frames;
-}
-
-function unstickRaceRival(car, path, moved) {
-  const rival = car.rival;
-  rival.stuckFrames = moved < RACE_RIVAL_STUCK_SPEED ? rival.stuckFrames + 1 : 0;
-  if (rival.stuckFrames < RACE_RIVAL_STUCK_FRAMES) return;
-  const back = path[rival.pathIndex - 1], ahead = path[rival.pathIndex];
-  placeRaceCar(car, { x: back.x, y: back.y, angle: datan2(ahead.y - back.y, ahead.x - back.x) });
-  rival.stuckFrames = 0;
-}
-
-function updateRaceRival(car, frames) {
-  if (car.exploded) return;
-  const track = raceState.track, path = track.path;
-  const finished = car.rival.finishFrame !== null;
-  const target = raceRivalTarget(path, car.rival.pathIndex, car.x, car.y);
-  const targetSpeed = finished ? 0 : raceRivalTargetSpeed(car, path);
-  car.angle = steerToward(car.angle, datan2(target.y - car.y, target.x - car.x), RACE_RIVAL_STEER);
-  car.speed += clamp(targetSpeed - car.speed, -RACE_RIVAL_BRAKE, RACE_RIVAL_ACCEL);
-  const fromX = car.x, fromY = car.y;
-  car.dir = { x: dcos(car.angle), y: dsin(car.angle) };
-  moveBox(car, car.dir.x * car.speed, car.dir.y * car.speed, car.colH, car.colH);
-  if (finished) return;
-  advanceRaceRival(car, track, frames);
-  unstickRaceRival(car, path, dist(fromX, fromY, car.x, car.y));
 }
 
 function raceStandingGroup(standing) {
