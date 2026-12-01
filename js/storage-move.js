@@ -8,8 +8,6 @@ const ROOM_FRAGMENT_KEY = 'room';
 const CHALLENGE_FRAGMENT_KEY = 'ch';
 const ROOM_CODE_PATTERN = /^[a-z0-9]{4,12}$/i;
 const IMPORT_MAX_ENCODED_LENGTH = 200000;
-const IMPORT_NAME_MAX_LENGTH = 14;
-const IMPORT_SCORES_MAX_ENTRIES = 10;
 const IMPORT_LANGUAGES = ['it', 'en'];
 const CHALLENGE_LINK_PATTERN = /^[A-Za-z0-9_-]{1,512}$/;
 
@@ -59,88 +57,6 @@ function encodeStorageExport(storage) {
   } catch { return ''; }
 }
 
-function isPlainObject(value) {
-  return value !== null && typeof value === 'object' && !Array.isArray(value);
-}
-
-function isImportedName(value) {
-  return typeof value === 'string' && value.length >= 1 && value.length <= IMPORT_NAME_MAX_LENGTH && value.trim() === value;
-}
-
-function isImportedScore(value) {
-  return isPlainObject(value)
-    && isImportedName(value.name)
-    && Number.isFinite(value.score)
-    && (value.min === undefined || Number.isFinite(value.min))
-    && (value.date === undefined || Number.isFinite(value.date));
-}
-
-function sanitizeImportedScores(value) {
-  if (!Array.isArray(value) || value.length > IMPORT_SCORES_MAX_ENTRIES) return null;
-  const kept = value.filter(isImportedScore).map(({ name, score, min, date }) => ({ name, score, min, date }));
-  return kept.length || !value.length ? kept : null;
-}
-
-const IMPORT_SHIFT_JOBS = ['taxi', 'pizza', 'ambulance', 'patrol', 'fire'];
-const IMPORT_SHIFT_MEDALS = [null, 'bronze', 'silver', 'gold'];
-const IMPORT_SHIFT_SCORE_MAX = 1000000;
-const IMPORT_SHIFT_JOBS_MAX = 1000;
-
-const isIntegerInRange = (value, min, max) => Number.isInteger(value) && value >= min && value <= max;
-
-function isImportedShiftBest(value) {
-  return isPlainObject(value)
-    && isIntegerInRange(value.score, 0, IMPORT_SHIFT_SCORE_MAX)
-    && IMPORT_SHIFT_MEDALS.includes(value.medal)
-    && isIntegerInRange(value.jobs, 0, IMPORT_SHIFT_JOBS_MAX)
-    && Number.isInteger(value.rules) && value.rules >= 1
-    && Number.isFinite(value.date);
-}
-
-function isImportedShiftBests(value) {
-  return isPlainObject(value)
-    && Object.keys(value).every(job => IMPORT_SHIFT_JOBS.includes(job) && isImportedShiftBest(value[job]));
-}
-
-const IMPORT_RACE_BESTS_MAX = 24;
-const IMPORT_RACE_FRAMES_MAX = 21600;
-const IMPORT_RACE_MS_MAX = 360000;
-const IMPORT_RACE_SPLITS_MAX = 12;
-
-function isImportedRaceBest(value) {
-  return isPlainObject(value)
-    && isIntegerInRange(value.ms, 1, IMPORT_RACE_MS_MAX)
-    && Array.isArray(value.splits) && value.splits.length <= IMPORT_RACE_SPLITS_MAX
-    && value.splits.every(frames => isIntegerInRange(frames, 0, IMPORT_RACE_FRAMES_MAX))
-    && (value.medal === undefined || IMPORT_SHIFT_MEDALS.includes(value.medal))
-    && Number.isFinite(value.at);
-}
-
-function isImportedRaceId(id) {
-  return typeof RACE_CATALOGUE !== 'undefined' && RACE_CATALOGUE.some(({ code }, index) => id === 'race:' + code + ':' + index);
-}
-
-function isImportedRaceBests(value) {
-  return isPlainObject(value)
-    && Object.keys(value).length <= IMPORT_RACE_BESTS_MAX
-    && Object.keys(value).every(id => isImportedRaceId(id) && isImportedRaceBest(value[id]));
-}
-
-const IMPORT_MUTATORS_PICK_MAX = 6;
-const IMPORT_MUTATOR_ID_MAX_LENGTH = 16;
-
-function isImportedMutatorsPick(value) {
-  return Array.isArray(value)
-    && value.length <= IMPORT_MUTATORS_PICK_MAX
-    && value.every(id => typeof id === 'string' && id.length <= IMPORT_MUTATOR_ID_MAX_LENGTH);
-}
-
-const IMPORT_CAREER_XP_MAX = 10000000;
-
-function isImportedCareerXp(value) {
-  return isPlainObject(value) && value.v === 1 && isIntegerInRange(value.xp, 0, IMPORT_CAREER_XP_MAX);
-}
-
 const IMPORT_VALIDATORS = {
   [STORAGE_PREFIX + 'name']: isImportedName,
   [STORAGE_PREFIX + 'minutes']: value => [0, 5, 10, 15, 30, 60].includes(value),
@@ -153,6 +69,7 @@ const IMPORT_VALIDATORS = {
   [STORAGE_PREFIX + 'raceBests']: isImportedRaceBests,
   [STORAGE_PREFIX + 'mutatorsPick']: isImportedMutatorsPick,
   [STORAGE_PREFIX + 'careerXp']: isImportedCareerXp,
+  [STORAGE_PREFIX + 'survivalBest']: isValidSurvivalBest,
 };
 
 function validatedImportText(key, text) {
