@@ -93,7 +93,7 @@ function loop(nowT) {
 //  MAIN MENU · SETTINGS · HIGH SCORES · PAUSE
 // =========================================================
 const PANELS = ['namePanel','menuPanel', 'spHubPanel', 'spPanel', 'shiftPanel', 'racePanel', 'settingsPanel', 'boardPanel',
-                'howtoPanel', 'mpPanel', 'publicPanel', 'hostPanel', 'queuePanel', 'invitePanel', 'joinPanel'];
+                'howtoPanel', 'mpPanel', 'publicPanel', 'hostPanel', 'queuePanel', 'invitePanel', 'joinPanel', 'challengePanel'];
 const PUBLIC_GAMES_POLL_MS = 5000;
 const PUBLIC_GAMES_TICK_MS = 1000;
 const PUBLIC_ROOM_CODE_PATTERN = /^[A-Z0-9]{4,12}$/;
@@ -110,12 +110,14 @@ let publicGamesFetchDurations = [];
 function showPanel(id) {
   for (const p of PANELS) { const el = $('#' + p); if (el) el.classList.toggle('hidden', p !== id); }
   if (id === 'publicPanel') startPublicGamesPolling(); else stopPublicGamesPolling();
+  if (id !== 'challengePanel') closeChallengePanel();
 }
 function showMenu() {
   const nm = $('#menuName'); if (nm) nm.textContent = playerName;
   updateHiScore();                                                              // must be rewritten after a language change
   resetMutators();
   renderMenuRank();
+  renderChallengeButton();
   showPanel('menuPanel');
 }
 function renderSpShiftTally() {
@@ -396,6 +398,9 @@ function openSpPanel(mutatorIds) {
 }
 for (const inputId of FREE_PLAY_INPUT_IDS) { const input = $('#' + inputId); if (input) input.addEventListener('change', refreshFreePlaySetup); }
 onClick('playBtn', openSpHub);
+onClick('challengeBtn', openChallengePanel);
+onClick('challengeBack', showMenu);
+onClick('challengeReload', () => location.reload());
 onClick('spHubBack', showMenu);
 onClick('spFreeBtn', () => openSpPanel(store.get('mutatorsPick', [])));
 onClick('spBack', openSpHub);

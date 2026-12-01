@@ -382,6 +382,16 @@
   #menuPanel .fame-row button:focus-visible { outline:none; }
   #menuPanel .fame-row button::after { content:''; position:absolute; inset:0; border-radius:inherit; }
   #menuPanel .fame-row .ico { font-size:20px; color:var(--menu-text-2); }
+  #menuPanel .chal-row { position:relative; display:grid; grid-template-columns:20px 1fr 20px; align-items:center; gap:10px;
+    padding:10px 20px; border-radius:14px; border:1px solid var(--menu-line);
+    transition:background-color .15s var(--menu-ease), border-color .15s var(--menu-ease); }
+  #menuPanel .chal-row:hover { background:var(--menu-ink-800); border-color:var(--menu-line-strong); }
+  #menuPanel .chal-row:has(button:focus-visible) { outline:2px solid var(--menu-gold); outline-offset:2px; }
+  #menuPanel .chal-row button { display:flex; align-items:baseline; justify-content:space-between; gap:10px; font-weight:500; font-size:15px; text-align:left; }
+  #menuPanel .chal-row button:focus-visible { outline:none; }
+  #menuPanel .chal-row button::after { content:''; position:absolute; inset:0; border-radius:inherit; }
+  #menuPanel .chal-row .ico { font-size:20px; color:var(--menu-gold); }
+  #menuPanel .chal-time { font-size:13px; font-weight:400; color:var(--menu-text-3); }
   #menuPanel .minor-row { display:grid; grid-auto-flow:column; grid-auto-columns:1fr; gap:8px; margin-top:10px; padding-top:16px;
     border-top:1px solid var(--menu-line); }
   #menuPanel .minor-row button { display:grid; justify-items:center; gap:6px; padding:10px 4px; border-radius:var(--menu-r-ctl);
@@ -427,6 +437,24 @@
     color:var(--menu-text); font-weight:500; text-align:center; }
   #mpPanel .join-go:hover { background:var(--menu-ink-700); }
   #mpPanel .hub-note { font-size:13px; color:var(--menu-text-3); }
+  #challengePanel { position:relative; margin-top:24px; display:flex; flex-direction:column; gap:16px;
+    width:min(560px,100%); min-width:0; padding:24px; }
+  #challengePanel .chal-list { display:grid; gap:12px; }
+  #challengePanel .chal-card { display:grid; gap:6px; padding:16px; border-radius:var(--menu-r-card); border:1px solid var(--menu-line);
+    background:var(--menu-ink-900); }
+  #challengePanel .chal-head { display:flex; align-items:baseline; justify-content:space-between; gap:12px; flex-wrap:wrap; }
+  #challengePanel .chal-kind { font-weight:500; text-transform:uppercase; letter-spacing:.04em; font-size:13px; color:var(--menu-gold); }
+  #challengePanel .chal-reset { font-size:13px; color:var(--menu-text-3); }
+  #challengePanel .chal-rules { font-weight:500; }
+  #challengePanel .chal-muts, #challengePanel .chal-me { font-size:14px; color:var(--menu-text-2); }
+  #challengePanel .chal-top { display:grid; grid-template-columns:repeat(3, minmax(0, 1fr)); gap:8px; margin:4px 0 0; padding:0; list-style:none; font-size:13px; }
+  #challengePanel .chal-top li { display:flex; align-items:center; gap:6px; min-width:0; }
+  #challengePanel .chal-top-name { overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+  #challengePanel .chal-top-score { color:var(--menu-text-3); }
+  #challengePanel .chal-play { justify-self:end; height:40px; margin-top:4px; font-size:15px; }
+  #challengePanel .chal-play:disabled { filter:grayscale(1); opacity:.5; cursor:not-allowed; }
+  #challengePanel .chal-note { display:flex; align-items:center; gap:12px; font-size:14px; color:var(--menu-text-2); }
+  #challengePanel .chal-note button { text-decoration:underline; color:var(--menu-gold); }
   #shiftPanel { position:relative; margin-top:24px; display:flex; flex-direction:column; gap:20px;
     width:min(560px,100%); min-width:0; padding:24px; }
   #shiftPanel .jobs { display:grid; border-radius:var(--menu-r-card); border:1px solid var(--menu-line);
@@ -902,6 +930,10 @@
     body.touch #howtoPanel .howto-kb { padding-left:0; border-left:0; padding-top:16px; border-top:1px solid var(--menu-line); }
     #howtoPanel .krow { grid-template-columns:188px minmax(0,1fr); }
   }
+  @media (max-height:820px) {
+    #menuPanel { margin-top:12px; gap:6px; padding:16px 24px; }
+    #menuPanel .big { padding:12px 20px; }
+  }
   @media (max-height:560px) {
     #start { justify-content:flex-start; padding:44px 10px 64px; }
     #start p { margin-top:10px; }
@@ -1088,6 +1120,12 @@
   body.touch #emoteBar { left:auto; top:auto; right:calc(14px + env(safe-area-inset-right,0px)); bottom:calc(150px + env(safe-area-inset-bottom,0px));
     transform:translate(0,12px); flex-wrap:wrap; width:244px; }
   body.touch #emoteBar.open { transform:translate(0,0); }
+  @media (max-width:760px) {
+    #challengePanel { padding:16px; }
+    #challengePanel .chal-card { padding:12px; }
+    #challengePanel .chal-top { grid-template-columns:1fr; gap:4px; }
+    #challengePanel .chal-play { justify-self:stretch; }
+  }
 </style>
 </head>
 <body>
@@ -1376,6 +1414,11 @@
         <span class="big-s" data-i18n="menu.playSub">Gira libero o corri contro il tempo</span>
         <svg class="ico" aria-hidden="true"><use href="#ph-caret-right"></use></svg>
       </button>
+      <div class="chal-row">
+        <svg class="ico" aria-hidden="true"><use href="#ph-timer"></use></svg>
+        <button id="challengeBtn" type="button"><span data-i18n="chal.menu">Sfida del giorno</span><span id="challengeBtnTime" class="chal-time"></span></button>
+        <svg class="ico" aria-hidden="true"><use href="#ph-caret-right"></use></svg>
+      </div>
       <button id="mpBtn" class="big secondary">
         <span class="big-t" data-i18n="menu.mp">Multigiocatore</span>
         <span class="big-s" data-i18n="menu.mpSub">Partite pubbliche, stanze e inviti</span>
@@ -1512,6 +1555,16 @@
         <span id="spSummary" class="summary"></span>
         <button id="spGo" class="btn-gold"><svg class="ico" aria-hidden="true"><use href="#ph-play-fill"></use></svg><span data-i18n="sp.go">Inizia</span></button>
       </footer>
+    </div>
+
+    <div id="challengePanel" class="menu-screen hidden">
+      <header class="scr-head">
+        <button id="challengeBack" class="back-arrow" data-i18n-aria="common.back" aria-label="Indietro"><svg class="ico" aria-hidden="true"><use href="#ph-arrow-left"></use></svg></button>
+        <h2 data-i18n="chal.title">Sfide</h2>
+        <span class="sub" data-i18n="chal.subtitle">Stessa città, stesse regole, per tutti</span>
+      </header>
+      <p id="challengeNote" class="chal-note hidden"><span id="challengeNoteText"></span><button id="challengeReload" type="button" class="hidden" data-i18n="chal.reload">Ricarica</button></p>
+      <div id="challengeList" class="chal-list"></div>
     </div>
 
     <div id="shiftPanel" class="menu-screen hidden">
@@ -1965,7 +2018,10 @@
   <script src="js/rank.js"></script>
   <script src="js/career.js"></script>
   <script src="js/challenge-link.js"></script>
+  <script src="js/challenge-run.js"></script>
   <script src="js/boards-ui.js"></script>
+  <script src="js/challenge-panel.js"></script>
+  <script src="js/challenge-cards.js"></script>
   <script src="js/ui.js"></script>
 
   <!-- PWA: service worker (offline + installation) and the "Install the app" button -->
