@@ -191,5 +191,40 @@ vm.runInContext("gameEvents.enabled = true; runConfig = { mode: 'shift', job: 't
 await settle();
 ok(submitCalls(harness.calls).length === 0, 'non-boolean complete never submits');
 
+console.log('9) challenge runs: token with challengeId and mutators, practice never ranked');
+const DAILY_CONFIG = { mode: 'daily', challengeId: 'daily:2026-12-03', job: 'taxi', minutes: 5, roomCode: 'HDBGPA', mutators: ['night'] };
+function playChallenge(challengeHarness, config) {
+  challengeHarness.context.configForTest = config;
+  vm.runInContext('gameEvents.enabled = true; runConfig = JSON.parse(JSON.stringify(configForTest)); startRun();', challengeHarness.context);
+  return settle().then(() => {
+    vm.runInContext('matchElapsedFrames = configForTest.minutes * 3600; runState.score = 900; finishRun(\'time\');', challengeHarness.context);
+    return settle();
+  });
+}
+const rankedRequest = config => JSON.stringify(vm.runInContext(`rankedRunRequest(${JSON.stringify(config)})`, harness.context));
+ok(rankedRequest(DAILY_CONFIG) === JSON.stringify({ mode: 'daily', job: 'taxi', roomCode: 'HDBGPA', challengeId: 'daily:2026-12-03', mutators: ['night'] }), 'daily request carries challengeId and mutators');
+ok(rankedRequest({ ...DAILY_CONFIG, practice: true }) === 'null', 'practice run asks no token');
+ok(rankedRequest({ ...DAILY_CONFIG, challengeId: undefined }) === 'null', 'challenge without id asks no token');
+ok(rankedRequest({ mode: 'shift', job: 'taxi', roomCode: 'PSHIFT', mutators: ['night'] }) === 'null', 'shift with mutators asks no token');
+ok(rankedRequest({ mode: 'free', job: 'taxi', roomCode: 'PSHIFT', mutators: [] }) === 'null', 'free play asks no token');
+ok(rankedRequest(null) === 'null', 'no run config asks no token');
+
+harness = makeContext(answerByPath({ ...okAnswers, '/runs/submit': { ok: true, value: 900, boards: [{ id: 'daily:2026-12-03', rank: 4, best: 900, improved: true }] } }));
+await playChallenge(harness, DAILY_CONFIG);
+ok(startCalls(harness.calls).length === 1 && JSON.stringify(startCalls(harness.calls)[0].body) === rankedRequest(DAILY_CONFIG), 'daily start body sent to the server');
+const dailySubmit = submitCalls(harness.calls)[0];
+ok(!!dailySubmit && dailySubmit.body.log.minutes === 5 && JSON.stringify(dailySubmit.body.log.mutators) === '["night"]', 'submitted log takes minutes and mutators from the challenge');
+ok(harness.element.textContent === 'board.status.label  chal.rankDaily:4,shift.job.taxi', 'daily rank uses the daily label (' + harness.element.textContent + ')');
+
+harness = makeContext(answerByPath(okAnswers));
+await playChallenge(harness, { ...DAILY_CONFIG, mode: 'weekly', challengeId: 'weekly:2026-W49', minutes: 10, mutators: ['night', 'crowds'] });
+const weeklySubmit = submitCalls(harness.calls)[0];
+ok(!!weeklySubmit && weeklySubmit.body.log.minutes === 10 && JSON.stringify(weeklySubmit.body.log.mutators) === '["night","crowds"]', 'weekly log carries ten minutes and both mutators');
+
+harness = makeContext(answerByPath(okAnswers));
+await playChallenge(harness, { ...DAILY_CONFIG, practice: true });
+ok(harness.calls.length === 0, 'practice challenge never calls the server');
+ok(harness.element.textContent === 'board.status.label  chal.practiceUnranked' && !harness.element.classList.contains('hidden'), 'practice result shows the not ranked status');
+
 console.log(`\n${pass} ok, ${fail} failed`);
 process.exit(fail ? 1 : 0);
