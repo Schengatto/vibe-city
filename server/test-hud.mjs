@@ -310,6 +310,20 @@ ok(hud.PICKER_AUTOCLOSE_MS === 4000 && hud.WEAPON_WHEEL_STEP_MS === 120, 'picker
   ok(hiddenNow('btnCar') && hudState() === null, 'a car left from the previous match does not linger');
   ok(domWrites > writesAfterReset, 'the first tick after a match end rewrites the dock');
 }
+{
+  context.cars = [];
+  context.player = { car: null, x: 0, y: 0, weaponIdx: 0, owned: ownedThree.slice() };
+  hud.updateActionDock(60000);
+  hud.resetActionDock();
+  hud.toggleWeaponPicker();
+  hud.updateActionDock(60100);
+  ok(!hud.isPickerOpen('weapon'), 'the first tick after a reset closes pickers again');
+  const dockCaches = vm.runInContext('[dockHiddenCache, dockTextCache, dockFlags]', context);
+  ok(dockCaches[0].weaponSlot === false && !('weaponSlot' in dockCaches[1]) && !('weaponSlot' in dockCaches[2]), 'hidden flags live only in the hidden cache');
+  ok(dockCaches[2].inCar === false && !('inCar' in dockCaches[0]) && !('inCar' in dockCaches[1]), 'dock flags live apart from the DOM caches');
+  ok(vm.runInContext('typeof dockState', context) === 'undefined', 'the shared dockState object is gone');
+  ok(readSource('hud.js').trimEnd().split('\n').length <= 200, 'hud.js does not grow past 200 lines');
+}
 
 const jsDir = new URL('../js/', import.meta.url);
 const sourcesWithWeaponBar = fs.readdirSync(jsDir).filter(name => name.endsWith('.js') && /wpnBar|updateWpnBar/i.test(fs.readFileSync(new URL(name, jsDir), 'utf8')));

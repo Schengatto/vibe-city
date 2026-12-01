@@ -31,6 +31,20 @@ console.log('# deploy workflow');
   ok(/for file in \$pure_files; do cp "js\/\$file" release\/sim\/; done/.test(deployWorkflow), 'stages every PURE_FILES entry into release/sim');
 }
 
+console.log('# release upload');
+{
+  const rootRsync = deployWorkflow.split('\n').find(line => /rsync .* release\/ "\$target\/"/.test(line)) || '';
+  ok(rootRsync !== '', 'workflow uploads the release root');
+  ok(/ --delete /.test(rootRsync), 'root upload deletes files removed from the release');
+  for (const runtimePath of ['.env', 'data', 'public', 'sim']) {
+    ok(rootRsync.includes(`--exclude ${runtimePath} `), `root upload keeps ${runtimePath} out of the sync`);
+  }
+  ok(!deployWorkflow.includes('--delete-excluded'), 'no upload ever deletes excluded paths');
+  for (const folder of ['public', 'sim']) {
+    ok(new RegExp(`rsync -az --delete [^\\n]*release/${folder}/ "\\$target/${folder}/"`).test(deployWorkflow), `${folder}/ upload mirrors with --delete`);
+  }
+}
+
 console.log('# PURE_FILES');
 {
   ok(Array.isArray(PURE_FILES) && PURE_FILES.includes('job-score.js'), 'job-score.js is a pure file');

@@ -74,7 +74,9 @@
   #shiftHud { max-width:100%; overflow:hidden; text-overflow:ellipsis; white-space:nowrap;
     font-size:18px; font-weight:bold; color:#ffd23a; background:rgba(0,0,0,.45); padding:4px 14px;
     border-radius:8px; text-shadow:0 2px 3px #000; }
-  body.touch #shiftHud { font-size:11px; padding:2px 8px; white-space:normal; text-align:center; }
+  body.touch #shiftHud { font-size:11px; padding:2px 8px; white-space:normal; text-align:center;
+    display:-webkit-box; -webkit-box-orient:vertical; -webkit-line-clamp:2; }
+  #hudCentre:has(#shiftHud:not(.hidden)) #missionLine { display:block; white-space:nowrap; }
   .shiftRow { display:flex; align-items:center; gap:10px; width:min(460px,92vw); padding:7px 0;
     border-bottom:1px solid rgba(255,255,255,.08); }
   .shiftJob { flex:1; text-align:left; font-weight:bold; }
@@ -715,7 +717,7 @@
     body.touch #hudTop { display:flex; flex-direction:column; align-items:flex-start; gap:6px;
       padding-right:calc(200px + env(safe-area-inset-right,0px)); }
     body.touch #hudRight { position:absolute; top:calc(8px + env(safe-area-inset-top,0px)); right:calc(10px + env(safe-area-inset-right,0px)); }
-    body.touch #hudCentre { align-items:flex-start; }
+    body.touch #hudCentre { align-items:flex-start; align-self:stretch; }
     body.touch #missionLine { display:-webkit-box; -webkit-box-orient:vertical; -webkit-line-clamp:2;
       white-space:normal; text-align:left; border-radius:9px; }
   }
