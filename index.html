@@ -84,11 +84,12 @@
   #comboMeter .combo-pips { color:#ffd23a; letter-spacing:2px; }
   #comboMeter .combo-next { min-width:0; overflow:hidden; text-overflow:ellipsis; font-size:12px; font-weight:normal; opacity:.85; }
   #comboMeter.max .combo-x, #comboMeter .combo-max { color:#ffd23a; text-shadow:0 0 8px rgba(255,210,58,.8); }
-  #comboMeter.pulse { animation:comboPulse .3s ease-out; }
+  #comboMeter .combo-x { display:inline-block; }
+  #comboMeter.pulse .combo-x { animation:comboPulse .3s ease-out; }
   #comboMeter.broken { background:rgba(190,24,24,.85); }
   #comboMeter.broken .combo-broken { overflow:hidden; text-overflow:ellipsis; }
   #comboMeter.broken.shake { animation:comboShake .4s linear, comboFlash .4s ease-out; }
-  @keyframes comboPulse { 0%,100% { transform:scale(1); } 40% { transform:scale(1.18); box-shadow:0 0 14px rgba(255,210,58,.8); } }
+  @keyframes comboPulse { 0%,100% { transform:scale(1); } 40% { transform:scale(1.4); color:#ffd23a; text-shadow:0 0 10px rgba(255,210,58,.9); } }
   @keyframes comboShake { 0%,100% { transform:translateX(0); } 20% { transform:translateX(-6px); }
     40% { transform:translateX(6px); } 60% { transform:translateX(-4px); } 80% { transform:translateX(4px); } }
   @keyframes comboFlash { from { background:rgba(255,40,40,1); box-shadow:0 0 16px rgba(255,40,40,.9); } }
@@ -736,6 +737,7 @@
       padding-right:calc(200px + env(safe-area-inset-right,0px)); }
     body.touch #hudRight { position:absolute; top:calc(8px + env(safe-area-inset-top,0px)); right:calc(10px + env(safe-area-inset-right,0px)); }
     body.touch #hudCentre { align-items:flex-start; align-self:stretch; }
+    body.touch #comboMeter .combo-next { display:none; }
     body.touch #missionLine { display:-webkit-box; -webkit-box-orient:vertical; -webkit-line-clamp:2;
       white-space:normal; text-align:left; border-radius:9px; }
   }

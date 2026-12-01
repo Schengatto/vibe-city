@@ -77,16 +77,15 @@ function comboShowBreak(reason, lostMultiplier) {
   comboBannerTimer = setTimeout(comboRenderMeter, COMBO_BREAK_BANNER_MS);
 }
 
-function comboShowStepUp(multiplier) {
+function comboShowStepUp() {
   comboRenderMeter();
   const meter = $('#comboMeter'); if (!meter || !comboActive()) return;
   comboRestartAnimation(meter, 'pulse', COMBO_PULSE_MS);
   sfx.coin();
-  toast(t('combo.up', { n: multiplier }));
 }
 
 gameEvents.on('run:start', comboRenderMeter);
 gameEvents.on('run:end', comboRenderMeter);
 gameEvents.on('job:complete', comboRenderMeter);
-gameEvents.on('combo:change', payload => comboShowStepUp(payload.multiplier));
+gameEvents.on('combo:change', comboShowStepUp);
 gameEvents.on('combo:break', payload => comboShowBreak(payload.reason, payload.multiplier));

@@ -11,7 +11,7 @@ const ok = (cond, msg) => { if (cond) { pass++; console.log('  OK ', msg); } els
 
 const STRINGS = {
   'combo.label': 'COMBO', 'combo.x': 'x{n}', 'combo.max': 'MAX', 'combo.next': 'next x{n}: {jobs} to go',
-  'combo.up': 'Combo x{n}!', 'combo.broken': 'COMBO BROKEN', 'combo.reason.down': 'down', 'combo.reason.fail': 'job failed',
+  'combo.broken': 'COMBO BROKEN', 'combo.reason.down': 'down', 'combo.reason.fail': 'job failed',
 };
 
 function makeContext() {
@@ -36,8 +36,6 @@ function makeContext() {
     var clearTimeout = id => { if (timers[id - 1]) timers[id - 1].live = false; };
     var flushTimers = ms => timers.filter(timer => timer.live && timer.ms === ms).forEach(timer => { timer.live = false; timer.callback(); });
     var sfx = { coins: 0, coin() { this.coins++; } };
-    var toasts = [];
-    var toast = message => toasts.push(message);
   `, context);
   for (const file of ['game-events.js', 'job-score.js', 'combo.js', 'run.js', 'combo-run.js', 'combo-meter.js']) {
     vm.runInContext(read('js/' + file), context, { filename: file });
@@ -95,7 +93,7 @@ console.log('3) step-up pulse, sfx and MAX');
   vm.runInContext('cleanJob(10)', context);
   ok(evaluate(context, 'meterText()') === 'COMBO x1 ▰▱ next x2: 1 to go' && evaluate(context, 'sfx.coins') === 0, 'one clean job fills one pip without a step-up');
   vm.runInContext('cleanJob(20)', context);
-  ok(evaluate(context, "classes.has('pulse')") && evaluate(context, 'sfx.coins') === 1 && evaluate(context, 'toasts[0]') === 'Combo x2!', 'step-up pulses, plays the coin and toasts');
+  ok(evaluate(context, "classes.has('pulse')") && evaluate(context, 'sfx.coins') === 1, 'step-up pulses and plays the coin');
   ok(evaluate(context, "timers.some(timer => timer.ms === 300)"), 'the pulse lasts 300 ms');
   for (let frame = 30; frame <= 110; frame += 10) vm.runInContext(`cleanJob(${frame})`, context);
   ok(evaluate(context, 'meterText()') === 'COMBO x5 MAX' && evaluate(context, "classes.has('max')"), 'eleven clean jobs show MAX in gold');
@@ -126,9 +124,12 @@ console.log('5) markup, i18n and source guards');
   const shiftPanel = html.slice(html.indexOf('<div id="shiftPanel"'), html.indexOf('<div id="racePanel"'));
   ok(shiftPanel.includes('data-i18n="combo.howto"'), 'how-to line is in #shiftPanel');
   ok(html.indexOf('src="js/combo-meter.js"') > html.indexOf('src="js/combo-run.js"'), 'combo-meter.js loads after combo-run.js');
+  ok(html.includes('#comboMeter.pulse .combo-x { animation:comboPulse .3s'), 'the 300 ms pulse scales the multiplier label only');
+  const portraitTouchBlock = html.slice(html.indexOf('body.touch #hudTop { display:flex; flex-direction:column'));
+  ok(portraitTouchBlock.slice(0, 900).includes('body.touch #comboMeter .combo-next { display:none; }'), 'portrait touch drops the next-step text');
   ok(source.split('\n').length <= 180, 'combo-meter.js stays within 180 lines');
   ok(!source.includes('innerHTML') && !/\/\/|\/\*/.test(source), 'combo-meter.js sets text with textContent and has no comments');
-  const keys = ['label', 'x', 'max', 'next', 'up', 'broken', 'reason.fail', 'reason.crash', 'reason.wanted', 'reason.down', 'howto'];
+  const keys = ['label', 'x', 'max', 'next', 'broken', 'reason.fail', 'reason.crash', 'reason.wanted', 'reason.down', 'howto'];
   for (const key of keys) ok(i18n.split(`'combo.${key}':`).length === 3, `combo.${key} is in STR.it and STR.en`);
 }
 
