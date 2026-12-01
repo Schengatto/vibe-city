@@ -153,6 +153,7 @@ const IMPORT_VALIDATORS = {
   [STORAGE_PREFIX + 'raceBests']: isImportedRaceBests,
   [STORAGE_PREFIX + 'mutatorsPick']: isImportedMutatorsPick,
   [STORAGE_PREFIX + 'careerXp']: isImportedCareerXp,
+  [STORAGE_PREFIX + 'achievements']: value => typeof achIsImportable === 'function' && achIsImportable(value),
 };
 
 function validatedImportText(key, text) {
