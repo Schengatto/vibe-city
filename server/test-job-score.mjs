@@ -14,7 +14,7 @@ let pass = 0, fail = 0;
 const ok = (cond, msg) => { if (cond) { pass++; console.log('  OK ', msg); } else { fail++; console.log('  XX FAIL:', msg); } };
 
 console.log('1) constants');
-ok(JOB_BASE_POINTS === 100 && SHIFT_MINUTES === 5 && SHIFT_RULES_VERSION === 1, 'base points, shift minutes and rules version');
+ok(JOB_BASE_POINTS === 100 && SHIFT_MINUTES === 5 && SHIFT_RULES_VERSION === 2, 'base points, shift minutes and rules version 2');
 
 console.log('2) jobScore');
 const taxi = { job: 'taxi', pay: 50, tip: 25, timerLeft: 40, timerTotal: 100 };
@@ -39,15 +39,23 @@ ok(scaledScores.every(score => score === 203), `same timerLeft/timerTotal ratio 
 
 console.log('4) shiftMedal');
 const medalCases = [
-  ['taxi', 0, null], ['taxi', 1499, null], ['taxi', 1500, 'bronze'], ['taxi', 2999, 'bronze'], ['taxi', 3000, 'silver'],
-  ['taxi', 4499, 'silver'], ['taxi', 4500, 'gold'], ['taxi', 99999, 'gold'],
-  ['pizza', 1500, 'bronze'], ['ambulance', 4500, 'gold'],
-  ['patrol', 1199, null], ['patrol', 1200, 'bronze'], ['patrol', 2400, 'silver'], ['patrol', 3599, 'silver'], ['patrol', 3600, 'gold'],
-  ['fire', 1200, 'bronze'], ['fire', 3600, 'gold'], ['bus', 99999, null],
+  ['taxi', 0, null], ['taxi', 2499, null], ['taxi', 2500, 'bronze'], ['taxi', 5999, 'bronze'], ['taxi', 6000, 'silver'],
+  ['taxi', 10999, 'silver'], ['taxi', 11000, 'gold'], ['taxi', 99999, 'gold'],
+  ['pizza', 2500, 'bronze'], ['ambulance', 11000, 'gold'],
+  ['patrol', 1999, null], ['patrol', 2000, 'bronze'], ['patrol', 4500, 'silver'], ['patrol', 7999, 'silver'], ['patrol', 8000, 'gold'],
+  ['fire', 2000, 'bronze'], ['fire', 8000, 'gold'], ['bus', 99999, null],
 ];
 for (const [job, score, expected] of medalCases) ok(shiftMedal(job, score) === expected, `${job} ${score} -> ${expected}`);
 
 console.log('5) thresholds');
+const RULES_2_THRESHOLDS = {
+  taxi: { bronze: 2500, silver: 6000, gold: 11000 },
+  pizza: { bronze: 2500, silver: 6000, gold: 11000 },
+  ambulance: { bronze: 2500, silver: 6000, gold: 11000 },
+  patrol: { bronze: 2000, silver: 4500, gold: 8000 },
+  fire: { bronze: 2000, silver: 4500, gold: 8000 },
+};
+ok(JSON.stringify(MEDAL_THRESHOLDS) === JSON.stringify(RULES_2_THRESHOLDS), 'rules-2 threshold table');
 for (const [job, levels] of Object.entries(MEDAL_THRESHOLDS))
   ok(levels.bronze < levels.silver && levels.silver < levels.gold, `${job} thresholds strictly increasing`);
 ok(Object.keys(MEDAL_THRESHOLDS).join(',') === 'taxi,pizza,ambulance,patrol,fire', 'the five jobs are covered');
@@ -56,7 +64,7 @@ console.log('6) loads in a bare vm context');
 const bareContext = vm.createContext({});
 vm.runInContext(fs.readFileSync(modulePath, 'utf8'), bareContext);
 ok(vm.runInContext('jobScore({ job: "taxi", pay: 50, tip: 25, timerLeft: 40, timerTotal: 100 })', bareContext) === 203, 'jobScore works in vm.createContext({})');
-ok(vm.runInContext('shiftMedal("patrol", 2400)', bareContext) === 'silver', 'shiftMedal works in vm.createContext({})');
+ok(vm.runInContext('shiftMedal("patrol", 4500)', bareContext) === 'silver', 'shiftMedal works in vm.createContext({})');
 
 console.log(`\n${pass} passed, ${fail} failed`);
 process.exit(fail ? 1 : 0);

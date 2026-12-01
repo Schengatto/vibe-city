@@ -168,7 +168,7 @@ runModes.shift = {
       mode: 'shift', job: state.job, titleKey: complete ? 'shift.done' : 'shift.abandoned', score: state.score,
       medal: complete ? shiftMedal(state.job, state.score) : null, bestBefore,
       newBest: complete && !hasRunMutators() && state.score > (bestBefore === null ? 0 : bestBefore), complete,
-      stats: [{ key: 'shift.jobsDone', value: state.jobsDone }, { key: 'shift.jobsFailed', value: state.jobsFailed }],
+      stats: [{ key: 'shift.jobsDone', value: state.jobsDone }, { key: 'shift.jobsFailed', value: state.jobsFailed }, ...(complete ? comboResultRows() : [])],
     };
   },
   resultIcon: result => SHIFT_JOB_ICONS[result.job],
@@ -184,10 +184,10 @@ runModes.shift = {
 
 gameEvents.on('job:complete', payload => {
   if (!isShiftRun() || !runState || runState.ended || payload.job !== runState.job) return;
-  const points = Math.round(jobScore(payload) * runScoreMultiplier(payload));
-  runState.score += points;
-  runState.jobsDone++;
-  scorePop(points, player.x, player.y);
+  const multiplier = runScoreMultiplier(payload);
+  const points = Math.round(jobScore(payload) * multiplier);
+  runState.score += points; runState.jobsDone++;
+  scorePop(points, player.x, player.y, multiplier);
   updateShiftHud();
 });
 

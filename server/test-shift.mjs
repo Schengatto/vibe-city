@@ -12,7 +12,7 @@ const ok = (cond, msg) => { if (cond) { pass++; console.log('  OK ', msg); } els
 const context = vm.createContext(stubs.makeSimStubs('PSHIFT', 900, { setTimeout, clearTimeout, setInterval, clearInterval }));
 vm.runInContext(BUNDLE, context, { timeout: 5000 });
 vm.runInContext("LANG = 'en'; var SVG_NAMESPACE = 'http://www.w3.org/2000/svg';", context);
-for (const file of ['job-score.js', 'run.js', 'shift.js', 'medal-track.js']) vm.runInContext(fs.readFileSync(path.join(JS_DIR, file), 'utf8'), context, { filename: file });
+for (const file of ['job-score.js', 'combo.js', 'run.js', 'shift.js', 'medal-track.js', 'combo-run.js']) vm.runInContext(fs.readFileSync(path.join(JS_DIR, file), 'utf8'), context, { filename: file });
 vm.runInContext(`
   var armCalls = 0;
   function armMissionForCar() { armCalls++; }
@@ -71,20 +71,27 @@ exec(`gameEvents.emit('job:complete', ${JSON.stringify(taxiComplete)}); addScore
 ok(run('pops.length') === 1 && run('pops[0].text') === '+' + expectedPoints, 'a scored shift job leaves exactly one pop, with the shift points');
 exec('pops.length = 0; runConfig = null; addScore(150, player.x, player.y)');
 ok(run('pops.length') === 1 && run('pops[0].text') === '+150', 'free play still pops the trophy points');
+resetRun('taxi');
+exec(`pops.length = 0; runScoreMultiplier = () => 3; gameEvents.emit('job:complete', ${JSON.stringify(taxiComplete)})`);
+ok(run('pops[0].text') === '+' + expectedPoints * 3 + ' x3', 'a combo job pops the points and the multiplier');
 exec('MP = savedMultiplayerState; pops.length = 0');
 
 console.log('3) HUD, medals and result');
 resetRun('taxi');
-exec('runState.score = 2340; runState.jobsDone = 7; runState.jobsFailed = 1');
+exec('runState.score = 2640; runState.jobsDone = 7; runState.jobsFailed = 1');
 const hudText = run('runModes.shift.hud(runState)');
-ok(hudText.includes('2,340') && hudText.includes('✓ 7') && hudText.includes('✗ 1') && hudText.includes('🥈') && hudText.includes('3,000'), `HUD shows score, counts and next medal (${hudText})`);
-ok(run("nextShiftMedal('taxi', 4500)") === null, 'no next medal once gold is reached');
+ok(hudText.includes('2,640') && hudText.includes('✓ 7') && hudText.includes('✗ 1') && hudText.includes('🥈') && hudText.includes('6,000'), `HUD shows score, counts and next medal (${hudText})`);
+ok(run("nextShiftMedal('taxi', 11000)") === null, 'no next medal once gold is reached');
+exec("comboRun = { streak: 0, multiplier: 1, best: 4, breaks: 2, lastBreakFrame: 90 }");
 const completed = run("runModes.shift.result(runState, 'time')");
 ok(completed.medal === 'bronze' && completed.complete === true && completed.newBest === true, 'complete shift earns a medal from its score');
-ok(run("(() => { runState.score = 3100; return runModes.shift.result(runState, 'time'); })()").medal === 'silver', 'higher score earns the silver medal');
+ok(run("(() => { runState.score = 6100; return runModes.shift.result(runState, 'time'); })()").medal === 'silver', 'higher score earns the silver medal');
 ok(completed.stats[0].value === 7 && completed.stats[1].value === 1, 'result carries jobs done and failed');
+ok(JSON.stringify(completed.stats.slice(2)) === JSON.stringify([{ key: 'combo.best', value: 'x4' }, { key: 'combo.breaks', value: 2 }]), 'complete result carries the combo rows');
 const abandoned = run("runModes.shift.result(runState, 'quit')");
 ok(abandoned.medal === null && abandoned.complete === false && abandoned.newBest === false && abandoned.titleKey === 'shift.abandoned', 'abandoned shift has no medal and no best');
+ok(abandoned.stats.length === 2, 'abandoned result has no combo rows');
+exec('comboRun = null');
 
 console.log('4) shift start seats the player in the right vehicle');
 const startedVehicles = {};
@@ -183,7 +190,7 @@ run(`(() => {
   globalRegistry = registry;
   $ = selector => registry[selector] || null;
   store.get = (key, fallback) => key === 'shiftBests'
-    ? { taxi: { score: 3420, medal: 'silver', jobs: 9, rules: SHIFT_RULES_VERSION, date: 1 }, fire: { score: 900, medal: null, jobs: 3, rules: 0, date: 1 } }
+    ? { taxi: { score: 6420, medal: 'silver', jobs: 9, rules: SHIFT_RULES_VERSION, date: 1 }, fire: { score: 900, medal: null, jobs: 3, rules: 1, date: 1 } }
     : fallback;
   renderShiftPanel();
   return true;
@@ -203,17 +210,17 @@ ok(panel.length === 5, 'five job rows');
 ok(panel.every(row => row.tag === 'job' && row.goClass === 'job-go' && row.go === run("t('shift.start')")), 'each row is a job button with the start label');
 ok(JSON.stringify(panel.map(row => row.icon)) === JSON.stringify(['taxi', 'pizza', 'ambulance', 'police-car', 'fire-truck']) && panel.every(row => row.iconClass === 'job-ico'), 'job icons follow the sprite names');
 ok(panel[0].name === run("t('shift.job.taxi')") && !/[\u{1F300}-\u{1FAFF}]/u.test(panel[0].name), 'job name has no emoji');
-ok(panel[0].best === run("t('shift.best', { score: '3,420' })") && panel[0].best.includes('3,420') && panel[0].bestClass === 'job-best', `taxi shows its record (${panel[0].best})`);
-ok(panel[0].next === run("t('shift.goal.gold', { score: '4,500' })") && panel[0].next.includes('4,500'), `taxi next goal is gold (${panel[0].next})`);
+ok(panel[0].best === run("t('shift.best', { score: '6,420' })") && panel[0].best.includes('6,420') && panel[0].bestClass === 'job-best', `taxi shows its record (${panel[0].best})`);
+ok(panel[0].next === run("t('shift.goal.gold', { score: '11,000' })") && panel[0].next.includes('11,000'), `taxi next goal is gold (${panel[0].next})`);
 ok(JSON.stringify(panel[0].medals.map(medal => medal.name)) === JSON.stringify(['medal-fill', 'medal-fill', 'medal']), 'taxi earned bronze and silver, gold is an outline');
-ok(panel[0].medals[2].cls.includes('missing') && panel[0].medals[2].tooltip === run("t('shift.medalAt.gold', { score: '4,500' })") && panel[0].medals[2].tooltip.includes('4,500'), 'missing gold medal tooltip carries its threshold');
+ok(panel[0].medals[2].cls.includes('missing') && panel[0].medals[2].tooltip === run("t('shift.medalAt.gold', { score: '11,000' })") && panel[0].medals[2].tooltip.includes('11,000'), 'missing gold medal tooltip carries its threshold');
 ok(panel[0].medals[0].tooltip === run("t('shift.medalTaken.bronze')") && !panel[0].medals[0].cls.includes('missing'), 'earned medal tooltip says taken');
 ok(panel[0].medalCount === run("t('shift.medalCount', { n: 2 })"), 'medals group carries the count label');
-ok(panel[1].best === run("t('shift.noBest')") && panel[1].next === run("t('shift.goal.bronze', { score: '1,500' })"), 'job with no entry shows no record and the bronze goal');
+ok(panel[1].best === run("t('shift.noBest')") && panel[1].next === run("t('shift.goal.bronze', { score: '2,500' })"), 'job with no entry shows no record and the bronze goal');
 ok(panel[1].medals.every(medal => medal.name === 'medal' && medal.cls.includes('missing')), 'no entry means three missing medals');
 ok(panel[4].best.includes('900') && panel[4].bestClass.includes('old') && panel[4].bestTitle === run("t('shift.oldRules')"), 'old-rules record keeps its score with the old style and tooltip');
-ok(panel[4].medals.every(medal => medal.name === 'medal') && panel[4].next === run("t('shift.goal.bronze', { score: '1,200' })"), 'old-rules record earns no medals and aims at bronze');
-exec("store.get = (key, fallback) => key === 'shiftBests' ? { patrol: { score: 3900, medal: 'gold', jobs: 9, rules: SHIFT_RULES_VERSION, date: 1 } } : fallback; globalRegistry['#shiftList'].children = []; renderShiftPanel()");
+ok(panel[4].medals.every(medal => medal.name === 'medal') && panel[4].next === run("t('shift.goal.bronze', { score: '2,000' })"), 'old-rules record earns no medals and aims at bronze');
+exec("store.get = (key, fallback) => key === 'shiftBests' ? { patrol: { score: 8900, medal: 'gold', jobs: 9, rules: SHIFT_RULES_VERSION, date: 1 } } : fallback; globalRegistry['#shiftList'].children = []; renderShiftPanel()");
 const goldRow = run("globalRegistry['#shiftList'].children[3].children[1].children[1].children[1].textContent");
 ok(goldRow === run("t('shift.goal.all')"), 'gold record shows all medals');
 run("globalRegistry['#shiftList'].children[2].onclick()");
@@ -236,13 +243,13 @@ const finishShift = (config, score, outcome = 'time') => run(`(() => {
   return { result: shownResults[0], bests: savedBests };
 })()`);
 exec('var shownResults = []');
-let finished = finishShift({}, 3100);
-ok(finished.bests.taxi && finished.bests.taxi.score === 3100 && finished.bests.taxi.medal === 'silver' && finished.bests.taxi.jobs === 6 && finished.bests.taxi.rules === run('SHIFT_RULES_VERSION') && Number.isFinite(finished.bests.taxi.date), 'first complete shift writes the best with score, medal, jobs, rules and date');
+let finished = finishShift({}, 6100);
+ok(finished.bests.taxi && finished.bests.taxi.score === 6100 && finished.bests.taxi.medal === 'silver' && finished.bests.taxi.jobs === 6 && finished.bests.taxi.rules === run('SHIFT_RULES_VERSION') && Number.isFinite(finished.bests.taxi.date), 'first complete shift writes the best with score, medal, jobs, rules and date');
 ok(finished.result.bestBefore === null && finished.result.newBest === true, 'first shift has no previous best');
-finished = finishShift({}, 1200);
-ok(finished.bests.taxi.score === 3100 && finished.bests.taxi.medal === 'silver' && finished.result.newBest === false && finished.result.bestBefore === 3100, 'a lower score keeps the stored best and medal');
-finished = finishShift({}, 4600);
-ok(finished.bests.taxi.score === 4600 && finished.bests.taxi.medal === 'gold' && finished.result.newBest === true, 'a higher score overwrites the best and raises the medal');
+finished = finishShift({}, 2400);
+ok(finished.bests.taxi.score === 6100 && finished.bests.taxi.medal === 'silver' && finished.result.newBest === false && finished.result.bestBefore === 6100, 'a lower score keeps the stored best and medal');
+finished = finishShift({}, 11600);
+ok(finished.bests.taxi.score === 11600 && finished.bests.taxi.medal === 'gold' && finished.result.newBest === true, 'a higher score overwrites the best and raises the medal');
 exec("savedBests.taxi.medal = 'gold'; savedBests.taxi.score = 3000");
 finished = finishShift({}, 3200);
 ok(finished.bests.taxi.score === 3200 && finished.bests.taxi.medal === 'gold', 'the best medal never downgrades when a higher score earns a lower medal');
