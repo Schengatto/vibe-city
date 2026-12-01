@@ -20,28 +20,26 @@ addEventListener('keydown', e => {
   if (e.code === 'KeyT' && !e.repeat && net.mode && started) { toggleEmoteBar(); return; }
   if (emoteState.barOpen && /^Digit[1-8]$/.test(e.code)) { sendEmote(+e.code.slice(5) - 1); return; }
   keys[e.code] = true;
-  if (e.code === 'KeyE') { initAudio(); toggleCar(); }
-  if (e.code === 'Space' && !e.repeat) { initAudio(); hornOrSiren(); }
-  if (e.code === 'KeyM' && !e.repeat) { initAudio(); toggleMissions(); }
+  if (e.code === 'KeyE') { initAudio(); queueSimAction(SIM_ACTION.car); }
+  if (e.code === 'Space' && !e.repeat) { initAudio(); queueSimAction(SIM_ACTION.horn); }
+  if (e.code === 'KeyM' && !e.repeat) { initAudio(); queueSimAction(SIM_ACTION.jobs); }
   if (e.code === 'KeyH' && !e.repeat) toggleHelp();
 
   if (e.code.startsWith('Digit')) {
     const i = +e.code.slice(5) - 1;
-    if (i >= 0 && i < WEAPONS.length) { initAudio(); weaponKey(i); }
+    if (i >= 0 && i < WEAPONS.length) { initAudio(); queueWeaponKey(i); }
     else if (e.code === 'Digit8' && netActive()) { initAudio(); vestKey(); }
   }
   if (['ArrowUp','ArrowDown','ArrowLeft','ArrowRight','Space'].includes(e.code)) e.preventDefault();
 });
 addEventListener('keyup', e => { keys[e.code] = false; });
-addEventListener('blur', () => { for (const k in keys) keys[k] = false; mDownL = false; mClicked = false; });
+addEventListener('blur', () => releaseHeldInput(true));
 canvas.addEventListener('mousemove', e => { mouseX = e.clientX; mouseY = e.clientY; });
-canvas.addEventListener('mousedown', e => { if (e.button === 0) { initAudio(); mDownL = true; mClicked = true; } });
-addEventListener('mouseup', e => { if (e.button === 0) mDownL = false; });
+canvas.addEventListener('mousedown', e => { if (e.button === 0) { initAudio(); writeFireInput(true, true); } });
+addEventListener('mouseup', e => { if (e.button === 0) writeFireInput(false, false); });
 canvas.addEventListener('contextmenu', e => e.preventDefault());
 canvas.addEventListener('wheel', e => { if (started && !paused) cycleWeaponByWheel(e.deltaY, performance.now()); }, { passive: true });
 const touchHeld = {};                              // "keys" held by the virtual stick
-const held = (...codes) => codes.some(c => keys[c] || touchHeld[c]);
-const mouseWX = () => mouseX + camX, mouseWY = () => mouseY + camY;
 
 // ---------- Touch controls (mobile) ----------
 // Left half of the screen: virtual stick to move; while driving the stick points at the
@@ -127,8 +125,7 @@ function applyTouchInput() {
   const ax = (player.car ? player.car.x : player.x) - camX;
   const ay = (player.car ? player.car.y : player.y) - camY;
   mouseX = ax + Math.cos(touchAim) * 130; mouseY = ay + Math.sin(touchAim) * 130;
-  mDownL = firing;
-  if (firing || touchTap) mClicked = true;
+  writeFireInput(firing, firing || touchTap);
   touchTap = false;
 }
 // On-screen action buttons.
@@ -138,8 +135,8 @@ function bindBtn(id, fn) {
   el.addEventListener('touchstart', e => { e.preventDefault(); e.stopPropagation(); enterTouchMode(); initAudio(); fn(); }, { passive: false });
   el.addEventListener('mousedown', e => { e.preventDefault(); initAudio(); fn(); });
 }
-bindBtn('btnCar', toggleCar);
-bindBtn('btnHorn', hornOrSiren);
+bindBtn('btnCar', () => queueSimAction(SIM_ACTION.car));
+bindBtn('btnHorn', () => queueSimAction(SIM_ACTION.horn));
 bindBtn('btnWeapon', toggleWeaponPicker);
 bindBtn('btnEmote', toggleEmoteBar);
 

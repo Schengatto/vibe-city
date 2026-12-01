@@ -43,7 +43,7 @@ const context = {
   netActive: () => false,
   peaceMode: () => false,
   nearGunshop: () => null,
-  weaponKey: index => weaponCalls.push(index),
+  queueWeaponKey: index => weaponCalls.push(index),
   vestKey: () => { vestCalls++; },
   ARMOR_MAX: 100,
   VEST_PRICE: 60,
