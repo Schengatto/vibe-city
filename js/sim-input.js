@@ -45,6 +45,19 @@ function releaseHeldInput(dropFireEdge) {
   if (netActive()) mClicked = false;
 }
 
+function releaseTouchStick(stick, pad) {
+  stick.id = null;
+  stick.dx = stick.dy = 0;
+  padHide(pad);
+}
+
+function releaseTouchSticks() {
+  releaseTouchStick(lStick, padL);
+  releaseTouchStick(rStick, padR);
+  for (const code in touchHeld) touchHeld[code] = false;
+  touchDrive.active = false;
+}
+
 const SIM_ACTION_RUNNERS = {
   [SIM_ACTION.car]: () => toggleCar(),
   [SIM_ACTION.horn]: () => hornOrSiren(),

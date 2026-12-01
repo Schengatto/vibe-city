@@ -127,5 +127,26 @@ windowListeners.blur();
 ok(!read('mDownL') && !read('mClicked'), 'blur releases fire and drops the edge in multiplayer');
 networked = false;
 
+console.log('7) blur releases the touch sticks');
+context.frame = 0;
+const touchEvent = (type, touches) => canvasListeners[type]({ changedTouches: touches, preventDefault: () => {} });
+touchEvent('touchstart', [{ identifier: 1, clientX: 100, clientY: 300 }, { identifier: 2, clientX: 600, clientY: 300 }]);
+touchEvent('touchmove', [{ identifier: 1, clientX: 100, clientY: 200 }]);
+read('applyTouchInput()');
+ok(read('touchHeld.KeyW') && read('heldDirBits()') !== 0, 'left stick pushed up holds a direction');
+windowListeners.blur();
+ok(read('lStick.id === null && rStick.id === null'), 'blur clears both stick ids');
+ok(!read('Object.values(touchHeld).some(Boolean)'), 'blur clears every touch-held direction');
+read('applyTouchInput()');
+ok(read('heldDirBits()') === 0, 'no direction is held after blur');
+context.player.car = { x: 100, y: 100 };
+touchEvent('touchstart', [{ identifier: 3, clientX: 100, clientY: 300 }]);
+touchEvent('touchmove', [{ identifier: 3, clientX: 100, clientY: 200 }]);
+read('applyTouchInput()');
+ok(read('touchDrive.active'), 'left stick steers while driving');
+windowListeners.blur();
+ok(!read('touchDrive.active'), 'blur stops touch driving');
+context.player.car = null;
+
 console.log(`\n${pass} passed, ${fail} failed`);
 process.exit(fail ? 1 : 0);
