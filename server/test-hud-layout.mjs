@@ -7,6 +7,7 @@ const ok = (cond, msg) => { if (cond) { pass++; console.log('  OK ', msg); } els
 const html = readSource('../index.html');
 const renderSource = readSource('render.js');
 const uiSource = readSource('ui.js');
+const raceSource = readSource('race.js');
 const inputSource = readSource('input.js');
 const i18nSource = readSource('i18n.js');
 
@@ -34,6 +35,14 @@ ok(/onClick\('pauseMissions'/.test(uiSource) && /onClick\('pauseLadder'/.test(ui
 ok(!renderSource.includes('roundRect(vw / 2 - tw / 2 - 12, 10,'), 'render.js no longer draws the mission box on the canvas');
 ok(renderSource.includes('setMissionLine('), 'render.js feeds the DOM mission line');
 ok(/hudBandBottom\(\)/.test(renderSource), 'gunshop box offsets itself with hudBandBottom()');
+const raceHudSource = raceSource.slice(raceSource.indexOf('function drawRaceHud()'), raceSource.indexOf('function drawRaceGhost()'));
+ok(/top = hudBandBottom\(\) \+ 8/.test(raceHudSource), 'race box offsets itself with hudBandBottom()');
+ok(!/roundRect\([^,]+, 10,/.test(raceHudSource) && !/, 30\)/.test(raceHudSource), 'race box has no fixed top or baseline');
+ok(/#hudCentre:has\(#shiftHud:not\(\.hidden\)\) #missionLine \{[^}]*display:block; white-space:nowrap/.test(html), 'mission line clamps to one line while the shift row is visible');
+ok(/body\.touch #hudCentre \{[^}]*align-self:stretch/.test(html), 'narrow touch centre zone takes the column width, so the clamped line ellipsises');
+const touchShiftRule = html.match(/body\.touch #shiftHud \{[^}]*\}/)[0];
+ok(/display:-webkit-box/.test(touchShiftRule) && /-webkit-line-clamp:2/.test(touchShiftRule), 'touch shift row clamps to two lines');
+ok(/\n  #missionLine \{[^}]*white-space:nowrap/.test(html) && /\n  #shiftHud \{[^}]*white-space:nowrap/.test(html), 'desktop mission and shift rows stay on one line');
 
 ok(i18nSource.split("'pause.missions'").length === 3 && i18nSource.split("'pause.ladder'").length === 3, 'pause.missions and pause.ladder exist in both languages');
 

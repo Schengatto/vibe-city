@@ -1,13 +1,13 @@
 const SHIFT_MINUTES = 5;
-const SHIFT_RULES_VERSION = 1;
+const SHIFT_RULES_VERSION = 2;
 const JOB_BASE_POINTS = 100;
 
 const MEDAL_THRESHOLDS = {
-  taxi: { bronze: 1500, silver: 3000, gold: 4500 },
-  pizza: { bronze: 1500, silver: 3000, gold: 4500 },
-  ambulance: { bronze: 1500, silver: 3000, gold: 4500 },
-  patrol: { bronze: 1200, silver: 2400, gold: 3600 },
-  fire: { bronze: 1200, silver: 2400, gold: 3600 },
+  taxi: { bronze: 2500, silver: 6000, gold: 11000 },
+  pizza: { bronze: 2500, silver: 6000, gold: 11000 },
+  ambulance: { bronze: 2500, silver: 6000, gold: 11000 },
+  patrol: { bronze: 2000, silver: 4500, gold: 8000 },
+  fire: { bronze: 2000, silver: 4500, gold: 8000 },
 };
 
 function jobScore({ job, pay, tip, timerLeft, timerTotal } = {}) {
