@@ -1507,7 +1507,7 @@ function update() {
   updateRescue();
   updatePatrol();
   updateFirejob();
-  if (typeof runConfig !== 'undefined' && runConfig && runConfig.mode === 'shift') updateShiftRecovery();
+  if (typeof isShiftRun === 'function' && isShiftRun()) updateShiftRecovery();
   if (typeof runConfig !== 'undefined' && runConfig && runConfig.mode === 'race') updateRace();
   if (survivalRun) survivalTick();
   updateArmy();

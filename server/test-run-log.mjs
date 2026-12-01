@@ -76,12 +76,13 @@ console.log('2) truncated log');
 context.truncatedState = { ...scriptedState, logTruncated: true };
 ok(evaluate(context, 'encodeShiftLog(truncatedState, 18000)') === null, 'null when logTruncated');
 
-console.log('3) bus-recorded shift accepted by the real shift validator');
-context = makeContext();
-vm.runInContext(`
+function playTaxiBusRun(config) {
+  const busContext = makeContext();
+  busContext.configForTest = config;
+  vm.runInContext(`
   gameEvents.enabled = true;
   matchElapsedFrames = 60;
-  runConfig = { mode: 'shift', job: 'taxi', minutes: 5, roomCode: 'PSHIFT', mutators: [] };
+  runConfig = JSON.parse(JSON.stringify(configForTest));
   startRun();
   gameEvents.on('job:complete', payload => { if (payload.job === runState.job) runState.score += jobScore(payload); });
   const at = (frame, type, payload) => { matchElapsedFrames = 60 + frame; gameEvents.emit(type, payload); };
@@ -99,9 +100,14 @@ vm.runInContext(`
   at(1310, 'job:pickup', { job: 'taxi', x: 1000, y: 1000 });
   at(1310, 'job:start', { job: 'taxi', x: 1000, y: 1000, pay: 35, timerTotal: 560 });
   at(1700, 'job:complete', { job: 'taxi', x: 1000, y: 1800.2, pay: 35, tip: 20, timerLeft: 170, timerTotal: 560, distance: 800.2 });
-  matchElapsedFrames = 60 + 18000;
-`, context);
-const busLog = evaluate(context, 'encodeShiftLog(runState, matchElapsedFrames - runState.startFrame)');
+  matchElapsedFrames = 60 + configForTest.minutes * 3600;
+`, busContext);
+  return busContext;
+}
+
+console.log('3) bus-recorded shift accepted by the real shift validator');
+context = playTaxiBusRun({ mode: 'shift', job: 'taxi', minutes: 5, roomCode: 'PSHIFT', mutators: [] });
+const busLog = evaluate(context, 'encodeShiftLog(runState, matchElapsedFrames - runState.startFrame, runConfig)');
 ok(busLog.frames === 18000 && busLog.events.length === 11, 'frames counted from the run start, eleven tuples encoded');
 ok(same(busLog.events.find(tuple => tuple[0] === 'vd'), ['vd', 320, 8]), 'damage under the run.js minimum is not recorded, the rest is rounded');
 const startedAt = Date.UTC(2026, 10, 25, 12);
@@ -109,6 +115,35 @@ const run = { mode: 'shift', job: 'taxi', roomCode: 'PSHIFT', mutators: [], star
 const verdict = validateRun({ run, log: busLog, name: 'ADA', now: startedAt + 300000 + 5000 });
 ok(verdict.ok === true && verdict.value === busLog.score && busLog.score > 0, 'shift validator accepts the encoded log (' + JSON.stringify(verdict) + ')');
 ok(same(verdict.boards, ['shift:taxi:all', 'shift:taxi:2026-W48']), 'validator answers the taxi boards');
+
+console.log('4) daily challenge log takes minutes and mutators from the challenge and passes validateChallenge');
+const { validateChallenge } = require('./validators/challenge.js');
+const { loadPureScript } = require('./pure-scripts.js');
+const { challengeById, currentChallengeIds, CHALLENGE_DAY_MS } = loadPureScript('challenge-def.js', ['challengeById', 'currentChallengeIds', 'CHALLENGE_DAY_MS']);
+const firstChallengeNoon = Date.UTC(2026, 11, 1, 12);
+const taxiDailyNoon = Array.from({ length: 60 }, (_, dayIndex) => firstChallengeNoon + dayIndex * CHALLENGE_DAY_MS).find(noonMs => {
+  const def = challengeById(currentChallengeIds(noonMs).daily);
+  return def && def.job === 'taxi' && !def.mutators.includes('tightClock');
+});
+const dailyDef = JSON.parse(JSON.stringify(challengeById(currentChallengeIds(taxiDailyNoon).daily)));
+const dailyConfig = { mode: 'daily', challengeId: dailyDef.id, job: 'taxi', minutes: dailyDef.minutes, roomCode: dailyDef.roomCode, mutators: dailyDef.mutators };
+const dailyContext = playTaxiBusRun(dailyConfig);
+const dailyLog = evaluate(dailyContext, 'encodeShiftLog(runState, matchElapsedFrames - runState.startFrame, runConfig)');
+ok(dailyLog.minutes === dailyDef.minutes && same(dailyLog.mutators, dailyDef.mutators), 'log header carries the daily minutes and mutators (' + dailyDef.id + ')');
+const dailyRun = { mode: 'daily', challengeId: dailyDef.id, job: 'taxi', roomCode: dailyDef.roomCode, mutators: dailyDef.mutators, startedAt: taxiDailyNoon, nonce: 'nonce' };
+const dailyVerdict = validateChallenge({ run: dailyRun, log: dailyLog, now: taxiDailyNoon + dailyDef.minutes * 60000 + 5000 });
+ok(dailyVerdict.ok === true && dailyVerdict.value === dailyLog.score, 'validateChallenge accepts the daily log (' + JSON.stringify(dailyVerdict) + ')');
+ok(same(dailyVerdict.boards, [dailyDef.id]), 'daily verdict answers the challenge board');
+const shiftHeaderLog = evaluate(dailyContext, 'encodeShiftLog(runState, 10, null)');
+ok(shiftHeaderLog.minutes === 5 && same(shiftHeaderLog.mutators, []), 'without a config the log keeps the plain shift header');
+
+const weeklyContext = makeContext();
+const weeklyLog = evaluate(weeklyContext, `(() => {
+  runConfig = { mode: 'weekly', challengeId: 'weekly:2026-W49', job: 'pizza', minutes: 10, roomCode: 'WEEKLY', mutators: ['night', 'crowds'] };
+  startRun();
+  return encodeShiftLog(runState, 600, runConfig);
+})()`);
+ok(weeklyLog.minutes === 10 && same(weeklyLog.mutators, ['night', 'crowds']), 'weekly log header carries ten minutes and both mutators');
 
 console.log(`\n${pass} ok, ${fail} failed`);
 process.exit(fail ? 1 : 0);

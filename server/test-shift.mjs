@@ -281,5 +281,33 @@ console.log('medal track view');
   ok(beyond.end === 8000 && beyond.fill === 1 && beyond.previousAt === 1, 'a best past the headroom stretches the track and clamps the marker');
 }
 
+console.log('challenge run modes');
+{
+  vm.runInContext(fs.readFileSync(path.join(JS_DIR, 'challenge-run.js'), 'utf8'), context, { filename: 'challenge-run.js' });
+  const dailyConfig = { mode: 'daily', challengeId: 'daily:2026-12-04', job: 'taxi', minutes: 5, roomCode: 'PSHIFT', mutators: ['glassCars'] };
+  const challenge = run(`(() => {
+    gameEvents.enabled = true;
+    savedBests = {};
+    runConfig = ${JSON.stringify(dailyConfig)};
+    runState = { mode: 'daily', job: 'taxi', score: 0, jobsDone: 0, jobsFailed: 0, startFrame: 0, log: [], logTruncated: false, ended: false };
+    const shiftRun = isShiftRun();
+    gameEvents.emit('job:complete', ${JSON.stringify(taxiComplete)});
+    const scored = runState.score;
+    shownResults = [];
+    showRunResult = result => shownResults.push(result);
+    finishRun('time');
+    return { shiftRun, scored, result: shownResults[0], bests: savedBests, hud: runModes.daily.hud(runState) };
+  })()`);
+  ok(challenge.shiftRun === true, 'a daily run counts as a shift-scored run');
+  ok(challenge.scored === expectedPoints, 'daily job completions use shift scoring');
+  ok(challenge.result.mode === 'daily' && challenge.result.titleKey === 'chal.done.daily' && challenge.result.complete === true
+    && challenge.result.medal === null && challenge.result.newBest === false, 'the daily result keeps its mode and leaves medal and best to the challenge layer');
+  ok(Object.keys(challenge.bests).length === 0, 'a challenge run never writes shiftBests');
+  ok(typeof challenge.hud === 'string' && challenge.hud.length > 0, 'the daily HUD reuses the shift HUD');
+  ok(run("typeof runModes.weekly.start === 'function' && runModes.weekly.result === runModes.daily.result"), 'weekly shares the challenge mode');
+  const abandoned = run(`(() => { runState.ended = false; shownResults = []; finishRun('quit'); return shownResults[0]; })()`);
+  ok(abandoned.titleKey === 'shift.abandoned' && abandoned.complete === false, 'an abandoned challenge uses the shift abandoned title');
+}
+
 console.log(fail === 0 ? `\n✅  ${pass} ok, 0 fail` : `\n❌  ${pass} ok, ${fail} FAIL`);
 process.exit(fail === 0 ? 0 : 1);
