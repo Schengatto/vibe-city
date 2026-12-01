@@ -92,7 +92,7 @@ function loop(nowT) {
 // =========================================================
 //  MAIN MENU · SETTINGS · HIGH SCORES · PAUSE
 // =========================================================
-const PANELS = ['namePanel','menuPanel', 'spHubPanel', 'spPanel', 'shiftPanel', 'racePanel', 'settingsPanel', 'boardPanel',
+const PANELS = ['namePanel','menuPanel', 'spHubPanel', 'spPanel', 'shiftPanel', 'racePanel', 'survPanel', 'settingsPanel', 'boardPanel',
                 'howtoPanel', 'mpPanel', 'publicPanel', 'hostPanel', 'queuePanel', 'invitePanel', 'joinPanel', 'challengePanel'];
 const PUBLIC_GAMES_POLL_MS = 5000;
 const PUBLIC_GAMES_TICK_MS = 1000;
@@ -409,6 +409,10 @@ onClick('shiftBack', openSpHub);
 onClick('raceBtn', () => { renderRacePanel(); showPanel('racePanel'); });
 onClick('raceStart', launchSelectedRace);
 onClick('raceBack', openSpHub);
+onClick('survBtn', () => { renderSurvivalPanel(); showPanel('survPanel'); });
+onClick('survStart', launchSurvivalRun);
+onClick('survBoard', openSurvivalBoard);
+onClick('survBack', openSpHub);
 onClick('spGo', () => {
   const mins = $('#spDuration') ? +$('#spDuration').value : 0;
   const viol = $('#spViolence') ? $('#spViolence').value === 'on' : true;
