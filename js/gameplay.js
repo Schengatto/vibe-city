@@ -1004,7 +1004,7 @@ function damageCar(c, dmg, angle, chain = 0) {
 // The vehicle catches fire: the fuse is lit, best to get clear.
 function igniteCar(c) {
   c.burning = true; c.burnSeed = fxRnd(0, TAU); c.burnWet = 0;
-  if (c.driver === 'player') toast(t('veh.burning'));
+  if (c.driver === 'player') toast(t(inShiftRun() ? 'shift.burning' : 'veh.burning'));
 }
 // Burning vehicles: the fire eats away at them until they explode; passers-by flee the
 // blaze and the fire engine's hydrant can still put them out.
@@ -1220,6 +1220,7 @@ function resetSurvivalRun() {
   survivalKillHandler = null;
   survivalRun = null;
 }
+const inShiftRun = () => typeof isShiftRun === 'function' && isShiftRun();
 function die() { startDown('dead'); }
 function arrestPlayer() { startDown('busted'); }
 // The player is out of play: a "You were killed" / "Busted" screen with a 3-second
@@ -1269,6 +1270,7 @@ function updateDown() {
   if (el) el.textContent = Math.max(1, Math.ceil(downT / 60));
   if (downT <= 0) {
     if (survivalRun) { downT = 1; endSurvivalRun(downKind); }
+    else if (inShiftRun()) { downT = 1; endGame(downKind); }
     else respawnPlayer();
   }
 }
@@ -1508,7 +1510,7 @@ function update() {
   updateRescue();
   updatePatrol();
   updateFirejob();
-  if (typeof isShiftRun === 'function' && isShiftRun()) updateShiftRecovery();
+  if (inShiftRun()) endShiftOnVehicleLoss();
   if (typeof runConfig !== 'undefined' && runConfig && runConfig.mode === 'race') updateRace();
   if (survivalRun) survivalTick();
   updateArmy();

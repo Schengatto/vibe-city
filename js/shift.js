@@ -1,17 +1,18 @@
 const SHIFT_ROOM_CODE = 'PSHIFT';
 const SHIFT_JOBS = ['taxi', 'pizza', 'ambulance', 'patrol', 'fire'];
-const SHIFT_RECOVERY_FRAMES = 180;
-const SHIFT_RECOVERY_RADIUS = 400;
-const SHIFT_SPAWN_MAX_DISTANCE = SHIFT_RECOVERY_RADIUS - HALF_ROAD;
+const SHIFT_SPAWN_MAX_DISTANCE = 400 - HALF_ROAD;
+const SHIFT_WRECK_END_FRAMES = 60;
+const SHIFT_EARLY_END_TITLES = { wrecked: 'shift.wrecked', dead: 'shift.dead', busted: 'shift.busted' };
 const SHIFT_GO_MESSAGE_MS = 2000;
 const SHIFT_MEDAL_ORDER = ['bronze', 'silver', 'gold'];
 const SHIFT_JOB_ICONS = { taxi: 'taxi', pizza: 'pizza', ambulance: 'ambulance', patrol: 'police-car', fire: 'fire-truck' };
-const SHIFT_VEHICLE_KINDS = { taxi: 'taxi', pizza: 'delivery', ambulance: 'ambulance', patrol: 'police', fire: 'fire' };
 const SHIFT_SERVICE_TYPES = { pizza: 'pizzeria', ambulance: 'hospital', patrol: 'police', fire: 'fire' };
 
-let shiftOnFootFrames = 0;
+let shiftWreckFrames = 0;
 
 const isShiftRun = () => !!runConfig && SHIFT_SCORED_MODES.includes(runConfig.mode);
+
+const shiftEndTitleKey = outcome => SHIFT_EARLY_END_TITLES[outcome] || 'shift.abandoned';
 
 function readShiftBests() {
   const bests = store.get('shiftBests', {});
@@ -88,71 +89,16 @@ function updateShiftHud() {
   if (active) el.textContent = runModes.shift.hud(runState);
 }
 
-function isFreeShiftVehicle(car, job) {
-  return !car.driver && vehicleKindOf(car) === SHIFT_VEHICLE_KINDS[job];
-}
-
-function updateShiftRecovery() {
-  const job = runConfig.job;
-  if (player.car || cars.some(car => isFreeShiftVehicle(car, job) && dist(car.x, car.y, player.x, player.y) <= SHIFT_RECOVERY_RADIUS)) {
-    shiftOnFootFrames = 0;
-    return;
-  }
-  if (++shiftOnFootFrames < SHIFT_RECOVERY_FRAMES) return;
-  shiftOnFootFrames = 0;
-  const spot = shiftSpawnSpot();
-  if (!spot) return;
-  cars.push(shiftVehicleFor(job, spot));
-  toast(t('shift.newVehicle'));
-}
-
-function createShiftMedalIcon(medal, earned, goalScore) {
-  const icon = makeIcon(earned ? 'medal-fill' : 'medal', 'medal ' + medal + (earned ? '' : ' missing'));
-  const tooltip = document.createElementNS(SVG_NAMESPACE, 'title');
-  tooltip.textContent = earned ? t('shift.medalTaken.' + medal) : t('shift.medalAt.' + medal, { score: formatRunScore(goalScore) });
-  icon.appendChild(tooltip);
-  return icon;
-}
-
-function createShiftJobButton(job) {
-  const best = shiftBestEntry(job);
-  const earnedMedals = shiftEarnedMedals(job);
-  const nextMedal = nextShiftMedal(job, best && best.current ? best.score : 0);
-
-  const bestLabel = document.createElement('span'); bestLabel.className = 'job-best';
-  bestLabel.textContent = best ? t('shift.best', { score: formatRunScore(best.score) }) : t('shift.noBest');
-  if (best && !best.current) { bestLabel.classList.add('old'); bestLabel.title = t('shift.oldRules'); }
-  const goalLabel = document.createElement('span'); goalLabel.className = 'job-next';
-  goalLabel.textContent = nextMedal ? t('shift.goal.' + nextMedal.medal, { score: formatRunScore(nextMedal.threshold) }) : t('shift.goal.all');
-  const sub = document.createElement('span'); sub.className = 'job-sub';
-  sub.append(bestLabel, goalLabel);
-  const name = document.createElement('span'); name.className = 'job-t'; name.textContent = t('shift.job.' + job);
-  const text = document.createElement('span'); text.className = 'job-text';
-  text.append(name, sub);
-
-  const medals = document.createElement('span'); medals.className = 'job-medals';
-  medals.setAttribute('aria-label', t('shift.medalCount', { n: earnedMedals.length }));
-  for (const medal of SHIFT_MEDAL_ORDER) medals.appendChild(createShiftMedalIcon(medal, earnedMedals.includes(medal), MEDAL_THRESHOLDS[job][medal]));
-  const go = document.createElement('span'); go.className = 'job-go'; go.textContent = t('shift.start');
-
-  const row = document.createElement('button'); row.className = 'job';
-  row.setAttribute('type', 'button');
-  row.append(makeIcon(SHIFT_JOB_ICONS[job], 'job-ico'), text, medals, go);
-  row.onclick = () => launchRun({ mode: 'shift', job, minutes: SHIFT_MINUTES, roomCode: SHIFT_ROOM_CODE, mutators: [] });
-  return row;
-}
-
-function renderShiftPanel() {
-  const list = $('#shiftList'); if (!list) return;
-  list.textContent = '';
-  for (const job of SHIFT_JOBS) list.appendChild(createShiftJobButton(job));
+function endShiftOnVehicleLoss() {
+  if (player.car) { shiftWreckFrames = 0; return; }
+  if (++shiftWreckFrames >= SHIFT_WRECK_END_FRAMES) endGame('wrecked');
 }
 
 runModes.shift = {
   start(config) {
     gameMinutes = config.minutes;
     missionsOn = true;
-    shiftOnFootFrames = 0;
+    shiftWreckFrames = 0;
     const car = shiftVehicleFor(config.job, shiftSpawnSpot() || { x: player.x, y: player.y, angle: 0 });
     cars.push(car);
     seatPlayerIn(car);
@@ -165,7 +111,7 @@ runModes.shift = {
     const best = shiftBestEntry(state.job);
     const bestBefore = best && best.current ? best.score : null;
     return {
-      mode: 'shift', job: state.job, titleKey: complete ? 'shift.done' : 'shift.abandoned', score: state.score,
+      mode: 'shift', job: state.job, titleKey: complete ? 'shift.done' : shiftEndTitleKey(outcome), score: state.score,
       medal: complete ? shiftMedal(state.job, state.score) : null, bestBefore,
       newBest: complete && !hasRunMutators() && state.score > (bestBefore === null ? 0 : bestBefore), complete,
       stats: [{ key: 'shift.jobsDone', value: state.jobsDone }, { key: 'shift.jobsFailed', value: state.jobsFailed }, ...(complete ? comboResultRows() : [])],
