@@ -129,6 +129,32 @@ ok(finished.ended.length === 1 && finished.ended[0].jobsDone === 3 && finished.e
 ok(finished.lastLogType === 'run:end' && finished.stateEnded === true, 'run:end is the last log entry and the run is marked ended');
 ok(finished.shown[0].target.score === 100 && finished.shown[0].target.from === 'friend' && finished.shown[0].target.beaten === false, 'a tie does not beat the target');
 
+console.log('4a) input recording lifecycle');
+const recordingRun = (mode, startFrame) => {
+  const runContext = makeContext();
+  return evaluate(runContext, `(() => {
+    const calls = [];
+    Object.assign(globalThis, { vw: 800, vh: 600, usingTouch: true });
+    globalThis.startInputRecording = options => calls.push({ start: options });
+    globalThis.stopInputRecording = () => { calls.push('stop'); return calls.some(call => call.start) ? { records: [], ticks: 7 } : null; };
+    globalThis.showRunResult = () => {};
+    let replayAtEnd;
+    gameEvents.enabled = true;
+    gameEvents.on('run:end', () => { replayAtEnd = runState.replay; });
+    matchElapsedFrames = ${startFrame};
+    runConfig = { mode: '${mode}', job: 'taxi', roomCode: 'PREC' };
+    startRun();
+    finishRun('time');
+    return { calls, replayAtEnd };
+  })()`);
+};
+const rankedRecording = recordingRun('shift', 0);
+ok(JSON.stringify(rankedRecording.calls[0]) === '{"start":{"view":[800,600],"touch":true}}', 'a ranked run from a fresh boot starts recording with the view and touch mode');
+ok(rankedRecording.replayAtEnd && rankedRecording.replayAtEnd.ticks === 7, 'the recording is closed into runState.replay before run:end');
+ok(recordingRun('daily', 0).calls[0].start && recordingRun('weekly', 0).calls[0].start, 'daily and weekly runs are recorded');
+ok(!recordingRun('race', 0).calls.some(call => call.start) && recordingRun('race', 0).replayAtEnd === null, 'a race run is not recorded');
+ok(!recordingRun('shift', 120).calls.some(call => call.start), 'a run that does not start at frame 0 is not recorded');
+
 const busAfter = evaluate(context, `(() => { gameEvents.enabled = true; finishRun('quit'); return gameEvents.enabled; })()`);
 ok(busAfter === true, 'a finished run is not finished twice');
 
