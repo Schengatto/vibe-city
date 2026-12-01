@@ -2,21 +2,18 @@
 
 const { isInt } = require('./run-validate');
 const { loadPureScript } = require('./pure-scripts');
+const { pathFailure, distanceBetween } = require('./race-path-check');
 
 const { ghostDecode, GHOST_SAMPLE_FRAMES } = loadPureScript('ghost.js', ['ghostDecode', 'GHOST_SAMPLE_FRAMES']);
 
 const RACE_LOG_VERSION = 1;
 const MIN_RACE_FRAMES = 600;
 const MAX_RACE_FRAMES = 21600;
-const START_TOLERANCE_PX = 64;
-const MAX_STEP_PX = 60;
-const MAX_BUILDING_SAMPLES = 3;
 const CHECKPOINT_PASS_PX = 100;
 const CHECKPOINT_ENTRY_PX = 80;
 const SPLIT_TOLERANCE_FRAMES = 12;
 const FINISH_SAMPLE_WINDOW = 2;
 
-function distanceBetween(first, second) { return Math.hypot(second.x - first.x, second.y - first.y); }
 function clampUnit(value) { return Math.max(0, Math.min(1, value)); }
 function pointAlong(from, to, fraction) {
   return { x: from.x + (to.x - from.x) * fraction, y: from.y + (to.y - from.y) * fraction };
@@ -50,25 +47,6 @@ function shapeFailure(log) {
   if (!isInt(log.frames, MIN_RACE_FRAMES, MAX_RACE_FRAMES)) return 'frames';
   if (!Array.isArray(log.splits) || !log.splits.every(split => isInt(split, 0, log.frames))) return 'splits';
   return typeof log.ghost === 'string' ? null : 'ghost';
-}
-
-function isInsideWorld(sample, view) {
-  return sample.x >= 0 && sample.y >= 0 && sample.x < view.worldW && sample.y < view.worldH;
-}
-function isOnBuilding(sample, view) {
-  const column = Math.floor(sample.x / view.tilePx), row = Math.floor(sample.y / view.tilePx);
-  return view.tiles[row * view.columns + column] === view.buildingTile;
-}
-function hasLongStep(samples) {
-  return samples.some((sample, index) => index > 0 && distanceBetween(samples[index - 1], sample) > MAX_STEP_PX);
-}
-
-function pathFailure(samples, track, view) {
-  if (distanceBetween(samples[0], track.start) > START_TOLERANCE_PX) return 'start';
-  if (!samples.every(sample => isInsideWorld(sample, view))) return 'off_world';
-  if (hasLongStep(samples)) return 'teleport';
-  if (samples.filter(sample => isOnBuilding(sample, view)).length > MAX_BUILDING_SAMPLES) return 'buildings';
-  return null;
 }
 
 function creditFrame(from, to, checkpoint, fromFrame, toFrame) {

@@ -1,7 +1,6 @@
 const RACE_COUNTDOWN_FRAMES = 180;
 const RACE_CHECKPOINT_RADIUS = 80;
 const RACE_DNF_FRAMES = 21600;
-const RACE_CAR = { mass: 1.0, accel: 0.16, top: 6.2, gears: 5, livery: 'race' };
 const RACE_CAR_COLOR = '#ff3ea5';
 const RACE_SPLIT_FRAMES = 120;
 const RACE_GO_BANNER_MS = 1000;

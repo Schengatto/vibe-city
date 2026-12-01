@@ -72,7 +72,7 @@ ok(checkStart({ roomCode: RACE_CODES[1], race: 1, mutators: ['tightClock'] }).er
 
 console.log('4) validateRace on the real tracks');
 RACE_CODES.forEach((code, index) => {
-  const log = drivenLog(raceCity(index).track, 8);
+  const log = drivenLog(raceCity(index).track);
   const startedAt = Date.UTC(2026, 11, 1);
   const verdict = validateRace({ run: raceRun(index, startedAt), log, name: 'Probe', now: finishAt(startedAt, log) });
   ok(verdict.ok === true, `${code}: ghost driven along the track accepted (${verdict.reason || 'ok'})`);
@@ -80,7 +80,7 @@ RACE_CODES.forEach((code, index) => {
   ok(JSON.stringify(verdict.meta) === JSON.stringify({ splits: log.splits }), `${code}: meta carries the splits`);
 });
 {
-  const log = drivenLog(raceCity(0).track, 8);
+  const log = drivenLog(raceCity(0).track);
   const startedAt = Date.UTC(2026, 11, 1);
   const reasonAt = (run, now) => validateRace({ run, log, name: 'Probe', now }).reason;
   ok(reasonAt(raceRun(0, startedAt), finishAt(startedAt, log) - 6000) === 'elapsed', 'short elapsed time refused');
@@ -101,9 +101,9 @@ console.log('5) board kind and #1 ghost');
   boards.sweep(Date.now() + 3650 * 86_400_000);
   ok(boards.listBoards('race:').includes(boardId), 'race board kept forever');
   const track = raceCity(2).track;
-  ok(submitRace(2, 'Steady', drivenLog(track, 8)).ok && ghostStore.ghostFor(RACE_BOARD_IDS[2]).name === 'Steady', 'first run stores the ghost');
-  ok(submitRace(2, 'Slow', drivenLog(track, 7)).ok && ghostStore.ghostFor(RACE_BOARD_IDS[2]).name === 'Steady', 'slower run keeps the #1 ghost');
-  const fastLog = drivenLog(track, 9);
+  ok(submitRace(2, 'Steady', drivenLog(track, 5.5)).ok && ghostStore.ghostFor(RACE_BOARD_IDS[2]).name === 'Steady', 'first run stores the ghost');
+  ok(submitRace(2, 'Slow', drivenLog(track, 5)).ok && ghostStore.ghostFor(RACE_BOARD_IDS[2]).name === 'Steady', 'slower run keeps the #1 ghost');
+  const fastLog = drivenLog(track);
   ok(submitRace(2, 'Fast', fastLog).ok && ghostStore.ghostFor(RACE_BOARD_IDS[2]).ghost === fastLog.ghost, 'new #1 replaces the ghost');
   ghostStore.flush();
   const saved = JSON.parse(fs.readFileSync(process.env.GHOSTS_FILE, 'utf8'));

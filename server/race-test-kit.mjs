@@ -3,6 +3,11 @@ import { createRequire } from 'node:module';
 const require = createRequire(import.meta.url);
 const { loadPureScript } = require('./pure-scripts.js');
 const { ghostEncode, GHOST_SAMPLE_FRAMES } = loadPureScript('ghost.js', ['ghostEncode', 'GHOST_SAMPLE_FRAMES']);
+const { RACE_CAR } = loadPureScript('race-track.js', ['RACE_CAR']);
+const { FIRST_GEAR_PEAK_PULL } = require('./race-path-check.js');
+
+export const HONEST_PEAK_ACCEL = RACE_CAR.accel * FIRST_GEAR_PEAK_PULL;
+export const RACE_TOP_SPEED = RACE_CAR.top;
 
 const CLIENT_CHECKPOINT_RADIUS = 80;
 
@@ -17,16 +22,22 @@ function pointAtDistance(path, distance) {
   return { ...path[path.length - 1] };
 }
 
-export function drivePositions(track, pxPerFrame, extraFrames = 0) {
+export function drivePositions(track, cruisePxPerFrame, extraFrames = 0, accelPerFrame = HONEST_PEAK_ACCEL) {
+  return driveWithSpeeds(track, speed => Math.min(cruisePxPerFrame, speed + accelPerFrame), extraFrames);
+}
+
+export function driveWithSpeeds(track, nextSpeed, extraFrames = 0) {
   const positions = [], splits = [];
+  let speed = 0, distance = 0;
+  const advance = frame => { speed = nextSpeed(speed, frame); distance += speed; return distance; };
   for (let frame = 0; splits.length < track.checkpoints.length; frame++) {
-    const position = pointAtDistance(track.path, frame * pxPerFrame);
+    const position = pointAtDistance(track.path, frame === 0 ? 0 : advance(frame));
     positions.push(position);
     const checkpoint = track.checkpoints[splits.length];
     if (Math.hypot(position.x - checkpoint.x, position.y - checkpoint.y) <= CLIENT_CHECKPOINT_RADIUS) splits.push(frame);
   }
   const lastFrame = positions.length - 1;
-  for (let frame = 1; frame <= extraFrames; frame++) positions.push(pointAtDistance(track.path, (lastFrame + frame) * pxPerFrame));
+  for (let frame = 1; frame <= extraFrames; frame++) positions.push(pointAtDistance(track.path, advance(lastFrame + frame)));
   return { positions, splits };
 }
 
@@ -41,8 +52,8 @@ export function raceLog(samples, frames, splits) {
   return { v: 1, frames, splits, ghost: ghostEncode(samples) };
 }
 
-export function drivenLog(track, pxPerFrame = 8) {
-  const { positions, splits } = drivePositions(track, pxPerFrame);
+export function drivenLog(track, pxPerFrame = RACE_TOP_SPEED, accelPerFrame = HONEST_PEAK_ACCEL) {
+  const { positions, splits } = drivePositions(track, pxPerFrame, 0, accelPerFrame);
   return raceLog(ghostSamples(positions), positions.length - 1, splits);
 }
 
