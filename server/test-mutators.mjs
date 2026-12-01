@@ -7,7 +7,7 @@ const ok = (cond, msg) => { if (cond) { pass++; console.log('  OK ', msg); } els
 
 const mutatorsSource = readSource('mutators.js');
 const gameplay = readSource('gameplay.js');
-const missions = readSource('missions.js');
+const missions = [readSource('missions.js'), readSource('patrol-mission.js')].join('\n');
 const serverSimGlue = readSource('server-sim-glue.js');
 const indexHtml = readSource('../index.html');
 
@@ -46,8 +46,8 @@ ok(serverSimGlue.includes('wantedHeat - TUNING.heatDecay'), 'server-sim-glue.js 
 ok(!serverSimGlue.includes('0.0016'), 'server-sim-glue.js no longer hardcodes the heat decay');
 
 const timerLines = missions.split('\n').filter(line => /\b(taxi|pizza|rescue)\.timer = |\b(patrol|firejob)\.timer0 = /.test(line));
-ok(timerLines.length === 5, 'missions.js has five job timer assignments');
-ok(timerLines.every(line => line.includes('TUNING.jobTimerScale')), 'every job timer in missions.js reads TUNING.jobTimerScale');
+ok(timerLines.length === 5, 'missions.js and patrol-mission.js have five job timer assignments');
+ok(timerLines.every(line => line.includes('TUNING.jobTimerScale')), 'every job timer in missions.js and patrol-mission.js reads TUNING.jobTimerScale');
 
 const scriptOrder = file => indexHtml.indexOf(`<script src="js/${file}">`);
 ok(scriptOrder('mutators.js') > scriptOrder('core.js') && scriptOrder('mutators.js') < scriptOrder('i18n.js'), 'index.html loads mutators.js right after core.js');

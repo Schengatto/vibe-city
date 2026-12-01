@@ -42,8 +42,8 @@ const jobStreamUntouched = run(`(() => {
 })()`);
 ok(jobStreamUntouched, 'randomPublicSidewalkNear and randomPublicRoadNear default to random');
 
-console.log('3) job draw sites in missions.js use the job stream');
-const missionsSource = readSource('missions.js');
+console.log('3) job draw sites in missions.js and patrol-mission.js use the job stream');
+const missionsSource = [readSource('missions.js'), readSource('patrol-mission.js')].join('\n');
 const JOB_DRAW_FUNCTIONS = ['spawnFare', 'startRide', 'spawnOrder', 'spawnEmergency', 'completeRescue', 'spawnCrime', 'spawnFire'];
 for (const name of JOB_DRAW_FUNCTIONS) {
   const body = extractTopLevel(missionsSource, name);
