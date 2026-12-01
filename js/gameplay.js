@@ -465,6 +465,7 @@ function updateRobber(p) {
     p.thinkCd = rndi(18, 42);
   }
   p.speed = 2.15;
+  p.dir = dirOffArmyIsland(p, p.dir);
   moveBox(p, p.dir.x * p.speed, p.dir.y * p.speed, p.r, p.r);
   if (p.hitX || p.hitY) {
     p.dir = { x: p.hitX ? -p.dir.x : p.dir.x, y: p.hitY ? -p.dir.y : p.dir.y };
