@@ -35,6 +35,8 @@ const { WebSocketServer } = require('ws');
 const leaderboard = require('./leaderboard');
 const boards = require('./boards');
 const { handleApi } = require('./http-api');
+const ghostStore = require('./ghost-store');
+const { buildRaceCities } = require('./race-cities');
 require('./validators');
 // Phase 2: authoritative world simulation (one city per room). If the module is missing
 // (or fails), the server falls back to Phase 1 relaying alone.
@@ -1123,8 +1125,11 @@ if (PROFILE) {
   log('profilazione attiva (SIM_PROFILE): report ogni', PROFILE_MS + 'ms');
 }
 
-server.listen(PORT, HOST, () => log(`Vibe City server in ascolto su ${HOST}:${PORT}`
-  + (STATIC_DIR ? ` · serve i file statici da ${STATIC_DIR}` : ' · solo WebSocket')));
+server.listen(PORT, HOST, () => {
+  log(`Vibe City server in ascolto su ${HOST}:${PORT}`
+    + (STATIC_DIR ? ` · serve i file statici da ${STATIC_DIR}` : ' · solo WebSocket'));
+  buildRaceCities();
+});
 
 // Clean shutdown (Fly/Railway send SIGTERM on redeploy).
 for (const sig of ['SIGTERM', 'SIGINT']) {
@@ -1133,4 +1138,4 @@ for (const sig of ['SIGTERM', 'SIGINT']) {
   process.on(sig, () => shutdown(sig));
 }
 process.on('message', message => { if (message === 'shutdown') shutdown('ipc'); });
-function shutdown(reason) { log('shutdown', reason); leaderboard.flush(); boards.flush(); server.close(); process.exit(0); }
+function shutdown(reason) { log('shutdown', reason); leaderboard.flush(); boards.flush(); ghostStore.flush(); server.close(); process.exit(0); }
