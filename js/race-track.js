@@ -38,6 +38,17 @@ function raceRouteExits(graph, node, heading, usedEdges) {
   return exits.sort((first, second) => second.dot - first.dot || first.edgeIndex - second.edgeIndex);
 }
 
+function raceKeepsDirection(anchor, arrival, point) {
+  const direction = raceUnitDirection(anchor, point);
+  return arrival.x * direction.x + arrival.y * direction.y >= RACE_TURN_COS_MIN;
+}
+
+function raceCheckpointFits(graph, checkpointNodes, node) {
+  const point = graph.nodes[node];
+  return !checkpointNodes.includes(node)
+    && checkpointNodes.every(earlier => dhypot(graph.nodes[earlier].x - point.x, graph.nodes[earlier].y - point.y) >= RACE_CHECKPOINT_SPACING);
+}
+
 function raceRouteAttempt(graph, candidates, rand) {
   const checkpointCount = RACE_CHECKPOINTS_MIN + Math.floor(rand() * (RACE_CHECKPOINTS_MAX - RACE_CHECKPOINTS_MIN + 1));
   const startNode = candidates[Math.floor(rand() * candidates.length)];
@@ -45,12 +56,16 @@ function raceRouteAttempt(graph, candidates, rand) {
   const usedEdges = new Set();
   const pathNodes = [startNode], checkpointNodes = [];
   let heading = null, node = startNode, length = 0, legLength = 0, legTarget = drawLegTarget(), startAngle = 0;
+  let anchor = graph.nodes[startNode], arrival = null;
   while (checkpointNodes.length < checkpointCount) {
     const exits = raceRouteExits(graph, node, heading, usedEdges);
     if (!exits.length) return null;
     const exit = rand() < RACE_STRAIGHT_CHANCE ? exits[0] : exits[Math.floor(rand() * exits.length)];
     const edgeLength = graph.edges[exit.edgeIndex].len;
-    if (!heading) startAngle = datan2(exit.direction.y, exit.direction.x);
+    if (!heading) {
+      startAngle = datan2(exit.direction.y, exit.direction.x);
+      arrival = exit.direction;
+    }
     usedEdges.add(exit.edgeIndex);
     length += edgeLength;
     legLength += edgeLength;
@@ -58,9 +73,10 @@ function raceRouteAttempt(graph, candidates, rand) {
     node = exit.neighbour;
     pathNodes.push(node);
     const point = graph.nodes[node];
-    if (legLength >= legTarget && !checkpointNodes.includes(node)
-      && checkpointNodes.every(earlier => dhypot(graph.nodes[earlier].x - point.x, graph.nodes[earlier].y - point.y) >= RACE_CHECKPOINT_SPACING)) {
+    if (legLength >= legTarget && raceCheckpointFits(graph, checkpointNodes, node) && raceKeepsDirection(anchor, arrival, point)) {
       checkpointNodes.push(node);
+      arrival = raceUnitDirection(anchor, point);
+      anchor = point;
       legLength = 0;
       legTarget = drawLegTarget();
     }
