@@ -289,7 +289,7 @@ ok(changed.session === frozenSession, 'session reference kept when the event has
 console.log('25) load order and bare vm');
 const html = fs.readFileSync(path.resolve(here, '..', 'index.html'), 'utf8');
 const achievementsAt = html.indexOf('js/achievements.js');
-ok(achievementsAt > html.indexOf('js/game-events.js') && achievementsAt < html.indexOf('js/ui.js') && html.indexOf('js/game-events.js') >= 0, 'index.html loads achievements.js after game-events.js and before ui.js');
+ok(achievementsAt >= 0 && achievementsAt < html.indexOf('js/achievements-import.js') && achievementsAt < html.indexOf('js/storage-move.js'), 'index.html loads achievements.js before achievements-import.js and storage-move.js');
 const bareContext = vm.createContext({});
 vm.runInContext(fs.readFileSync(modulePath, 'utf8'), bareContext);
 ok(vm.runInContext('achEvaluate(achInitial(), achSessionInitial(), "vehicle:enter", { vehicleKind: "tank" }, {}, 1).unlocked.join()', bareContext) === 'tankDriver', 'achEvaluate works in vm.createContext({})');

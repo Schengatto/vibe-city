@@ -153,6 +153,7 @@ const IMPORT_VALIDATORS = {
   [STORAGE_PREFIX + 'raceBests']: isImportedRaceBests,
   [STORAGE_PREFIX + 'mutatorsPick']: isImportedMutatorsPick,
   [STORAGE_PREFIX + 'careerXp']: isImportedCareerXp,
+  [STORAGE_PREFIX + 'achievements']: value => typeof achSanitizeImport === 'function' && achSanitizeImport(value) !== null,
 };
 
 function validatedImportText(key, text) {
@@ -161,6 +162,7 @@ function validatedImportText(key, text) {
     const value = JSON.parse(text);
     if (!IMPORT_VALIDATORS[key](value)) return null;
     if (key === STORAGE_PREFIX + 'scores') return JSON.stringify(sanitizeImportedScores(value));
+    if (key === STORAGE_PREFIX + 'achievements') return JSON.stringify(achSanitizeImport(value));
     return text;
   } catch { return null; }
 }
