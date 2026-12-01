@@ -1,0 +1,61 @@
+import { createRequire } from 'node:module';
+
+const require = createRequire(import.meta.url);
+const { loadPureScript } = require('./pure-scripts.js');
+const { ghostEncode, GHOST_SAMPLE_FRAMES } = loadPureScript('ghost.js', ['ghostEncode', 'GHOST_SAMPLE_FRAMES']);
+
+const CLIENT_CHECKPOINT_RADIUS = 80;
+
+function pointAtDistance(path, distance) {
+  let remaining = distance;
+  for (let index = 1; index < path.length; index++) {
+    const from = path[index - 1], to = path[index];
+    const length = Math.hypot(to.x - from.x, to.y - from.y);
+    if (remaining <= length) return { x: from.x + (to.x - from.x) * remaining / length, y: from.y + (to.y - from.y) * remaining / length };
+    remaining -= length;
+  }
+  return { ...path[path.length - 1] };
+}
+
+export function drivePositions(track, pxPerFrame, extraFrames = 0) {
+  const positions = [], splits = [];
+  for (let frame = 0; splits.length < track.checkpoints.length; frame++) {
+    const position = pointAtDistance(track.path, frame * pxPerFrame);
+    positions.push(position);
+    const checkpoint = track.checkpoints[splits.length];
+    if (Math.hypot(position.x - checkpoint.x, position.y - checkpoint.y) <= CLIENT_CHECKPOINT_RADIUS) splits.push(frame);
+  }
+  const lastFrame = positions.length - 1;
+  for (let frame = 1; frame <= extraFrames; frame++) positions.push(pointAtDistance(track.path, (lastFrame + frame) * pxPerFrame));
+  return { positions, splits };
+}
+
+export function ghostSamples(positions) {
+  const frames = positions.length - 1;
+  return positions
+    .filter((position, frame) => frame % GHOST_SAMPLE_FRAMES === 0 || frame === frames)
+    .map(position => ({ x: position.x, y: position.y, a: 0 }));
+}
+
+export function raceLog(samples, frames, splits) {
+  return { v: 1, frames, splits, ghost: ghostEncode(samples) };
+}
+
+export function drivenLog(track, pxPerFrame = 8) {
+  const { positions, splits } = drivePositions(track, pxPerFrame);
+  return raceLog(ghostSamples(positions), positions.length - 1, splits);
+}
+
+export const SYNTHETIC_PATH = [{ x: 200, y: 200 }, { x: 3800, y: 200 }, { x: 3800, y: 1000 }, { x: 200, y: 1000 }];
+export const SYNTHETIC_TRACK = {
+  start: { x: 200, y: 200, angle: 0 },
+  checkpoints: [{ x: 1400, y: 200 }, { x: 2600, y: 200 }, { x: 3800, y: 200 }, { x: 3800, y: 1000 }, { x: 2000, y: 1000 }, { x: 200, y: 1000 }],
+  path: SYNTHETIC_PATH,
+};
+
+export function syntheticView({ worldW = 4000, worldH = 4000, buildingTiles = [] } = {}) {
+  const tilePx = 32, columns = Math.ceil(worldW / tilePx), rows = Math.ceil(worldH / tilePx);
+  const tiles = new Uint8Array(columns * rows);
+  for (const [column, row] of buildingTiles) tiles[row * columns + column] = 2;
+  return { worldW, worldH, tilePx, columns, rows, buildingTile: 2, tiles };
+}
