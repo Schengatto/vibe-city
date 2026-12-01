@@ -11,6 +11,7 @@ const shiftGlobalsSource = `${extractTopLevel(readSource('shift.js'), 'SHIFT_JOB
 
 function loadCodec({ withChallengeDef }) {
   const context = vm.createContext({ TextEncoder, TextDecoder, btoa, atob, Uint8Array });
+  vm.runInContext(readSource('import-validators.js'), context, { filename: 'import-validators.js' });
   vm.runInContext(readSource('storage-move.js'), context, { filename: 'storage-move.js' });
   vm.runInContext(shiftGlobalsSource, context, { filename: 'shift-globals.js' });
   if (withChallengeDef) vm.runInContext(readSource('challenge-def.js'), context, { filename: 'challenge-def.js' });

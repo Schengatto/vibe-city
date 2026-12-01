@@ -88,8 +88,15 @@ function runTargetLine(target, modeName) {
   return text === key ? '' : text;
 }
 
+function abandonRunWithoutResult() {
+  runState.ended = true;
+  gameEvents.enabled = false;
+  location.reload();
+}
+
 function finishRun(outcome) {
   if (!runState || runState.ended) return;
+  if (outcome === 'quit' && runModeOf(runState.mode).quitShowsNoResult) { abandonRunWithoutResult(); return; }
   const result = buildRunResult(runState, outcome);
   const target = runConfig && runConfig.target;
   const lowerIsBetter = !!runModeOf(result.mode).lowerIsBetter;
