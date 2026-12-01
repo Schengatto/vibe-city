@@ -75,6 +75,9 @@ catalogue.forEach(({ code, time }, index) => {
   });
   ok(checkpointsInOrder, `${label}: checkpoints appear along the path in order`);
   ok(track.checkpoints.every((point, i) => track.checkpoints.slice(0, i).every(earlier => Math.hypot(earlier.x - point.x, earlier.y - point.y) >= 600)), `${label}: checkpoints at least 600 px apart`);
+  const checkpointLegs = track.checkpoints.map((point, i) => unitDirection(i ? track.checkpoints[i - 1] : track.start, point));
+  const arrivals = [{ x: Math.cos(track.start.angle), y: Math.sin(track.start.angle) }, ...checkpointLegs.slice(0, -1)];
+  ok(checkpointLegs.every((leg, i) => arrivals[i].x * leg.x + arrivals[i].y * leg.y >= TURN_COS_MIN - 1e-9), `${label}: no checkpoint more than 100 degrees off the arrival direction`);
   const edgeSum = pathEdges.reduce((sum, edgeIndex) => sum + (edgeIndex === undefined ? NaN : view.edges[edgeIndex].len), 0);
   ok(Math.abs(edgeSum - track.length) < 1e-6, `${label}: length is the sum of the path edges`);
   ok(track.parMs.gold < track.parMs.silver && track.parMs.silver < track.parMs.bronze, `${label}: gold < silver < bronze`);
