@@ -86,6 +86,13 @@ ok(results.finished.newBest === true && results.line.includes('(−40.00)'), 'a 
 ok(results.saved.ms === 60000 && results.saved.splits.join() === '1200,2400,3600' && results.saved.medal === 'gold' && Number.isFinite(results.saved.at), 'raceBests stores ms, splits, medal and date');
 ok(results.dnf.complete === false && results.dnf.titleKey === 'race.dnf.left' && results.dnf.medal === null && results.dnf.newBest === false, 'DNF result carries the reason and no medal');
 ok(results.afterDnf === 60000 && results.afterSlower === 60000, 'neither a DNF nor a slower time overwrite the best');
+const downResults = evaluate(context, `['dead', 'busted'].map(reason => {
+  raceState.phase = 'racing'; raceState.dnf = reason;
+  const result = runModes.race.result({ mode: 'race' }, 'dnf');
+  return { titleKey: result.titleKey, complete: result.complete, medal: result.medal };
+})`);
+ok(downResults.every((result, index) => result.titleKey === 'race.dnf.' + ['dead', 'busted'][index] && result.complete === false && result.medal === null), 'death and arrest end the race as a DNF defeat naming the cause');
+ok(evaluate(context, `(() => { const previous = runConfig; runConfig = { mode: 'race' }; const race = isVehicleLockedRun(); runConfig = { mode: 'survival' }; const survival = isVehicleLockedRun(); runConfig = previous; return race && !survival; })()`), 'races lock the player in the car, survival does not');
 ok(results.first.newBest === true && results.firstLine === 'race.firstRun', 'the first finish is a best with the race first-run line');
 
 console.log('5) HUD');
