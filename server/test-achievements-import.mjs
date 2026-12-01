@@ -13,7 +13,7 @@ const loadContext = files => {
   for (const file of files) vm.runInContext(fs.readFileSync(path.join(JS_DIR, file), 'utf8'), context, { filename: file });
   return context;
 };
-const context = loadContext(['race-track.js', 'achievements.js', 'achievements-import.js', 'storage-move.js']);
+const context = loadContext(['race-track.js', 'achievements.js', 'achievements-import.js', 'import-validators.js', 'storage-move.js']);
 const run = source => vm.runInContext(source, context);
 const b64url = text => Buffer.from(text, 'utf8').toString('base64url');
 const decodeEntries = entries => { context.__e = b64url(JSON.stringify(entries)); return run('decodeStorageImport(__e)'); };
@@ -122,7 +122,7 @@ for (const [value, label] of rejected) {
 }
 
 console.log('typeof guard');
-const bareContext = loadContext(['race-track.js', 'storage-move.js']);
+const bareContext = loadContext(['race-track.js', 'import-validators.js', 'storage-move.js']);
 bareContext.__e = b64url(JSON.stringify({ 'vibeCity.achievements': JSON.stringify(sample), 'vibeCity.lang': '"en"' }));
 const bareDecoded = vm.runInContext('decodeStorageImport(__e)', bareContext);
 ok(bareDecoded !== null && bareDecoded['vibeCity.achievements'] === undefined && bareDecoded['vibeCity.lang'] === '"en"', 'without achievements-import.js the key is dropped and nothing throws');

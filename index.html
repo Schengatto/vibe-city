@@ -95,6 +95,11 @@
   @keyframes comboFlash { from { background:rgba(255,40,40,1); box-shadow:0 0 16px rgba(255,40,40,.9); } }
   body.touch #comboMeter { font-size:11px; padding:2px 8px; gap:5px; }
   body.touch #comboMeter .combo-next { font-size:10px; }
+  #survHud { display:flex; flex-direction:column; align-items:center; gap:4px; font-size:18px; font-weight:bold; color:#ffd23a;
+    background:rgba(0,0,0,.45); padding:4px 14px 6px; border-radius:8px; text-shadow:0 2px 3px #000; white-space:nowrap; }
+  #survWaveBar { display:block; width:100%; min-width:120px; height:4px; border-radius:2px; background:rgba(255,255,255,.18); overflow:hidden; }
+  #survWaveFill { display:block; width:0; height:100%; background:#ffd23a; }
+  body.touch #survHud { font-size:11px; padding:2px 8px 4px; }
   .shiftRow { display:flex; align-items:center; gap:10px; width:min(460px,92vw); padding:7px 0;
     border-bottom:1px solid rgba(255,255,255,.08); }
   .shiftJob { flex:1; text-align:left; font-weight:bold; }
@@ -443,9 +448,6 @@
   #spHubPanel .hub-tally [data-medal="silver"] .ico { color:var(--menu-silver); }
   #spHubPanel .hub-tally [data-medal="bronze"] .ico { color:var(--menu-bronze); }
   #mpPanel .hub-caret, #spHubPanel .hub-caret { grid-column:4; color:var(--menu-text-3); }
-  #spHubPanel .hub-card.is-soon { opacity:.55; }
-  #spHubPanel .hub-soon { grid-column:3 / span 2; font-size:12px; color:var(--menu-text-3);
-    border:1px solid var(--menu-line); border-radius:6px; padding:2px 8px; }
   #mpPanel .hub-join { grid-template-columns:72px 1fr; row-gap:12px; }
   #mpPanel .join-row { grid-column:2; display:grid; grid-template-columns:minmax(0,200px) auto; gap:8px; align-items:center; }
   #mpPanel .join-code { box-sizing:border-box; width:100%; height:44px; padding:0 12px; border-radius:var(--menu-r-ctl); border:1px solid var(--menu-line-strong);
@@ -475,6 +477,13 @@
   #challengePanel .chal-play:disabled { filter:grayscale(1); opacity:.5; cursor:not-allowed; }
   #challengePanel .chal-note { display:flex; align-items:center; gap:12px; font-size:14px; color:var(--menu-text-2); }
   #challengePanel .chal-note button { text-decoration:underline; color:var(--menu-gold); }
+  #survPanel { position:relative; margin-top:24px; display:flex; flex-direction:column; gap:20px;
+    width:min(560px,100%); min-width:0; padding:24px; }
+  #survPanel .surv-rules { display:grid; gap:8px; padding:16px; border-radius:var(--menu-r-card); border:1px solid var(--menu-line);
+    background:var(--menu-ink-900); color:var(--menu-text-2); }
+  #survPanel .surv-lead { font-weight:500; color:var(--menu-text); }
+  #survPanel .surv-best { font-size:15px; color:var(--menu-gold); }
+  #survPanel .surv-foot { display:flex; justify-content:flex-end; gap:12px; flex-wrap:wrap; }
   #shiftPanel { position:relative; margin-top:24px; display:flex; flex-direction:column; gap:20px;
     width:min(560px,100%); min-width:0; padding:24px; }
   #shiftPanel .combo-howto { margin:0; font-size:13px; line-height:1.45; color:var(--menu-text-3); }
@@ -865,7 +874,6 @@
     #mpPanel .join-row { grid-column:1 / span 2; grid-template-columns:1fr auto; }
     #spHubPanel .hub-tally { grid-column:2; grid-row:2; font-size:12px; }
     #spHubPanel .hub-caret { grid-column:3; }
-    #spHubPanel .hub-soon { grid-column:2 / span 2; justify-self:start; }
     #shiftPanel { padding:16px; }
     #boardPanel { padding:16px; }
     #runResultPanel .result-card { padding:16px; }
@@ -1148,6 +1156,11 @@
     #challengePanel .chal-top { grid-template-columns:1fr; gap:4px; }
     #challengePanel .chal-play { justify-self:stretch; }
   }
+  @media (max-width:760px) {
+    #survPanel { padding:16px; }
+    #survPanel .surv-foot { flex-direction:column-reverse; }
+    #survPanel .surv-foot button { width:100%; }
+  }
 </style>
 </head>
 <body>
@@ -1166,6 +1179,7 @@
       <div id="missionLine" class="hidden"></div>
       <div id="shiftHud" class="hidden"></div>
       <div id="comboMeter" class="hidden"></div>
+      <div id="survHud" class="hidden"><span id="survHudText"></span><span id="survWaveBar"><span id="survWaveFill"></span></span></div>
       <div id="bountyBadge" class="hidden"></div>
     </div>
     <div id="hudRight">
@@ -1509,11 +1523,11 @@
           <span class="hub-text"><span class="hub-t" data-i18n="race.menu">Gare</span><span class="hub-d" data-i18n="spHub.raceSub">Corri sui circuiti della città</span></span>
           <svg class="ico hub-caret" aria-hidden="true"><use href="#ph-caret-right"></use></svg>
         </button>
-        <div class="hub-card is-soon" aria-disabled="true">
+        <button id="survBtn" class="hub-card">
           <span class="hub-icon"><svg class="ico" aria-hidden="true"><use href="#ph-shield-chevron"></use></svg></span>
           <span class="hub-text"><span class="hub-t" data-i18n="spHub.survival">Sopravvivenza</span><span class="hub-d" data-i18n="spHub.survivalSub">Resisti a polizia ed esercito sempre più agguerriti</span></span>
-          <span class="hub-soon" data-i18n="spHub.soon">In arrivo</span>
-        </div>
+          <svg class="ico hub-caret" aria-hidden="true"><use href="#ph-caret-right"></use></svg>
+        </button>
       </div>
     </div>
 
@@ -1598,6 +1612,22 @@
       </header>
       <p id="comboHowto" class="combo-howto" data-i18n="combo.howto">Combo: lavori puliti in tempo alzano il moltiplicatore fino a x5. Un lavoro fallito, un incidente grave, una stella di ricercato in più o un KO lo azzerano.</p>
       <div id="shiftList" class="jobs"></div>
+    </div>
+
+    <div id="survPanel" class="menu-screen hidden">
+      <header class="scr-head">
+        <button id="survBack" class="back-arrow" data-i18n-aria="common.back" aria-label="Indietro"><svg class="ico" aria-hidden="true"><use href="#ph-arrow-left"></use></svg></button>
+        <h2 data-i18n="surv.title">Sopravvivenza</h2>
+      </header>
+      <div class="surv-rules">
+        <div class="surv-lead" data-i18n="surv.lead">Cinque stelle. Nessuna via d'uscita. Una sola vita.</div>
+        <div data-i18n="surv.rules">Ogni minuto arriva un'ondata nuova: più poliziotti, spari più rapidi e, dall'ondata 3, l'esercito.</div>
+      </div>
+      <div id="survBest" class="surv-best"></div>
+      <footer class="surv-foot">
+        <button id="survBoard" class="btn-ghost"><svg class="ico" aria-hidden="true"><use href="#ph-trophy"></use></svg><span data-i18n="surv.board">Classifica pubblica</span></button>
+        <button id="survStart" class="btn-gold"><svg class="ico" aria-hidden="true"><use href="#ph-play-fill"></use></svg><span data-i18n="surv.start">Inizia</span></button>
+      </footer>
     </div>
 
     <div id="racePanel" class="panel hidden">
@@ -2000,6 +2030,7 @@
   <script src="js/race-track.js"></script>
   <script src="js/achievements.js"></script>
   <script src="js/achievements-import.js"></script>
+  <script src="js/import-validators.js"></script>
   <script src="js/storage-move.js"></script>
   <script src="js/dmath.js"></script>
   <script src="js/core.js"></script>
@@ -2045,6 +2076,7 @@
   <script src="js/combo-meter.js"></script>
   <script src="js/ghost.js"></script>
   <script src="js/race.js"></script>
+  <script src="js/survival-run.js"></script>
   <script src="js/rank.js"></script>
   <script src="js/career.js"></script>
   <script src="js/challenge-link.js"></script>

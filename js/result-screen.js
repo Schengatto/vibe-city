@@ -79,7 +79,7 @@ function showRunResult(result) {
   renderRunStats($('#runResultStats'), result.stats);
   renderRunMutators(runConfig.mutators || []);
   setResultText('#runResultNote', runResultNote(result));
-  $('#runRetry').onclick = () => launchRun(runConfig);
+  $('#runRetry').onclick = () => launchRun(mode.retryConfig ? mode.retryConfig(runConfig) : runConfig);
   $('#runShare').classList.toggle('hidden', typeof runShareHandler !== 'function');
   $('#runShare').onclick = () => runShareHandler(result);
   $('#runMenu').onclick = () => location.reload();

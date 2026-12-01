@@ -9,6 +9,7 @@ const ok = (cond, msg) => { if (cond) { pass++; console.log('  OK ', msg); } els
 
 const context = vm.createContext({ TextEncoder, TextDecoder, URLSearchParams, btoa, atob, Uint8Array, JSON, Object, Array, String, Math });
 vm.runInContext(fs.readFileSync(path.join(JS_DIR, 'race-track.js'), 'utf8'), context, { filename: 'race-track.js' });
+vm.runInContext(fs.readFileSync(path.join(JS_DIR, 'import-validators.js'), 'utf8'), context, { filename: 'import-validators.js' });
 vm.runInContext(fs.readFileSync(path.join(JS_DIR, 'storage-move.js'), 'utf8'), context, { filename: 'storage-move.js' });
 const run = source => vm.runInContext(source, context);
 const migrateStoragePrefix = storage => { context.__s = storage; return run('migrateStoragePrefix(__s)'); };
@@ -135,6 +136,22 @@ ok(decodeCareerXp({ v: 1, xp: 1.5 }) === undefined, 'fractional careerXp dropped
 ok(decodeCareerXp({ v: 1, xp: 10000001 }) === undefined, 'careerXp over the cap dropped');
 ok(decodeCareerXp({ v: 1 }) === undefined, 'careerXp without xp dropped');
 ok(decodeCareerXp([]) === undefined && decodeCareerXp('x') === undefined, 'careerXp that is not a plain object dropped');
+const validSurvivalBest = { ms: 251000, score: 2960, wave: 5, kills: { cop: 6, soldier: 2 }, at: 1764000000000 };
+const decodeSurvivalBest = value => decodeEntries({ 'vibeCity.survivalBest': JSON.stringify(value) })['vibeCity.survivalBest'];
+ok(decodeSurvivalBest(validSurvivalBest) === JSON.stringify(validSurvivalBest), 'valid survivalBest imported');
+ok(decodeSurvivalBest({ ...validSurvivalBest, ms: 0, score: 0, wave: 1, kills: { cop: 0, soldier: 0 } }) !== undefined, 'survivalBest of an instant run imported');
+ok(decodeSurvivalBest({ ...validSurvivalBest, ms: -1 }) === undefined, 'survivalBest with a negative time dropped');
+ok(decodeSurvivalBest({ ...validSurvivalBest, ms: 1.5 }) === undefined, 'survivalBest with a fractional time dropped');
+ok(decodeSurvivalBest({ ...validSurvivalBest, ms: 86400001 }) === undefined, 'survivalBest over the one day cap dropped');
+ok(decodeSurvivalBest({ ...validSurvivalBest, wave: 0 }) === undefined, 'survivalBest with wave 0 dropped');
+ok(decodeSurvivalBest({ ...validSurvivalBest, wave: 2.5 }) === undefined, 'survivalBest with a fractional wave dropped');
+ok(decodeSurvivalBest({ ...validSurvivalBest, score: -5 }) === undefined, 'survivalBest with a negative score dropped');
+ok(decodeSurvivalBest({ ...validSurvivalBest, kills: { cop: 1 } }) === undefined, 'survivalBest without soldier kills dropped');
+ok(decodeSurvivalBest({ ...validSurvivalBest, kills: [1, 2] }) === undefined, 'survivalBest with kills as an array dropped');
+ok(decodeSurvivalBest({ ...validSurvivalBest, at: 'today' }) === undefined, 'survivalBest without a numeric date dropped');
+ok(decodeSurvivalBest([]) === undefined && decodeSurvivalBest(null) === undefined, 'survivalBest that is not a plain object dropped');
+const survivalExport = encodeStorageExport(makeStorage({ 'vibeCity.survivalBest': JSON.stringify(validSurvivalBest) }));
+ok(decodeStorageImport(survivalExport)['vibeCity.survivalBest'] === JSON.stringify(validSurvivalBest), 'survivalBest travels in the export');
 const capPayload =JSON.stringify({ 'vibeCity.minutes': '5' });
 const paddedPayload = byteLength => b64url(capPayload.padEnd(byteLength));
 ok(decodeStorageImport(paddedPayload(149999))['vibeCity.minutes'] === '5', 'valid payload just under the cap accepted');
@@ -294,11 +311,21 @@ bootStorageMove(makeStorage({}), location, makeHistory());
 delete context.window;
 ok(navigationOrder.join(',') === 'stop,replace', 'legacy host stops loading before redirecting');
 
+console.log('import validators file');
+const storageMoveSource = fs.readFileSync(path.join(JS_DIR, 'storage-move.js'), 'utf8');
+const importValidatorsSource = fs.readFileSync(path.join(JS_DIR, 'import-validators.js'), 'utf8');
+const indexHtml = fs.readFileSync(path.join(JS_DIR, '..', 'index.html'), 'utf8');
+ok(importValidatorsSource.includes('function isValidSurvivalBest(') && !storageMoveSource.includes('function isImportedShiftBest('), 'validators live in import-validators.js, not storage-move.js');
+ok(storageMoveSource.includes("[STORAGE_PREFIX + 'survivalBest']: isValidSurvivalBest,"), 'IMPORT_VALIDATORS lists survivalBest');
+ok(/<script src="js\/import-validators\.js"><\/script>\r?\n\s*<script src="js\/storage-move\.js"><\/script>/.test(indexHtml), 'index.html loads import-validators.js right before storage-move.js');
+ok(storageMoveSource.split('\n').length <= 181 && importValidatorsSource.split('\n').length <= 181, 'storage-move.js and import-validators.js stay within 180 lines');
+
 console.log('auto-boot');
 const autoBootSource = fs.readFileSync(path.join(JS_DIR, 'storage-move.js'), 'utf8');
 const blockedStorageLocation = makeLocation('libre-city.schengatto.com', '', '');
 const blockedStorageContext = vm.createContext({ TextEncoder, TextDecoder, URLSearchParams, btoa, atob, Uint8Array, location: blockedStorageLocation, history: makeHistory() });
 Object.defineProperty(blockedStorageContext, 'localStorage', { get() { throw new Error('SecurityError'); } });
+vm.runInContext(fs.readFileSync(path.join(JS_DIR, 'import-validators.js'), 'utf8'), blockedStorageContext, { filename: 'import-validators.js' });
 vm.runInContext(autoBootSource, blockedStorageContext, { filename: 'storage-move.js' });
 ok(blockedStorageLocation.replaced === 'https://vibecity.schengatto.com/', 'auto-boot redirects the legacy host when localStorage access throws');
 
