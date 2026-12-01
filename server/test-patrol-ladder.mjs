@@ -54,9 +54,11 @@ ok(patrolLevel(1) !== patrolLevel(1) && (() => { patrolLevel(0).onFoot = 9; retu
 
 console.log('5) script wiring');
 const indexHtml = readSource('../index.html');
-ok(indexHtml.includes('<script src="js/missions.js"></script>\n  <script src="js/patrol-ladder.js"></script>\n  <script src="js/patrol-mission.js"></script>'), 'index.html loads patrol-ladder.js and patrol-mission.js right after missions.js');
+const PATROL_FILES = ['patrol-ladder.js', 'patrol-crooks.js', 'patrol-mission.js'];
+ok(indexHtml.includes(['missions.js', ...PATROL_FILES].map(file => `<script src="js/${file}"></script>`).join('\n  ')), 'index.html loads the patrol files right after missions.js');
 const missionsIndex = runtime.SIM_FILES.indexOf('missions.js');
-ok(runtime.SIM_FILES[missionsIndex + 1] === 'patrol-ladder.js' && runtime.SIM_FILES[missionsIndex + 2] === 'patrol-mission.js', 'SIM_FILES lists the patrol files right after missions.js');
+ok(PATROL_FILES.every((file, offset) => runtime.SIM_FILES[missionsIndex + 1 + offset] === file), 'SIM_FILES lists the patrol files right after missions.js');
+ok(readSource('sim-worker.js').includes(`'missions.js', ${PATROL_FILES.map(file => `'${file}'`).join(', ')}`), 'the sim worker lists the patrol files right after missions.js');
 ok(!/function (spawnCrime|updatePatrol|completeArrest|cancelPatrol)\b/.test(readSource('missions.js')), 'missions.js no longer holds the patrol mission');
 ok(['spawnCrime', 'updatePatrol', 'completeArrest', 'cancelPatrol'].every(name => readSource('patrol-mission.js').includes(`function ${name}(`)), 'patrol-mission.js holds the patrol mission');
 

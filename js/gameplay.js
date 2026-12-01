@@ -390,6 +390,7 @@ function updatePed(p) {
     if (fxRandom() < 0.012) pedSay(p, SAY_INJURED, '#c22822');
     return;
   }
+  if (p.role === 'robber' && p.armed && typeof updateArmedRobber === 'function') { updateArmedRobber(p); return; }
   if (p.role === 'robber') { updateRobber(p); return; }
   if (p.role === 'cop') { updateCop(p); return; }
   if (p.role === 'soldier') { updateSoldier(p); return; }
@@ -631,6 +632,7 @@ function updateCar(c) {
   if (c.role === 'parked') { c.speed *= 0.8; applyKnockback(c); return; }   // rear-ended: slides away
   if (c.role === 'police') { updatePoliceCar(c); return; }
   if (c.role === 'armycar') { updateArmyCar(c); return; }
+  if (c.role === 'getaway' && typeof updateGetawayCar === 'function') { updateGetawayCar(c); return; }
   // ---- Railed traffic: follows the road through bends, driving sensibly ----
   const e = edges[c.edge];
   let cap = c.maxSpeed;
@@ -676,21 +678,23 @@ function updateCar(c) {
   if (c.ed > 0 && c.t >= 1) enterNode(c, e.b);
   else if (c.ed < 0 && c.t <= 0) enterNode(c, e.a);
   else railPlace(c);
-  // Hit: it swerves out of lane (kox/koy) then eases back in, because railPlace pulls it
-  // back onto the carriageway as the shove dies away.
-  if (c.kvx || c.kvy || c.kox || c.koy) {
-    c.kox = (c.kox + c.kvx) * 0.9; c.koy = (c.koy + c.kvy) * 0.9;
-    c.kvx *= 0.85; c.kvy *= 0.85;
-    if (Math.abs(c.kvx) < 0.05) c.kvx = 0;
-    if (Math.abs(c.kvy) < 0.05) c.kvy = 0;
-    if (Math.abs(c.kox) < 0.05) c.kox = 0;
-    if (Math.abs(c.koy) < 0.05) c.koy = 0;
-    const rx = c.x, ry = c.y;                 // in-lane position (railPlace)
-    moveBox(c, c.kox, c.koy, c.colH, c.colH);
-    c.kox = c.x - rx; c.koy = c.y - ry;       // the offset stops where the car stopped
-  }
+  applyRailKnockback(c);
   runOverPlayer(c, false);                              // traffic can hit a player on foot
   runOver(c, false);
+}
+// Hit: it swerves out of lane (kox/koy) then eases back in, because railPlace pulls it
+// back onto the carriageway as the shove dies away.
+function applyRailKnockback(c) {
+  if (!(c.kvx || c.kvy || c.kox || c.koy)) return;
+  c.kox = (c.kox + c.kvx) * 0.9; c.koy = (c.koy + c.kvy) * 0.9;
+  c.kvx *= 0.85; c.kvy *= 0.85;
+  if (Math.abs(c.kvx) < 0.05) c.kvx = 0;
+  if (Math.abs(c.kvy) < 0.05) c.kvy = 0;
+  if (Math.abs(c.kox) < 0.05) c.kox = 0;
+  if (Math.abs(c.koy) < 0.05) c.koy = 0;
+  const rx = c.x, ry = c.y;                 // in-lane position (railPlace)
+  moveBox(c, c.kox, c.koy, c.colH, c.colH);
+  c.kox = c.x - rx; c.koy = c.y - ry;       // the offset stops where the car stopped
 }
 function updatePoliceCar(c) {
   c.lightPhase += 0.2;
@@ -784,7 +788,7 @@ function carHit(a, b) {
 const CAR_REACH = Math.ceil(dhypot(VEHICLE_MAX_W, VEHICLE_MAX_H));
 // Applies a displacement to a car, respecting its kind of motion.
 function shoveCar(c, dx, dy) {
-  if (c.role === 'traffic' && c.edge != null) {         // railed car: backs up along its lane
+  if ((c.role === 'traffic' || c.role === 'getaway') && c.edge != null) {   // railed car: backs up along its lane
     const along = dx * c.dir.x + dy * c.dir.y;
     c.t = clamp(c.t + (along / Math.max(1, edges[c.edge].len)) * c.ed, 0, 1);
     moveBox(c, dx, dy, c.colH, c.colH);
@@ -1316,6 +1320,7 @@ function managePopulation() {
   for (let i = cars.length - 1; i >= 0; i--) {
     const c = cars[i];
     if (c.driver === 'player' || c.role === 'racer') continue;
+    if (c.role === 'getaway') continue;
     if (c.role === 'police' && (wanted < 2 || distToNearestPlayer(c.x, c.y) > despawnR * 1.5)) cars.splice(i, 1);
     else if (c.role === 'armycar' && armyAlertT === 0) cars.splice(i, 1);
     else if (c.role !== 'police' && distToNearestPlayer(c.x, c.y) > despawnR) cars.splice(i, 1);

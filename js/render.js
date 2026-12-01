@@ -2242,7 +2242,7 @@ function drawPed(p) {
   }
   drawShadow(x, y + 6, 8, 3);
   drawPerson(x, y, p.facing, p.walk, { shirt: p.shirt, skin: p.skin, hair: p.hair, cop: p.role === 'cop' || p.copDress,
-                                       soldier: p.role === 'soldier' || p.soldierDress, gun: p.role === 'cop' || p.role === 'soldier' });
+                                       soldier: p.role === 'soldier' || p.soldierDress, gun: p.role === 'cop' || p.role === 'soldier' || !!p.armed });
   if (p.sayT > 0) sayBubble(x, y, p.say, p.sayCol, p.sayT);           // contextual line
   else if (p.angryT > 0) pedBubble(x, y, '💢', '#ff5a5a');            // robbed driver, ranting
   else if (p.role === 'fare') pedBubble(x, y, 'TAXI!', '#ffd23a');        // fare waiting for the taxi
@@ -2425,7 +2425,7 @@ function render() {
     if (e === player) drawPlayer();
     else if (e.isTrainSegment) drawTrainSegment(e);
     else if (e.netG) drawNetPlayer(e.netG);
-    else if (e.role === 'traffic' || e.role === 'police' || e.role === 'armycar' || e.role === 'parked' || e.role === 'player' || e.role === 'racer') drawCar(e);
+    else if (e.role === 'traffic' || e.role === 'police' || e.role === 'armycar' || e.role === 'parked' || e.role === 'getaway' || e.role === 'player' || e.role === 'racer') drawCar(e);
     else drawPed(e);
   }
   if (chinaGate) drawChinaGateBeam(chinaGate);
