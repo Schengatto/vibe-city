@@ -141,6 +141,14 @@
     opacity:0; transition:opacity .3s; pointer-events:none; border:1px solid #ffd23a55;
     width:max-content; max-width:calc(100vw - 24px); white-space:normal; text-align:center; }
   #toast.show { opacity:1; }
+  #achToast { position:absolute; top:120px; left:50%; z-index:47; transform:translate(-50%,-14px); opacity:0;
+    transition:opacity .2s ease-out, transform .2s ease-out, top .2s; pointer-events:none;
+    width:max-content; min-width:240px; max-width:calc(100vw - 24px); padding:10px 18px; border-radius:12px;
+    background:rgba(12,14,20,.9); border:1px solid #ffd23a; box-shadow:0 4px 18px rgba(0,0,0,.55); text-shadow:0 1px 2px #000; }
+  #achToast.show { opacity:1; transform:translate(-50%,0); }
+  #achToast .ach-toast-head { font-size:11px; font-weight:bold; letter-spacing:.12em; color:#ffd23a; }
+  #achToast .ach-toast-name { margin-top:3px; font-size:17px; font-weight:bold; }
+  #achToast .ach-toast-desc { margin-top:2px; font-size:13px; opacity:.85; }
 
   /* ---- "Update the client" banner (the server is on a newer build) ---- */
   #updateBanner { position:fixed; top:0; left:0; right:0; z-index:60;
@@ -755,6 +763,10 @@
   body.touch #mini { position:static; width:96px; height:96px; }
   body.touch #toast { top:auto; bottom:calc(100px + env(safe-area-inset-bottom,0px));
     font-size:13px; padding:7px 14px; }
+  body.touch #achToast { min-width:0; padding:7px 14px; }
+  body.touch #achToast .ach-toast-head { font-size:10px; }
+  body.touch #achToast .ach-toast-name { font-size:14px; }
+  body.touch #achToast .ach-toast-desc { font-size:12px; }
   /* Passive elements must not steal touches from the virtual sticks. */
   body.touch #wanted, body.touch #status, body.touch #mpBadge {
     pointer-events:none; }
@@ -1203,6 +1215,11 @@
   </div>
 
   <div id="toast"></div>
+  <div id="achToast" role="status" aria-live="polite">
+    <div class="ach-toast-head" data-i18n="ach.toast">★ OBIETTIVO SBLOCCATO</div>
+    <div class="ach-toast-name"></div>
+    <div class="ach-toast-desc"></div>
+  </div>
   <div id="emoteHint"></div><div id="emoteBar"></div>
 
   <div id="bigMsg" class="hidden">
@@ -2050,6 +2067,7 @@
   <script src="js/challenge-panel.js"></script>
   <script src="js/challenge-cards.js"></script>
   <script src="js/achievements-run.js"></script>
+  <script src="js/achievements-toast.js"></script>
   <script src="js/ui.js"></script>
 
   <!-- PWA: service worker (offline + installation) and the "Install the app" button -->
