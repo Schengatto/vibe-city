@@ -38,6 +38,7 @@ const context = {
   isShiftRun: () => false,
   t: key => key,
   engineGain: () => {},
+  releaseHeldInput: () => {},
   renderLadder: () => {},
   isPickerOpen: () => false,
   closeAllPickers: () => {},

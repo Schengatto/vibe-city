@@ -71,6 +71,8 @@ function isImportedRaceBests(value) {
 const IMPORT_MUTATORS_PICK_MAX = 6;
 const IMPORT_MUTATOR_ID_MAX_LENGTH = 16;
 
+const IMPORT_SANITIZERS = { scores: value => sanitizeImportedScores(value), achievements: value => achSanitizeImport(value) };
+
 function isImportedMutatorsPick(value) {
   return Array.isArray(value)
     && value.length <= IMPORT_MUTATORS_PICK_MAX

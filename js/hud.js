@@ -132,7 +132,7 @@ function pickerOwnedFlags() {
 }
 
 function pickWeapon(index) {
-  weaponKey(index);
+  queueWeaponKey(index);
   setPickerOpen('weapon', false);
 }
 
@@ -188,7 +188,7 @@ function toggleWeaponPicker() {
 function cycleWeapon(step) {
   if (peaceMode()) return;
   const next = nextOwnedWeapon(player.owned, player.weaponIdx, step);
-  if (next !== player.weaponIdx) weaponKey(next);
+  if (next !== player.weaponIdx) queueWeaponKey(next);
 }
 
 function cycleWeaponByWheel(deltaY, now) {

@@ -12,6 +12,13 @@ const RUN_TARGET_KEYS = { beaten: 'ch.targetBeaten', missed: 'ch.targetMissed' }
 let runScoreMultiplier = () => 1;
 let runShareHandler = null;
 
+const hasReplayMode = mode => SHIFT_SCORED_MODES.includes(mode);
+
+function startRunRecording() {
+  if (typeof startInputRecording !== 'function' || !hasReplayMode(runState.mode) || matchElapsedFrames !== 0) return;
+  startInputRecording({ view: [vw, vh], touch: usingTouch });
+}
+
 function launchRun(config) {
   store.set('spIntent', { code: config.roomCode, mins: config.minutes || 0, violence: true, name: playerName, runConfig: config });
   location.hash = 'room=' + config.roomCode;
@@ -22,10 +29,11 @@ function startRun() {
   if (!runConfig) return;
   runState = {
     mode: runConfig.mode, job: runConfig.job || null, score: 0, jobsDone: 0, jobsFailed: 0,
-    startFrame: matchElapsedFrames, log: [], logTruncated: false, ended: false,
+    startFrame: matchElapsedFrames, log: [], logTruncated: false, ended: false, replay: null,
   };
   if (typeof resetJobRandom === 'function') resetJobRandom();
   if (typeof resetSimRandom === 'function') resetSimRandom();
+  startRunRecording();
   gameEvents.emit('run:start', {
     mode: runState.mode, job: runState.job, rules: SHIFT_RULES_VERSION, mutators: (runConfig.mutators || []).slice(),
   });
@@ -93,6 +101,7 @@ function finishRun(outcome) {
   const target = runConfig && runConfig.target;
   const lowerIsBetter = !!runModeOf(result.mode).lowerIsBetter;
   result.target = target ? { score: target.score, from: target.from, beaten: (!lowerIsBetter || result.complete) && runBeats(result.mode, result.score, target.score) } : null;
+  if (typeof stopInputRecording === 'function') runState.replay = stopInputRecording();
   gameEvents.emit('run:end', {
     mode: result.mode, job: result.job, score: result.score, medal: result.medal, complete: result.complete,
     newBest: result.newBest, bestBefore: result.bestBefore, jobsDone: runState.jobsDone, jobsFailed: runState.jobsFailed,
