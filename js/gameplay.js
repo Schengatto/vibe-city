@@ -629,7 +629,6 @@ function crossingYield(c, ni, myDist) {
 }
 function updateCar(c) {
   if (c.driver === 'player') return;
-  if (c.role === 'racer') { applyKnockback(c); return; }
   if (c.role === 'parked') { c.speed *= 0.8; applyKnockback(c); return; }   // rear-ended: slides away
   if (c.role === 'police') { updatePoliceCar(c); return; }
   if (c.role === 'armycar') { updateArmyCar(c); return; }
@@ -1318,7 +1317,7 @@ function managePopulation() {
   }
   for (let i = cars.length - 1; i >= 0; i--) {
     const c = cars[i];
-    if (c.driver === 'player' || c.role === 'racer') continue;
+    if (c.driver === 'player') continue;
     if (c.role === 'getaway') continue;
     if (c.role === 'police' && (wanted < 2 || distToNearestPlayer(c.x, c.y) > despawnR * 1.5)) cars.splice(i, 1);
     else if (c.role === 'armycar' && armyAlertT === 0) cars.splice(i, 1);

@@ -98,7 +98,7 @@ vm.runInContext(`
   var cars = [];
   var dcos = Math.cos, dsin = Math.sin, T = 32, LANE = 18, ROAD = 0, tileAt = () => ROAD;
 `, context);
-for (const file of ['game-events.js', 'job-score.js', 'run.js', 'race-track.js', 'ghost.js', 'race-rival-traffic.js', 'race-rival.js', 'race.js']) vm.runInContext(readSource(file), context, { filename: file });
+for (const file of ['game-events.js', 'job-score.js', 'run.js', 'race-track.js', 'ghost.js', 'race-store.js', 'race-ghosts.js', 'race-hud.js', 'race.js']) vm.runInContext(readSource(file), context, { filename: file });
 const evaluate = source => JSON.parse(vm.runInContext(`JSON.stringify(${source})`, context));
 const STUB_TRACK = `{ code: 'PRACE1', index: 0, start: { x: 100, y: 100, angle: 0 }, checkpoints: [{ x: 1000, y: 100 }], parMs: { gold: 60000, silver: 70000, bronze: 80000 } }`;
 
@@ -127,29 +127,36 @@ const saving = evaluate(`(() => {
   gameEvents.enabled = true;
   const id = 'race:PRACE1:0';
   const recordingOf = x => [{ x, y: 100, a: 0 }, { x: x + 30, y: 100, a: 0 }];
+  const stored = () => (store.data.raceGhosts && store.data.raceGhosts[id] ? store.data.raceGhosts[id].runs : []).map(run => run.ms);
   const finish = (ms, samples, mutators) => {
     runConfig = { mode: 'race', roomCode: 'PRACE1', race: 0, ghost: 'pb', mutators };
-    raceState = { track: ${STUB_TRACK}, phase: 'racing', goFrame: 0, next: 1, splits: [10], car: {}, rivals: [], best: null, recording: samples, dnf: null };
+    raceState = { track: ${STUB_TRACK}, phase: 'racing', goFrame: 0, next: 1, splits: [10], car: {}, ghosts: [], best: null, recording: samples, dnf: null };
     gameEvents.emit('run:end', { mode: 'race', score: ms, medal: 'gold', complete: true });
-    return store.data.raceGhosts && store.data.raceGhosts[id] ? JSON.stringify(store.data.raceGhosts[id]) : null;
+    return stored();
   };
   const first = finish(60000, recordingOf(100), []);
-  const slower = finish(61000, recordingOf(200), []);
+  const entry = store.data.raceGhosts[id];
+  const second = finish(62000, recordingOf(200), []);
+  const slowest = finish(63000, recordingOf(250), []);
   const withMutators = finish(50000, recordingOf(300), ['fog']);
   runConfig.mutators = [];
   raceState.phase = 'racing';
   gameEvents.emit('run:end', { mode: 'race', score: 40000, medal: 'gold', complete: false });
-  const dnf = store.data.raceGhosts[id] ? JSON.stringify(store.data.raceGhosts[id]) : null;
+  const dnf = stored();
   const tooFar = finish(55000, [{ x: 100, y: 100, a: 0 }, { x: 400, y: 100, a: 0 }], []);
-  const tooFarKeyKept = Object.prototype.hasOwnProperty.call(store.data.raceGhosts, id);
   const faster = finish(54000, recordingOf(500), []);
-  return { first, slower, withMutators, dnf, tooFar, tooFarKeyKept, faster, bestMs: store.data.raceBests[id].ms, decodedFaster: ghostDecode(store.data.raceGhosts[id].ghost) };
+  const runs = raceGhostRuns(id);
+  store.data.raceGhosts[id] = { ghost: 'AAAAAA', at: 1 };
+  const legacy = raceGhostRuns(id).length;
+  return { first, entry, second, slowest, withMutators, dnf, tooFar, faster, runs, legacy, bestMs: store.data.raceBests[id].ms };
 })()`);
-const firstEntry = JSON.parse(saving.first);
-ok(firstEntry && typeof firstEntry.ghost === 'string' && Number.isFinite(firstEntry.at), 'a first PB writes raceGhosts[id] = { ghost, at }');
-ok(saving.slower === saving.first && saving.withMutators === saving.first && saving.dnf === saving.first, 'a slower run, a run with mutators and a DNF never write the ghost');
-ok(saving.tooFar === null && saving.tooFarKeyKept === false, 'a faster PB whose recording has a step over 127 px drops the stale ghost');
-ok(saving.bestMs === 54000 && saving.decodedFaster[0].x === 500, 'a faster PB replaces the ghost');
+ok(saving.first.join() === '60000' && typeof saving.entry.runs[0].ghost === 'string' && saving.entry.runs[0].splits.join() === '10' && Number.isFinite(saving.entry.at), 'a first run writes raceGhosts[id] = { runs: [{ ghost, ms, splits }], at }');
+ok(saving.second.join() === '60000,62000' && saving.slowest.join() === '60000,62000', 'the store keeps the two best runs; a slower third run is not kept');
+ok(saving.withMutators.join() === '60000,62000' && saving.dnf.join() === '60000,62000', 'a run with mutators and a DNF never write a ghost');
+ok(saving.tooFar.join() === '60000,62000', 'a faster run whose recording has a step over 127 px keeps the stored ghosts');
+ok(saving.faster.join() === '54000,60000' && saving.bestMs === 54000, 'a faster run becomes #1 and pushes the old #1 to #2');
+ok(saving.runs.length === 2 && saving.runs[0].samples[0].x === 500 && saving.runs[1].samples[0].x === 100 && saving.runs[0].splits.join() === '10', 'raceGhostRuns decodes the two runs best first, with their splits');
+ok(saving.legacy === 0, 'a legacy single-ghost entry without splits yields no competitor');
 
 const loading = evaluate(`(() => {
   updateStars = () => {};
@@ -162,19 +169,21 @@ const loading = evaluate(`(() => {
     cars = [];
     runConfig = { mode: 'race', roomCode: 'PRACE1', race: 0, ghost, mutators: [] };
     runModes.race.start(runConfig);
-    return { ghost: raceState.ghost, ghostCar: raceState.ghostCar, recording: raceState.recording, cars: cars.length };
+    return { ghosts: raceState.ghosts, recording: raceState.recording, cars: cars.length };
   };
-  const valid = { 'race:PRACE1:0': { ghost: ghostEncode([{ x: 100, y: 100, a: 0 }, { x: 120, y: 100, a: 0 }]), at: 1 } };
+  const run = (x, ms) => ({ ghost: ghostEncode([{ x, y: 100, a: 0 }, { x: x + 20, y: 100, a: 0 }]), ms, splits: [ms / 20] });
+  const valid = { 'race:PRACE1:0': { runs: [run(100, 50000), run(300, 52000)], at: 1 } };
   return {
     pb: startWith('pb', valid), none: startWith('none', valid), world: startWith('world', valid),
-    broken: startWith('pb', { 'race:PRACE1:0': { ghost: 'A!', at: 1 } }), notObject: startWith('pb', 'oops'), missing: startWith('pb', {}),
+    broken: startWith('pb', { 'race:PRACE1:0': { runs: [{ ghost: 'A!', ms: 1, splits: [] }], at: 1 } }), notObject: startWith('pb', 'oops'), missing: startWith('pb', {}),
   };
 })()`);
-ok(loading.pb.ghost && loading.pb.ghost.length === 2 && loading.pb.ghost[1].x === 120, "ghost 'pb' decodes the stored best ghost");
-ok(loading.pb.ghostCar && loading.pb.ghostCar.livery === 'race' && loading.pb.ghostCar.w === 44 && loading.pb.cars === 3, 'the ghost car copies the race car shape and stays out of cars');
+const [leader, runnerUp] = loading.pb.ghosts;
+ok(loading.pb.ghosts.length === 2 && leader.samples[1].x === 120 && runnerUp.samples[0].x === 300 && leader.splits.join() === '2500', "ghost 'pb' races against the two stored runs, best first");
+ok(leader.car.livery === 'race' && leader.car.w === 44 && leader.car.color !== runnerUp.car.color && loading.pb.cars === 1, 'each ghost car copies the race car shape, has its own colour and stays out of cars');
 ok(loading.pb.recording.length === 0, 'each race starts a fresh recording');
-ok(loading.none.ghost === null && loading.world.ghost === null, "'none' and 'world' show no ghost");
-ok(loading.broken.ghost === null && loading.notObject.ghost === null && loading.missing.ghost === null, 'a broken, non-object or missing store shows no ghost');
+ok(loading.none.ghosts.length === 0 && loading.world.ghosts.length === 0, "'none' and 'world' race alone");
+ok(loading.broken.ghosts.length === 0 && loading.notObject.ghosts.length === 0 && loading.missing.ghosts.length === 0, 'a broken, non-object or missing store races alone');
 
 console.log('9) source guards');
 const ghostSource = readSource('ghost.js');
@@ -182,8 +191,8 @@ ok(!/\bdocument\b|\bwindow\b/.test(ghostSource), 'ghost.js uses no document or w
 ok(!/\/\/|\/\*/.test(ghostSource.replace(/'[^']*'/g, '')), 'ghost.js has no comments');
 const html = readSource('../index.html');
 ok(html.includes('<script src="js/ghost.js"></script>') && html.indexOf('js/ghost.js') < html.indexOf('js/race.js'), 'index.html loads ghost.js before race.js');
-const raceSource = readSource('race.js');
-ok(raceSource.includes('drawCar(raceState.ghostCar)') && !raceSource.includes('cars.push(raceState.ghostCar'), 'the ghost is drawn, never pushed into cars');
+const raceGhostsSource = readSource('race-ghosts.js');
+ok(raceGhostsSource.includes('drawCar(ghost.car)') && !(readSource('race.js') + raceGhostsSource).includes('cars.push(ghost'), 'the ghosts are drawn, never pushed into cars');
 
 console.log(`\n${pass} passed, ${fail} failed`);
 process.exit(fail ? 1 : 0);
