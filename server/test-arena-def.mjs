@@ -61,11 +61,18 @@ ok(codesOf(withField('name', 'a\u0007b')).includes('bad-name'), 'control charact
 ok(codesOf(withField('name', 5)).includes('bad-name'), 'non-text name is bad-name');
 ok(parse(withField('name', '\u{1F600}'.repeat(32))).ok, '32 emoji name is accepted');
 ok(codesOf(withField('name', '\u{1F600}'.repeat(33))).includes('bad-name'), '33 emoji name is bad-name');
+ok(codesOf(withField('name', 'evil‮name')).includes('bad-name'), 'bidi override is bad-name');
+ok(codesOf(withField('name', 'zero​width')).includes('bad-name'), 'zero-width space is bad-name');
 ok(codesOf(withField('size', 'X')).includes('bad-size'), 'size X is bad-size');
 ok(codesOf(withField('size', ['P'])).includes('bad-size'), 'array size is bad-size');
 ok(codesOf(withField('seed', 'ab')).includes('bad-seed'), 'seed ab is bad-seed');
 ok(codesOf(withField('seed', 'abcd12')).includes('bad-seed'), 'lowercase seed is bad-seed');
 ok(codesOf(withEdits({ blocks: Array.from({ length: 1500 }, () => [0, 0, 'mixed']) })).includes('too-large'), 'canonical bytes over 16384 is too-large');
+const multibyteOversize = withEdits({ blocks: [[0, 0, 'é'.repeat(9000)]] });
+bare.oversize = multibyteOversize;
+const oversizeCanonical = call('canonicalArenaJson(oversize)');
+ok(oversizeCanonical.length <= 16384 && Buffer.byteLength(oversizeCanonical, 'utf8') > 16384, 'multibyte fixture is within 16384 UTF-16 units but over 16384 UTF-8 bytes');
+ok(codesOf(multibyteOversize).includes('too-large'), 'size cap counts UTF-8 bytes, not UTF-16 units');
 ok(codesOf(withEdits({ roads: [[9, 12, 1]] })).includes('road-not-adjacent'), 'non-adjacent road');
 ok(codesOf(withEdits({ roads: [[10, 9, 1]] })).includes('road-not-adjacent'), 'reversed road');
 ok(codesOf(withEdits({ roads: [[7, 8, 1]] })).includes('road-not-adjacent'), 'road wrapping to the next lattice row');
@@ -89,7 +96,7 @@ ok(codesOf(withEdits({ blocks: [[0, 0]] })).includes('bad-shape'), 'short block 
 ok(codesOf({ ...baseDef(), extra: 1 }).includes('bad-shape'), 'unknown top-level key is bad-shape');
 ok(codesOf('[]').includes('bad-shape') && codesOf('null').includes('bad-shape'), 'non-object json is bad-shape');
 ok(codesOf('{').includes('bad-json'), 'text { is bad-json');
-ok(codesOf('x'.repeat(70000)).includes('too-large'), 'oversized text is too-large without parsing');
+ok(codesOf('x'.repeat(140000)).includes('too-large'), 'oversized text is too-large without parsing');
 ok(codesOf(withEdits({ roads: [[9, 12, 1]] })).length === 1, 'a single violation yields a single error');
 const medium = { ...baseDef(), size: 'M', edits: { roads: [[0, 1, 1]], blocks: [[13, 26, 'plaza']], landmarks: [] } };
 ok(codesOf(medium).join() === 'road-ring-locked', 'medium lattice allows block 13,26 and flags the ring road');

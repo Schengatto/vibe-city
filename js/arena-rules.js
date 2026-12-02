@@ -1,6 +1,6 @@
 const ARENA_TOP_KEYS = ['v', 'name', 'size', 'seed', 'edits'];
 const ARENA_EDIT_KEYS = ['roads', 'blocks', 'landmarks'];
-const ARENA_CONTROL_CHARACTERS = /[\u0000-\u001f\u007f-\u009f]/;
+const ARENA_FORBIDDEN_NAME_CHARACTERS = /[\p{Cc}\p{Cf}]/u;
 
 const arenaIsPlainObject = value => value !== null && typeof value === 'object' && !Array.isArray(value);
 const arenaHasExactKeys = (value, keys) => Object.keys(value).length === keys.length && keys.every(key => key in value);
@@ -33,7 +33,7 @@ function arenaNameErrors(name) {
   if (!arenaIsText(name)) return [{ code: 'bad-name', at: 'name' }];
   const trimmed = name.trim();
   const length = Array.from(trimmed).length;
-  const valid = length >= 1 && length <= ARENA_NAME_MAX && !ARENA_CONTROL_CHARACTERS.test(trimmed);
+  const valid = length >= 1 && length <= ARENA_NAME_MAX && !ARENA_FORBIDDEN_NAME_CHARACTERS.test(trimmed);
   return valid ? [] : [{ code: 'bad-name', at: 'name' }];
 }
 
