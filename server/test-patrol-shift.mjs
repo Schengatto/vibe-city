@@ -95,7 +95,19 @@ ok(startState.patrolStart.arrests === 0, 'starting a run resets the patrol ladde
 ok(startState.patrolStart.pistol, 'a patrol shift starts with the pistol drawn');
 ok(!startState.taxiPistol && !startState.peacePistol, 'no pistol for other jobs or in peace mode');
 
-console.log('4) the validator accepts a level-4 patrol');
+console.log('4) the player wears the police uniform only in patrol runs');
+const outfits = run(`(() => {
+  const civilian = { shirt: '#c0392b', hair: '#3b2a1a' };
+  const outfitFor = (job, mode) => { runConfig = job || mode ? configFor(job, mode) : null; return playerOutfit(civilian); };
+  return { shift: outfitFor('patrol', 'shift'), weekly: outfitFor('patrol', 'weekly'), taxi: outfitFor('taxi', 'shift'),
+           race: outfitFor(null, 'race'), free: outfitFor(null, null), copShirt: makePed(0, 0, 'cop').shirt };
+})()`);
+ok(outfits.shift.cop && outfits.weekly.cop, 'patrol shift and patrol challenge runs dress the player as a cop');
+ok(outfits.shift.shirt === outfits.copShirt, 'the uniform shirt matches the police officers');
+ok([outfits.taxi, outfits.race, outfits.free].every(outfit => !outfit.cop && outfit.shirt === '#c0392b' && outfit.hair === '#3b2a1a'),
+  "other runs and free play keep the player's own clothes");
+
+console.log('5) the validator accepts a level-4 patrol');
 const level4 = run(`(() => {
   beginRun('patrol');
   patrol.arrests = 3; patrol.waitCd = 0; spawnCrime();
