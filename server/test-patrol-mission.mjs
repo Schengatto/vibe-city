@@ -153,5 +153,28 @@ const guidance = run(`(() => {
 })()`);
 ok(guidance.both && guidance.towardCar && guidance.towardAccomplice, 'the guide arrow points at the nearest live criminal, getaway car included');
 
+console.log('7) an armed robber backing off stays off the army island');
+const ISLAND_RUN = `(() => {
+  const island = armyZone.island, edgeX = [island.x0 * T - 40, (island.x1 + 1) * T + 40], edgeY = [island.y0 * T - 40, (island.y1 + 1) * T + 40];
+  const centreX = (edgeX[0] + edgeX[1]) / 2, centreY = (edgeY[0] + edgeY[1]) / 2;
+  const onIsland = p => { const tx = Math.floor(p.x / T), ty = Math.floor(p.y / T); return tx >= island.x0 && tx <= island.x1 && ty >= island.y0 && ty <= island.y1; };
+  let reached = 0;
+  for (let k = 0; k < 24; k++) {
+    const angle = k / 24 * Math.PI * 2;
+    const x = clamp(centreX + Math.cos(angle) * 1e5, edgeX[0], edgeX[1]), y = clamp(centreY + Math.sin(angle) * 1e5, edgeY[0], edgeY[1]);
+    const crook = makeCrook(x, y, { fireCdMin: 30, fireCdMax: 40 }, true);
+    for (let frame = 0; frame < 240 && !onIsland(crook); frame++) {
+      player.x = crook.x + Math.cos(angle) * 80; player.y = crook.y + Math.sin(angle) * 80; bullets.length = 0;
+      updateArmedRobber(crook);
+    }
+    if (onIsland(crook)) reached++;
+  }
+  return reached;
+})()`;
+const guardedReached = run(ISLAND_RUN);
+const unguardedReached = run(`(() => { const guard = dirOffArmyIsland; dirOffArmyIsland = (ped, dir) => dir; try { return ${ISLAND_RUN}; } finally { dirOffArmyIsland = guard; } })()`);
+ok(unguardedReached > 0, `without the island guard the setup does push robbers onto the island (${unguardedReached})`);
+ok(guardedReached === 0, `no armed robber backs onto the army island (${guardedReached} did)`);
+
 console.log(`\n${pass} passed, ${fail} failed`);
 if (fail) process.exit(1);

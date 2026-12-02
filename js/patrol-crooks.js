@@ -44,7 +44,7 @@ function updateArmedRobber(crook) {
   const target = nearestPlayer(crook.x, crook.y);
   if (--crook.thinkCd <= 0) { crook.strafeSide = random() < 0.5 ? 1 : -1; crook.thinkCd = rndi(30, 70); }
   const heading = armedRobberHeading(crook, target, dist(crook.x, crook.y, target.x, target.y));
-  crook.dir = { x: dcos(heading.angle), y: dsin(heading.angle) }; crook.speed = heading.speed;
+  crook.dir = dirOffArmyIsland(crook, { x: dcos(heading.angle), y: dsin(heading.angle) }); crook.speed = heading.speed;
   moveBox(crook, crook.dir.x * crook.speed, crook.dir.y * crook.speed, crook.r, crook.r);
   if (crook.hitX || crook.hitY) crook.strafeSide = -crook.strafeSide;
   crook.walk += 0.25; crook.facing = datan2(target.y - crook.y, target.x - crook.x);
