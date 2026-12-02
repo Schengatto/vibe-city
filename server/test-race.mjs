@@ -15,9 +15,9 @@ function makeContext() {
     var dist = (ax, ay, bx, by) => Math.hypot(ax - bx, ay - by);
     var player = { car: null };
     var cars = [];
-    var dcos = Math.cos, dsin = Math.sin, T = 32, ROAD = 0, tileAt = () => ROAD;
+    var dcos = Math.cos, dsin = Math.sin, T = 32, LANE = 18, ROAD = 0, tileAt = () => ROAD;
   `, context);
-  for (const file of ['game-events.js', 'job-score.js', 'run.js', 'race-track.js', 'ghost.js', 'race.js']) vm.runInContext(readSource(file), context, { filename: file });
+  for (const file of ['game-events.js', 'job-score.js', 'run.js', 'race-track.js', 'ghost.js', 'race-rival.js', 'race.js']) vm.runInContext(readSource(file), context, { filename: file });
   return context;
 }
 const evaluate = (context, source) => JSON.parse(vm.runInContext(`JSON.stringify(${source})`, context));
@@ -195,10 +195,12 @@ ok(html.indexOf('js/race-track.js') < html.indexOf('js/storage-move.js'),'index.
 ok(!html.includes('id="raceCities"') && html.includes('.raceDetail'), 'no city tabs; the race detail line has its muted style');
 ok(html.includes('id="raceBtn"') && html.includes('id="racePanel"') && html.includes('value="world" disabled'), 'race button, picker panel and disabled world ghost');
 const simRuntime = fs.readFileSync(path.join(import.meta.dirname, 'sim-runtime.js'), 'utf8');
-ok(!simRuntime.includes("'race.js'"), 'race.js stays out of SIM_FILES');
+ok(!simRuntime.includes("'race.js'") && !simRuntime.includes("'race-rival.js'"), 'race.js and race-rival.js stay out of SIM_FILES');
+ok(html.indexOf('js/race-rival.js') > 0 && html.indexOf('js/race-rival.js') < html.indexOf('js/race.js'), 'index.html loads race-rival.js before race.js');
 const uiSource = readSource('ui.js');
 ok(uiSource.includes("'racePanel'") && uiSource.includes("$('#raceBtn'); if (raceButton) raceButton.classList.toggle('hidden', netActive());"), 'racePanel in PANELS and the race button hidden while online');
 ok(!/\/\/|\/\*/.test(raceSource.replace(/'[^']*'/g, '')), 'race.js has no comments');
+ok(!/\/\/|\/\*/.test(readSource('race-rival.js').replace(/'[^']*'/g, '')), 'race-rival.js has no comments');
 
 console.log(`\n${pass} passed, ${fail} failed`);
 process.exit(fail ? 1 : 0);
