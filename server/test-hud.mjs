@@ -43,6 +43,7 @@ const context = {
   usingTouch: true,
   netActive: () => false,
   peaceMode: () => false,
+  inRaceRun: () => !!context.racing,
   nearGunshop: () => null,
   queueWeaponKey: index => weaponCalls.push(index),
   vestKey: () => { vestCalls++; },
@@ -85,6 +86,8 @@ same(hud.dockSlotsFor({ inCar: true, multiplayer: true }), { car: 'exit', horn: 
 ok(hud.dockSlotsFor({ inCar: true, tank: true }).weapon === true, 'tank keeps the weapon button');
 ok(hud.dockSlotsFor({ peace: true, inCar: false }).weapon === false, 'peace mode hides the weapon button');
 ok(hud.dockSlotsFor({ pickerOpen: true, multiplayer: true, inCar: false }).emote === false, 'open picker hides the emote button');
+same(hud.dockSlotsFor({ inCar: true, racing: true }), { car: null, horn: false, weapon: false, emote: false }, 'racing hides the exit and horn buttons');
+ok(hud.dockSlotsFor({ inCar: false, nearCar: true, racing: true }).car === 'enter', 'racing on foot still offers entering a nearby car');
 
 ok(hud.carButtonVisible(false, 1000, 1299) === true, 'car button lingers inside the delay');
 ok(hud.carButtonVisible(false, 1000, 1300) === false, 'car button hides at the delay');
@@ -112,6 +115,19 @@ const freeCar = (x, extra = {}) => ({ x, y: 0, driver: null, ...extra });
   hud.updateActionDock(500);
   ok(!hiddenNow('btnCar') && hudState() === getawayCar, 'car button targets a getaway car whose driver can be dragged out');
   context.draggableCar = null;
+  hud.closeAllPickers();
+  vm.runInContext('resetActionDock()', context);
+}
+{
+  context.cars = [];
+  context.racing = true;
+  context.player = { car: freeCar(0, { driver: 'player' }), x: 0, y: 0, weaponIdx: 1 };
+  hud.updateActionDock(800);
+  ok(hiddenNow('btnCar') && hiddenNow('btnHorn'), 'dock hides the exit and horn buttons while racing');
+  context.racing = false;
+  hud.updateActionDock(816);
+  ok(!hiddenNow('btnCar') && !hiddenNow('btnHorn'), 'dock shows the exit and horn buttons in a car outside a race');
+  context.player = { car: null, x: 0, y: 0, weaponIdx: 1 };
   hud.closeAllPickers();
   vm.runInContext('resetActionDock()', context);
 }
