@@ -39,6 +39,7 @@ const context = {
   WEAPONS: ['👊', '🔫', '⚡', '💥', '💣', '🔥', '🚀'].map((icon, index) => ({ icon, price: [0, 10, 30, 50, 80, 100, 500][index], melee: index === 0 })),
   player: { car: null, x: 0, y: 0, weaponIdx: 0, owned: ALL_OWNED_OFF.slice() },
   cars: [],
+  draggableGetawayCar: () => context.draggableCar || null,
   usingTouch: true,
   netActive: () => false,
   peaceMode: () => false,
@@ -103,6 +104,17 @@ ok(hud.nextOwnedWeapon([true, false, false, false, false, false, false], 0, 1) =
 const hudState = () => vm.runInContext('dockCarTarget', context);
 const hiddenNow = id => domElement(id).classes.has('hidden');
 const freeCar = (x, extra = {}) => ({ x, y: 0, driver: null, ...extra });
+{
+  const getawayCar = freeCar(40, { driver: 'crook' });
+  context.cars = [];
+  context.draggableCar = getawayCar;
+  context.player = { car: null, x: 0, y: 0, weaponIdx: 1 };
+  hud.updateActionDock(500);
+  ok(!hiddenNow('btnCar') && hudState() === getawayCar, 'car button targets a getaway car whose driver can be dragged out');
+  context.draggableCar = null;
+  hud.closeAllPickers();
+  vm.runInContext('resetActionDock()', context);
+}
 {
   const car = freeCar(30);
   context.cars = [car];
