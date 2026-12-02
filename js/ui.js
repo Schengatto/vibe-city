@@ -109,7 +109,7 @@ let publicGamesRenderedKey = null;
 let publicGamesFetchDurations = [];
 function showPanel(id) {
   for (const p of PANELS) { const el = $('#' + p); if (el) el.classList.toggle('hidden', p !== id); }
-  if (id === 'publicPanel') startPublicGamesPolling(); else stopPublicGamesPolling();
+  if (id === 'publicPanel' || id === 'mpPanel') startPublicGamesPolling(); else stopPublicGamesPolling();
   if (id !== 'challengePanel') closeChallengePanel();
 }
 function showMenu() {
@@ -277,6 +277,7 @@ function endGame(reason) {
   if (r) r.textContent = t('go.mpRank', { name: playerName, rank: my, tot: rows.length,
                                           kills: net.kills, deaths: net.deaths });
   renderRunXp(matchXp.gained, matchXp.level, 'goXp');
+  renderNextRoundButton(reason);
   const go = $('#gameOver'); if (go) go.classList.remove('hidden');
   sfx.coin();
 }
@@ -655,6 +656,7 @@ function fillPublicGamePick(room) {
   $('#pubPickJoin').onclick = () => joinPublicGame(room.code);
 }
 function renderPublicGames() {
+  renderPublicArenaButton(publicGamesList, publicGamesFetchedAtMs > 0 || publicGamesFailed);
   const table = $('#pubTable'), body = $('#pubTable tbody'), msg = $('#pubMsg'), count = $('#pubCount');
   const empty = $('#pubEmpty'), loading = $('#pubLoading'), pick = $('#pubPick'), listHead = $('#pubListHead'), foot = $('#pubFoot');
   if (!table || !body || !msg || !count || !empty || !loading || !pick || !listHead || !foot) return;
@@ -689,9 +691,7 @@ function joinPublicGame(code) {
   if (publicGamesJoining || !PUBLIC_ROOM_CODE_PATTERN.test(code)) return;
   publicGamesJoining = true;
   if (code !== ROOM_CODE) {
-    store.set('joinIntent', { code, pass: '', auto: true });
-    location.hash = 'room=' + code;
-    location.reload();
+    reloadIntoPublicRoom(code);
     return;
   }
   stopPublicGamesPolling();
@@ -709,6 +709,8 @@ function joinPublicGame(code) {
     startMatch();
   });
 }
+onClick('mpArenaBtn', joinPublicArena);
+onClick('goNextRound', playNextArenaRound);
 onClick('pubRefresh', fetchPublicGames);
 onClick('pubRetry', fetchPublicGames);
 onClick('pubHaveCode', showJoinPanel);

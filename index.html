@@ -456,6 +456,11 @@
   #spHubPanel .hub-tally [data-medal="silver"] .ico { color:var(--menu-silver); }
   #spHubPanel .hub-tally [data-medal="bronze"] .ico { color:var(--menu-bronze); }
   #mpPanel .hub-caret, #spHubPanel .hub-caret { grid-column:4; color:var(--menu-text-3); }
+  #mpPanel .arena-card { border-color:var(--menu-gold); }
+  #mpPanel .arena-card .hub-icon { color:var(--menu-gold); }
+  #mpPanel .arena-card:disabled { cursor:default; opacity:.6; }
+  #mpPanel .arena-card.full { border-color:var(--menu-line); }
+  #mpPanel .hub-count { font-family:'JetBrains Mono',monospace; font-size:13px; color:var(--menu-text-2); white-space:nowrap; }
   #mpPanel .hub-join { grid-template-columns:72px 1fr; row-gap:12px; }
   #mpPanel .join-row { grid-column:2; display:grid; grid-template-columns:minmax(0,200px) auto; gap:8px; align-items:center; }
   #mpPanel .join-code { box-sizing:border-box; width:100%; height:44px; padding:0 12px; border-radius:var(--menu-r-ctl); border:1px solid var(--menu-line-strong);
@@ -1264,6 +1269,7 @@
         <tbody></tbody>
       </table>
     </div>
+    <button id="goNextRound" class="mbtn hidden" data-i18n="go.nextRound">▶ Gioca il prossimo round</button>
     <button id="backToMenu" class="mbtn" data-i18n="go.back">↩ Torna al menu</button>
   </div>
 
@@ -1666,6 +1672,12 @@
         <h2 data-i18n="mp.title">Multigiocatore</h2>
       </header>
       <div class="hub-list">
+        <button id="mpArenaBtn" class="hub-card arena-card" disabled>
+          <span class="hub-icon"><svg class="ico" aria-hidden="true"><use href="#ph-users-three"></use></svg></span>
+          <span class="hub-text"><span class="hub-t" data-i18n="mp.arena">Entra nell'arena pubblica</span><span class="hub-d" data-i18n="mp.arenaSub">Sempre aperta, entra quando vuoi</span></span>
+          <span id="mpArenaCount" class="hub-count">…</span>
+          <svg class="ico hub-caret" aria-hidden="true"><use href="#ph-caret-right"></use></svg>
+        </button>
         <button id="mpPublicBtn" class="hub-card">
           <span class="hub-icon"><svg class="ico" aria-hidden="true"><use href="#ph-globe-hemisphere-west"></use></svg></span>
           <span class="hub-text"><span class="hub-t" data-i18n="mp.public">Esplora partite pubbliche</span><span class="hub-d" data-i18n="mp.publicSub">Stanze aperte a tutti, entra al volo</span></span>
@@ -2055,6 +2067,7 @@
   <script src="js/i18n.js"></script>
   <script src="js/board-tabs.js"></script>
   <script src="js/public-games.js"></script>
+  <script src="js/public-arena.js"></script>
   <script src="js/city.js"></script>
   <script src="js/train.js"></script>
   <script src="js/entities.js"></script>
