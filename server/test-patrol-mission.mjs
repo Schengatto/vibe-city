@@ -1,4 +1,5 @@
 import vm from 'node:vm';
+import fs from 'node:fs';
 import runtime from './sim-runtime.js';
 import stubs from '../js/sim-stubs.js';
 const { BUNDLE } = runtime;
@@ -35,7 +36,7 @@ const crews = run(`JSON.stringify([0, 1, 2, 3, 4, 5].map(completed => {
     onFoot: mission.crooks.length, armed: countWhere(mission.crooks, crook => crook.armed),
     car: mission.getaway ? (mission.getaway.getawayArmed ? 'armed' : 'taxi') : null, total: mission.total,
     inPeds: mission.crooks.every(crook => peds.includes(crook)), pay: start && start.pay,
-    timerOk: start && start.timerTotal === Math.round((Math.round(mission.legDistance / 2.2) + 840) * TUNING.jobTimerScale),
+    timerOk: start && start.timerTotal === Math.round((mission.getaway ? 2700 : Math.round(mission.legDistance / 2.2) + 840) * TUNING.jobTimerScale),
     legOk: mission.legDistance <= 2700,
   };
 }))`);
@@ -47,7 +48,7 @@ JSON.parse(crews).forEach((crew, index) => {
   const want = expected[index];
   ok(crew.onFoot === want.onFoot && crew.armed === want.armed && crew.car === want.car && crew.total === want.total,
     `level ${index + 1}: ${want.onFoot} on foot (${want.armed} armed), car ${want.car}`);
-  ok(crew.inPeds && crew.pay === 45 && crew.timerOk && crew.legOk, `level ${index + 1}: crooks walk the city, job:start pays 45 with the usual timer`);
+  ok(crew.inPeds && crew.pay === 45 && crew.timerOk && crew.legOk, `level ${index + 1}: crooks walk the city, job:start pays 45 with the level timer (45 s window with a getaway car)`);
 });
 
 console.log('2) completion only when everyone is stopped, on-foot arrest');
@@ -84,23 +85,23 @@ const byCar = run(`(() => {
 ok(byCar.tooFast && byCar.arrested, 'the patrol car still arrests by pulling up slowly next to the thief');
 ok(byCar.toast === run(`t('patrol.arrestBonus', { pay: 45, bonus: 20 })`), 'the arrest toast keeps its wording');
 
-console.log('3) getaway car');
-const bailOut = run(`(() => {
-  const mission = startLevel(2);
-  const car = mission.getaway;
-  updatePatrol();
-  const occupied = patrolActive() && mission.crooks.length === 0;
-  car.health = 0; updatePatrol();
-  const robber = mission.crooks[0];
-  const bailed = !mission.getaway && !!robber && peds.includes(robber) && toasts.includes(t('patrol.bailedOut'));
-  robber.ko = true; updatePatrol();
-  return { occupied, bailed, done: !patrolActive() && events.filter(event => event.type === 'job:complete').length === 1 };
+console.log('3) the timer is only the bonus window');
+const late = run(`(() => {
+  const mission = startLevel(0);
+  const thief = mission.crooks[0];
+  standNextTo(thief, 400);
+  mission.timer = 1; updatePatrol(); updatePatrol();
+  const goesOn = patrolActive() && mission.timer === 0 && peds.includes(thief) && !events.some(event => event.type === 'job:fail');
+  standNextTo(thief, 10); updatePatrol();
+  return { goesOn, completion: events.find(event => event.type === 'job:complete'), toast: toasts[toasts.length - 1] };
 })()`);
-ok(bailOut.occupied, 'an occupied getaway car keeps the mission open');
-ok(bailOut.bailed, 'a wrecked getaway car drops its robber, who joins the crooks to stop');
-ok(bailOut.done, 'stopping the bailed-out robber completes the mission');
+ok(late.goesOn, 'when the timer runs out the mission goes on: no fail, the thief stays, the timer rests at 0');
+ok(late.completion && late.completion.pay === 45 && late.completion.tip === 0 && late.completion.timerLeft === 0, 'a late arrest pays the base 45 with no bonus');
+ok(late.toast === run(`t('patrol.arrest', { pay: 45, bonus: 0 })`), 'the late arrest toast shows no bonus');
+const renderGuide = fs.readFileSync(new URL('../js/render.js', import.meta.url), 'utf8');
+ok(renderGuide.includes("t('patrol.boxLate', { pay: patrol.pay })") && run(`t('patrol.boxLate', { pay: 45 })`) !== 'patrol.boxLate', 'the mission line switches to the bonus-lost text after expiry');
 
-console.log('4) cancel and escape');
+console.log('4) cancel');
 const wrongCar = run(`(() => {
   const mission = startLevel(1);
   const crooks = mission.crooks.slice();
@@ -110,16 +111,6 @@ const wrongCar = run(`(() => {
 })()`);
 ok(wrongCar.reason === 'vehicle' && wrongCar.idle, 'getting into a non-police car cancels the mission as vehicle');
 ok(wrongCar.blended, 'cancelled crooks melt into the crowd unarmed');
-const escape = run(`(() => {
-  const mission = startLevel(5);
-  const crooks = mission.crooks.slice(), car = mission.getaway;
-  mission.timer = 1; updatePatrol();
-  const fail = events.find(event => event.type === 'job:fail');
-  return { reason: fail && fail.reason, vanished: crooks.every(crook => !peds.includes(crook)), released: car.role === 'traffic' && car.driver === null,
-    cleared: patrol.crooks.length === 0 && patrol.getaway === null, wait: patrol.waitCd };
-})()`);
-ok(escape.reason === 'escaped' && escape.vanished && escape.released, 'on timeout the crooks vanish and the getaway car rejoins traffic');
-ok(escape.cleared && escape.wait === 240, 'escape clears the mission and waits before the next call');
 const downCancel = run(`(() => { const mission = startLevel(4); const car = mission.getaway; cancelPatrol(null, 'down'); return car.role === 'traffic' && !patrolActive(); })()`);
 ok(downCancel, 'every cancel path releases the getaway car');
 

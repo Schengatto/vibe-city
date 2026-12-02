@@ -49,17 +49,15 @@ const onFoot = run(`(() => {
   return { keptAtSpawn, arrested: !patrolActive() && !peds.includes(thief) };
 })()`);
 ok(onFoot.keptAtSpawn && onFoot.arrested, 'the on-foot arrest waits for the same grace period');
-const bailOut = run(`(() => {
-  const mission = startLevel(2);
-  mission.getaway.health = 0; tick(1);
-  const robber = mission.crooks[0];
-  standNextTo(robber, 10);
-  tick(2);
-  const keptAtBailOut = patrolActive() && peds.includes(robber);
-  tick(PATROL_ARREST_GRACE_FRAMES);
-  return { stamped: robber.spawnFrame > 0, keptAtBailOut, arrested: !patrolActive() && !peds.includes(robber) };
+const carBeside = run(`(() => {
+  const mission = startLevel(2), getaway = mission.getaway;
+  getaway.maxSpeed = 0; getaway.speed = 0;
+  tick(PATROL_ARREST_GRACE_FRAMES + 5);
+  Object.assign(player.car, { x: getaway.x + 20, y: getaway.y, speed: 0 });
+  tick(30);
+  return { open: patrolActive() && mission.getaway === getaway && getaway.role === 'getaway' && getaway.driver === 'crook', stopped: mission.stopped };
 })()`);
-ok(bailOut.stamped && bailOut.keptAtBailOut && bailOut.arrested, 'a bailed-out robber gets the same grace before the arrest');
+ok(carBeside.open && carBeside.stopped === 0, 'a patrol car parked beside the getaway car does not arrest its driver');
 
 console.log('2) the scene line matches the crew');
 const sceneStops = JSON.parse(run(`(() => {

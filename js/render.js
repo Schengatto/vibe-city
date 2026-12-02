@@ -1757,7 +1757,7 @@ function drawRescueGuide() {
 }
 function drawPatrolGuide() {
   if (!patrolActive()) return;
-  const msg = t('patrol.box', { pay: patrol.pay, s: Math.ceil(patrol.timer / 60) });
+  const msg = patrol.timer > 0 ? t('patrol.box', { pay: patrol.pay, s: Math.ceil(patrol.timer / 60) }) : t('patrol.boxLate', { pay: patrol.pay });
   drawGuide(nearestPatrolTarget(), '#4a8aff', msg);
 }
 let missionLineFrameText = '';

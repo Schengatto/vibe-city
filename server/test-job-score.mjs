@@ -14,7 +14,7 @@ let pass = 0, fail = 0;
 const ok = (cond, msg) => { if (cond) { pass++; console.log('  OK ', msg); } else { fail++; console.log('  XX FAIL:', msg); } };
 
 console.log('1) constants');
-ok(JOB_BASE_POINTS === 100 && SHIFT_MINUTES === 5 && SHIFT_RULES_VERSION === 2, 'base points, shift minutes and rules version 2');
+ok(JOB_BASE_POINTS === 100 && SHIFT_MINUTES === 5 && SHIFT_RULES_VERSION === 3, 'base points, shift minutes and rules version 3');
 
 console.log('2) jobScore');
 const taxi = { job: 'taxi', pay: 50, tip: 25, timerLeft: 40, timerTotal: 100 };
@@ -22,6 +22,9 @@ ok(jobScore(taxi) === 203, `taxi pay 50 tip 25 at 40% -> 203 (${jobScore(taxi)})
 ok(jobScore({ ...taxi, timerLeft: 400 }) === Math.round(225 * 1.5), 'efficiency above 1 clamps to 1.5x');
 ok(jobScore({ ...taxi, timerLeft: -30 }) === Math.round(225 * 0.5), 'negative timerLeft clamps to 0.5x');
 ok(jobScore({ ...taxi, timerTotal: 0 }) === Math.round(225 * 0.5), 'timerTotal 0 gives 0.5x');
+const latePatrol = { job: 'patrol', pay: 45, tip: 0, timerLeft: 0, timerTotal: 2700 };
+ok(jobScore(latePatrol) === Math.round((100 + 90) * 0.5), `late patrol (timer expired, no bonus) scores the base ${jobScore(latePatrol)}`);
+ok(jobScore({ ...latePatrol, tip: 20, timerLeft: 1350 }) === Math.round((100 + 90 + 20) * 1), 'patrol inside the bonus window keeps the efficiency and the tip');
 ok(jobScore({ ...taxi, timerTotal: -5 }) === Math.round(225 * 0.5), 'negative timerTotal gives 0.5x');
 ok(jobScore({ ...taxi, job: 'bus' }) === 0, 'unknown job -> 0');
 ok(jobScore({ ...taxi, job: 'constructor' }) === 0, 'inherited property name is not a job');

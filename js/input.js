@@ -167,6 +167,7 @@ function toggleCar() {
     else { taxi.waitCd = 0; pizza.waitCd = 0; rescue.waitCd = 0; patrol.waitCd = 0; firejob.waitCd = 0; toast(t('veh.out')); }
     return;
   }
+  if (dragOutGetawayDriver()) return;
   const best = nearestEnterableCar(cars, player.x, player.y, CAR_ENTER_RADIUS);
   if (best) {
     // The vehicle had a driver: they get thrown out and do not take it well.
