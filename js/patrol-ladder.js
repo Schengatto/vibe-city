@@ -35,4 +35,8 @@ function patrolLevel(completed, peaceful = false) {
 
 const patrolCriminalCount = rules => rules.onFoot + (rules.vehicle ? 1 : 0);
 
+function resetPatrolLadder() {
+  patrol.arrests = 0;
+}
+
 if (typeof module !== 'undefined') module.exports = { patrolLevel, patrolCriminalCount, PATROL_MAX_ACCOMPLICES };

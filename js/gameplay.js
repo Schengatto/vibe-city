@@ -683,8 +683,6 @@ function updateCar(c) {
   runOverPlayer(c, false);                              // traffic can hit a player on foot
   runOver(c, false);
 }
-// Hit: it swerves out of lane (kox/koy) then eases back in, because railPlace pulls it
-// back onto the carriageway as the shove dies away.
 function applyRailKnockback(c) {
   if (!(c.kvx || c.kvy || c.kox || c.koy)) return;
   c.kox = (c.kox + c.kvx) * 0.9; c.koy = (c.koy + c.kvy) * 0.9;
@@ -693,9 +691,9 @@ function applyRailKnockback(c) {
   if (Math.abs(c.kvy) < 0.05) c.kvy = 0;
   if (Math.abs(c.kox) < 0.05) c.kox = 0;
   if (Math.abs(c.koy) < 0.05) c.koy = 0;
-  const rx = c.x, ry = c.y;                 // in-lane position (railPlace)
+  const laneX = c.x, laneY = c.y;
   moveBox(c, c.kox, c.koy, c.colH, c.colH);
-  c.kox = c.x - rx; c.koy = c.y - ry;       // the offset stops where the car stopped
+  c.kox = c.x - laneX; c.koy = c.y - laneY;
 }
 function updatePoliceCar(c) {
   c.lightPhase += 0.2;

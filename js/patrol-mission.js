@@ -10,6 +10,7 @@ const PATROL_ESCAPE_WAIT_FRAMES = 240;
 const PATROL_CAR_ARREST_RANGE = 62;
 const PATROL_CAR_ARREST_SPEED = 0.9;
 const PATROL_FOOT_ARREST_RANGE = 22;
+const PATROL_ARREST_GRACE_FRAMES = 45;
 const PISTOL_WEAPON_INDEX = WEAPONS.findIndex(weapon => weapon.k === 'pistol');
 
 const patrol = { phase: 'idle', crooks: [], getaway: null, total: 0, stopped: 0, lastStop: null, pay: 0, timer: 0, timer0: 1, legDistance: 0, waitCd: 0, arrests: 0 };
@@ -23,10 +24,6 @@ function nearestPatrolTarget() {
     if (distance < nearestDistance) { nearest = target; nearestDistance = distance; }
   }
   return nearest;
-}
-
-function resetPatrolLadder() {
-  patrol.arrests = 0;
 }
 
 function grantPistol() {
@@ -43,6 +40,11 @@ function patrolIntroKey(rules) {
   if (rules.onFoot === 1) return 'patrol.levelOne';
   if (rules.armedOnFoot === 0) return 'patrol.levelThieves';
   return rules.armedOnFoot === rules.onFoot ? 'patrol.levelArmedGang' : 'patrol.levelTwo';
+}
+
+function patrolStopKey(rules) {
+  if (patrolCriminalCount(rules) > 1) return 'patrol.stopGang';
+  return rules.vehicle ? 'patrol.stopGetaway' : 'patrol.stopThief';
 }
 
 function spawnPatrolCrook(position, rules, armed) {
@@ -80,11 +82,12 @@ function spawnCrime() {
   grantPistol();
   gameEvents.emit('job:start', { job: 'patrol', x: first.x, y: first.y, pay: patrol.pay, timerTotal: patrol.timer0 });
   const sceneKey = landmark ? (landmark.type === 'bank' ? 'patrol.bank' : 'patrol.market') : 'patrol.street';
-  toast(t(sceneKey) + ' · ' + t(patrolIntroKey(rules), { level: rules.level, count: patrol.total }));
+  toast(t(sceneKey) + ' ' + t(patrolStopKey(rules)) + ' · ' + t(patrolIntroKey(rules), { level: rules.level, count: patrol.total }));
   flashSiren();
 }
 
 function crookCaught(crook) {
+  if (frame - crook.spawnFrame < PATROL_ARREST_GRACE_FRAMES) return false;
   const car = player.car;
   if (car) return dist(car.x, car.y, crook.x, crook.y) < PATROL_CAR_ARREST_RANGE && Math.abs(car.speed) < PATROL_CAR_ARREST_SPEED;
   return !crook.armed && dist(player.x, player.y, crook.x, crook.y) < PATROL_FOOT_ARREST_RANGE;
@@ -154,8 +157,17 @@ function cancelPatrol(msg, reason) {
   if (msg) toast(t(msg));
 }
 
+const inPatrolShiftRun = () => typeof isPatrolShiftRun === 'function' && isPatrolShiftRun();
+const patrolCallReady = () => player.car ? !!player.car.wasPolice : inPatrolShiftRun();
+
+function tickPatrolCall() {
+  if (patrolActive() || !patrolCallReady()) return;
+  if (patrol.waitCd === 0 && inPatrolShiftRun()) patrol.waitCd = PATROL_NEXT_CALL_FRAMES;
+  if (patrol.waitCd > 0 && --patrol.waitCd === 0) spawnCrime();
+}
+
 function updatePatrol() {
-  if (patrol.waitCd > 0 && player.car && player.car.wasPolice && --patrol.waitCd === 0) spawnCrime();
+  tickPatrolCall();
   if (!patrolActive()) return;
   if (player.car && !player.car.wasPolice) { cancelPatrol('patrol.cancel', 'vehicle'); return; }
   collectBailedOutCrook();

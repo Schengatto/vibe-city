@@ -17,6 +17,7 @@ function makeCrook(x, y, rules, armed) {
   crook.armed = !!armed && !peaceMode();
   crook.fireCdMin = rules.fireCdMin; crook.fireCdMax = rules.fireCdMax;
   crook.shootCd = rndi(30, 55); crook.strafeSide = 1;
+  crook.spawnFrame = frame;
   return crook;
 }
 

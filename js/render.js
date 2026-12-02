@@ -2247,7 +2247,7 @@ function drawPed(p) {
   else if (p.angryT > 0) pedBubble(x, y, '💢', '#ff5a5a');            // robbed driver, ranting
   else if (p.role === 'fare') pedBubble(x, y, 'TAXI!', '#ffd23a');        // fare waiting for the taxi
   else if (p.role === 'hungry') pedBubble(x, y, 'PIZZA!', '#ff8a3a'); // customer waiting for the pizza
-  else if (p.role === 'robber') pedBubble(x, y, 'LADRO!', '#ff5a5a'); // rapinatore in fuga
+  else if (p.role === 'robber') pedBubble(x, y, t('ped.thief'), '#ff5a5a'); // rapinatore in fuga
 }
 // Speech bubble on a white background: the pedestrians' contextual lines.
 function sayBubble(x, y, txt, col, sayT) {

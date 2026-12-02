@@ -20,7 +20,7 @@ run(`
     cancelPatrol(); cars.length = 0; peds.length = 0; bullets.length = 0;
     events.length = 0; toasts.length = 0; violenceOn = !peaceful;
     player.car = policeCar(); patrol.arrests = completed; resetJobRandom();
-    spawnCrime();
+    spawnCrime(); frame += PATROL_ARREST_GRACE_FRAMES;
     return patrol;
   };
   var standNextTo = (target, gap) => { player.car = null; player.x = target.x + gap; player.y = target.y; };

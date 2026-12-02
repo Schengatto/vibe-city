@@ -68,6 +68,18 @@ const loss = run(`(() => {
 })()`);
 ok(loss.patrolEnds.length === 0, 'a patrol shift goes on with the car gone');
 ok(loss.taxiEnds.join() === 'wrecked', 'other shift jobs still end as wrecked');
+const onFootCalls = run(`(() => {
+  const ticksUntilCall = limit => { let ticks = 0; while (!patrolActive() && ticks < limit) { ticks++; updatePatrol(); } return ticks; };
+  beginRun('patrol'); cancelPatrol(); player.car = null; patrol.waitCd = 0;
+  const firstCall = ticksUntilCall(400);
+  const firstActive = patrolActive();
+  cancelPatrol(); patrol.waitCd = 0; player.car = { x: player.x, y: player.y, speed: 0, wasPolice: false, driver: 'player' };
+  ticksUntilCall(400);
+  const inCivilianCar = patrolActive();
+  return { firstCall, firstActive, inCivilianCar, callDelay: PATROL_NEXT_CALL_FRAMES };
+})()`);
+ok(onFootCalls.firstActive && onFootCalls.firstCall <= onFootCalls.callDelay + 1, `a patrol shift on foot still receives calls (${onFootCalls.firstCall} ticks)`);
+ok(!onFootCalls.inCivilianCar, 'a patrol shift in a civilian car receives no calls');
 
 console.log('3) run start: pistol and ladder reset');
 const startState = run(`(() => {
