@@ -40,6 +40,20 @@ function isPublicRoomFull(room) {
   return room.players >= room.max;
 }
 
+function findPublicArena(rooms) {
+  return rooms.find(room => room.alwaysOn === true) || null;
+}
+
+function publicArenaButtonState(arena, loaded) {
+  if (!arena) return { hidden: loaded, disabled: true, countText: '…' };
+  const full = isPublicRoomFull(arena);
+  return { hidden: false, disabled: full, full, countText: arena.players + '/' + arena.max };
+}
+
+function isPublicArenaRound(roomCode, arenaCode, endReason) {
+  return endReason === 'time' && !!arenaCode && roomCode === arenaCode;
+}
+
 const PUBLIC_ROOM_RTT_SAMPLES = 3;
 const PING_MID_MS = 80;
 const PING_BAD_MS = 160;
