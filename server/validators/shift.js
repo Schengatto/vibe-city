@@ -3,6 +3,7 @@
 const { registerValidator, framesToMs, checkElapsed, isInt, worldSize } = require('../run-validate');
 const { loadPureScript } = require('../pure-scripts');
 const { isoWeekId } = require('../boards');
+const { JOB_RULES } = require('./shift-rules');
 
 const { jobScore, SHIFT_MINUTES } = loadPureScript('job-score.js', ['jobScore', 'SHIFT_MINUTES']);
 
@@ -20,21 +21,7 @@ const FAIL_REASONS = new Set(['abandon', 'vehicle', 'lost', 'late', 'escaped', '
 const DOWN_REASONS = new Set(['dead', 'busted']);
 const COMBO_BREAK_REASON_PATTERN = /^[a-z.]{1,16}$/;
 
-const steppedPay = (basePay, ratePerPx) => distance => basePay + Math.round(distance * ratePerPx / 5) * 5;
-const scaledTimer = (pxPerFrame, baseFrames) => (distance, timerScale) =>
-  Math.round((Math.round(distance / pxPerFrame) + baseFrames) * timerScale);
-const fareTip = (pay, timerLeft) => timerLeft > 0 ? Math.ceil(pay * 0.5 / 5) * 5 : 0;
-const quickBonus = (pay, timerLeft, timerTotal) => timerLeft > timerTotal * 0.5 ? 20 : 0;
-
-const JOB_RULES = {
-  taxi: { minDistance: 390, maxDistance: 2500, pay: steppedPay(15, 0.022), timer: scaledTimer(2.5, 240), tip: fareTip, pickup: true },
-  pizza: { minDistance: 570, maxDistance: 1900, pay: steppedPay(20, 0.025), timer: scaledTimer(2.6, 240), tip: fareTip, pickup: true },
-  ambulance: { minDistance: 0, maxDistance: null, pay: steppedPay(30, 0.03), timer: scaledTimer(2.5, 240), tip: fareTip, pickup: true },
-  patrol: { minDistance: 0, maxDistance: 2700, pay: () => 45, payTolerance: 0, timer: scaledTimer(2.2, 840), tip: quickBonus, pickup: false },
-  fire: { minDistance: 570, maxDistance: 1900, pay: steppedPay(35, 0.02), timer: scaledTimer(2.2, 960), tip: quickBonus, pickup: false },
-};
-
-const SHIFT_RULES_VERSIONS = new Map([[2, 'combo_mismatch']]);
+const SHIFT_RULES_VERSIONS = new Map([[3, 'combo_mismatch']]);
 const shiftScoreExtras = [];
 
 const TUPLE_FIELDS = {
@@ -83,6 +70,10 @@ function parseEvents(tuples, maxFrame, world) {
   return events;
 }
 
+function timerTotalMatches(rule, timerTotal, distance, timerScale) {
+  return [rule.timer, rule.getawayTimer].some(timer => timer && Math.abs(timerTotal - timer(distance, timerScale)) <= TIMER_TOLERANCE);
+}
+
 function completionFailure(completion, openJob, rule, timerScale, distanceCap) {
   if (!openJob || (rule.pickup && openJob.pickupFrame === null)) return 'sequence';
   const { start, pickupFrame } = openJob;
@@ -90,7 +81,7 @@ function completionFailure(completion, openJob, rule, timerScale, distanceCap) {
   if (pay !== start.pay || timerTotal !== start.timerTotal || timerLeft > timerTotal) return 'formula';
   if (timerLeft > Math.max(0, timerTotal - (completion.frame - start.frame)) + TIMER_TOLERANCE) return 'formula';
   if (Math.abs(pay - rule.pay(distance)) > (rule.payTolerance ?? PAY_TOLERANCE)) return 'formula';
-  if (Math.abs(timerTotal - rule.timer(distance, timerScale)) > TIMER_TOLERANCE) return 'formula';
+  if (!timerTotalMatches(rule, timerTotal, distance, timerScale)) return 'formula';
   if (tip !== rule.tip(pay, timerLeft, timerTotal)) return 'formula';
   if (distance < rule.minDistance || distance > distanceCap) return 'distance';
   if (completion.frame - (pickupFrame ?? start.frame) < Math.ceil(distance / MAX_TRAVEL_PX_PER_FRAME)) return 'travel';

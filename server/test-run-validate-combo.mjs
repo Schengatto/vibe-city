@@ -68,7 +68,7 @@ const STEPS = {
 function comboLog(steps, { minutes = SHIFT_MINUTES, mutators = [] } = {}) {
   const fixture = { events: [], score: 0, frame: 120, streak: 0, applied: [] };
   for (const step of steps) STEPS[step](fixture);
-  const log = { v: 1, rules: 2, job: 'taxi', minutes, frames: minutes * 3600, score: fixture.score, mutators, events: fixture.events };
+  const log = { v: 1, rules: 3, job: 'taxi', minutes, frames: minutes * 3600, score: fixture.score, mutators, events: fixture.events };
   return { log, applied: fixture.applied };
 }
 

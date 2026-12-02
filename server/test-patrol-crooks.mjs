@@ -116,32 +116,7 @@ const carFire = run(`(() => {
 })()`);
 ok(carFire.bullets === 1 && carFire.cooldown >= 30 && carFire.cooldown <= 40, 'only the armed getaway car shoots, then waits the level cooldown');
 
-console.log('5) bail-out');
-const stuck = run(`(() => {
-  resetScene();
-  const car = getawayOnLongestEdge(true), edge = edges[car.edge];
-  const blocker = makeTrafficCar(car.edge, car.ed, clamp(car.t + car.ed * (70 / edge.len), 0, 1));
-  blocker.role = 'player'; blocker.driver = 'player'; cars.push(blocker);
-  let bailFrame = -1, crook = null;
-  for (let step = 0; step < 240 && !crook; step++) { updateCar(car); crook = getawayBailOut(car); if (crook) bailFrame = step; }
-  return { bailFrame, crookRole: crook && crook.role, crookArmed: crook && crook.armed, onFoot: crook && peds.includes(crook),
-           carRole: car.role, carDriver: car.driver, crookNear: crook && dist(crook.x, crook.y, car.x, car.y) < 40 };
-})()`);
-ok(stuck.bailFrame >= 89 && stuck.bailFrame < 240, `boxed in, the robber bails out after ~90 frames (frame ${stuck.bailFrame})`);
-ok(stuck.crookRole === 'robber' && stuck.crookArmed && stuck.onFoot && stuck.crookNear, 'the robber steps out armed, next to the car');
-ok(stuck.carRole === 'parked' && stuck.carDriver === null, 'the abandoned car is parked and empty');
-const wrecks = run(`(() => {
-  resetScene();
-  const damaged = getawayOnLongestEdge(false); damaged.health = 0;
-  const exploded = getawayOnLongestEdge(true); explodeCar(exploded);
-  const moving = getawayOnLongestEdge(false);
-  const fromDamaged = getawayBailOut(damaged), fromExploded = getawayBailOut(exploded);
-  return { damaged: !!fromDamaged && !fromDamaged.armed, exploded: !!fromExploded && fromExploded.armed, moving: getawayBailOut(moving), again: getawayBailOut(damaged) };
-})()`);
-ok(wrecks.damaged && wrecks.exploded, 'a wrecked or exploded getaway car drops its robber (armed if the car was)');
-ok(wrecks.moving === null && wrecks.again === null, 'a running car keeps its robber, and a car bails out only once');
-
-console.log('6) population and release');
+console.log('5) population and release');
 const population = run(`(() => {
   resetScene();
   const car = getawayOnLongestEdge(false);
@@ -162,9 +137,9 @@ const shoved = run(`(() => {
 })()`);
 ok(shoved, 'a shove moves the getaway car along its lane');
 
-console.log('7) wiring');
+console.log('6) wiring');
 const gameplaySource = readSource('gameplay.js'), renderSource = readSource('render.js');
-ok(extractTopLevel(gameplaySource, 'updateCar').includes("c.role === 'getaway' && typeof updateGetawayCar === 'function'"), 'updateCar hands getaway cars to patrol-crooks.js behind a typeof guard');
+ok(extractTopLevel(gameplaySource, 'updateCar').includes("c.role === 'getaway' && typeof updateGetawayCar === 'function'"), 'updateCar hands getaway cars to patrol-getaway.js behind a typeof guard');
 ok(extractTopLevel(gameplaySource, 'updatePed').includes("p.armed && typeof updateArmedRobber === 'function'"), 'updatePed hands armed robbers to patrol-crooks.js behind a typeof guard');
 ok(renderSource.includes("e.role === 'getaway'") && renderSource.includes('!!p.armed'), 'render draws getaway cars and armed robbers with a gun');
 

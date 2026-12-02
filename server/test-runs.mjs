@@ -183,7 +183,7 @@ console.log('# pure scripts');
 {
   const pure = loadFresh('./pure-scripts.js');
   const { jobScore, SHIFT_RULES_VERSION } = pure.loadPureScript('job-score.js', ['jobScore', 'SHIFT_RULES_VERSION']);
-  ok(SHIFT_RULES_VERSION === 2, 'top-level const exposed');
+  ok(SHIFT_RULES_VERSION === 3, 'top-level const exposed');
   ok(jobScore({ job: 'taxi', pay: 40, tip: 20, timerLeft: 50, timerTotal: 100 }) === 200, 'jobScore runs in the vm');
   ok(pure.loadPureScript('job-score.js', ['jobScore']).jobScore === jobScore, 'file evaluated once and cached');
   const { globalThis: sandbox } = pure.loadPureScript('job-score.js', ['globalThis']);

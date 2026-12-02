@@ -32,11 +32,12 @@ const FRAMES_PER_MINUTE = 3600;
 const MUTATOR_POOL = ['night', 'traffic2x', 'glassCars', 'tightClock', 'crowds'];
 const fareTip = (pay, timerLeft) => timerLeft > 0 ? Math.ceil(pay * 0.5 / 5) * 5 : 0;
 const quickBonus = (pay, timerLeft, timerTotal) => timerLeft > timerTotal * 0.5 ? 20 : 0;
+const inTimeBonus = (pay, timerLeft) => timerLeft > 0 ? 20 : 0;
 const MISSION_FORMULAS = {
   taxi: { pay: distance => 15 + Math.round(distance * 0.022 / 5) * 5, timer: distance => Math.round(distance / 2.5) + 240, tip: fareTip, pickup: true },
   pizza: { pay: distance => 20 + Math.round(distance * 0.025 / 5) * 5, timer: distance => Math.round(distance / 2.6) + 240, tip: fareTip, pickup: true },
   ambulance: { pay: distance => 30 + Math.round(distance * 0.03 / 5) * 5, timer: distance => Math.round(distance / 2.5) + 240, tip: fareTip, pickup: true },
-  patrol: { pay: () => 45, timer: distance => Math.round(distance / 2.2) + 840, tip: quickBonus, pickup: false },
+  patrol: { pay: () => 45, timer: distance => Math.round(distance / 2.2) + 840, tip: inTimeBonus, pickup: false },
   fire: { pay: distance => 35 + Math.round(distance * 0.02 / 5) * 5, timer: distance => Math.round(distance / 2.2) + 960, tip: quickBonus, pickup: false },
 };
 const JOB_PLAN = Array.from({ length: 10 }, (_, index) => ({ distance: 1000 + index * 50, pxPerFrame: index === 9 ? 1 : 6 }));
@@ -210,7 +211,7 @@ console.log('# submit rejected');
   ok(reasonOf(null) === 'shape', 'missing log -> shape');
   ok(reasonOf(log, startedAt + playedMs(def) - 6000) === 'elapsed', 'wall time too short -> elapsed');
   ok(reasonOf(log, startedAt + playedMs(def) + 30 * MINUTE_MS + 1000) === 'elapsed', 'wall time too long -> elapsed');
-  ok(reasonOf(mutated(log, copy => { copy.score += 1; })) === 'combo_mismatch', 'score mismatch on rules 2 -> combo_mismatch');
+  ok(reasonOf(mutated(log, copy => { copy.score += 1; })) === 'combo_mismatch', 'score mismatch on rules 3 -> combo_mismatch');
   ok(reasonOf(log, startedAt + 8 * DAY_MS) === 'expired', 'past retention -> expired');
   ok(reasonOf(log, onTime, { ...run, mode: 'weekly' }) === 'challenge', 'daily id on a weekly run -> challenge');
   ok(reasonOf(log, onTime, { ...run, challengeId: 'daily:2026-11-20' }) === 'challenge', 'pre-epoch id -> challenge');

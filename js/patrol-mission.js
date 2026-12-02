@@ -6,7 +6,7 @@ const PATROL_ACCOMPLICE_MIN_GAP = 30;
 const PATROL_ACCOMPLICE_SPREAD = 90;
 const PATROL_RETRY_FRAMES = 60;
 const PATROL_NEXT_CALL_FRAMES = 200;
-const PATROL_ESCAPE_WAIT_FRAMES = 240;
+const PATROL_GETAWAY_WINDOW_FRAMES = 45 * 60;
 const PATROL_CAR_ARREST_RANGE = 62;
 const PATROL_CAR_ARREST_SPEED = 0.9;
 const PATROL_FOOT_ARREST_RANGE = 22;
@@ -32,19 +32,6 @@ function grantPistol() {
   if (player.weaponIdx !== 0) return;
   player.weaponIdx = PISTOL_WEAPON_INDEX;
   updateWeapon();
-}
-
-function patrolIntroKey(rules) {
-  if (rules.level > PATROL_OPENING_LEVELS.length) return 'patrol.levelGang';
-  if (rules.vehicle) return rules.vehicle === 'armed' ? 'patrol.levelArmedCar' : 'patrol.levelTaxi';
-  if (rules.onFoot === 1) return 'patrol.levelOne';
-  if (rules.armedOnFoot === 0) return 'patrol.levelThieves';
-  return rules.armedOnFoot === rules.onFoot ? 'patrol.levelArmedGang' : 'patrol.levelTwo';
-}
-
-function patrolStopKey(rules) {
-  if (patrolCriminalCount(rules) > 1) return 'patrol.stopGang';
-  return rules.vehicle ? 'patrol.stopGetaway' : 'patrol.stopThief';
 }
 
 function spawnPatrolCrook(position, rules, armed) {
@@ -77,12 +64,12 @@ function spawnCrime() {
   patrol.phase = 'chase';
   patrol.pay = PATROL_PAY;
   patrol.legDistance = Math.min(PATROL_MAX_LEG_DISTANCE, dist(player.x, player.y, first.x, first.y));
-  patrol.timer0 = Math.round((Math.round(patrol.legDistance / 2.2) + 60 * 14) * TUNING.jobTimerScale);
+  patrol.timer0 = Math.round((patrol.getaway ? PATROL_GETAWAY_WINDOW_FRAMES : Math.round(patrol.legDistance / 2.2) + 60 * 14) * TUNING.jobTimerScale);
   patrol.timer = patrol.timer0;
   grantPistol();
   gameEvents.emit('job:start', { job: 'patrol', x: first.x, y: first.y, pay: patrol.pay, timerTotal: patrol.timer0 });
   const sceneKey = landmark ? (landmark.type === 'bank' ? 'patrol.bank' : 'patrol.market') : 'patrol.street';
-  toast(t(sceneKey) + ' ' + t(patrolStopKey(rules)) + ' · ' + t(patrolIntroKey(rules), { level: rules.level, count: patrol.total }));
+  toast(t(sceneKey) + ' ' + t(patrolStopKey(rules)) + ' · ' + t(patrolIntroKey(rules), { level: rules.level, count: patrol.total }) + (patrol.getaway ? ' · ' + t('patrol.dragOutHint') : ''));
   flashSiren();
 }
 
@@ -103,12 +90,16 @@ function removePed(ped) {
   if (index >= 0) peds.splice(index, 1);
 }
 
+function recordPatrolStop(x, y, hard) {
+  patrol.stopped++;
+  patrol.lastStop = { x, y, hard };
+  if (patrol.stopped < patrol.total) toast(t('patrol.progress', { stopped: patrol.stopped, total: patrol.total }));
+}
+
 function stopCrook(crook, kind) {
   patrol.crooks = patrol.crooks.filter(other => other !== crook);
-  patrol.stopped++;
-  patrol.lastStop = { x: crook.x, y: crook.y, hard: kind === 'down' };
   if (kind === 'arrest') removePed(crook);
-  if (patrol.stopped < patrol.total) toast(t('patrol.progress', { stopped: patrol.stopped, total: patrol.total }));
+  recordPatrolStop(crook.x, crook.y, kind === 'down');
 }
 
 function stopCaughtCrooks() {
@@ -118,12 +109,21 @@ function stopCaughtCrooks() {
   }
 }
 
-function collectBailedOutCrook() {
-  if (!patrol.getaway) return;
-  const crook = getawayBailOut(patrol.getaway);
-  if (!crook) return;
-  patrol.crooks.push(crook); patrol.getaway = null;
-  toast(t('patrol.bailedOut'));
+function stopWreckedGetaway() {
+  const car = patrol.getaway;
+  if (!car || !getawayWrecked(car)) return;
+  patrol.getaway = null;
+  recordPatrolStop(car.x, car.y, true);
+}
+
+function dragOutGetawayDriver() {
+  const car = draggableGetawayCar();
+  if (!car) return false;
+  throwOutGetawayDriver(car);
+  patrol.getaway = null;
+  toast(t('patrol.draggedOut'));
+  recordPatrolStop(car.x, car.y, false);
+  return true;
 }
 
 function endPatrolMission(waitFrames) {
@@ -132,7 +132,7 @@ function endPatrolMission(waitFrames) {
 }
 
 function completeArrest() {
-  const bonus = patrol.timer > patrol.timer0 * 0.5 ? PATROL_QUICK_BONUS : 0;
+  const bonus = patrol.timer > 0 ? PATROL_QUICK_BONUS : 0;
   const { x, y, hard } = patrol.lastStop;
   cash += patrol.pay + bonus; updateCash(); sfx.coin();
   gameEvents.emit('job:complete', { job: 'patrol', x, y, pay: patrol.pay, tip: bonus,
@@ -144,14 +144,13 @@ function completeArrest() {
   endPatrolMission(PATROL_NEXT_CALL_FRAMES);
 }
 
-function releaseCrook(crook, escaped) {
-  if (escaped) { removePed(crook); return; }
+function releaseCrook(crook) {
   crook.role = 'civ'; crook.armed = false; crook.thinkCd = 0;
 }
 
 function cancelPatrol(msg, reason) {
   if (reason && patrolActive()) gameEvents.emit('job:fail', { job: 'patrol', reason });
-  for (const crook of patrol.crooks) releaseCrook(crook, reason === 'escaped');
+  for (const crook of patrol.crooks) releaseCrook(crook);
   if (patrol.getaway) releaseGetawayCar(patrol.getaway);
   endPatrolMission(0);
   if (msg) toast(t(msg));
@@ -170,8 +169,8 @@ function updatePatrol() {
   tickPatrolCall();
   if (!patrolActive()) return;
   if (player.car && !player.car.wasPolice) { cancelPatrol('patrol.cancel', 'vehicle'); return; }
-  collectBailedOutCrook();
+  stopWreckedGetaway();
   stopCaughtCrooks();
   if (!patrolTargets().length) { completeArrest(); return; }
-  if (--patrol.timer <= 0) { cancelPatrol('patrol.escaped', 'escaped'); patrol.waitCd = PATROL_ESCAPE_WAIT_FRAMES; }
+  if (patrol.timer > 0) patrol.timer--;
 }
