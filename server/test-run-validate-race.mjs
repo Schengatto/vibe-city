@@ -92,7 +92,7 @@ RACE_CODES.forEach((code, index) => {
 }
 
 ghostStore._reset();
-console.log('5) board kind and #1 ghost');
+console.log('5) board kind and world top-2 ghosts');
 {
   const boardId = RACE_BOARD_IDS[3];
   ok(boards.top(boardId).order === 'asc', 'race board ranks ascending');
@@ -101,13 +101,21 @@ console.log('5) board kind and #1 ghost');
   boards.sweep(Date.now() + 3650 * 86_400_000);
   ok(boards.listBoards('race:').includes(boardId), 'race board kept forever');
   const track = raceCity(2).track;
-  ok(submitRace(2, 'Steady', drivenLog(track, 5.5)).ok && ghostStore.ghostFor(RACE_BOARD_IDS[2]).name === 'Steady', 'first run stores the ghost');
-  ok(submitRace(2, 'Slow', drivenLog(track, 5)).ok && ghostStore.ghostFor(RACE_BOARD_IDS[2]).name === 'Steady', 'slower run keeps the #1 ghost');
+  const ghostNames = () => ghostStore.ghostsFor(RACE_BOARD_IDS[2]).map(entry => entry.name).join();
+  ok(submitRace(2, 'Steady', drivenLog(track, 5.5)).ok && ghostNames() === 'Steady', 'first run stores the ghost');
+  ok(submitRace(2, 'Slow', drivenLog(track, 5)).ok && ghostNames() === 'Steady,Slow', 'second name becomes the #2 ghost');
+  ok(submitRace(2, 'Slower', drivenLog(track, 4.5)).ok && ghostNames() === 'Steady,Slow', 'a third, slower name stores no ghost');
   const fastLog = drivenLog(track);
-  ok(submitRace(2, 'Fast', fastLog).ok && ghostStore.ghostFor(RACE_BOARD_IDS[2]).ghost === fastLog.ghost, 'new #1 replaces the ghost');
+  ok(submitRace(2, 'Fast', fastLog).ok && ghostNames() === 'Fast,Steady', 'new #1 pushes the old #2 out');
+  ok(ghostStore.ghostsFor(RACE_BOARD_IDS[2])[0].ghost === fastLog.ghost && ghostStore.ghostsFor(RACE_BOARD_IDS[2])[0].splits.length > 0, 'the stored ghost keeps the log and its splits');
+  const steadyBefore = ghostStore.ghostsFor(RACE_BOARD_IDS[2])[1].ghost;
+  ok(submitRace(2, 'steady', drivenLog(track, 5)).ok && ghostStore.ghostsFor(RACE_BOARD_IDS[2])[1].ghost === steadyBefore, 'a slower run of the same name keeps its ghost');
+  const improvedLog = drivenLog(track, 6);
+  ok(submitRace(2, 'Steady', improvedLog).ok && ghostNames() === 'Fast,Steady' && ghostStore.ghostsFor(RACE_BOARD_IDS[2])[1].ghost === improvedLog.ghost, 'one name holds one slot: its own better run replaces its ghost');
+  ok(submitRace(2, 'Twin', drivenLog(track, 6)).ok && ghostNames() === 'Fast,Steady', 'on a tie the ghost already stored wins');
   ghostStore.flush();
   const saved = JSON.parse(fs.readFileSync(process.env.GHOSTS_FILE, 'utf8'));
-  ok(saved.ghosts[RACE_BOARD_IDS[2]].name === 'Fast', 'ghost flushed to GHOSTS_FILE');
+  ok(saved.v === 2 && saved.ghosts[RACE_BOARD_IDS[2]].fast.name === 'Fast' && Object.keys(saved.ghosts[RACE_BOARD_IDS[2]]).length === 2, 'ghosts flushed to GHOSTS_FILE');
 }
 
 console.log('6) HTTP');
@@ -126,14 +134,16 @@ const request = (method, route, { body, ip = '10.9.0.1' } = {}) => new Promise(r
 });
 {
   const served = await request('GET', `/ghosts?id=${RACE_BOARD_IDS[2]}`, { ip: '10.9.1.1' });
-  ok(served.status === 200 && served.body.ghost === ghostStore.ghostFor(RACE_BOARD_IDS[2]).ghost, 'GET /ghosts serves the #1 ghost');
-  ok(['ok', 'id', 'name', 'ms', 'at', 'ghost'].every(key => key in served.body), 'ghost payload has ok, id, name, ms, at, ghost');
+  const stored = ghostStore.ghostsFor(RACE_BOARD_IDS[2]);
+  ok(served.status === 200 && served.body.ok === true && served.body.id === RACE_BOARD_IDS[2], 'GET /ghosts answers ok with the board id');
+  ok(served.body.ghosts.length === 2 && served.body.ghosts.every((ghost, index) => ghost.ghost === stored[index].ghost && ghost.name === stored[index].name), 'GET /ghosts serves the world #1 and #2 ghosts in order');
+  ok(served.body.ghosts.every(ghost => Object.keys(ghost).sort().join() === 'ghost,ms,name,splits'), 'each ghost carries name, ms, splits and ghost only');
   const empty = await request('GET', `/ghosts?id=${RACE_BOARD_IDS[1]}`, { ip: '10.9.1.2' });
-  ok(empty.status === 404 && empty.body.error === 'not_found', 'empty board answers 404');
+  ok(empty.status === 200 && Array.isArray(empty.body.ghosts) && empty.body.ghosts.length === 0, 'empty board answers an empty ghost list');
   ok((await request('GET', '/ghosts?id=race:NOPE:0', { ip: '10.9.1.3' })).status === 400, 'unknown board id refused');
   const burst = [];
   for (let call = 0; call < 6; call++) burst.push((await request('GET', `/ghosts?id=${RACE_BOARD_IDS[1]}`, { ip: '10.9.2.1' })).status);
-  ok(burst.slice(0, 5).every(status => status === 404) && burst[5] === 429, 'rate limited after a burst of 5');
+  ok(burst.slice(0, 5).every(status => status === 200) && burst[5] === 429, 'rate limited after a burst of 5');
   const started = await request('POST', '/runs/start', { body: { mode: 'race', roomCode: RACE_CODES[0], race: 0, mutators: [] }, ip: '10.9.3.1' });
   ok(started.status === 200 && typeof started.body.token === 'string', 'race run starts once the city is built');
   const bigLog = { v: 1, frames: 600, splits: [], ghost: 'A'.repeat(20_100) };

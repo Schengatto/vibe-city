@@ -9,25 +9,57 @@ const BOARD_ID_PATTERN = /^race:[A-Z0-9]{4,12}:\d{1,2}$/;
 
 const log = (...parts) => console.log(new Date().toISOString(), '[ghosts]', ...parts);
 
+const FILE_VERSION = 2;
+
 const ghosts = new Map();
 let dirty = false, saveTimer = null, ioBroken = false;
 
-function isStoredGhost(boardId, entry) {
-  return BOARD_ID_PATTERN.test(boardId) && Boolean(entry) && typeof entry.name === 'string'
-    && typeof entry.ghost === 'string' && Number.isFinite(entry.ms) && Number.isFinite(entry.at);
+const isSplitList = splits => Array.isArray(splits) && splits.length > 0 && splits.every(Number.isInteger);
+
+function isStoredGhost(boardId, key, entry) {
+  return BOARD_ID_PATTERN.test(boardId) && typeof key === 'string' && key.length > 0 && Boolean(entry)
+    && typeof entry.name === 'string' && typeof entry.ghost === 'string' && Number.isFinite(entry.ms)
+    && Number.isFinite(entry.at) && isSplitList(entry.splits);
 }
 
-function ghostFor(boardId) {
-  const entry = ghosts.get(boardId);
-  return entry ? { ...entry } : null;
+function ghostsFor(boardId) {
+  const board = ghosts.get(boardId);
+  if (!board) return [];
+  return [...board.values()].sort((first, second) => first.ms - second.ms || first.at - second.at)
+    .map(entry => ({ ...entry, splits: entry.splits.slice() }));
 }
 
-function storeGhost(boardId, { name, ms, at, ghost }) {
-  const entry = { name, ms, at, ghost };
-  if (!isStoredGhost(boardId, entry)) return false;
-  ghosts.set(boardId, entry);
+function storeGhost(boardId, key, { name, ms, at, ghost, splits }) {
+  const entry = { name, ms, at, ghost, splits };
+  if (!isStoredGhost(boardId, key, entry)) return false;
+  if (!ghosts.has(boardId)) ghosts.set(boardId, new Map());
+  ghosts.get(boardId).set(key, { ...entry, splits: splits.slice() });
   touch();
   return true;
+}
+
+function keepGhosts(boardId, keys) {
+  const board = ghosts.get(boardId);
+  if (!board) return;
+  const stale = [...board.keys()].filter(key => !keys.includes(key));
+  if (!stale.length) return;
+  stale.forEach(key => board.delete(key));
+  if (!board.size) ghosts.delete(boardId);
+  touch();
+}
+
+function serializedGhosts() {
+  return Object.fromEntries([...ghosts].map(([boardId, board]) => [boardId, Object.fromEntries(board)]));
+}
+
+function loadBoard(boardId, board) {
+  if (!board || typeof board !== 'object' || Array.isArray(board)) return;
+  Object.entries(board)
+    .filter(([key, entry]) => isStoredGhost(boardId, key, entry))
+    .forEach(([key, { name, ms, at, ghost, splits }]) => {
+      if (!ghosts.has(boardId)) ghosts.set(boardId, new Map());
+      ghosts.get(boardId).set(key, { name, ms, at, ghost, splits: splits.slice() });
+    });
 }
 
 function touch() {
@@ -42,7 +74,7 @@ function save() {
   const tmp = FILE + '.tmp';
   try {
     fs.mkdirSync(path.dirname(FILE), { recursive: true });
-    fs.writeFileSync(tmp, JSON.stringify({ v: 1, savedAt: Date.now(), ghosts: Object.fromEntries(ghosts) }));
+    fs.writeFileSync(tmp, JSON.stringify({ v: FILE_VERSION, savedAt: Date.now(), ghosts: serializedGhosts() }));
     fs.renameSync(tmp, FILE);
     dirty = false;
   } catch (error) {
@@ -70,10 +102,9 @@ function load() {
     quarantineCorruptFile('unexpected shape');
     return;
   }
-  Object.entries(data.ghosts)
-    .filter(([boardId, entry]) => isStoredGhost(boardId, entry))
-    .forEach(([boardId, { name, ms, at, ghost }]) => ghosts.set(boardId, { name, ms, at, ghost }));
-  log(ghosts.size, 'ghosts loaded from', FILE);
+  if (data.v !== FILE_VERSION) { log('ghost file version', data.v, 'has no splits, starting empty'); return; }
+  Object.entries(data.ghosts).forEach(([boardId, board]) => loadBoard(boardId, board));
+  log(ghosts.size, 'ghost boards loaded from', FILE);
 }
 
 function flush() {
@@ -89,4 +120,4 @@ function _reset() {
 
 load();
 
-module.exports = { ghostFor, storeGhost, flush, save, _reset, FILE };
+module.exports = { ghostsFor, storeGhost, keepGhosts, flush, save, _reset, FILE };

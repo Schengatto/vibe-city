@@ -9,6 +9,7 @@ const { validateRaceLog } = require('../race-log-check');
 
 const RACE_LOG_MAX_BYTES = 20_000;
 const RACE_ELAPSED_OPTIONS = { leadMs: 3000, pauseBudgetMs: 300_000 };
+const WORLD_GHOSTS = 2;
 const RACE_BOARD_IDS = Object.freeze(RACE_CODES.map((code, index) => `race:${code}:${index}`));
 
 boards.defineBoardKind('race', { order: 'asc', maxEntries: 100 });
@@ -24,9 +25,24 @@ function checkStart({ roomCode, race, mutators }) {
   return hasMutators(mutators) ? { ok: false, error: 'mutators_not_allowed' } : { ok: true };
 }
 
-function becomesLeader(boardId, value) {
-  const [leader] = boards.top(boardId, 1).entries;
-  return !leader || value < leader.value;
+function improvesOwnBest(boardId, name, value) {
+  const { me } = boards.top(boardId, 1, name);
+  return !me || value < me.value;
+}
+
+function worldGhostKeys(boardId, key, value) {
+  const others = boards.top(boardId, WORLD_GHOSTS + 1).entries.filter(entry => boards.keyOf(entry.name) !== key);
+  const ahead = others.filter(entry => entry.value <= value).map(entry => boards.keyOf(entry.name));
+  const behind = others.filter(entry => entry.value > value).map(entry => boards.keyOf(entry.name));
+  return [...ahead, key, ...behind].slice(0, WORLD_GHOSTS);
+}
+
+function recordWorldGhost(boardId, name, entry) {
+  if (!improvesOwnBest(boardId, name, entry.ms)) return;
+  const key = boards.keyOf(name);
+  const keys = worldGhostKeys(boardId, key, entry.ms);
+  if (keys.includes(key)) ghostStore.storeGhost(boardId, key, { name, ...entry });
+  ghostStore.keepGhosts(boardId, keys);
 }
 
 function validateRace({ run, log, name, now }) {
@@ -38,18 +54,18 @@ function validateRace({ run, log, name, now }) {
   if (checkElapsed(verdict.frames, run, now, RACE_ELAPSED_OPTIONS)) return { ok: false, reason: 'elapsed' };
   const boardId = RACE_BOARD_IDS[run.race];
   const ms = Math.round(framesToMs(verdict.frames));
-  if (becomesLeader(boardId, ms)) ghostStore.storeGhost(boardId, { name, ms, at: now, ghost: log.ghost });
+  recordWorldGhost(boardId, name, { ms, at: now, ghost: log.ghost, splits: verdict.splits });
   return { ok: true, value: ms, ms, boards: [boardId], meta: { splits: verdict.splits } };
 }
 
 function readGhost(req, res, { query }) {
   const boardId = query.get('id');
   if (!RACE_BOARD_IDS.includes(boardId)) return { ok: false, error: 'bad_request' };
-  const ghost = ghostStore.ghostFor(boardId);
-  return ghost ? { ok: true, id: boardId, ...ghost } : { ok: false, error: 'not_found' };
+  const ghosts = ghostStore.ghostsFor(boardId).slice(0, WORLD_GHOSTS).map(({ name, ms, splits, ghost }) => ({ name, ms, splits, ghost }));
+  return { ok: true, id: boardId, ghosts };
 }
 
 registerValidator('race', { validate: validateRace, checkStart, maxLogBytes: RACE_LOG_MAX_BYTES });
 registerApiRoute('GET', '/ghosts', readGhost, 'ghosts');
 
-module.exports = { checkStart, validateRace, validateRaceLog, readGhost, RACE_BOARD_IDS, RACE_LOG_MAX_BYTES };
+module.exports = { checkStart, validateRace, validateRaceLog, readGhost, RACE_BOARD_IDS, WORLD_GHOSTS, RACE_LOG_MAX_BYTES };

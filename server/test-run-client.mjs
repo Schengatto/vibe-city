@@ -30,7 +30,7 @@ function makeContext(fetchHandler) {
   const element = makeElement();
   const context = vm.createContext({
     console, AbortController, URLSearchParams,
-    fetch: (url, init) => { calls.push({ url, body: JSON.parse(init.body) }); return fetchHandler(url, init); },
+    fetch: (url, init) => { calls.push({ url, body: init.body ? JSON.parse(init.body) : null }); return fetchHandler(url, init); },
     setTimeout: (callback, ms) => { delays.push(ms); callsAtDelay.push(calls.length); setImmediate(callback); return delays.length; },
     clearTimeout: () => {},
     $: selector => (selector === '#runBoardStatus' ? element : null),
@@ -75,7 +75,7 @@ harness = makeContext(answerByPath(okAnswers));
 await playShift(harness, { mutators: ['lowGravity'] });
 ok(harness.calls.length === 0, 'shift with mutators asks no token and submits nothing');
 harness = makeContext(answerByPath(okAnswers));
-await playShift(harness, { mode: 'race' });
+await playShift(harness, { mode: 'survival' });
 ok(harness.calls.length === 0, 'other modes ask no token');
 
 console.log('2) submit only on complete === true');
@@ -225,6 +225,53 @@ harness = makeContext(answerByPath(okAnswers));
 await playChallenge(harness, { ...DAILY_CONFIG, practice: true });
 ok(harness.calls.length === 0, 'practice challenge never calls the server');
 ok(harness.element.textContent === 'board.status.label  chal.practiceUnranked' && !harness.element.classList.contains('hidden'), 'practice result shows the not ranked status');
+
+console.log('10) race runs: token without mutators, submit the race log with its ghost');
+const RACE_CONFIG = { mode: 'race', roomCode: 'PRACE1', race: 0, ghost: 'none', mutators: [] };
+const RACE_RANKED = { ok: true, value: 10667, boards: [{ id: 'race:PRACE1:0', rank: 2, best: 10667, improved: true }] };
+const raceSamples = count => Array.from({ length: count }, (_, index) => ({ x: 100 + index * 10, y: 200, a: 0 }));
+function makeRaceContext(fetchHandler) {
+  const raceHarness = makeContext(fetchHandler);
+  vm.runInContext('var raceState = null; var makeRaceGhosts = runs => runs;', raceHarness.context);
+  for (const file of ['ghost.js', 'race-world.js']) vm.runInContext(read(file), raceHarness.context, { filename: file });
+  return raceHarness;
+}
+async function playRace(raceHarness, raceStateSource) {
+  raceHarness.context.configForTest = RACE_CONFIG;
+  vm.runInContext("gameEvents.enabled = true; runConfig = JSON.parse(JSON.stringify(configForTest)); gameEvents.emit('run:start', {});", raceHarness.context);
+  await settle();
+  vm.runInContext(`raceState = ${raceStateSource}; gameEvents.emit('run:end', { mode: 'race', score: 10667, complete: true });`, raceHarness.context);
+  await settle();
+}
+ok(rankedRequest(RACE_CONFIG) === JSON.stringify({ mode: 'race', roomCode: 'PRACE1', race: 0, mutators: [] }), 'race request carries roomCode, race and empty mutators');
+ok(rankedRequest({ ...RACE_CONFIG, mutators: ['fog'] }) === 'null', 'race with mutators asks no token');
+harness = makeRaceContext(answerByPath({ ...okAnswers, '/runs/submit': RACE_RANKED }));
+await playRace(harness, `{ splits: [300, 640], recording: ${JSON.stringify(raceSamples(108))} }`);
+const raceSubmit = submitCalls(harness.calls);
+ok(startCalls(harness.calls).length === 1 && raceSubmit.length === 1 && raceSubmit[0].body.token === 'tok', 'a finished race asks a token and submits once');
+const raceLog = raceSubmit[0].body.log;
+ok(raceLog.v === 1 && raceLog.frames === 640 && raceLog.splits.join() === '300,640', 'race log frames are the last split');
+ok(vm.runInContext(`ghostDecode(${JSON.stringify(raceLog.ghost)}).length`, harness.context) === 108, 'race log carries the encoded recording');
+ok(harness.element.textContent === 'board.status.label  race.rankWorld:2,shift.job.null', 'race result shows the world rank');
+harness = makeRaceContext(answerByPath(okAnswers));
+await playRace(harness, '{ splits: [], recording: [] }');
+ok(submitCalls(harness.calls).length === 0 && harness.element.textContent === 'board.status.label  board.status.tooLong', 'a race without splits submits nothing');
+
+console.log('11) world ghosts fetch');
+const worldEntry = (name, x) => ({ name, ms: 20000, splits: [300, 640], ghost: vm.runInContext(`ghostEncode(${JSON.stringify(raceSamples(3).map(sample => ({ ...sample, x: sample.x + x })))})`, harness.context) });
+const worldAnswer = { ok: true, id: 'race:PRACE1:0', ghosts: [worldEntry('Ace', 0), { name: 'Bad', ms: 1 }, worldEntry('Bo', 50), worldEntry('Cy', 90)] };
+harness = makeRaceContext(() => jsonResponse(worldAnswer));
+const fetched = await vm.runInContext("fetchWorldGhosts('race:PRACE1:0')", harness.context);
+ok(harness.calls[0].url === 'http://localhost:8787/ghosts?id=race%3APRACE1%3A0', 'GET /ghosts with the race id');
+ok(fetched.length === 2 && fetched[0].name === 'Ace' && fetched[1].name === 'Bo' && fetched[1].samples[0].x === 150 && fetched[0].splits.join() === '300,640', 'two valid ghosts decoded with names, splits and samples');
+for (const [label, handler] of [['not ok', () => jsonResponse({ ok: false, error: 'bad_request' })], ['no list', () => jsonResponse({ ok: true })], ['bad JSON', () => Promise.resolve({ json: () => Promise.reject(new Error('bad')) })], ['timeout', hangingFetch], ['network', () => Promise.reject(new Error('down'))]]) {
+  const answer = await vm.runInContext("fetchWorldGhosts('race:PRACE1:0')", makeRaceContext(handler).context);
+  ok(Array.isArray(answer) && answer.length === 0, `${label} gives no ghosts`);
+}
+harness = makeRaceContext(() => jsonResponse(worldAnswer));
+const loaded = await vm.runInContext("(async () => { raceState = { phase: 'racing', ghosts: [], car: {} }; const state = raceState; await loadWorldRaceGhosts(state, 'race:PRACE1:0'); return state.ghosts.length; })()", harness.context);
+const stale = await vm.runInContext("(async () => { const state = { phase: 'racing', ghosts: [], car: {} }; raceState = state; const loading = loadWorldRaceGhosts(state, 'race:PRACE1:0'); raceState = { ghosts: [] }; await loading; return state.ghosts.length; })()", harness.context);
+ok(loaded === 2 && stale === 0, 'world ghosts fill the running race only');
 
 console.log(`\n${pass} ok, ${fail} failed`);
 process.exit(fail ? 1 : 0);
