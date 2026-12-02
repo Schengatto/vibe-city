@@ -1,6 +1,6 @@
 (function () {
   // dev-only:begin
-  const SIM_SCRIPT_FILES = ['dmath.js', 'core.js', 'mutators.js', 'i18n.js', 'city.js', 'race-track.js', 'train.js', 'entities.js', 'game-events.js', 'missions.js', 'patrol-ladder.js', 'patrol-crooks.js', 'patrol-getaway.js', 'patrol-mission.js', 'army.js', 'survival.js', 'gameplay.js', 'snapshot-codec.js', 'snapshot-delta.js', 'server-sim-glue.js'];
+  const SIM_SCRIPT_FILES = ['dmath.js', 'core.js', 'mutators.js', 'i18n.js', 'city.js', 'race-track.js', 'train.js', 'entities.js', 'game-events.js', 'job-ladder.js', 'job-ladder-sim.js', 'missions.js', 'patrol-ladder.js', 'patrol-crooks.js', 'patrol-getaway.js', 'patrol-mission.js', 'army.js', 'survival.js', 'gameplay.js', 'snapshot-codec.js', 'snapshot-delta.js', 'server-sim-glue.js'];
   // dev-only:end
   const STEP_MS = 1000 / 60;
   const MAX_CATCHUP_MS = 250;

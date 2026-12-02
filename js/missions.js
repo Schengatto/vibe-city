@@ -15,7 +15,7 @@ function spawnFare() {
   f.speed = 0; f.dir = { x: 0, y: 0 };
   peds.push(f);
   taxi.phase = 'pickup'; taxi.fare = f;
-  toast(t('taxi.new'));
+  toast(t('taxi.new') + jobLevelLine('taxi', taxi.rides));
 }
 function startRide() {
   const f = taxi.fare;
@@ -26,7 +26,7 @@ function startRide() {
   taxi.fare = null; taxi.phase = 'ride'; taxi.dest = { x: d.x, y: d.y };
   const len = dist(player.x, player.y, d.x, d.y);
   taxi.pay = 15 + Math.round(len * 0.022 / 5) * 5;                // payout based on distance
-  taxi.timer = Math.round((Math.round(len / 2.5) + 60 * 4) * TUNING.jobTimerScale);                   // arrive in time → tip
+  taxi.timer = Math.round((Math.round(len / 2.5) + 60 * 4) * ladderTimerScale(taxi.rides));                   // arrive in time → tip
   taxi.timer0 = taxi.timer; taxi.legDistance = len;
   gameEvents.emit('job:pickup', { job: 'taxi', x: taxi.dest.x, y: taxi.dest.y });
   gameEvents.emit('job:start', { job: 'taxi', x: taxi.dest.x, y: taxi.dest.y, pay: taxi.pay, timerTotal: taxi.timer0 });
@@ -87,12 +87,12 @@ function spawnOrder() {
   cl.speed = 0; cl.dir = { x: 0, y: 0 };
   peds.push(cl);
   pizza.phase = 'pickup'; pizza.shop = shop; pizza.client = cl;
-  toast(t('pizza.new'));
+  toast(t('pizza.new') + jobLevelLine('pizza', pizza.jobs));
 }
 function pickupFood() {
   const len = dist(pizza.shop.door.x, pizza.shop.door.y, pizza.client.x, pizza.client.y);
   pizza.pay = 20 + Math.round(len * 0.025 / 5) * 5;   // payout based on distance
-  pizza.timer = Math.round((Math.round(len / 2.6) + 60 * 4) * TUNING.jobTimerScale);      // delivered hot → tip
+  pizza.timer = Math.round((Math.round(len / 2.6) + 60 * 4) * ladderTimerScale(pizza.jobs));      // delivered hot → tip
   pizza.timer0 = pizza.timer; pizza.legDistance = len;
   pizza.phase = 'deliver';
   gameEvents.emit('job:pickup', { job: 'pizza', x: pizza.client.x, y: pizza.client.y });
@@ -138,7 +138,8 @@ function updatePizza() {
 // Get into an ambulance (parked in front of the hospital): someone injured is calling
 // for help in the city — reach them, load them aboard and race to the nearest hospital.
 // Get there quickly and you earn the rescue bonus as well.
-const rescue = { phase: 'idle', patient: null, hosp: null, pay: 0, timer: 0, timer0: 1, legDistance: 0, waitCd: 0, jobs: 0 };
+const rescue = { phase: 'idle', patient: null, hosp: null, pay: 0, timer: 0, timer0: 1, legDistance: 0, waitCd: 0, jobs: 0,
+  fragility: 0, condition: 100, carHealth: 0 };
 const rescueActive = () => rescue.phase !== 'idle';
 const rescueTarget = () => rescue.phase === 'pickup' ? rescue.patient : (rescue.hosp && rescue.hosp.door);
 function spawnEmergency() {
@@ -148,7 +149,7 @@ function spawnEmergency() {
   inj.speed = 0; inj.dir = { x: 0, y: 0 };
   peds.push(inj);
   rescue.phase = 'pickup'; rescue.patient = inj;
-  toast(t('rescue.new'));
+  toast(t('rescue.new') + jobLevelLine('ambulance', rescue.jobs));
 }
 function loadPatient() {
   const inj = rescue.patient;
@@ -161,8 +162,9 @@ function loadPatient() {
   const i = peds.indexOf(inj); if (i >= 0) peds.splice(i, 1);     // the casualty is loaded aboard
   rescue.patient = null; rescue.phase = 'deliver'; rescue.hosp = hosp;
   rescue.pay = 30 + Math.round(hd * 0.03 / 5) * 5;    // payout based on the run
-  rescue.timer = Math.round((Math.round(hd / 2.5) + 60 * 4) * TUNING.jobTimerScale);      // arrive quickly → bonus
+  rescue.timer = Math.round((Math.round(hd / 2.5) + 60 * 4) * ladderTimerScale(rescue.jobs));      // arrive quickly → bonus
   rescue.timer0 = rescue.timer; rescue.legDistance = hd;
+  admitPatient(player.car);
   gameEvents.emit('job:pickup', { job: 'ambulance', x: hosp.door.x, y: hosp.door.y });
   gameEvents.emit('job:start', { job: 'ambulance', x: hosp.door.x, y: hosp.door.y, pay: rescue.pay, timerTotal: rescue.timer0 });
   toast(t('rescue.aboard'));
@@ -196,6 +198,7 @@ function updateRescue() {
     if (!inj || inj.ko || inj.dead) { cancelRescue('rescue.lost', 'lost'); rescue.waitCd = 240; return; }
     if (dist(c.x, c.y, inj.x, inj.y) < 70 && Math.abs(c.speed) < 0.9) loadPatient();
   } else if (rescue.phase === 'deliver') {
+    if (patientLost(c)) { cancelRescue('rescue.died', 'lost'); rescue.waitCd = 240; return; }
     if (rescue.timer > 0) rescue.timer--;
     if (dist(c.x, c.y, rescue.hosp.door.x, rescue.hosp.door.y) < 70 && Math.abs(c.speed) < 0.9) completeRescue();
   }
@@ -210,16 +213,17 @@ const firejobActive = () => firejob.phase !== 'idle';
 function spawnFire() {
   const p = randomPublicSidewalkNear(player.x, player.y, 600, 1800, jobRandom);
   if (!p) { firejob.waitCd = 60; return; }
-  const site = { x: p.x, y: p.y, r: 26, hp: 140, seed: jobRnd(0, TAU) };
+  const hp = Math.round(140 * fireHpScale(jobLevel(firejob.jobs)));
+  const site = { x: p.x, y: p.y, r: 26, hp, hp0: hp, seed: jobRnd(0, TAU) };
   fires.push(site);
   firejob.phase = 'extinguish'; firejob.site = site;
   const d = dist(player.x, player.y, p.x, p.y);
   firejob.pay = 35 + Math.round(d * 0.02 / 5) * 5;
   firejob.legDistance = d;
-  firejob.timer0 = Math.round((Math.round(d / 2.2) + 60 * 16) * TUNING.jobTimerScale);    // after that the fire gets out of hand
+  firejob.timer0 = Math.round((Math.round(d / 2.2) + 60 * 16) * ladderTimerScale(firejob.jobs));    // after that the fire gets out of hand
   firejob.timer = firejob.timer0;
   gameEvents.emit('job:start', { job: 'fire', x: p.x, y: p.y, pay: firejob.pay, timerTotal: firejob.timer0 });
-  toast(t('fire.new'));
+  toast(t('fire.new') + jobLevelLine('fire', firejob.jobs));
   flashSiren();
 }
 function completeFirejob() {

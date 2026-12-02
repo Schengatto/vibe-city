@@ -59,7 +59,7 @@ const mixedJobs = timerScale => [
 const verdictOf = (jobs, timerScale = 1) => checkShiftLog(patrolLog(jobs), SHIFT_RUN, { timerScale });
 
 console.log('1) both timer kinds, in time and late');
-ok(SHIFT_RULES_VERSION === 3, 'shift rules version is 3');
+ok(SHIFT_RULES_VERSION === 4, 'shift rules version is 4');
 const mixed = verdictOf(mixedJobs(1));
 ok(mixed.ok && mixed.jobs === 5, `in-time and late arrests on the distance timer and the 45 s window are all valid (${mixed.reason || mixed.jobs})`);
 const lateOnly = patrolLog([{ timerTotal: distanceTimer(1200, 1), late: true }]);

@@ -23,6 +23,7 @@ const EXPECTED_COMBO_STEPS = [0, 2, 4, 7, 11];
 const TAXI_DISTANCE = 1000;
 const TAXI_PAY = 15 + Math.round(TAXI_DISTANCE * 0.022 / 5) * 5;
 const TAXI_TIMER = Math.round(TAXI_DISTANCE / 2.5) + 240;
+const taxiTimer = completed => Math.round(TAXI_TIMER * Math.max(0.65, 1 - 0.05 * completed));
 const STARTED_AT = Date.UTC(2026, 10, 25, 12);
 const NOW = STARTED_AT + SHIFT_MINUTES * 60_000 + 5000;
 
@@ -30,15 +31,16 @@ const expectedMultiplier = streak => EXPECTED_COMBO_STEPS.filter(step => step <=
 const clientPoints = (completion, multiplier) => Math.round(jobScore(completion) * multiplier);
 
 function addJob(fixture, { late = false } = {}) {
-  const travelFrames = late ? TAXI_TIMER + 60 : Math.ceil(TAXI_DISTANCE / 6);
-  const timerLeft = Math.max(0, TAXI_TIMER - travelFrames);
+  const timerTotal = taxiTimer(fixture.applied.length);
+  const travelFrames = late ? timerTotal + 60 : Math.ceil(TAXI_DISTANCE / 6);
+  const timerLeft = Math.max(0, timerTotal - travelFrames);
   const tip = timerLeft > 0 ? Math.ceil(TAXI_PAY * 0.5 / 5) * 5 : 0;
   const start = fixture.frame, end = start + travelFrames;
-  fixture.events.push(['jp', start, 1200, 1300], ['js', start, 1200, 1300, TAXI_PAY, TAXI_TIMER],
-    ['jc', end, 2200, 1300, TAXI_PAY, tip, timerLeft, TAXI_TIMER, TAXI_DISTANCE]);
+  fixture.events.push(['jp', start, 1200, 1300], ['js', start, 1200, 1300, TAXI_PAY, timerTotal],
+    ['jc', end, 2200, 1300, TAXI_PAY, tip, timerLeft, timerTotal, TAXI_DISTANCE]);
   const applied = expectedMultiplier(fixture.streak);
   fixture.applied.push(applied);
-  fixture.score += clientPoints({ job: 'taxi', pay: TAXI_PAY, tip, timerLeft, timerTotal: TAXI_TIMER }, applied);
+  fixture.score += clientPoints({ job: 'taxi', pay: TAXI_PAY, tip, timerLeft, timerTotal }, applied);
   fixture.frame = end + 100;
   if (late) return;
   fixture.streak++;
@@ -68,7 +70,7 @@ const STEPS = {
 function comboLog(steps, { minutes = SHIFT_MINUTES, mutators = [] } = {}) {
   const fixture = { events: [], score: 0, frame: 120, streak: 0, applied: [] };
   for (const step of steps) STEPS[step](fixture);
-  const log = { v: 1, rules: 3, job: 'taxi', minutes, frames: minutes * 3600, score: fixture.score, mutators, events: fixture.events };
+  const log = { v: 1, rules: 4, job: 'taxi', minutes, frames: minutes * 3600, score: fixture.score, mutators, events: fixture.events };
   return { log, applied: fixture.applied };
 }
 
