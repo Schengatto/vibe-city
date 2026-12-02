@@ -8,7 +8,7 @@ const MAX_TITLE_LENGTH = 24;
 
 const srv = spawn('node', ['index.js'], {
   cwd: import.meta.dirname,
-  env: { ...process.env, PORT: String(PORT), SIM_MODE: 'server', GRACE_MS: String(GRACE_MS) },
+  env: { ...process.env, PORT: String(PORT), SIM_MODE: 'server', GRACE_MS: String(GRACE_MS), PUBLIC_ARENA: 'off' },
   stdio: ['ignore', 'ignore', 'pipe'],
 });
 srv.stderr.on('data', d => process.stdout.write('  [srv:err] ' + d));
