@@ -3,7 +3,8 @@ let runState = null;
 const runModes = {};
 const SHIFT_SCORED_MODES = ['shift', 'daily', 'weekly'];
 const VEHICLE_LOCKED_MODES = [...SHIFT_SCORED_MODES, 'race'];
-const isVehicleLockedRun = () => !!runConfig && VEHICLE_LOCKED_MODES.includes(runConfig.mode);
+const isPatrolShiftRun = () => !!runConfig && SHIFT_SCORED_MODES.includes(runConfig.mode) && runConfig.job === 'patrol';
+const isVehicleLockedRun = () => !!runConfig && VEHICLE_LOCKED_MODES.includes(runConfig.mode) && !isPatrolShiftRun();
 
 const RUN_LOG_TYPES = ['run:start', 'job:pickup', 'job:start', 'job:complete', 'job:fail', 'wanted:change', 'player:down', 'vehicle:enter', 'vehicle:damage', 'combo:change', 'combo:break', 'run:end'];
 const RUN_LOG_MAX = 600;
@@ -35,6 +36,7 @@ function startRun() {
   };
   if (typeof resetJobRandom === 'function') resetJobRandom();
   if (typeof resetSimRandom === 'function') resetSimRandom();
+  if (typeof resetPatrolLadder === 'function') resetPatrolLadder();
   startRunRecording();
   gameEvents.emit('run:start', {
     mode: runState.mode, job: runState.job, rules: SHIFT_RULES_VERSION, mutators: (runConfig.mutators || []).slice(),

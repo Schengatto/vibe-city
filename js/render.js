@@ -1758,7 +1758,7 @@ function drawRescueGuide() {
 function drawPatrolGuide() {
   if (!patrolActive()) return;
   const msg = t('patrol.box', { pay: patrol.pay, s: Math.ceil(patrol.timer / 60) });
-  drawGuide(patrol.robber, '#4a8aff', msg);
+  drawGuide(nearestPatrolTarget(), '#4a8aff', msg);
 }
 let missionLineFrameText = '';
 function drawGuide(tgt, col, msg) {
@@ -2497,7 +2497,7 @@ function paintMinimap(el, g) {
   if (taxiActive()) { const t = taxiTarget(); if (t) dot(t.x, t.y, taxi.phase === 'pickup' ? '#ffd23a' : '#5ee06a', 2.6); }
   if (pizzaActive()) { const t = pizzaTarget(); if (t) dot(t.x, t.y, pizza.phase === 'pickup' ? '#ff8a3a' : '#ff5a5a', 2.6); }
   if (rescueActive()) { const t = rescueTarget(); if (t) dot(t.x, t.y, rescue.phase === 'pickup' ? '#ff6a6a' : '#6ad0ff', 2.6); }
-  if (patrolActive() && patrol.robber) dot(patrol.robber.x, patrol.robber.y, '#4a8aff', 2.6);
+  if (patrolActive()) for (const target of patrolTargets()) dot(target.x, target.y, '#4a8aff', 2.6);
   for (const f of fires) dot(f.x, f.y, frame % 20 < 10 ? '#ff8a2a' : '#ffd23a', 2.6);
   if (netActive()) for (const g2 of net.players.values()) if (!g2.down) dot(g2.x, g2.y, '#5ad0ff', 2.6);
   dot(player.x, player.y, '#7dff5a', 2.6);

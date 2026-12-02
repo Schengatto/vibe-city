@@ -162,7 +162,7 @@ function toggleCar() {
     if (taxiActive()) cancelTaxi('taxi.abandon', 'abandon');
     else if (pizzaActive()) cancelPizza('pizza.abandon', 'abandon');
     else if (rescueActive()) cancelRescue('rescue.abandon', 'abandon');
-    else if (patrolActive()) cancelPatrol('patrol.abandon', 'abandon');
+    else if (patrolActive()) toast(t('patrol.onFoot'));
     else if (firejobActive()) cancelFirejob('fire.abandon', 'abandon');
     else { taxi.waitCd = 0; pizza.waitCd = 0; rescue.waitCd = 0; patrol.waitCd = 0; firejob.waitCd = 0; toast(t('veh.out')); }
     return;

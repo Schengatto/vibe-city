@@ -90,7 +90,7 @@ function updateShiftHud() {
 }
 
 function endShiftOnVehicleLoss() {
-  if (player.car) { shiftWreckFrames = 0; return; }
+  if (player.car || isPatrolShiftRun()) { shiftWreckFrames = 0; return; }
   if (++shiftWreckFrames >= SHIFT_WRECK_END_FRAMES) endGame('wrecked');
 }
 
@@ -102,6 +102,7 @@ runModes.shift = {
     const car = shiftVehicleFor(config.job, shiftSpawnSpot() || { x: player.x, y: player.y, angle: 0 });
     cars.push(car);
     seatPlayerIn(car);
+    if (config.job === 'patrol') grantPistol();
     updateScore();
     updateShiftHud();
     showShiftGoMessage(config.job);

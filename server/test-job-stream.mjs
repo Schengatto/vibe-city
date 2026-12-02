@@ -21,7 +21,7 @@ const RECORD_SPAWNS = extraDrawsBetweenSpawns => `(() => {
     burnSharedStream(); if (taxi.fare) { startRide(); draws.push(position(taxi.dest)); }
     burnSharedStream(); pizza.phase = 'idle'; spawnOrder(); draws.push(position(pizza.client));
     burnSharedStream(); rescue.phase = 'idle'; spawnEmergency(); draws.push(position(rescue.patient));
-    burnSharedStream(); patrol.phase = 'idle'; spawnCrime(); draws.push(position(patrol.robber));
+    burnSharedStream(); patrol.phase = 'idle'; spawnCrime(); draws.push(position(patrol.crooks[0]));
     burnSharedStream(); firejob.phase = 'idle'; spawnFire(); draws.push(firejob.site && [firejob.site.x, firejob.site.y, firejob.site.seed]);
   }
   return JSON.stringify(draws);
