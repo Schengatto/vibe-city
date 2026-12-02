@@ -143,7 +143,8 @@ console.log('5) wiring guards');
 const read = relative => fs.readFileSync(path.join(rootDir, relative), 'utf8');
 const html = read('index.html');
 ok(html.indexOf('js/game-events.js') > 0 && html.indexOf('js/game-events.js') < html.indexOf('js/missions.js'), 'index.html loads game-events.js before missions.js');
-ok(read('js/sim-worker.js').includes("'game-events.js', 'missions.js'"), 'sim-worker script list includes game-events.js before missions.js');
+const workerSource = read('js/sim-worker.js');
+ok(workerSource.indexOf("'game-events.js'") > 0 && workerSource.indexOf("'game-events.js'") < workerSource.indexOf("'missions.js'"), 'sim-worker script list includes game-events.js before missions.js');
 ok(runtime.SIM_FILES.indexOf('game-events.js') > 0 && runtime.SIM_FILES.indexOf('game-events.js') < runtime.SIM_FILES.indexOf('missions.js'), 'SIM_FILES includes game-events.js before missions.js');
 ok(read('js/ui.js').includes('gameEvents.enabled = !netActive();'), 'startMatch enables the bus for single player only');
 

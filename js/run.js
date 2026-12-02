@@ -39,6 +39,7 @@ function startRun() {
   if (typeof resetJobRandom === 'function') resetJobRandom();
   if (typeof resetSimRandom === 'function') resetSimRandom();
   if (typeof resetPatrolLadder === 'function') resetPatrolLadder();
+  if (typeof resetJobLadder === 'function') resetJobLadder();
   startRunRecording();
   gameEvents.emit('run:start', {
     mode: runState.mode, job: runState.job, rules: SHIFT_RULES_VERSION, mutators: (runConfig.mutators || []).slice(),

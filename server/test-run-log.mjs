@@ -37,7 +37,7 @@ let context = makeContext();
 const scriptedState = {
   mode: 'shift', job: 'taxi', score: 4820, startFrame: 100, logTruncated: false,
   log: [
-    { type: 'run:start', frame: 100, mode: 'shift', job: 'taxi', rules: 3, mutators: [] },
+    { type: 'run:start', frame: 100, mode: 'shift', job: 'taxi', rules: 4, mutators: [] },
     { type: 'vehicle:enter', frame: 100, vehicleKind: 'taxi' },
     { type: 'job:pickup', frame: 220, job: 'taxi', x: 1840.4, y: 2210.6 },
     { type: 'job:start', frame: 220, job: 'taxi', x: 1840.4, y: 2210.6, pay: 40, timerTotal: 712 },
@@ -68,7 +68,7 @@ ok(same(encoded.events, [
 ]), 'one tuple per encoded type, frames relative to startFrame, integers rounded, multiplier kept');
 ok(!encoded.events.some(tuple => tuple[0] === 'k'), 'no k tuple');
 ok(!encoded.events.some(tuple => tuple[2] === 10), 'job events of another job are dropped');
-ok(same({ ...encoded, events: undefined }, { v: 1, rules: 3, job: 'taxi', minutes: 5, frames: 18000, score: 4820, mutators: [] }),
+ok(same({ ...encoded, events: undefined }, { v: 1, rules: 4, job: 'taxi', minutes: 5, frames: 18000, score: 4820, mutators: [] }),
   'header v, rules, job, minutes, frames, score, mutators');
 ok(encoded.events.every(tuple => tuple[1] >= 0 && tuple[1] <= encoded.frames), 'every f within [0, frames]');
 
@@ -98,8 +98,8 @@ function playTaxiBusRun(config) {
   at(1140, 'job:fail', { job: 'taxi', reason: 'late' });
   at(1300, 'player:down', { reason: 'busted' });
   at(1310, 'job:pickup', { job: 'taxi', x: 1000, y: 1000 });
-  at(1310, 'job:start', { job: 'taxi', x: 1000, y: 1000, pay: 35, timerTotal: 560 });
-  at(1700, 'job:complete', { job: 'taxi', x: 1000, y: 1800.2, pay: 35, tip: 20, timerLeft: 170, timerTotal: 560, distance: 800.2 });
+  at(1310, 'job:start', { job: 'taxi', x: 1000, y: 1000, pay: 35, timerTotal: 532 });
+  at(1700, 'job:complete', { job: 'taxi', x: 1000, y: 1800.2, pay: 35, tip: 20, timerLeft: 142, timerTotal: 532, distance: 800.2 });
   matchElapsedFrames = 60 + configForTest.minutes * 3600;
 `, busContext);
   return busContext;

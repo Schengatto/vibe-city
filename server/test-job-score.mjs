@@ -14,7 +14,7 @@ let pass = 0, fail = 0;
 const ok = (cond, msg) => { if (cond) { pass++; console.log('  OK ', msg); } else { fail++; console.log('  XX FAIL:', msg); } };
 
 console.log('1) constants');
-ok(JOB_BASE_POINTS === 100 && SHIFT_MINUTES === 5 && SHIFT_RULES_VERSION === 3, 'base points, shift minutes and rules version 3');
+ok(JOB_BASE_POINTS === 100 && SHIFT_MINUTES === 5 && SHIFT_RULES_VERSION === 4, 'base points, shift minutes and rules version 4');
 
 console.log('2) jobScore');
 const taxi = { job: 'taxi', pay: 50, tip: 25, timerLeft: 40, timerTotal: 100 };

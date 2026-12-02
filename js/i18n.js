@@ -742,6 +742,10 @@ const STR = {
     'rescue.done': '💰 Paziente consegnato! +${pay}',
     'rescue.cancel': '🚑 Soccorso annullato',
     'rescue.lost': '😵 Il ferito è stato travolto… soccorso annullato',
+    'rescue.died': '💔 Troppi urti: il paziente non ce l\'ha fatta… soccorso annullato',
+    'rescue.condition': '❤️ {hp}%',
+    'rescue.levelFragile': 'Livello {level}: paziente fragile, evita gli urti',
+    'jobs.level': 'Livello {level}: meno tempo per la mancia',
     'rescue.abandon': '🚑 Soccorso annullato — il ferito aspetta ancora aiuto',
     'rescue.boxTip': '🚑 ${pay} · bonus se arrivi entro {s}s',
     'rescue.boxNoTip': '🚑 ${pay} · bonus soccorso perso',
@@ -779,6 +783,7 @@ const STR = {
 
     // ---- Missions: fire brigade ----
     'fire.new': '🔥 INCENDIO in città! Corri sul posto e spegnilo con l\'idrante',
+    'fire.levelBig': 'Livello {level}: incendio più grande, meno tempo',
     'fire.doneBonus': '💧 Incendio spento! +${pay} · bonus rapidità +${bonus} ⏱️',
     'fire.done': '💧 Incendio spento! +${pay}',
     'fire.cancel': '🚒 Intervento annullato',
@@ -1613,6 +1618,10 @@ const STR = {
     'rescue.done': '💰 Patient delivered! +${pay}',
     'rescue.cancel': '🚑 Rescue cancelled',
     'rescue.lost': '😵 The injured person was run over… rescue cancelled',
+    'rescue.died': '💔 Too many knocks: the patient did not make it… rescue cancelled',
+    'rescue.condition': '❤️ {hp}%',
+    'rescue.levelFragile': 'Level {level}: fragile patient, avoid crashes',
+    'jobs.level': 'Level {level}: less time for the tip',
     'rescue.abandon': '🚑 Rescue cancelled — the injured person is still waiting',
     'rescue.boxTip': '🚑 ${pay} · bonus if you arrive within {s}s',
     'rescue.boxNoTip': '🚑 ${pay} · rescue bonus lost',
@@ -1648,6 +1657,7 @@ const STR = {
     'patrol.onFoot': '🚶 On foot: walk up to the thieves to arrest them, armed ones must go down first',
 
     'fire.new': '🔥 FIRE in the city! Rush there and put it out with the hose',
+    'fire.levelBig': 'Level {level}: bigger fire, less time',
     'fire.doneBonus': '💧 Fire out! +${pay} · speed bonus +${bonus} ⏱️',
     'fire.done': '💧 Fire out! +${pay}',
     'fire.cancel': '🚒 Callout cancelled',

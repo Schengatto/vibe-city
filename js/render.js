@@ -1719,7 +1719,7 @@ function drawFires() {
   for (const f of fires) {
     const x = f.x - camX, y = f.y - camY;
     if (x < -80 || y < -80 || x > vw + 80 || y > vh + 80) continue;
-    const k = clamp(f.hp / 140, 0.3, 1);              // flames drop lower as it burns out
+    const k = clamp(f.hp / (f.hp0 || 140), 0.3, 1);              // flames drop lower as it burns out
     ctx.fillStyle = 'rgba(20,16,14,.55)'; ctx.beginPath(); ctx.arc(x, y, f.r + 6, 0, TAU); ctx.fill();
     for (let i = 0; i < 4; i++) {
       const fx = x + Math.cos(f.seed + i * 1.7) * 11, fy = y + Math.sin(f.seed + i * 2.3) * 8;
@@ -1732,7 +1732,7 @@ function drawFires() {
     if (firejob.site === f) {
       const bw = 44, bx = x - bw / 2, by = y - f.r - 18;
       ctx.fillStyle = 'rgba(0,0,0,.55)'; ctx.fillRect(bx - 1, by - 1, bw + 2, 7);
-      ctx.fillStyle = '#ff8a2a'; ctx.fillRect(bx, by, bw * clamp(f.hp / 140, 0, 1), 5);
+      ctx.fillStyle = '#ff8a2a'; ctx.fillRect(bx, by, bw * clamp(f.hp / (f.hp0 || 140), 0, 1), 5);
     }
   }
 }
@@ -1753,7 +1753,8 @@ function drawRescueGuide() {
   const msg = rescue.phase !== 'deliver' ? null
             : rescue.timer > 0 ? t('rescue.boxTip', { pay: rescue.pay, s: Math.ceil(rescue.timer / 60) })
                                : t('rescue.boxNoTip', { pay: rescue.pay });
-  drawGuide(rescueTarget(), rescue.phase === 'pickup' ? '#ff6a6a' : '#6ad0ff', msg);
+  const condition = msg && rescue.fragility > 0 ? ' · ' + t('rescue.condition', { hp: Math.max(0, Math.ceil(rescue.condition)) }) : '';
+  drawGuide(rescueTarget(), rescue.phase === 'pickup' ? '#ff6a6a' : '#6ad0ff', msg && msg + condition);
 }
 function drawPatrolGuide() {
   if (!patrolActive()) return;

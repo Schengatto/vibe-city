@@ -47,7 +47,8 @@ ok(!serverSimGlue.includes('0.0016'), 'server-sim-glue.js no longer hardcodes th
 
 const timerLines = missions.split('\n').filter(line => /\b(taxi|pizza|rescue)\.timer = |\b(patrol|firejob)\.timer0 = /.test(line));
 ok(timerLines.length === 5, 'missions.js and patrol-mission.js have five job timer assignments');
-ok(timerLines.every(line => line.includes('TUNING.jobTimerScale')), 'every job timer in missions.js and patrol-mission.js reads TUNING.jobTimerScale');
+ok(timerLines.every(line => line.includes('TUNING.jobTimerScale') || line.includes('ladderTimerScale(')), 'every job timer in missions.js and patrol-mission.js reads TUNING.jobTimerScale directly or through ladderTimerScale');
+ok(/function ladderTimerScale\([^)]*\) \{\n  return TUNING\.jobTimerScale \*/.test(readSource('job-ladder-sim.js')), 'ladderTimerScale multiplies TUNING.jobTimerScale');
 
 const scriptOrder = file => indexHtml.indexOf(`<script src="js/${file}">`);
 ok(scriptOrder('mutators.js') > scriptOrder('core.js') && scriptOrder('mutators.js') < scriptOrder('i18n.js'), 'index.html loads mutators.js right after core.js');
