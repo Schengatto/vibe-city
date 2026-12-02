@@ -66,11 +66,13 @@ function rankedRunRequest(config) {
   if (!config) return null;
   const mutators = Array.isArray(config.mutators) ? config.mutators : [];
   if (config.mode === 'shift') return mutators.length ? null : { mode: 'shift', job: config.job, roomCode: config.roomCode };
+  if (config.mode === 'race') return mutators.length ? null : { mode: 'race', roomCode: config.roomCode, race: config.race, mutators: [] };
   if (!RUN_CHALLENGE_RANK_KEYS[config.mode] || config.practice || !config.challengeId) return null;
   return { mode: config.mode, job: config.job, roomCode: config.roomCode, challengeId: config.challengeId, mutators: mutators.slice() };
 }
 
 function runBoardRankKey(boardId) {
+  if (boardId.startsWith('race:')) return 'race.rankWorld';
   if (boardId.endsWith(':all')) return 'board.rankAll';
   return RUN_CHALLENGE_RANK_KEYS[boardId.split(':')[0]] || 'board.rankWeek';
 }
@@ -97,9 +99,13 @@ function hideRunBoardStatus() {
   if (element) element.classList.add('hidden');
 }
 
-async function submitShiftRun(session, log, job) {
+function submitShiftRun(session, log, job) {
+  if (log && !(log.score > 0)) return hideRunBoardStatus();
+  return submitRankedRun(session, log, job);
+}
+
+async function submitRankedRun(session, log, job) {
   if (!log) return showRunBoardStatus('tooLong');
-  if (!(log.score > 0)) return hideRunBoardStatus();
   if (!String(playerName || '').trim()) return showRunBoardStatus('noName');
   if (Date.now() - session.startedLocally > log.frames * RUN_FRAME_MS + RUN_PAUSE_BUDGET_MS) return showRunBoardStatus('pausedTooLong');
   showRunBoardStatus('sending');
@@ -130,6 +136,7 @@ gameEvents.on('run:end', payload => {
   const session = runBoardSession;
   runBoardSession = null;
   if (payload.complete !== true) return;
+  if (session && runConfig.mode === 'race') return submitRankedRun(session, raceRunLog(raceState), null);
   if (session) return submitShiftRun(session, encodeShiftLog(runState, payload.frame - runState.startFrame, runConfig), payload.job);
   if (runConfig && runConfig.practice) showRunBoardStatus('practice');
 });

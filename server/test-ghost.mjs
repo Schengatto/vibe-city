@@ -98,7 +98,7 @@ vm.runInContext(`
   var cars = [];
   var dcos = Math.cos, dsin = Math.sin, T = 32, LANE = 18, ROAD = 0, tileAt = () => ROAD;
 `, context);
-for (const file of ['game-events.js', 'job-score.js', 'run.js', 'race-track.js', 'ghost.js', 'race-store.js', 'race-ghosts.js', 'race-hud.js', 'race.js']) vm.runInContext(readSource(file), context, { filename: file });
+for (const file of ['game-events.js', 'job-score.js', 'run.js', 'race-track.js', 'ghost.js', 'race-store.js', 'race-ghosts.js', 'race-world.js', 'race-hud.js', 'race.js']) vm.runInContext(readSource(file), context, { filename: file });
 const evaluate = source => JSON.parse(vm.runInContext(`JSON.stringify(${source})`, context));
 const STUB_TRACK = `{ code: 'PRACE1', index: 0, start: { x: 100, y: 100, angle: 0 }, checkpoints: [{ x: 1000, y: 100 }], parMs: { gold: 60000, silver: 70000, bronze: 80000 } }`;
 
@@ -182,7 +182,8 @@ const [leader, runnerUp] = loading.pb.ghosts;
 ok(loading.pb.ghosts.length === 2 && leader.samples[1].x === 120 && runnerUp.samples[0].x === 300 && leader.splits.join() === '2500', "ghost 'pb' races against the two stored runs, best first");
 ok(leader.car.livery === 'race' && leader.car.w === 44 && leader.car.color !== runnerUp.car.color && loading.pb.cars === 1, 'each ghost car copies the race car shape, has its own colour and stays out of cars');
 ok(loading.pb.recording.length === 0, 'each race starts a fresh recording');
-ok(loading.none.ghosts.length === 0 && loading.world.ghosts.length === 0, "'none' and 'world' race alone");
+ok(loading.none.ghosts.length === 0, "'none' races alone");
+ok(loading.world.ghosts.length === 0, "'world' starts without ghosts until the world ghosts arrive");
 ok(loading.broken.ghosts.length === 0 && loading.notObject.ghosts.length === 0 && loading.missing.ghosts.length === 0, 'a broken, non-object or missing store races alone');
 
 console.log('9) source guards');

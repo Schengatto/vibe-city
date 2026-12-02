@@ -133,6 +133,7 @@ runModes.race = {
       best: raceBestEntry(id), splitDelta: 0, splitUntil: 0, dnf: null, bannerCount: null,
       recording: [], ghosts: makeRaceGhosts(config.ghost === 'pb' ? raceGhostRuns(id) : [], car),
     };
+    if (config.ghost === 'world') loadWorldRaceGhosts(raceState, id);
   },
   result(state, outcome) {
     const complete = outcome === 'finish';

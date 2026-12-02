@@ -259,7 +259,7 @@ sweep();
 setInterval(() => sweep(), SWEEP_INTERVAL_MS).unref?.();
 
 module.exports = {
-  defineBoardKind, submit, top, isoWeekId, dayId, listBoards, deleteBoard,
+  defineBoardKind, submit, top, keyOf, isoWeekId, dayId, listBoards, deleteBoard,
   consumeNonce, lookupNonce, sweep, flush, save, _reset,
   FILE, MAX_BOARDS, MAX_NONCES, MAX_META_BYTES,
 };

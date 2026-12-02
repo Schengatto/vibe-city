@@ -46,7 +46,8 @@ const raceEntrants = state => state.ghosts.length + 1;
 
 function drawRaceGhostLabel(ghost, index) {
   ctx.fillStyle = RACE_GHOST_COLORS[index]; ctx.font = 'bold 13px Trebuchet MS'; ctx.textAlign = 'center';
-  ctx.fillText(t('race.ghost.rank', { n: index + 1 }), ghost.car.x - camX, ghost.car.y - camY - RACE_GHOST_LABEL_LIFT);
+  const rank = t('race.ghost.rank', { n: index + 1 });
+  ctx.fillText(ghost.name ? rank + ' ' + ghost.name : rank,ghost.car.x - camX, ghost.car.y - camY - RACE_GHOST_LABEL_LIFT);
 }
 
 function drawRaceGhosts(frames) {

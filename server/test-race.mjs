@@ -3,7 +3,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { readSource, extractTopLevel } from './render-test-kit.mjs';
 
-const RACE_SCRIPTS = ['race-store.js', 'race-ghosts.js', 'race-hud.js', 'race.js', 'race-panel.js'];
+const RACE_SCRIPTS = ['race-store.js', 'race-ghosts.js', 'race-world.js', 'race-hud.js', 'race.js', 'race-panel.js'];
 let pass = 0, fail = 0;
 const ok = (cond, msg) => { if (cond) { pass++; console.log('  OK ', msg); } else { fail++; console.log('  XX FAIL:', msg); } };
 
@@ -194,7 +194,9 @@ ok(html.indexOf('js/race-track.js') < html.indexOf('js/race.js') && html.indexOf
 ok(html.includes('<script src="js/ghost.js"></script>') && html.indexOf('js/ghost.js') < html.indexOf('js/race.js'), 'index.html loads ghost.js before race.js');
 ok(html.indexOf('js/race-track.js') < html.indexOf('js/storage-move.js'),'index.html loads race-track.js before storage-move.js so imported race bests validate against the catalogue');
 ok(!html.includes('id="raceCities"') && html.includes('.raceDetail'), 'no city tabs; the race detail line has its muted style');
-ok(html.includes('id="raceBtn"') && html.includes('id="racePanel"') && html.includes('value="world" disabled'), 'race button, picker panel and disabled world ghost');
+ok(html.includes('id="raceBtn"') && html.includes('id="racePanel"') && html.includes('value="world">') && !html.includes('value="world" disabled'), 'race button, picker panel and enabled world ghost');
+ok(startBody.includes("if (config.ghost === 'world') loadWorldRaceGhosts(raceState, id);"), 'race start loads the world ghosts when chosen');
+ok(i18nSource.split("'race.rankWorld':").length === 3 && !i18nSource.includes("'race.world'"), 'race.rankWorld exists in it and en; the coming soon hint is gone');
 const simRuntime = fs.readFileSync(path.join(import.meta.dirname, 'sim-runtime.js'), 'utf8');
 ok(RACE_SCRIPTS.every(file => !simRuntime.includes(`'${file}'`)), 'the race scripts stay out of SIM_FILES');
 ok(RACE_SCRIPTS.every((file, index) => html.indexOf(`js/${file}`) > html.indexOf('js/ghost.js') && (index === 0 || html.indexOf(`js/${file}`) > html.indexOf(`js/${RACE_SCRIPTS[index - 1]}`))) && !html.includes('race-rival'), 'index.html loads the race scripts in order after ghost.js and no rival script');
