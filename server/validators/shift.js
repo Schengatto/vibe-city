@@ -21,7 +21,7 @@ const FAIL_REASONS = new Set(['abandon', 'vehicle', 'lost', 'late', 'escaped', '
 const DOWN_REASONS = new Set(['dead', 'busted']);
 const COMBO_BREAK_REASON_PATTERN = /^[a-z.]{1,16}$/;
 
-const SHIFT_RULES_VERSIONS = new Map([[3, 'combo_mismatch']]);
+const SHIFT_RULES_VERSIONS = new Map([[4, 'combo_mismatch']]);
 const shiftScoreExtras = [];
 
 const TUPLE_FIELDS = {

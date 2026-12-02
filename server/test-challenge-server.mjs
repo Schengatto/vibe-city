@@ -33,19 +33,20 @@ const MUTATOR_POOL = ['night', 'traffic2x', 'glassCars', 'tightClock', 'crowds']
 const fareTip = (pay, timerLeft) => timerLeft > 0 ? Math.ceil(pay * 0.5 / 5) * 5 : 0;
 const quickBonus = (pay, timerLeft, timerTotal) => timerLeft > timerTotal * 0.5 ? 20 : 0;
 const inTimeBonus = (pay, timerLeft) => timerLeft > 0 ? 20 : 0;
+const ladderFactor = jobIndex => Math.max(0.65, 1 - 0.05 * jobIndex);
 const MISSION_FORMULAS = {
-  taxi: { pay: distance => 15 + Math.round(distance * 0.022 / 5) * 5, timer: distance => Math.round(distance / 2.5) + 240, tip: fareTip, pickup: true },
-  pizza: { pay: distance => 20 + Math.round(distance * 0.025 / 5) * 5, timer: distance => Math.round(distance / 2.6) + 240, tip: fareTip, pickup: true },
-  ambulance: { pay: distance => 30 + Math.round(distance * 0.03 / 5) * 5, timer: distance => Math.round(distance / 2.5) + 240, tip: fareTip, pickup: true },
+  taxi: { pay: distance => 15 + Math.round(distance * 0.022 / 5) * 5, timer: (distance, jobIndex) => (Math.round(distance / 2.5) + 240) * ladderFactor(jobIndex), tip: fareTip, pickup: true },
+  pizza: { pay: distance => 20 + Math.round(distance * 0.025 / 5) * 5, timer: (distance, jobIndex) => (Math.round(distance / 2.6) + 240) * ladderFactor(jobIndex), tip: fareTip, pickup: true },
+  ambulance: { pay: distance => 30 + Math.round(distance * 0.03 / 5) * 5, timer: (distance, jobIndex) => (Math.round(distance / 2.5) + 240) * ladderFactor(jobIndex), tip: fareTip, pickup: true },
   patrol: { pay: () => 45, timer: distance => Math.round(distance / 2.2) + 840, tip: inTimeBonus, pickup: false },
-  fire: { pay: distance => 35 + Math.round(distance * 0.02 / 5) * 5, timer: distance => Math.round(distance / 2.2) + 960, tip: quickBonus, pickup: false },
+  fire: { pay: distance => 35 + Math.round(distance * 0.02 / 5) * 5, timer: (distance, jobIndex) => (Math.round(distance / 2.2) + 960) * ladderFactor(jobIndex), tip: quickBonus, pickup: false },
 };
 const JOB_PLAN = Array.from({ length: 10 }, (_, index) => ({ distance: 1000 + index * 50, pxPerFrame: index === 9 ? 1 : 6 }));
 
-function jobEvents(job, startFrame, { distance, pxPerFrame, timerScale }) {
+function jobEvents(job, startFrame, { distance, pxPerFrame, timerScale }, jobIndex) {
   const formula = MISSION_FORMULAS[job];
   const pay = formula.pay(distance);
-  const timerTotal = Math.round(formula.timer(distance) * timerScale);
+  const timerTotal = Math.round(formula.timer(distance, jobIndex) * timerScale);
   const travelFrames = Math.ceil(distance / pxPerFrame);
   const timerLeft = Math.max(0, timerTotal - travelFrames);
   const tip = formula.tip(pay, timerLeft, timerTotal);
@@ -61,8 +62,8 @@ function jobEvents(job, startFrame, { distance, pxPerFrame, timerScale }) {
 function shiftLog(job, { minutes, mutators, timerScale }) {
   const events = [];
   let frame = 120, score = 0;
-  for (const plan of JOB_PLAN) {
-    const built = jobEvents(job, frame, { ...plan, timerScale });
+  for (const [jobIndex, plan] of JOB_PLAN.entries()) {
+    const built = jobEvents(job, frame, { ...plan, timerScale }, jobIndex);
     events.push(...built.events);
     score += built.points;
     frame = built.endFrame + 200;
