@@ -1758,7 +1758,7 @@ function drawRescueGuide() {
 function drawPatrolGuide() {
   if (!patrolActive()) return;
   const msg = t('patrol.box', { pay: patrol.pay, s: Math.ceil(patrol.timer / 60) });
-  drawGuide(patrol.robber, '#4a8aff', msg);
+  drawGuide(nearestPatrolTarget(), '#4a8aff', msg);
 }
 let missionLineFrameText = '';
 function drawGuide(tgt, col, msg) {
@@ -2242,12 +2242,12 @@ function drawPed(p) {
   }
   drawShadow(x, y + 6, 8, 3);
   drawPerson(x, y, p.facing, p.walk, { shirt: p.shirt, skin: p.skin, hair: p.hair, cop: p.role === 'cop' || p.copDress,
-                                       soldier: p.role === 'soldier' || p.soldierDress, gun: p.role === 'cop' || p.role === 'soldier' });
+                                       soldier: p.role === 'soldier' || p.soldierDress, gun: p.role === 'cop' || p.role === 'soldier' || !!p.armed });
   if (p.sayT > 0) sayBubble(x, y, p.say, p.sayCol, p.sayT);           // contextual line
   else if (p.angryT > 0) pedBubble(x, y, '💢', '#ff5a5a');            // robbed driver, ranting
   else if (p.role === 'fare') pedBubble(x, y, 'TAXI!', '#ffd23a');        // fare waiting for the taxi
   else if (p.role === 'hungry') pedBubble(x, y, 'PIZZA!', '#ff8a3a'); // customer waiting for the pizza
-  else if (p.role === 'robber') pedBubble(x, y, 'LADRO!', '#ff5a5a'); // rapinatore in fuga
+  else if (p.role === 'robber') pedBubble(x, y, t('ped.thief'), '#ff5a5a'); // rapinatore in fuga
 }
 // Speech bubble on a white background: the pedestrians' contextual lines.
 function sayBubble(x, y, txt, col, sayT) {
@@ -2425,7 +2425,7 @@ function render() {
     if (e === player) drawPlayer();
     else if (e.isTrainSegment) drawTrainSegment(e);
     else if (e.netG) drawNetPlayer(e.netG);
-    else if (e.role === 'traffic' || e.role === 'police' || e.role === 'armycar' || e.role === 'parked' || e.role === 'player' || e.role === 'racer') drawCar(e);
+    else if (e.role === 'traffic' || e.role === 'police' || e.role === 'armycar' || e.role === 'parked' || e.role === 'getaway' || e.role === 'player' || e.role === 'racer') drawCar(e);
     else drawPed(e);
   }
   if (chinaGate) drawChinaGateBeam(chinaGate);
@@ -2497,7 +2497,7 @@ function paintMinimap(el, g) {
   if (taxiActive()) { const t = taxiTarget(); if (t) dot(t.x, t.y, taxi.phase === 'pickup' ? '#ffd23a' : '#5ee06a', 2.6); }
   if (pizzaActive()) { const t = pizzaTarget(); if (t) dot(t.x, t.y, pizza.phase === 'pickup' ? '#ff8a3a' : '#ff5a5a', 2.6); }
   if (rescueActive()) { const t = rescueTarget(); if (t) dot(t.x, t.y, rescue.phase === 'pickup' ? '#ff6a6a' : '#6ad0ff', 2.6); }
-  if (patrolActive() && patrol.robber) dot(patrol.robber.x, patrol.robber.y, '#4a8aff', 2.6);
+  if (patrolActive()) for (const target of patrolTargets()) dot(target.x, target.y, '#4a8aff', 2.6);
   for (const f of fires) dot(f.x, f.y, frame % 20 < 10 ? '#ff8a2a' : '#ffd23a', 2.6);
   if (netActive()) for (const g2 of net.players.values()) if (!g2.down) dot(g2.x, g2.y, '#5ad0ff', 2.6);
   dot(player.x, player.y, '#7dff5a', 2.6);
