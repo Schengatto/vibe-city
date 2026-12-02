@@ -70,18 +70,14 @@ function parseEvents(tuples, maxFrame, world) {
   return events;
 }
 
-function timerTotalMatches(rule, timerTotal, distance, timerScale) {
-  return [rule.timer, rule.getawayTimer].some(timer => timer && Math.abs(timerTotal - timer(distance, timerScale)) <= TIMER_TOLERANCE);
-}
-
-function completionFailure(completion, openJob, rule, timerScale, distanceCap) {
+function completionFailure(completion, openJob, rule, { timerScale, distanceCap, completedJobs }) {
   if (!openJob || (rule.pickup && openJob.pickupFrame === null)) return 'sequence';
   const { start, pickupFrame } = openJob;
   const { pay, tip, timerLeft, timerTotal, distance } = completion;
   if (pay !== start.pay || timerTotal !== start.timerTotal || timerLeft > timerTotal) return 'formula';
   if (timerLeft > Math.max(0, timerTotal - (completion.frame - start.frame)) + TIMER_TOLERANCE) return 'formula';
   if (Math.abs(pay - rule.pay(distance)) > (rule.payTolerance ?? PAY_TOLERANCE)) return 'formula';
-  if (!timerTotalMatches(rule, timerTotal, distance, timerScale)) return 'formula';
+  if (Math.abs(timerTotal - rule.timer(distance, timerScale, completedJobs)) > TIMER_TOLERANCE) return 'formula';
   if (tip !== rule.tip(pay, timerLeft, timerTotal)) return 'formula';
   if (distance < rule.minDistance || distance > distanceCap) return 'distance';
   if (completion.frame - (pickupFrame ?? start.frame) < Math.ceil(distance / MAX_TRAVEL_PX_PER_FRAME)) return 'travel';
@@ -105,7 +101,7 @@ function walkJobs(events, rule, timerScale, world) {
     } else if (event.type === 'jf') {
       openJob = null; pendingPickupFrame = null;
     } else if (event.type === 'jc') {
-      const reason = completionFailure(event, openJob, rule, timerScale, distanceCap);
+      const reason = completionFailure(event, openJob, rule, { timerScale, distanceCap, completedJobs: completions.length });
       if (reason) return { reason };
       completions.push(event);
       lastCompletionFrame = event.frame; openJob = null;

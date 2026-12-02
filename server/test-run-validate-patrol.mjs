@@ -48,10 +48,12 @@ function patrolLog(jobs, { minutes = 5, mutators = [] } = {}) {
   return { v: 1, rules: SHIFT_RULES_VERSION, job: 'patrol', minutes, frames: minutes * 3600, score, mutators, events };
 }
 
+const footJobs = (count, timerScale = 1) => Array.from({ length: count }, () => ({ timerTotal: distanceTimer(1200, timerScale) }));
 const mixedJobs = timerScale => [
   { timerTotal: distanceTimer(1200, timerScale) },
   { timerTotal: distanceTimer(1500, timerScale), distance: 1500, late: true },
   { timerTotal: getawayTimer(timerScale) },
+  { timerTotal: distanceTimer(900, timerScale), distance: 900 },
   { timerTotal: getawayTimer(timerScale), late: true },
 ];
 const verdictOf = (jobs, timerScale = 1) => checkShiftLog(patrolLog(jobs), SHIFT_RUN, { timerScale });
@@ -59,25 +61,33 @@ const verdictOf = (jobs, timerScale = 1) => checkShiftLog(patrolLog(jobs), SHIFT
 console.log('1) both timer kinds, in time and late');
 ok(SHIFT_RULES_VERSION === 3, 'shift rules version is 3');
 const mixed = verdictOf(mixedJobs(1));
-ok(mixed.ok && mixed.jobs === 4, `in-time and late arrests on the distance timer and the 45 s window are all valid (${mixed.reason || mixed.jobs})`);
-const lateOnly = patrolLog([{ timerTotal: getawayTimer(1), late: true }]);
+ok(mixed.ok && mixed.jobs === 5, `in-time and late arrests on the distance timer and the 45 s window are all valid (${mixed.reason || mixed.jobs})`);
+const lateOnly = patrolLog([{ timerTotal: distanceTimer(1200, 1), late: true }]);
 ok(lateOnly.score === Math.round((100 + 90) * 0.5) && checkShiftLog(lateOnly, SHIFT_RUN).ok, `a late arrest scores the base ${lateOnly.score}`);
 const tight = verdictOf(mixedJobs(0.7), 0.7);
-ok(tight.ok && tight.jobs === 4, `tightClock scales both timers (window ${getawayTimer(0.7)})`);
+ok(tight.ok && tight.jobs === 5, `tightClock scales both timers (window ${getawayTimer(0.7)})`);
 
 console.log('2) wrong bonus or timer');
 const failure = (jobs, timerScale = 1) => verdictOf(jobs, timerScale).reason;
-ok(failure([{ timerTotal: getawayTimer(1), late: true, tip: 20 }]) === 'formula', 'a late arrest claiming the bonus is rejected');
+const atGetawayLevel = (job, timerScale = 1) => [...footJobs(2, timerScale), job];
+ok(failure(atGetawayLevel({ timerTotal: getawayTimer(1), late: true, tip: 20 })) === 'formula', 'a late arrest claiming the bonus is rejected');
 ok(failure([{ timerTotal: distanceTimer(1200, 1), tip: 0 }]) === 'formula', 'an in-time arrest without the bonus is rejected');
 ok(failure([{ timerTotal: 2000 }]) === 'formula', 'a timerTotal matching neither timer is rejected');
-ok(failure([{ timerTotal: getawayTimer(1) }], 0.7) === 'formula', 'an unscaled 45 s window under tightClock is rejected');
-ok(failure([{ timerTotal: getawayTimer(1) + 2 }]) === undefined && failure([{ timerTotal: getawayTimer(1) + 3 }]) === 'formula', 'the window keeps the 2-frame tolerance');
+ok(failure(atGetawayLevel({ timerTotal: getawayTimer(1) }, 0.7), 0.7) === 'formula', 'an unscaled 45 s window under tightClock is rejected');
+ok(failure(atGetawayLevel({ timerTotal: getawayTimer(1) + 2 })) === undefined && failure(atGetawayLevel({ timerTotal: getawayTimer(1) + 3 })) === 'formula', 'the window keeps the 2-frame tolerance');
 
-console.log('3) daily challenge path');
+console.log('3) timer kind bound to the ladder level');
+ok(failure([{ timerTotal: getawayTimer(1) }]) === 'formula', 'the 45 s window on the first, on-foot job is rejected');
+ok(failure([...footJobs(3), { timerTotal: getawayTimer(1) }]) === 'formula', 'the 45 s window on the fourth, on-foot job is rejected');
+ok(failure(atGetawayLevel({ timerTotal: getawayTimer(1) })) === undefined, 'the 45 s window on the third job, the first getaway car, is accepted');
+ok(failure(atGetawayLevel({ timerTotal: distanceTimer(1200, 1) })) === 'formula', 'the distance timer on the getaway-car job is rejected');
+ok(failure([...footJobs(4), { timerTotal: distanceTimer(1200, 1) }]) === 'formula', 'the distance timer on the fifth job, an armed getaway, is rejected');
+
+console.log('4) daily challenge path');
 let daily = null;
 for (let index = 0; index < 400 && !daily; index++) {
   const def = challengeById(currentChallengeIds(Date.UTC(2026, 11, 1, 12) + index * DAY_MS).daily);
-  if (def && def.job === 'patrol') daily = JSON.parse(JSON.stringify(def));
+  if (def && def.job === 'patrol' && def.mutators.includes('tightClock')) daily = JSON.parse(JSON.stringify(def));
 }
 ok(!!daily, `a daily patrol challenge exists (${daily && daily.id})`);
 if (daily) {
@@ -87,9 +97,13 @@ if (daily) {
   const submit = log => validateChallenge({ run, log, now: startedAt + daily.minutes * 60_000 + 5000 });
   const log = patrolLog(mixedJobs(timerScale), { minutes: daily.minutes, mutators: [...daily.mutators] });
   const verdict = submit(log);
-  ok(verdict.ok && verdict.value === log.score && verdict.meta.jobs === 4, `daily patrol accepts late and in-time arrests on both timers (${verdict.reason || verdict.value})`);
-  const greedy = patrolLog([{ timerTotal: getawayTimer(timerScale), late: true, tip: 20 }], { minutes: daily.minutes, mutators: [...daily.mutators] });
+  ok(verdict.ok && verdict.value === log.score && verdict.meta.jobs === 5, `daily patrol accepts late and in-time arrests on both timers (${verdict.reason || verdict.value})`);
+  const daylog = jobs => patrolLog(jobs, { minutes: daily.minutes, mutators: [...daily.mutators] });
+  const greedy = daylog(atGetawayLevel({ timerTotal: getawayTimer(timerScale), late: true, tip: 20 }, timerScale));
   ok(submit(greedy).reason === 'formula', 'daily patrol rejects a late bonus');
+  ok(getawayTimer(timerScale) === 1890, `the tightClock daily window is 1890 frames (${getawayTimer(timerScale)})`);
+  ok(submit(daylog([{ timerTotal: 1890 }])).reason === 'formula', 'daily patrol rejects the 1890 window on the first, on-foot job');
+  ok(submit(daylog(atGetawayLevel({ timerTotal: 1890 }, timerScale))).ok, 'daily patrol accepts the 1890 window on the getaway-car job');
 }
 
 console.log(`\n${pass} passed, ${fail} failed`);
