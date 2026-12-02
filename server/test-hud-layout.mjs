@@ -7,7 +7,7 @@ const ok = (cond, msg) => { if (cond) { pass++; console.log('  OK ', msg); } els
 const html = readSource('../index.html');
 const renderSource = readSource('render.js');
 const uiSource = readSource('ui.js');
-const raceSource = readSource('race.js');
+const raceSource = readSource('race-hud.js');
 const inputSource = readSource('input.js');
 const i18nSource = readSource('i18n.js');
 
@@ -35,7 +35,7 @@ ok(/onClick\('pauseMissions'/.test(uiSource) && /onClick\('pauseLadder'/.test(ui
 ok(!renderSource.includes('roundRect(vw / 2 - tw / 2 - 12, 10,'), 'render.js no longer draws the mission box on the canvas');
 ok(renderSource.includes('setMissionLine('), 'render.js feeds the DOM mission line');
 ok(/hudBandBottom\(\)/.test(renderSource), 'gunshop box offsets itself with hudBandBottom()');
-const raceHudSource = raceSource.slice(raceSource.indexOf('function drawRaceHud()'), raceSource.indexOf('function drawRaceGhost()'));
+const raceHudSource = raceSource.slice(raceSource.indexOf('function drawRaceHud()'), raceSource.indexOf('function drawRace()'));
 ok(/top = hudBandBottom\(\) \+ 8/.test(raceHudSource), 'race box offsets itself with hudBandBottom()');
 ok(!/roundRect\([^,]+, 10,/.test(raceHudSource) && !/, 30\)/.test(raceHudSource), 'race box has no fixed top or baseline');
 ok(/#hudCentre:has\(#shiftHud:not\(\.hidden\)\) #missionLine \{[^}]*display:block; white-space:nowrap/.test(html), 'mission line clamps to one line while the shift row is visible');

@@ -5,17 +5,8 @@ const RACE_CAR_COLOR = '#ff3ea5';
 const RACE_SPLIT_FRAMES = 120;
 const RACE_GO_BANNER_MS = 1000;
 const RACE_MEDAL_ORDER = ['gold', 'silver', 'bronze'];
-const RACE_RING_COLOR = '#33e0ff';
-const RACE_RING_FADED_ALPHA = 0.3;
-const RACE_HUD_COLOR = '#ffd23a';
-const RACE_AHEAD_COLOR = '#3dff9e';
-const RACE_BEHIND_COLOR = '#ff5a5a';
-const RACE_GRID_SIDE = 40, RACE_GRID_BACK = 60, RACE_GRID_AHEAD = 30;
-const RACE_GHOSTS_LIMIT = 12;
-const RACE_GHOST_ALPHA = 0.4;
 
 let raceState = null;
-let racePickTrack = 0;
 
 const isRaceRun = () => !!runConfig && runConfig.mode === 'race';
 const raceId = (code, index) => 'race:' + code + ':' + index;
@@ -27,49 +18,6 @@ function formatRaceTime(ms) {
   const centis = Math.floor(Math.max(0, ms) / 10);
   const seconds = Math.floor(centis / 100) % 60;
   return Math.floor(centis / 6000) + ':' + String(seconds).padStart(2, '0') + '.' + String(centis % 100).padStart(2, '0');
-}
-
-function readRaceBests() {
-  const bests = store.get('raceBests', {});
-  return bests !== null && typeof bests === 'object' && !Array.isArray(bests) ? bests : {};
-}
-
-function raceBestEntry(id) {
-  const entry = readRaceBests()[id];
-  return entry && Number.isFinite(entry.ms) ? entry : null;
-}
-
-function recordRaceBest(id, ms, splits, medal) {
-  const bests = readRaceBests();
-  const previous = bests[id];
-  if (previous && Number.isFinite(previous.ms) && !runBeats('race', ms, previous.ms)) return false;
-  bests[id] = { ms, splits, medal, at: Date.now() };
-  store.set('raceBests', bests);
-  return true;
-}
-
-function readRaceGhosts() {
-  const ghosts = store.get('raceGhosts', {});
-  return ghosts !== null && typeof ghosts === 'object' && !Array.isArray(ghosts) ? ghosts : {};
-}
-
-function raceGhostSamples(id) {
-  const entry = readRaceGhosts()[id];
-  return entry && typeof entry.ghost === 'string' ? ghostDecode(entry.ghost) : null;
-}
-
-const raceGhostSavedAt = entry => entry && Number.isFinite(entry.at) ? entry.at : 0;
-
-function trimRaceGhosts(ghosts, limit) {
-  return Object.fromEntries(Object.entries(ghosts).sort((first, second) => raceGhostSavedAt(second[1]) - raceGhostSavedAt(first[1])).slice(0, limit));
-}
-
-function saveRaceGhost(id, samples) {
-  const ghost = ghostEncode(samples);
-  const ghosts = readRaceGhosts();
-  delete ghosts[id];
-  if (ghost) ghosts[id] = { ghost, at: Date.now() };
-  store.set('raceGhosts', trimRaceGhosts(ghosts, RACE_GHOSTS_LIMIT));
 }
 
 function pushRaceGhostSample(state) {
@@ -112,52 +60,11 @@ function makeRaceCar(start) {
   return car;
 }
 
-function makeRaceGhostCar(car) {
-  return { x: car.x, y: car.y, angle: car.angle, w: car.w, h: car.h, color: RACE_CAR_COLOR, livery: RACE_CAR.livery, role: 'ghost', speed: RACE_CAR.top };
-}
-
-function placeRaceCar(car, spot) {
-  car.x = spot.x; car.y = spot.y; car.angle = spot.angle;
-  car.speed = 0; car.kvx = 0; car.kvy = 0;
-}
-
 function holdRaceCar(car, start) {
-  placeRaceCar(car, start);
+  car.x = start.x; car.y = start.y; car.angle = start.angle;
+  car.speed = 0; car.kvx = 0; car.kvy = 0;
   player.x = car.x; player.y = car.y;
 }
-
-const raceOnRoad = point => tileAt(Math.floor(point.x / T), Math.floor(point.y / T)) === ROAD;
-
-function raceGridSlot(start, slot) {
-  const forwardX = dcos(start.angle), forwardY = dsin(start.angle);
-  const side = slot === 1 ? -RACE_GRID_SIDE : RACE_GRID_SIDE;
-  const beside = { x: start.x - forwardY * side, y: start.y + forwardX * side };
-  const behind = { x: start.x - forwardX * RACE_GRID_BACK * slot, y: start.y - forwardY * RACE_GRID_BACK * slot };
-  const ahead = { x: start.x + forwardX * RACE_GRID_AHEAD * slot, y: start.y + forwardY * RACE_GRID_AHEAD * slot };
-  const spot = [beside, behind].find(raceOnRoad) || ahead;
-  return { x: spot.x, y: spot.y, angle: start.angle };
-}
-
-function raceStandingGroup(standing) {
-  if (standing.out) return standing.id === 'player' ? 3 : 2;
-  return standing.finishFrame !== null ? 0 : 1;
-}
-
-function raceStandings(state) {
-  const checkpoints = state.track.checkpoints;
-  const standing = (id, car, next, finishFrame, out) => {
-    const checkpoint = checkpoints[next];
-    return { id, finishFrame, next, distance: checkpoint ? dist(car.x, car.y, checkpoint.x, checkpoint.y) : 0, out };
-  };
-  const playerFinished = state.next === checkpoints.length;
-  const standings = [standing('player', state.car, state.next, playerFinished ? state.splits[state.splits.length - 1] : null, !playerFinished && !!state.dnf)];
-  state.rivals.forEach((car, index) => standings.push(standing(index, car, car.rival.next, car.rival.finishFrame, !!car.exploded && car.rival.finishFrame === null)));
-  return standings.sort((first, second) => raceStandingGroup(first) - raceStandingGroup(second)
-    || first.finishFrame - second.finishFrame || second.next - first.next || first.distance - second.distance);
-}
-
-const racePlayerPosition = state => raceStandings(state).findIndex(standing => standing.id === 'player') + 1;
-const raceEntrants = state => state.rivals.length + 1;
 
 function showRaceBanner(count) {
   if (raceState.bannerCount === count) return;
@@ -194,92 +101,14 @@ function updateRace() {
   if (reason) { endRace(reason); return; }
   if (frames < 0) {
     holdRaceCar(raceState.car, raceState.track.start);
-    raceState.rivals.forEach(rival => placeRaceCar(rival, rival.rival.grid));
     showRaceBanner(String(Math.ceil(-frames / RACE_FPS)));
     return;
   }
   if (raceState.phase === 'countdown') startRaceClock();
   recordRaceGhost(raceState, frames);
-  raceState.rivals.forEach(rival => updateRaceRival(rival, frames));
   if (!advanceRace(raceState, raceState.car.x, raceState.car.y, frames)) return;
   if (raceState.next === raceState.track.checkpoints.length) { recordRaceGhostFinish(raceState, frames); endRace(null); return; }
   markRaceSplit(frames);
-}
-
-function raceHudHead(state) {
-  return t('race.position', { n: racePlayerPosition(state), total: raceEntrants(state) }) + '   '
-    + t('race.cp', { n: state.next, total: state.track.checkpoints.length }) + '   ' + formatRaceTime(raceFramesToMs(raceFrames()));
-}
-
-function raceHudSplit(state) {
-  return matchElapsedFrames < state.splitUntil ? t('race.split', { delta: formatRunDelta(state.splitDelta, formatRaceSeconds) }) : '';
-}
-
-function drawRaceRing(checkpoint, alpha) {
-  if (!checkpoint) return;
-  const x = checkpoint.x - camX, y = checkpoint.y - camY;
-  if (x < -RACE_CHECKPOINT_RADIUS || y < -RACE_CHECKPOINT_RADIUS || x > vw + RACE_CHECKPOINT_RADIUS || y > vh + RACE_CHECKPOINT_RADIUS) return;
-  ctx.save();
-  ctx.globalAlpha = alpha; ctx.strokeStyle = RACE_RING_COLOR; ctx.lineWidth = 6;
-  ctx.beginPath(); ctx.arc(x, y, RACE_CHECKPOINT_RADIUS, 0, TAU); ctx.stroke();
-  ctx.restore();
-}
-
-function drawRaceHud() {
-  const head = raceHudHead(raceState);
-  const split = raceHudSplit(raceState);
-  ctx.font = 'bold 16px Trebuchet MS'; ctx.textAlign = 'left';
-  const headText = split ? head + '   ' : head;
-  const headWidth = ctx.measureText(headText).width;
-  const width = headWidth + (split ? ctx.measureText(split).width : 0);
-  const left = vw / 2 - width / 2, top = hudBandBottom() + 8;
-  ctx.fillStyle = 'rgba(0,0,0,.55)'; roundRect(left - 12, top, width + 24, 28, 14); ctx.fill();
-  ctx.fillStyle = RACE_HUD_COLOR; ctx.fillText(headText, left, top + 20);
-  if (split) { ctx.fillStyle = raceState.splitDelta <= 0 ? RACE_AHEAD_COLOR : RACE_BEHIND_COLOR; ctx.fillText(split, left + headWidth, top + 20); }
-}
-
-function drawRaceGhost() {
-  if (!raceState.ghost) return;
-  const sample = ghostSampleAt(raceState.ghost, raceFrames());
-  Object.assign(raceState.ghostCar, { x: sample.x, y: sample.y, angle: sample.a });
-  ctx.save();
-  ctx.globalAlpha = RACE_GHOST_ALPHA;
-  drawCar(raceState.ghostCar);
-  ctx.restore();
-}
-
-function drawRace() {
-  if (!raceState || raceState.phase === 'done') return;
-  drawRaceGhost();
-  const checkpoints = raceState.track.checkpoints;
-  drawRaceRing(checkpoints[raceState.next + 1], RACE_RING_FADED_ALPHA);
-  drawRaceRing(checkpoints[raceState.next], 1);
-  drawGuide(checkpoints[raceState.next], RACE_RING_COLOR, null);
-  drawRaceHud();
-}
-
-function createRaceTrackRow(index, best) {
-  const { code, time } = RACE_CATALOGUE[index];
-  const row = document.createElement('button'); row.className = 'raceRow' + (index === racePickTrack ? ' active' : '');
-  const name = document.createElement('span'); name.className = 'shiftJob'; name.textContent = (index + 1) + '  ' + t('race.track.' + index);
-  const detail = document.createElement('span'); detail.className = 'raceDetail';
-  detail.textContent = code + ' · ' + t('race.size.' + code[0]) + ' · ' + t('race.time.' + time);
-  const bestLabel = document.createElement('span'); bestLabel.className = 'shiftBest';
-  bestLabel.textContent = best ? t('race.best', { time: formatRaceTime(best.ms) }) + (RUN_MEDAL_GLYPHS[best.medal] ? ' ' + RUN_MEDAL_GLYPHS[best.medal] : '') : t('race.none');
-  row.append(name, detail, bestLabel);
-  row.onclick = () => { racePickTrack = index; renderRacePanel(); };
-  return row;
-}
-
-function renderRacePanel() {
-  const list = $('#raceList'); if (!list) return;
-  list.textContent = '';
-  RACE_CATALOGUE.forEach(({ code }, index) => list.appendChild(createRaceTrackRow(index, raceBestEntry(raceId(code, index)))));
-}
-
-function launchSelectedRace() {
-  const ghost = document.querySelector('input[name="raceGhost"]:checked');
-  launchRun({ mode: 'race', roomCode: RACE_CATALOGUE[racePickTrack].code, race: racePickTrack, ghost: ghost ? ghost.value : 'none', mutators: [] });
 }
 
 function raceAmbientFrame() {
@@ -298,22 +127,20 @@ runModes.race = {
     const car = makeRaceCar(track.start);
     cars.push(car);
     seatPlayerIn(car);
-    const rivals = RACE_RIVALS.map((profile, index) => makeRaceRival(track, index + 1, profile));
-    cars.push(...rivals);
     const id = raceId(track.code, track.index);
-    const ghost = config.ghost === 'pb' ? raceGhostSamples(id) : null;
     raceState = {
-      track, phase: 'countdown', goFrame: matchElapsedFrames + RACE_COUNTDOWN_FRAMES, next: 0, splits: [], car, rivals,
+      track, phase: 'countdown', goFrame: matchElapsedFrames + RACE_COUNTDOWN_FRAMES, next: 0, splits: [], car,
       best: raceBestEntry(id), splitDelta: 0, splitUntil: 0, dnf: null, bannerCount: null,
-      recording: [], ghost, ghostCar: ghost && makeRaceGhostCar(car),
+      recording: [], ghosts: makeRaceGhosts(config.ghost === 'pb' ? raceGhostRuns(id) : [], car),
     };
   },
   result(state, outcome) {
     const complete = outcome === 'finish';
     const track = raceState.track;
-    const ms = raceFramesToMs(Math.min(Math.max(0, raceFrames()), RACE_DNF_FRAMES));
+    const frames = Math.min(Math.max(0, raceFrames()), RACE_DNF_FRAMES);
+    const ms = raceFramesToMs(frames);
     const bestBefore = raceState.best ? raceState.best.ms : null;
-    const position = complete ? racePlayerPosition(raceState) : raceEntrants(raceState);
+    const position = complete ? racePlayerPosition(raceState, frames) : raceEntrants(raceState);
     return {
       mode: 'race', job: null, titleKey: complete ? 'race.finish' : 'race.dnf.' + (raceState.dnf || 'quit'), score: ms,
       medal: complete ? raceMedal(ms, track.parMs) : null, bestBefore,
@@ -334,8 +161,9 @@ runModes.race = {
 gameEvents.on('run:end', payload => {
   if (!isRaceRun() || !raceState) return;
   raceState.phase = 'done';
-  raceState.rivals.forEach(rival => { const index = cars.indexOf(rival); if (index >= 0) cars.splice(index, 1); });
   if (!payload.complete || hasRunMutators()) return;
   const id = raceId(raceState.track.code, raceState.track.index);
-  if (recordRaceBest(id, payload.score, raceState.splits.slice(), payload.medal)) saveRaceGhost(id, raceState.recording);
+  const splits = raceState.splits.slice();
+  recordRaceBest(id, payload.score, splits, payload.medal);
+  saveRaceGhostRun(id, { samples: raceState.recording, ms: payload.score, splits });
 });
