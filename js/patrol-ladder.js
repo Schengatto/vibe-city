@@ -35,6 +35,19 @@ function patrolLevel(completed, peaceful = false) {
 
 const patrolCriminalCount = rules => rules.onFoot + (rules.vehicle ? 1 : 0);
 
+function patrolIntroKey(rules) {
+  if (rules.level > PATROL_OPENING_LEVELS.length) return 'patrol.levelGang';
+  if (rules.vehicle) return rules.vehicle === 'armed' ? 'patrol.levelArmedCar' : 'patrol.levelTaxi';
+  if (rules.onFoot === 1) return 'patrol.levelOne';
+  if (rules.armedOnFoot === 0) return 'patrol.levelThieves';
+  return rules.armedOnFoot === rules.onFoot ? 'patrol.levelArmedGang' : 'patrol.levelTwo';
+}
+
+function patrolStopKey(rules) {
+  if (patrolCriminalCount(rules) > 1) return 'patrol.stopGang';
+  return rules.vehicle ? 'patrol.stopGetaway' : 'patrol.stopThief';
+}
+
 function resetPatrolLadder() {
   patrol.arrests = 0;
 }

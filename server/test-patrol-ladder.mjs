@@ -54,7 +54,7 @@ ok(patrolLevel(1) !== patrolLevel(1) && (() => { patrolLevel(0).onFoot = 9; retu
 
 console.log('5) script wiring');
 const indexHtml = readSource('../index.html');
-const PATROL_FILES = ['patrol-ladder.js', 'patrol-crooks.js', 'patrol-mission.js'];
+const PATROL_FILES = ['patrol-ladder.js', 'patrol-crooks.js', 'patrol-getaway.js', 'patrol-mission.js'];
 ok(indexHtml.includes(['missions.js', ...PATROL_FILES].map(file => `<script src="js/${file}"></script>`).join('\n  ')), 'index.html loads the patrol files right after missions.js');
 const missionsIndex = runtime.SIM_FILES.indexOf('missions.js');
 ok(PATROL_FILES.every((file, offset) => runtime.SIM_FILES[missionsIndex + 1 + offset] === file), 'SIM_FILES lists the patrol files right after missions.js');

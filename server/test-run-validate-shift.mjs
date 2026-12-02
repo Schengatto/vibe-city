@@ -20,11 +20,12 @@ const { jobScore, SHIFT_MINUTES, SHIFT_RULES_VERSION } = loadPureScript('job-sco
 
 const fareTip = (pay, timerLeft) => timerLeft > 0 ? Math.ceil(pay * 0.5 / 5) * 5 : 0;
 const quickBonus = (pay, timerLeft, timerTotal) => timerLeft > timerTotal * 0.5 ? 20 : 0;
+const inTimeBonus = (pay, timerLeft) => timerLeft > 0 ? 20 : 0;
 const MISSION_FORMULAS = {
   taxi: { pay: distance => 15 + Math.round(distance * 0.022 / 5) * 5, timer: distance => Math.round(distance / 2.5) + 240, tip: fareTip, pickup: true },
   pizza: { pay: distance => 20 + Math.round(distance * 0.025 / 5) * 5, timer: distance => Math.round(distance / 2.6) + 240, tip: fareTip, pickup: true },
   ambulance: { pay: distance => 30 + Math.round(distance * 0.03 / 5) * 5, timer: distance => Math.round(distance / 2.5) + 240, tip: fareTip, pickup: true },
-  patrol: { pay: () => 45, timer: distance => Math.round(distance / 2.2) + 840, tip: quickBonus, pickup: false },
+  patrol: { pay: () => 45, timer: (distance, jobIndex) => jobIndex === 2 || jobIndex >= 4 ? 2700 : Math.round(distance / 2.2) + 840, tip: inTimeBonus, pickup: false },
   fire: { pay: distance => 35 + Math.round(distance * 0.02 / 5) * 5, timer: distance => Math.round(distance / 2.2) + 960, tip: quickBonus, pickup: false },
 };
 const JOBS = Object.keys(MISSION_FORMULAS);
@@ -36,10 +37,10 @@ const NOW = STARTED_AT + PLAYED_MS + 5000;
 
 const runFor = job => ({ mode: 'shift', job, roomCode: 'PSHIFT', mutators: [], startedAt: STARTED_AT, nonce: 'nonce' });
 
-function jobEvents(job, startFrame, { distance, pxPerFrame = 6, timerScale = 1, payDelta = 0, timerDelta = 0 }) {
+function jobEvents(job, startFrame, { distance, pxPerFrame = 6, timerScale = 1, payDelta = 0, timerDelta = 0 }, jobIndex = 0) {
   const formula = MISSION_FORMULAS[job];
   const pay = formula.pay(distance) + payDelta;
-  const timerTotal = Math.round(formula.timer(distance) * timerScale) + timerDelta;
+  const timerTotal = Math.round(formula.timer(distance, jobIndex) * timerScale) + timerDelta;
   const travelFrames = Math.ceil(distance / pxPerFrame);
   const timerLeft = Math.max(0, timerTotal - travelFrames);
   const tip = formula.tip(pay, timerLeft, timerTotal);
@@ -56,7 +57,7 @@ function shiftLog(job, { firstJob = {}, gapFrames = 200, timerScale = 1 } = {}) 
   const events = [];
   let frame = 120, score = 0;
   DEFAULT_JOBS.forEach((defaults, index) => {
-    const built = jobEvents(job, frame, { ...defaults, timerScale, ...(index === 0 ? firstJob : {}) });
+    const built = jobEvents(job, frame, { ...defaults, timerScale, ...(index === 0 ? firstJob : {}) }, index);
     events.push(...built.events);
     score += built.points;
     frame = built.endFrame + gapFrames;
@@ -89,7 +90,7 @@ for (const job of JOBS) {
   const tips = shiftLog('taxi').events.filter(tuple => tuple[0] === 'jc').map(tuple => tuple[5]);
   const bonuses = shiftLog('patrol').events.filter(tuple => tuple[0] === 'jc').map(tuple => tuple[5]);
   ok(tips.includes(0) && tips.some(tip => tip > 0), 'fixture covers taxi rides with and without a tip');
-  ok(bonuses.includes(0) && bonuses.includes(20), 'fixture covers patrol arrests with and without the bonus');
+  ok(bonuses.length === 10 && bonuses.every(bonus => bonus === 20), 'fixture patrol arrests all land inside the bonus window');
 }
 
 console.log('# header');
@@ -225,7 +226,7 @@ console.log('# travel and pacing');
 console.log('# score');
 {
   const log = shiftLog('ambulance');
-  ok(reasonOf(mutated(log, copy => { copy.score += 1; })) === 'combo_mismatch', 'score mismatch on rules 2 -> combo_mismatch');
+  ok(reasonOf(mutated(log, copy => { copy.score += 1; })) === 'combo_mismatch', 'score mismatch on rules 3 -> combo_mismatch');
   ok(reasonOf({ ...log, score: 0, events: [] }) === 'empty', 'empty shift -> empty');
 }
 
