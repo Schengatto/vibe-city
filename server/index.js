@@ -37,6 +37,7 @@ const boards = require('./boards');
 const { handleApi } = require('./http-api');
 const ghostStore = require('./ghost-store');
 const { buildRaceCities } = require('./race-cities');
+const { publicArenaConfig, idleArenaSettings, arenaListing, pinAlwaysOnFirst } = require('./public-arena');
 require('./validators');
 // Phase 2: authoritative world simulation (one city per room). If the module is missing
 // (or fails), the server falls back to Phase 1 relaying alone.
@@ -161,6 +162,7 @@ function makeSim(code) {
 }
 
 const rooms = new Map();          // CODE (uppercase) → room
+const PUBLIC_ARENA = publicArenaConfig(process.env);
 
 // ---------- Room ------------------------------------------------------------
 // A room holds the players (including those in "grace", momentarily dropped) and the start
@@ -262,11 +264,14 @@ function finishRoom(room) {
   room.reaperTimer = setTimeout(() => destroyRoom(room), END_LINGER_MS);
   log('room ended', room.code, `(posto liberato, ${liveRooms()}/${MAX_ROOMS} vive)`);
   pumpQueue();
+  if (!room.alwaysOn) return;
+  room.alwaysOn = false;
+  installIdleArena(new Set([...room.players.values()].map(p => p.token)));
 }
 // Rooms that occupy a slot: those still in play. Finished ones do not count.
 function liveRooms() {
   let n = 0;
-  for (const r of rooms.values()) if (!r.ended) n++;
+  for (const r of rooms.values()) if (!r.ended && !r.alwaysOn) n++;
   return n;
 }
 // The instant (ms epoch) at which this room will free its slot: the final whistle, or the
@@ -295,8 +300,26 @@ function destroyRoom(room) {
   stopSim(room);
   stopHostWatch(room);
   for (const p of room.players.values()) clearTimeout(p.dropTimer);
-  rooms.delete(room.code);
+  if (rooms.get(room.code) === room) rooms.delete(room.code);
   log('room destroyed', room.code);
+  if (room.alwaysOn) installIdleArena();
+}
+function installIdleArena(retiredTokens) {
+  rooms.set(PUBLIC_ARENA.code, newRoom(PUBLIC_ARENA.code, idleArenaSettings(PUBLIC_ARENA, retiredTokens)));
+  log('public arena idle', PUBLIC_ARENA.code);
+}
+function startArenaRound(room) {
+  room.idle = false;
+  room.startAt = now();
+  scheduleEnd(room);
+  if (HOST_MODE && !PUBLIC_ARENA.forceServerSim) startHostWatch(room);
+  else startSim(room);
+  log('public arena round started', room.code, `(${room.minutes}min, max ${room.max}, sim ${room.sim ? 'on' : 'off'})`);
+}
+function publicArenaHealth() {
+  const room = PUBLIC_ARENA.enabled ? rooms.get(PUBLIC_ARENA.code) : null;
+  if (!room) return null;
+  return { code: room.code, state: room.idle ? 'idle' : 'running', players: activeCount(room) };
 }
 
 // ---------- Waiting queue for a new room ------------------------------------
@@ -320,7 +343,7 @@ function queueEtaMs(pos) {
   const frees = [];
   let minutesSum = 0;
   for (const r of rooms.values()) {
-    if (r.ended) continue;
+    if (r.ended || r.alwaysOn) continue;
     frees.push(roomFreeAt(r));
     minutesSum += r.minutes || 0;
   }
@@ -761,6 +784,7 @@ function handleCreate(ws, m) {
     }
   }
   const existing = rooms.get(code);
+  if (existing && existing.alwaysOn) { sendRaw(ws, { t: 'no', r: 'exists' }); return; }
   if (existing && !existing.ended && existing.players.size > 0) { sendRaw(ws, { t: 'no', r: 'exists' }); return; }
   if (liveRooms() >= MAX_ROOMS) { enqueue(ws, { ...m, code }); return; }
   createRoom(ws, m);
@@ -775,6 +799,7 @@ function publicRoomList() {
   const nowMs = now();
   const listed = [];
   for (const room of rooms.values()) {
+    if (room.alwaysOn) { listed.push(alwaysOnListing(room, nowMs)); continue; }
     if (!room.public || room.ended) continue;
     const players = activeCount(room);
     const leftMs = roomFreeAt(room) - nowMs;
@@ -786,23 +811,33 @@ function publicRoomList() {
     });
   }
   const leftRank = room => room.leftSec === null ? Infinity : room.leftSec;
-  return listed.sort((a, b) =>
-    (a.players >= a.max) - (b.players >= b.max) || b.players - a.players || leftRank(b) - leftRank(a));
+  return pinAlwaysOnFirst(listed.sort((a, b) =>
+    (a.players >= a.max) - (b.players >= b.max) || b.players - a.players || leftRank(b) - leftRank(a)));
+}
+function alwaysOnListing(room, nowMs) {
+  const leftSec = room.idle ? null : Math.max(0, Math.round((roomFreeAt(room) - nowMs) / 1000));
+  return arenaListing(room, activeCount(room), leftSec, publicHostRttMs(room));
+}
+function newRoom(code, settings) {
+  return {
+    code, startAt: now(), idSeq: 0, players: new Map(), endTimer: null, ended: false,
+    hostId: null, hostLink: null, hostLinkBound: false, hostBindStartedAt: 0, hostLastFrameAt: 0, hostState: null, resigned: new Set(), hostWatchTimer: null,
+    hostRttMs: null, hostPingSentAt: null, alwaysOn: false, idle: false, retiredTokens: null,
+    ...settings,
+  };
 }
 // The actual creation: called immediately, or from the queue when your turn comes.
 function createRoom(ws, m) {
   const code = String(m.code || '').toUpperCase();
   const existing = rooms.get(code);
+  if (existing && existing.alwaysOn) { sendRaw(ws, { t: 'no', r: 'exists' }); return; }
   if (existing && !existing.ended && existing.players.size > 0) { sendRaw(ws, { t: 'no', r: 'exists' }); return; }
   if (existing) destroyRoom(existing);
   const isPublic = m.public === true;
-  const room = {
-    code, pass: isPublic ? '' : String(m.pass || ''), title: sanitizeRoomTitle(m.title, normalizedPlayerName(m)), public: isPublic, max: clamp(+m.max || 4, 2, MAX_PLAYERS_CAP),
-    minutes: Math.max(0, +m.minutes || 0), police: typeof m.police === 'boolean' ? m.police : true, dayNight: typeof m.dayNight === 'boolean' ? m.dayNight : true, startAt: now(),
-    idSeq: 0, players: new Map(), endTimer: null, ended: false,
-    hostId: null, hostLink: null, hostLinkBound: false, hostBindStartedAt: 0, hostLastFrameAt: 0, hostState: null, resigned: new Set(), hostWatchTimer: null,
-    hostRttMs: null, hostPingSentAt: null,
-  };
+  const room = newRoom(code, {
+    pass: isPublic ? '' : String(m.pass || ''), title: sanitizeRoomTitle(m.title, normalizedPlayerName(m)), public: isPublic, max: clamp(+m.max || 4, 2, MAX_PLAYERS_CAP),
+    minutes: Math.max(0, +m.minutes || 0), police: typeof m.police === 'boolean' ? m.police : true, dayNight: typeof m.dayNight === 'boolean' ? m.dayNight : true,
+  });
   rooms.set(code, room);
   scheduleEnd(room);
   scheduleReaper(room);                      // absolute lifetime cap: 35 min, then gone
@@ -817,6 +852,7 @@ function handleJoin(ws, m) {
   const code = String(m.code || '').toUpperCase();
   const room = rooms.get(code);
   if (!room) { sendRaw(ws, { t: 'no', r: 'notfound' }); return; }
+  if (m.token && room.retiredTokens && room.retiredTokens.has(m.token)) { sendRaw(ws, { t: 'end' }); return; }
 
   // Reconnect: the same token within the grace window → same id/shirt, no flicker.
   if (m.token) {
@@ -846,6 +882,7 @@ function handleJoin(ws, m) {
   if (room.ended) { sendRaw(ws, { t: 'no', r: 'notfound' }); return; }
   if (!room.public && (room.pass || '') !== String(m.pass || '')) { sendRaw(ws, { t: 'no', r: 'pass' }); return; }
   if (activeCount(room) >= room.max) { sendRaw(ws, { t: 'no', r: 'full' }); return; }
+  if (room.alwaysOn && room.idle) startArenaRound(room);
   addPlayer(ws, room, m);
 }
 
@@ -991,7 +1028,7 @@ const server = http.createServer((req, res) => {
     const players = [...rooms.values()].reduce((n, r) => n + activeCount(r), 0);
     res.writeHead(200, { 'content-type': 'application/json' });
     res.end(JSON.stringify({ ok: true, rooms: rooms.size, live: liveRooms(), max: MAX_ROOMS,
-                             queue: queue.length, players, loop: eventLoopReport }));
+                             queue: queue.length, players, loop: eventLoopReport, publicArena: publicArenaHealth() }));
     return;
   }
   // Shared leaderboard. Plain HTTP rather than a WebSocket message because it is read from
@@ -1125,6 +1162,7 @@ if (PROFILE) {
   log('profilazione attiva (SIM_PROFILE): report ogni', PROFILE_MS + 'ms');
 }
 
+if (PUBLIC_ARENA.enabled) installIdleArena();
 server.listen(PORT, HOST, () => {
   log(`Vibe City server in ascolto su ${HOST}:${PORT}`
     + (STATIC_DIR ? ` · serve i file statici da ${STATIC_DIR}` : ' · solo WebSocket'));
