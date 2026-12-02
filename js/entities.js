@@ -43,6 +43,12 @@ function walkEntersArmyIsland(p, dir) {
   const aheadX = p.x + dir.x * 22, aheadY = p.y + dir.y * 22;
   return armyIslandDepthAt(aheadX, p.y) >= 0 || armyIslandDepthAt(p.x, aheadY) >= 0 || armyIslandDepthAt(aheadX, aheadY) >= 0;
 }
+function dirOffArmyIsland(p, dir) {
+  if (!walkEntersArmyIsland(p, dir)) return dir;
+  const flipX = armyIslandDepthAt(p.x + dir.x * 22, p.y) >= 0, flipY = armyIslandDepthAt(p.x, p.y + dir.y * 22) >= 0;
+  const diagonalOnly = !flipX && !flipY;
+  return { x: flipX || diagonalOnly ? -dir.x : dir.x, y: flipY || diagonalOnly ? -dir.y : dir.y };
+}
 // Direction choice from standstill: prefers pavements, avoids the carriageway.
 function pickWalkDir(p) {
   const depthHere = armyIslandDepthAt(p.x, p.y);
