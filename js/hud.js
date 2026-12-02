@@ -15,10 +15,10 @@ function isEmergencyVehicle(car) {
   return !!(car.wasPolice || car.livery === 'ambulance' || car.livery === 'fire');
 }
 
-function dockSlotsFor({ inCar, nearCar, multiplayer, tank, peace, pickerOpen }) {
+function dockSlotsFor({ inCar, nearCar, multiplayer, tank, peace, pickerOpen, racing }) {
   return {
-    car: inCar ? 'exit' : nearCar ? 'enter' : null,
-    horn: !!inCar,
+    car: inCar ? (racing ? null : 'exit') : nearCar ? 'enter' : null,
+    horn: !!inCar && !racing,
     weapon: !peace && (!inCar || !!tank),
     emote: !!multiplayer && !pickerOpen,
   };
@@ -75,7 +75,7 @@ function updateActionDock(now) {
   if (!nearCar) dockCarTarget = null;
   if (dockFlags.inCar !== !!car) { dockFlags.inCar = !!car; closeAllPickers(); }
   const slots = dockSlotsFor({
-    inCar: !!car, nearCar, multiplayer: netActive(), tank: !!(car && car.isTank), peace: peaceMode(), pickerOpen: isPickerOpen('weapon'),
+    inCar: !!car, nearCar, multiplayer: netActive(), tank: !!(car && car.isTank), peace: peaceMode(), pickerOpen: isPickerOpen('weapon'), racing: inRaceRun(),
   });
   setDockCarLead(!!slots.car);
   setDockHidden('btnCar', !slots.car);

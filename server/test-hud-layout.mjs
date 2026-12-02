@@ -94,7 +94,8 @@ ok(/function togglePause\(\) \{\s*if \(!started\) return;\s*const openLadder = \
 ok(/observe\(\$\('#hudTop'\)\)[\s\S]*observe\(\$\('#hudRight'\)\)/.test(uiSource), 'band observer watches the right zone too');
 ok(/#btnPause \{[^}]*padding:0[^}]*appearance:none[^}]*outline:none[^}]*font-family:inherit/.test(html), 'pause button keeps the touch button reset');
 ok(/'lad\.hint': 'Premi Tab per chiudere[^']*⏸/.test(i18nSource) && /'lad\.hint': 'Press Tab to close[^']*⏸/.test(i18nSource), 'ladder hint names the pause route on touch');
-ok(/pauseMissions[^\n]*netActive\(\) \|\| isShiftRun\(\)/.test(uiSource), 'pause hides missions in multiplayer and shift runs');
+ok(/pauseMissions[^\n]*netActive\(\) \|\| !!runConfig\)/.test(uiSource), 'pause hides missions in multiplayer and in every run mode');
+ok(/function hornOrSiren\(\) \{\s*if \(!started \|\| !player\.car \|\| inRaceRun\(\)\) return;/.test(inputSource), 'horn is silent during a race');
 
 const viewportBound = /width:max-content;[^}]*max-width:calc\(100vw - 24px\)/;
 const toastRule = html.match(/\n  #toast \{[^}]*\}/)[0];

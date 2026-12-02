@@ -254,7 +254,7 @@ function toggleMissions() {
 // In any vehicle Space sounds the horn; in a patrol car or ambulance it toggles the
 // siren. With a mission running the siren starts by itself.
 function hornOrSiren() {
-  if (!started || !player.car) return;
+  if (!started || !player.car || inRaceRun()) return;
   if (net.authoritative) { net.hornEdge = true; return; }    // horn/siren: over to the server
   const c = player.car;
   if (isEmergencyVehicle(c)) {
