@@ -2279,7 +2279,7 @@ function drawPlayer() {
   const x = player.x - camX, y = player.y - camY;
   drawShadow(x, y + 6, 8, 3);
   const w = WEAPONS[player.weaponIdx];
-  drawPerson(x, y, player.aim, player.walk, { shirt: player.shirt, skin: player.skin, hair: player.hair,
+  drawPerson(x, y, player.aim, player.walk, { ...playerOutfit(player), skin: player.skin,
                                               gun: !w.melee, punch: player.punchT > 0 ? player.punchT / 10 : 0 });
   if (player.spawnProtT > 0) drawSpawnShield(x, y);
   // Name label.
