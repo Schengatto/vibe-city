@@ -10,7 +10,6 @@ const PERIOD = 14;            // average region size (variety: parks, plazas, co
 // transmitted. Medium doubles the area by growing vertically; large doubles again by
 // growing horizontally. A leading letter outside P/M/G means small (single-player and
 // anonymous rooms, see core.js).
-const MAP_DIMS = { P: [184, 184], M: [184, 368], G: [368, 368] };
 const _mapDims = MAP_DIMS[String(ROOM_CODE).charAt(0)] || MAP_DIMS.P;
 const MAP_W = _mapDims[0], MAP_H = _mapDims[1];
 const CITY_W = MAP_W;
@@ -486,15 +485,6 @@ const chinaGate = pickChinaGate();
 // ---------- Special buildings: police, hospital, fire station, bank, market ----------
 const landmarks = [];                                  // { type, x0, y0, x1, y1, cx, cy, door }
 const lmGrid = new Uint8Array(MAP_W * MAP_H).fill(255);
-const LM_DEFS = [
-  { type: 'police',   w: 7, h: 5, count: 2 },
-  { type: 'hospital', w: 8, h: 6, count: 2 },
-  { type: 'fire',     w: 6, h: 5, count: 2 },
-  { type: 'bank',     w: 6, h: 5, count: 2 },
-  { type: 'market',   w: 9, h: 6, count: 2 },
-  { type: 'pizzeria', w: 6, h: 5, count: 2 },
-  { type: 'gunshop',  w: 6, h: 5, count: 2 },
-];
 function rectAllBuilding(x0, y0, w, h) {
   for (let y = y0; y < y0 + h; y++) for (let x = x0; x < x0 + w; x++)
     if (tileAt(x, y) !== BUILDING || lmGrid[gi(x, y)] !== 255 || inArmyZone(x, y)) return false;
