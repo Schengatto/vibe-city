@@ -111,7 +111,7 @@ function load() {
     if (error.code !== 'ENOENT') quarantineCorruptFile(error.message);
     return;
   }
-  if (!data || typeof data !== 'object' || !data.arenas || typeof data.arenas !== 'object') {
+  if (!data || typeof data !== 'object' || !data.arenas || typeof data.arenas !== 'object' || Array.isArray(data.arenas)) {
     quarantineCorruptFile('unexpected shape');
     return;
   }

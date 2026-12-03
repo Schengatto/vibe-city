@@ -105,13 +105,19 @@ console.log('# persistence');
 
 console.log('# corrupt file');
 {
-  fs.writeFileSync(ARENAS_FILE, '{nope');
-  arenas = loadFresh();
-  ok(arenas.list().length === 0, 'corrupt file loads as empty');
-  ok(badFiles().length === 1, 'corrupt file is quarantined');
-  fs.writeFileSync(ARENAS_FILE, JSON.stringify({ v: 1 }));
-  arenas = loadFresh();
-  ok(badFiles().length === 2 && arenas.list().length === 0, 'file without arenas object is quarantined');
+  const quarantineScenarios = [
+    ['corrupt file', '{nope'],
+    ['file without arenas object', JSON.stringify({ v: 1 })],
+    ['file whose arenas is an array', JSON.stringify({ v: 1, arenas: [] })],
+    ['file whose arenas is a string', JSON.stringify({ v: 1, arenas: 'x' })],
+  ];
+  for (const [label, content] of quarantineScenarios) {
+    for (const name of badFiles()) fs.rmSync(path.join(TMP, name));
+    fs.writeFileSync(ARENAS_FILE, content);
+    arenas = loadFresh();
+    ok(arenas.list().length === 0, `${label} loads as empty`);
+    ok(badFiles().length === 1, `${label} is quarantined`);
+  }
 }
 
 console.log('# bad entries are skipped');
@@ -120,6 +126,7 @@ console.log('# bad entries are skipped');
     json: '{}', name: 'N', size: 'S', plays: 0, created: index,
     tokenHash: 'a'.repeat(64), ownerKey: 'o',
   });
+  for (const name of badFiles()) fs.rmSync(path.join(TMP, name));
   fs.writeFileSync(ARENAS_FILE, JSON.stringify({
     v: 1,
     arenas: {
@@ -135,7 +142,7 @@ console.log('# bad entries are skipped');
   }));
   arenas = loadFresh();
   ok(arenas.list().map(item => item.id).sort().join() === [idOf(1), idOf(3)].join(), 'only the two good entries load');
-  ok(badFiles().length === 2, 'a file with bad entries is not quarantined');
+  ok(badFiles().length === 0, 'a file with bad entries is not quarantined');
 }
 
 console.log('# save failure keeps the store in memory');
