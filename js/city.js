@@ -10,8 +10,10 @@ const PERIOD = 14;            // average region size (variety: parks, plazas, co
 // transmitted. Medium doubles the area by growing vertically; large doubles again by
 // growing horizontally. A leading letter outside P/M/G means small (single-player and
 // anonymous rooms, see core.js).
-const MAP_DIMS = { P: [184, 184], M: [184, 368], G: [368, 368] };
-const _mapDims = MAP_DIMS[String(ROOM_CODE).charAt(0)] || MAP_DIMS.P;
+const ACTIVE_ARENA = decodeArenaGlobal(globalThis.ARENA_JSON);
+const CITY_CODE = ACTIVE_ARENA ? ACTIVE_ARENA.size + ACTIVE_ARENA.seed : ROOM_CODE;
+if (ACTIVE_ARENA) random.reset(hashStr(CITY_CODE));
+const _mapDims = MAP_DIMS[String(CITY_CODE).charAt(0)] || MAP_DIMS.P;
 const MAP_W = _mapDims[0], MAP_H = _mapDims[1];
 const CITY_W = MAP_W;
 const WORLD_W = MAP_W * T, WORLD_H = MAP_H * T;
@@ -38,7 +40,7 @@ const districtGrid = new Uint8Array(DISTRICT_COLS * DISTRICT_ROWS);
 const districtAt = (bx, by) => bx >= 0 && by >= 0 && bx < DISTRICT_COLS && by < DISTRICT_ROWS ? districtGrid[by * DISTRICT_COLS + bx] : MIXED;
 const districtCentres = [];
 let portSide = -1, portHarbourFirst = false;
-const districtRandom = mulberry32(hashStr(ROOM_CODE + ':DISTRICTS'));
+const districtRandom = mulberry32(hashStr(CITY_CODE + ':DISTRICTS'));
 const blockKind = (bx, by) => {
   const district = districtAt(bx, by);
   return district === MIXED ? hash2(bx + 13, by + 29) % 3 : DISTRICT_KINDS[district];
@@ -66,6 +68,7 @@ const AWNING_COLS = ['#c0392b', '#2e86c0', '#27ae60', '#d68910'];
 // Block category: park, plaza or buildings (for a more varied city).
 const BUILD_CAT = 0, PARK_CAT = 1, PLAZA_CAT = 2;
 function blockCat(bx, by) {
+  const arenaCat = arenaBlockCat(bx, by); if (arenaCat !== undefined) return arenaCat;
   const h = hash2(bx + 7, by + 3) % 9, district = cellTouchesRail(bx, by) ? MIXED : districtAt(bx, by);
   if (h === 0 || h === 6 || (h === 8 && district === RESIDENTIAL)) return PARK_CAT;
   if (h === 3 && district !== INDUSTRIAL && district !== PORT) return PLAZA_CAT;
@@ -85,7 +88,7 @@ const nodes = [];   // { x, y, edges:[idx...], signal, live }
 const edges = [];   // { a, b, cx, cy, len }
 const MARGIN = 8, BLOCK_PITCH = 24;
 const NX = Math.round((MAP_W - 2 * MARGIN) / BLOCK_PITCH) + 1, NY = Math.round((MAP_H - 2 * MARGIN) / BLOCK_PITCH) + 1;
-const ROAD_SEED = hashStr(ROOM_CODE + ':ROADS');
+const ROAD_SEED = hashStr(CITY_CODE + ':ROADS');
 function gridLines(count, span, lineSalt, axisSalt) {
   const pitch = span / (count - 1), lines = [];
   for (let k = 0; k < count; k++) {
@@ -115,7 +118,8 @@ function buildGraph() {
   const degree = new Uint8Array(nodes.length);
   for (const s of candidates) { degree[s.a]++; degree[s.b]++; }
   for (const s of candidates) {
-    if (!s.ring && s.roll && degree[s.a] >= 4 && degree[s.b] >= 4) { degree[s.a]--; degree[s.b]--; continue; }
+    const override = arenaStreetOverride(s.a, s.b);
+    if (override === false || (override === undefined && !s.ring && s.roll && degree[s.a] >= 4 && degree[s.b] >= 4)) { degree[s.a]--; degree[s.b]--; continue; }
     addRoadEdge(s.a, s.b);
   }
   if (island) reserveArmyIsland(island, armyNode);
@@ -343,7 +347,7 @@ function inPortBand(bx, by) {
   return [y < rowY[1], x > colX[NX - 2], y > rowY[NY - 2], x < colX[1]][portSide] === true;
 }
 function pickDistricts() {
-  const count = DISTRICT_COUNTS[String(ROOM_CODE).charAt(0)] ?? 2;
+  const count = DISTRICT_COUNTS[String(CITY_CODE).charAt(0)] ?? 2;
   const ids = [RESIDENTIAL, INDUSTRIAL, CHINATOWN, PORT];
   for (let i = ids.length - 1; i > 0; i--) {
     const j = Math.floor(districtRandom() * (i + 1));
@@ -446,7 +450,7 @@ function bakePortEdge() {
     portProps.push({ kind: width === 2 ? 'crane' : 'containers', x0: Math.min(ax, bx), y0: Math.min(ay, by), x1: Math.max(ax, bx), y1: Math.max(ay, by), sea });
   }
 }
-function genCity() { buildGraph(); pickDistricts(); bakeRoads(); bakeSidewalksAndBlocks(); bakeRailCorridor(); bakeArmyIsland(); bakePortEdge(); carveAlleys(); }
+function genCity() { buildGraph(); pickDistricts(); applyArenaBlocks(); bakeRoads(); bakeSidewalksAndBlocks(); bakeRailCorridor(); bakeArmyIsland(); bakePortEdge(); carveAlleys(); }
 genCity();
 
 const tileAt = (tx, ty) => (tx < 0 || ty < 0 || tx >= MAP_W || ty >= MAP_H) ? BUILDING : grid[gi(tx, ty)];
@@ -486,15 +490,6 @@ const chinaGate = pickChinaGate();
 // ---------- Special buildings: police, hospital, fire station, bank, market ----------
 const landmarks = [];                                  // { type, x0, y0, x1, y1, cx, cy, door }
 const lmGrid = new Uint8Array(MAP_W * MAP_H).fill(255);
-const LM_DEFS = [
-  { type: 'police',   w: 7, h: 5, count: 2 },
-  { type: 'hospital', w: 8, h: 6, count: 2 },
-  { type: 'fire',     w: 6, h: 5, count: 2 },
-  { type: 'bank',     w: 6, h: 5, count: 2 },
-  { type: 'market',   w: 9, h: 6, count: 2 },
-  { type: 'pizzeria', w: 6, h: 5, count: 2 },
-  { type: 'gunshop',  w: 6, h: 5, count: 2 },
-];
 function rectAllBuilding(x0, y0, w, h) {
   for (let y = y0; y < y0 + h; y++) for (let x = x0; x < x0 + w; x++)
     if (tileAt(x, y) !== BUILDING || lmGrid[gi(x, y)] !== 255 || inArmyZone(x, y)) return false;
@@ -583,8 +578,16 @@ function armyGuardDuties(lm, gateOutward) {
   const patrolRoute = [{ x: left, y: top }, { x: right, y: top }, { x: right, y: bottom }, { x: left, y: bottom }];
   return [{ post: sentry }, { route: patrolRoute }];
 }
+function registerLandmark(def, x0, y0) {
+  const lm = { type: def.type, x0, y0, x1: x0 + def.w - 1, y1: y0 + def.h - 1, cx: (x0 + def.w / 2) * T, cy: (y0 + def.h / 2) * T };
+  lm.door = landmarkDoor(lm);
+  const id = landmarks.length; landmarks.push(lm);
+  for (let y = y0; y <= lm.y1; y++) for (let x = x0; x <= lm.x1; x++) lmGrid[gi(x, y)] = id;
+  return lm;
+}
 function placeLandmarks() {
-  for (const def of LM_DEFS) for (let k = 0; k < def.count; k++) {
+  const placed = placeArenaLandmarks();
+  for (const def of LM_DEFS) for (let k = placed[def.type] || 0; k < def.count; k++) {
     for (let att = 0; att < 500; att++) {
       const x0 = rndi(6, MAP_W - def.w - 6), y0 = rndi(6, MAP_H - def.h - 6);
       if (!rectAllBuilding(x0 - 1, y0 - 1, def.w + 2, def.h + 2)) continue;   // needs a free margin
@@ -592,10 +595,7 @@ function placeLandmarks() {
       let far = true;                                   // keep same-type buildings spread out
       for (const l of landmarks) if (l.type === def.type && dist(l.cx, l.cy, cx, cy) < 1700) { far = false; break; }
       if (!far) continue;
-      const lm = { type: def.type, x0, y0, x1: x0 + def.w - 1, y1: y0 + def.h - 1, cx, cy };
-      lm.door = landmarkDoor(lm);
-      const id = landmarks.length; landmarks.push(lm);
-      for (let y = y0; y <= lm.y1; y++) for (let x = x0; x <= lm.x1; x++) lmGrid[gi(x, y)] = id;
+      registerLandmark(def, x0, y0);
       break;
     }
   }
