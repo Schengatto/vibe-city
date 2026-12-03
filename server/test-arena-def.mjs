@@ -98,6 +98,34 @@ ok(codesOf('[]').includes('bad-shape') && codesOf('null').includes('bad-shape'),
 ok(codesOf('{').includes('bad-json'), 'text { is bad-json');
 ok(codesOf('x'.repeat(140000)).includes('too-large'), 'oversized text is too-large without parsing');
 ok(codesOf(withEdits({ roads: [[9, 12, 1]] })).length === 1, 'a single violation yields a single error');
+const sameJson = (left, right) => JSON.stringify(left) === JSON.stringify(right);
+const firstErrorAt = value => parse(value).errors[0].at;
+for (const badName of ['\uD800x', 'a\u2028b', 'a\u2029b', '\uE000x', '\u3164\u3164', '\u2800', '   ', 'e\u0301\u0301\u0301\u0301']) {
+  ok(codesOf(withField('name', badName)).includes('bad-name'), 'name ' + JSON.stringify(badName) + ' is bad-name');
+}
+for (const goodName of ['Caf\u00E9', 'e\u0301', 'Citt\u00E0 1', '\u6771\u4EAC']) {
+  ok(parse(withField('name', goodName)).ok, 'name ' + JSON.stringify(goodName) + ' is accepted');
+}
+console.log('error locations are paths');
+ok(sameJson(firstErrorAt(withEdits({ roads: [[0, 0, 7]] })), ['edits', 'roads', 0]), 'bad road entry reports edits.roads.0');
+ok(sameJson(firstErrorAt(withEdits({ blocks: [[1, 1, 'park'], [0, 0, 'lava']] })), ['edits', 'blocks', 1]), 'bad block kind reports edits.blocks.1');
+ok(sameJson(firstErrorAt(withEdits({ landmarks: [['castle', 1, 1]] })), ['edits', 'landmarks', 0]), 'bad landmark type reports edits.landmarks.0');
+ok(sameJson(firstErrorAt(withEdits({ roads: 'x' })), ['edits', 'roads']), 'non-array section reports edits.roads');
+ok(sameJson(firstErrorAt(withField('name', '')), ['name']), 'bad name reports name');
+ok(sameJson(firstErrorAt(withField('size', 'X')), ['size']), 'bad size reports size');
+ok(sameJson(firstErrorAt(withField('seed', 'ab')), ['seed']), 'bad seed reports seed');
+ok(sameJson(firstErrorAt(withField('v', 2)), ['v']), 'bad version reports v');
+ok(sameJson(firstErrorAt('[]'), []) && sameJson(firstErrorAt('null'), []), 'non-object definition reports the empty path');
+ok(sameJson(firstErrorAt('{'), []), 'unparsable text reports the empty path');
+ok(sameJson(firstErrorAt('x'.repeat(140000)), []), 'oversized text reports the empty path');
+const oversizedErrors = parse(withEdits({ blocks: Array.from({ length: 1500 }, () => [0, 0, 'mixed']) })).errors;
+ok(oversizedErrors.some(error => error.code === 'too-large' && sameJson(error.at, [])), 'oversized definition reports the empty path');
+let deepEntry = [];
+for (let depth = 0; depth < 20000; depth++) deepEntry = [deepEntry];
+bare.deepDef = withEdits({ roads: [deepEntry] });
+let serialisable = true;
+try { JSON.stringify(call('arenaStaticErrors(deepDef)')); } catch { serialisable = false; }
+ok(serialisable, 'errors for a 20000-deep entry serialise without throwing');
 const medium = { ...baseDef(), size: 'M', edits: { roads: [[0, 1, 1]], blocks: [[13, 26, 'plaza']], landmarks: [] } };
 ok(codesOf(medium).join() === 'road-ring-locked', 'medium lattice allows block 13,26 and flags the ring road');
 

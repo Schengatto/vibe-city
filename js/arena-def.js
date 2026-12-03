@@ -64,10 +64,10 @@ function canonicalArenaJson(def) {
 }
 
 function parseArenaJson(text) {
-  if (typeof text !== 'string') return { ok: false, errors: [{ code: 'bad-json', at: 'text' }] };
-  if (text.length > ARENA_MAX_BYTES * 8) return { ok: false, errors: [{ code: 'too-large', at: 'text' }] };
+  if (typeof text !== 'string') return { ok: false, errors: [{ code: 'bad-json', at: [] }] };
+  if (text.length > ARENA_MAX_BYTES * 8) return { ok: false, errors: [{ code: 'too-large', at: [] }] };
   let parsed;
-  try { parsed = JSON.parse(text); } catch { return { ok: false, errors: [{ code: 'bad-json', at: 'text' }] }; }
+  try { parsed = JSON.parse(text); } catch { return { ok: false, errors: [{ code: 'bad-json', at: [] }] }; }
   const errors = arenaStaticErrors(parsed);
   if (errors.length) return { ok: false, errors };
   const json = canonicalArenaJson(parsed);

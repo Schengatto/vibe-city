@@ -1,6 +1,8 @@
 const ARENA_TOP_KEYS = ['v', 'name', 'size', 'seed', 'edits'];
 const ARENA_EDIT_KEYS = ['roads', 'blocks', 'landmarks'];
-const ARENA_FORBIDDEN_NAME_CHARACTERS = /[\p{Cc}\p{Cf}]/u;
+const ARENA_FORBIDDEN_NAME_CHARACTERS = /[\p{Cc}\p{Cf}\p{Cs}\p{Co}\p{Cn}\p{Zl}\p{Zp}]/u;
+const ARENA_VISIBLE_NAME_CHARACTER = /[^\p{Z}\p{M}\u115F\u1160\u3164\uFFA0\u2800]/u;
+const ARENA_STACKED_MARKS = /\p{M}{4,}/u;
 
 const arenaIsPlainObject = value => value !== null && typeof value === 'object' && !Array.isArray(value);
 const arenaHasExactKeys = (value, keys) => Object.keys(value).length === keys.length && keys.every(key => key in value);
@@ -17,32 +19,35 @@ const ARENA_ENTRY_KINDS = {
 };
 
 function arenaShapeErrors(def) {
-  if (!arenaIsPlainObject(def) || !arenaHasExactKeys(def, ARENA_TOP_KEYS)) return [{ code: 'bad-shape', at: 'def' }];
-  if (!arenaIsPlainObject(def.edits) || !arenaHasExactKeys(def.edits, ARENA_EDIT_KEYS)) return [{ code: 'bad-shape', at: 'edits' }];
+  if (!arenaIsPlainObject(def) || !arenaHasExactKeys(def, ARENA_TOP_KEYS)) return [{ code: 'bad-shape', at: [] }];
+  if (!arenaIsPlainObject(def.edits) || !arenaHasExactKeys(def.edits, ARENA_EDIT_KEYS)) return [{ code: 'bad-shape', at: ['edits'] }];
   const errors = [];
   for (const section of ARENA_EDIT_KEYS) {
-    if (!Array.isArray(def.edits[section])) { errors.push({ code: 'bad-shape', at: section }); continue; }
-    for (const entry of def.edits[section]) {
-      if (!arenaIsTriple(entry, ARENA_ENTRY_KINDS[section])) errors.push({ code: 'bad-shape', at: entry });
-    }
+    if (!Array.isArray(def.edits[section])) { errors.push({ code: 'bad-shape', at: ['edits', section] }); continue; }
+    def.edits[section].forEach((entry, index) => {
+      if (!arenaIsTriple(entry, ARENA_ENTRY_KINDS[section])) errors.push({ code: 'bad-shape', at: ['edits', section, index] });
+    });
   }
   return errors;
 }
 
 function arenaNameErrors(name) {
-  if (!arenaIsText(name)) return [{ code: 'bad-name', at: 'name' }];
+  if (!arenaIsText(name)) return [{ code: 'bad-name', at: ['name'] }];
   const trimmed = name.trim();
   const length = Array.from(trimmed).length;
-  const valid = length >= 1 && length <= ARENA_NAME_MAX && !ARENA_FORBIDDEN_NAME_CHARACTERS.test(trimmed);
-  return valid ? [] : [{ code: 'bad-name', at: 'name' }];
+  const valid = length >= 1 && length <= ARENA_NAME_MAX
+    && !ARENA_FORBIDDEN_NAME_CHARACTERS.test(trimmed)
+    && ARENA_VISIBLE_NAME_CHARACTER.test(trimmed)
+    && !ARENA_STACKED_MARKS.test(trimmed);
+  return valid ? [] : [{ code: 'bad-name', at: ['name'] }];
 }
 
 function arenaFieldErrors(def) {
   const errors = [];
-  if (def.v !== ARENA_FORMAT_VERSION) errors.push({ code: 'bad-version', at: 'v' });
+  if (def.v !== ARENA_FORMAT_VERSION) errors.push({ code: 'bad-version', at: ['v'] });
   errors.push(...arenaNameErrors(def.name));
-  if (!arenaHasSize(def)) errors.push({ code: 'bad-size', at: 'size' });
-  if (!arenaIsText(def.seed) || !ARENA_SEED_PATTERN.test(def.seed)) errors.push({ code: 'bad-seed', at: 'seed' });
+  if (!arenaHasSize(def)) errors.push({ code: 'bad-size', at: ['size'] });
+  if (!arenaIsText(def.seed) || !ARENA_SEED_PATTERN.test(def.seed)) errors.push({ code: 'bad-seed', at: ['seed'] });
   return errors;
 }
 
@@ -58,40 +63,41 @@ function arenaRoadKind(road, lattice) {
 
 function arenaRoadErrors(roads, lattice) {
   const errors = [], seen = new Set();
-  for (const road of roads) {
+  roads.forEach((road, index) => {
+    const at = ['edits', 'roads', index];
     const kind = arenaRoadKind(road, lattice);
-    if (!kind) { errors.push({ code: 'road-not-adjacent', at: road }); continue; }
-    if (kind.ring) errors.push({ code: 'road-ring-locked', at: road });
+    if (!kind) { errors.push({ code: 'road-not-adjacent', at }); return; }
+    if (kind.ring) errors.push({ code: 'road-ring-locked', at });
     const key = road[0] + ':' + road[1];
-    if (seen.has(key)) errors.push({ code: 'road-duplicate', at: road });
+    if (seen.has(key)) errors.push({ code: 'road-duplicate', at });
     seen.add(key);
-  }
+  });
   return errors;
 }
 
 function arenaBlockErrors(blocks, lattice) {
   const errors = [], seen = new Set();
-  for (const block of blocks) {
-    const [bx, by, kind] = block;
-    if (bx < 0 || by < 0 || bx >= lattice.cols || by >= lattice.rows) { errors.push({ code: 'block-out-of-bounds', at: block }); continue; }
-    if (!ARENA_DISTRICT_KINDS.includes(kind) && !ARENA_CATEGORY_KINDS.includes(kind)) errors.push({ code: 'block-bad-kind', at: block });
+  blocks.forEach(([bx, by, kind], index) => {
+    const at = ['edits', 'blocks', index];
+    if (bx < 0 || by < 0 || bx >= lattice.cols || by >= lattice.rows) { errors.push({ code: 'block-out-of-bounds', at }); return; }
+    if (!ARENA_DISTRICT_KINDS.includes(kind) && !ARENA_CATEGORY_KINDS.includes(kind)) errors.push({ code: 'block-bad-kind', at });
     const key = bx + ':' + by;
-    if (seen.has(key)) errors.push({ code: 'block-duplicate', at: block });
+    if (seen.has(key)) errors.push({ code: 'block-duplicate', at });
     seen.add(key);
-  }
+  });
   return errors;
 }
 
 function arenaLandmarkErrors(landmarks, lattice) {
   const errors = [], placed = {};
-  for (const landmark of landmarks) {
-    const [type, bx, by] = landmark;
+  landmarks.forEach(([type, bx, by], index) => {
+    const at = ['edits', 'landmarks', index];
     const lmDef = LM_DEFS.find(def => def.type === type);
-    if (!lmDef) { errors.push({ code: 'landmark-bad-type', at: landmark }); continue; }
-    if (bx < 0 || by < 0 || bx >= lattice.cols || by >= lattice.rows) { errors.push({ code: 'landmark-out-of-bounds', at: landmark }); continue; }
+    if (!lmDef) { errors.push({ code: 'landmark-bad-type', at }); return; }
+    if (bx < 0 || by < 0 || bx >= lattice.cols || by >= lattice.rows) { errors.push({ code: 'landmark-out-of-bounds', at }); return; }
     placed[type] = (placed[type] || 0) + 1;
-    if (placed[type] > lmDef.count) errors.push({ code: 'landmark-too-many', at: landmark });
-  }
+    if (placed[type] > lmDef.count) errors.push({ code: 'landmark-too-many', at });
+  });
   return errors;
 }
 
@@ -103,6 +109,6 @@ function arenaStaticErrors(def) {
     const lattice = arenaLattice(def.size);
     errors.push(...arenaRoadErrors(def.edits.roads, lattice), ...arenaBlockErrors(def.edits.blocks, lattice), ...arenaLandmarkErrors(def.edits.landmarks, lattice));
   }
-  if (arenaIsText(def.name) && arenaUtf8Length(canonicalArenaJson(def)) > ARENA_MAX_BYTES) errors.push({ code: 'too-large', at: 'def' });
+  if (arenaIsText(def.name) && arenaUtf8Length(canonicalArenaJson(def)) > ARENA_MAX_BYTES) errors.push({ code: 'too-large', at: [] });
   return errors;
 }
