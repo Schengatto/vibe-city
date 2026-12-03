@@ -10,7 +10,7 @@ const ARENA_EDITOR_CITY_ERROR_CODES = [
 ];
 
 const ARENA_EDITOR_SERVER_ERROR_CODES = [
-  'too_large', 'rate_limited', 'owner_full', 'busy', 'check_failed', 'store_full', 'network', 'bad_request', 'server_error',
+  'invalid_arena', 'too_large', 'rate_limited', 'owner_full', 'busy', 'check_failed', 'store_full', 'network', 'bad_request', 'server_error',
 ];
 
 const ARENA_EDITOR_ERROR_CODES = [
