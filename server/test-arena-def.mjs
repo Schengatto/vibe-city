@@ -122,10 +122,13 @@ const arenaSource = readSource('js/arena-def.js') + readSource('js/arena-rules.j
 ok(!/\b(random|hashStr|ROOM_CODE)\b/.test(arenaSource), 'arena codec files reference no city globals');
 const indexHtml = readSource('index.html');
 const scriptIndex = name => indexHtml.indexOf(`<script src="js/${name}"></script>`);
-ok(scriptIndex('i18n.js') < scriptIndex('arena-def.js') && scriptIndex('arena-def.js') < scriptIndex('arena-rules.js') && scriptIndex('arena-rules.js') < scriptIndex('city.js'), 'index.html loads arena-def.js, arena-rules.js right before city.js');
+const arenaLoadOrder = ['arena-def.js', 'arena-rules.js', 'arena-city.js', 'arena-check.js', 'city.js'];
+const scriptTags = arenaLoadOrder.map(name => `  <script src="js/${name}"></script>`).join('\n');
+ok(indexHtml.replace(/\r\n/g, '\n').includes(scriptTags) && scriptIndex('i18n.js') < scriptIndex('arena-def.js'), 'index.html loads the arena files in order right before city.js');
 const filesLine = /\['dmath\.js'[^\]]*\]/;
+const listedOrder = ["'i18n.js'", ...arenaLoadOrder.map(name => `'${name}'`)].join(', ');
 for (const file of ['server/sim-runtime.js', 'js/sim-worker.js']) {
-  ok(/'i18n\.js', 'arena-def\.js', 'arena-rules\.js', 'arena-city\.js', 'city\.js'/.test(readSource(file).match(filesLine)[0]), file + ' lists arena-def.js, arena-rules.js and arena-city.js between i18n.js and city.js');
+  ok(readSource(file).match(filesLine)[0].includes(listedOrder), file + ' lists the arena files in order between i18n.js and city.js');
 }
 
 console.log(`\n${pass} passed, ${fail} failed`);
