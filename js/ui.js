@@ -549,7 +549,7 @@ onClick('backToMenu', () => location.reload());
 bindBtn('btnPause', togglePause);
 
 // =========================================================
-//  MULTIPLAYER: create/join, invite, start (the networking lives in js/net.js)
+//  MULTIPLAYER: create/join, invite, start (the networking lives in the js/net-*.js files)
 // =========================================================
 onClick('mpBtn', () => {
   if (!netServerUrl()) { toast(t('mp.noServer')); return; }
@@ -806,7 +806,7 @@ onClick('hostGo', () => {
   location.reload();
 });
 // ---- Waiting room: the server is at its room cap and we are queued ----
-// The place in line and the estimate come from the server (netOnQueued in net.js); here we
+// The place in line and the estimate come from the server (netOnQueued in net-room.js); here we
 // draw them and tick the countdown down between refreshes.
 function fmtWait(ms) {
   if (ms < 15_000) return t('queue.etaNow');

@@ -2,12 +2,12 @@ import fs from 'node:fs';
 import path from 'node:path';
 import vm from 'node:vm';
 import { fileURLToPath } from 'node:url';
-import { extractTopLevel } from './render-test-kit.mjs';
+import { extractTopLevel, readNetSource } from './render-test-kit.mjs';
 
 const JS_DIR = path.join(path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..'), 'js');
 const RTC_SOURCE = fs.readFileSync(path.join(JS_DIR, 'rtc.js'), 'utf8');
 const CODEC_SOURCE = fs.readFileSync(path.join(JS_DIR, 'snapshot-codec.js'), 'utf8');
-const NET_DECODER_SOURCE = extractTopLevel(fs.readFileSync(path.join(JS_DIR, 'net.js'), 'utf8'), 'netDecodeBinarySnapshot');
+const NET_DECODER_SOURCE = extractTopLevel(readNetSource(), 'netDecodeBinarySnapshot');
 
 let pass = 0, fail = 0;
 const ok = (cond, msg) => { if (cond) { pass++; console.log('  OK ', msg); } else { fail++; console.log('  XX FAIL:', msg); } };

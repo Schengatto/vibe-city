@@ -1,5 +1,5 @@
 import vm from 'node:vm';
-import { readSource, extractTopLevel } from './render-test-kit.mjs';
+import { readNetSource, readSource, extractTopLevel } from './render-test-kit.mjs';
 
 let pass = 0, fail = 0;
 const ok = (cond, msg) => { if (cond) { pass++; console.log('  OK ', msg); } else { fail++; console.log('  XX FAIL:', msg); } };
@@ -12,7 +12,7 @@ function startHost(...args) {
     netServerUrl: () => 'ws://localhost',
     netDial: () => {},
   };
-  vm.runInNewContext(extractTopLevel(readSource('net.js'), 'netStartHost') + '\nnetStartHost(...args);', Object.assign(context, { args }));
+  vm.runInNewContext(extractTopLevel(readNetSource(), 'netStartHost') + '\nnetStartHost(...args);', Object.assign(context, { args }));
   return context.net;
 }
 

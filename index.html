@@ -2122,7 +2122,7 @@
   </div>
 
   <!-- Multiplayer: address of the WebSocket server (see server/). Leave it empty in
-       development (net.js uses ws://localhost:8787); AFTER DEPLOYING put the public URL
+       development (net-connect.js uses ws://localhost:8787); AFTER DEPLOYING put the public URL
        here, e.g. content="wss://vibe-city.fly.dev". Single-player works without a
        server. -->
   <meta name="vc-server" content="">
@@ -2207,7 +2207,14 @@
   <script src="js/music.js"></script>
   <script src="js/snapshot-codec.js"></script>
   <script src="js/snapshot-delta.js"></script>
-  <script src="js/net.js"></script>
+  <script src="js/net-connect.js"></script>
+  <script src="js/net-room.js"></script>
+  <script src="js/net-events.js"></script>
+  <script src="js/net-interp.js"></script>
+  <script src="js/net-stats.js"></script>
+  <script src="js/net-snapshot.js"></script>
+  <script src="js/net-client.js"></script>
+  <script src="js/net-hud.js"></script>
   <script src="js/rtc.js"></script>
   <script src="js/sim-host.js"></script>
   <script src="js/save.js"></script>

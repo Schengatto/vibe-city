@@ -114,7 +114,7 @@ const versionCheck = `
 // exactly once (guarded in sessionStorage → no loop).
 (function(){
   var BUILD='${BUILD_ID}';
-  window.LC_BUILD=BUILD;   // used by net.js for the "update" notice on a mismatch with the server
+  window.LC_BUILD=BUILD;   // used by net-room.js for the "update" notice on a mismatch with the server
   fetch('version.json?ts='+Date.now(),{cache:'no-store'})
     .then(function(r){return r.json();})
     .then(function(v){

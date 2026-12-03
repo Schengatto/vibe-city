@@ -1,7 +1,7 @@
 import vm from 'node:vm';
 import runtime from './sim-runtime.js';
 import stubs from '../js/sim-stubs.js';
-import { readSource, readRenderSource, readGameplaySource, extractTopLevel, createRecordingContext } from './render-test-kit.mjs';
+import { readNetSource, readSource, readRenderSource, readGameplaySource, extractTopLevel, createRecordingContext } from './render-test-kit.mjs';
 const { BUNDLE } = runtime;
 let pass = 0, fail = 0;
 const ok = (cond, msg) => { if (cond) { pass++; console.log('  OK ', msg); } else { fail++; console.log('  XX FAIL:', msg); } };
@@ -101,7 +101,7 @@ const spacing = loadSim('PVEH02').run(`(() => {
 ok(spacing.count >= 20, `spacing test spawned buses (${spacing.count})`);
 ok(spacing.tooClose === 0, `spawn spacing respects length (${spacing.tooClose} close pairs)`);
 
-const netSource = readSource('net.js');
+const netSource = readNetSource();
 const clientDecoder = loadSim('PVEH03');
 vm.runInContext(['function interpFeed() {}', extractTopLevel(netSource, 'netApplyCar'), extractTopLevel(netSource, 'netMakeWorldCar')].join('\n'), clientDecoder.context);
 const decoded = clientDecoder.run(`(() => {

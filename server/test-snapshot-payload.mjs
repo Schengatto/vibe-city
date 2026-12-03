@@ -1,7 +1,7 @@
 import vm from 'node:vm';
 import runtime from './sim-runtime.js';
 import stubs from '../js/sim-stubs.js';
-import { readSource, extractTopLevel } from './render-test-kit.mjs';
+import { readNetSource, readSource, extractTopLevel } from './render-test-kit.mjs';
 const { BUNDLE } = runtime;
 let pass = 0, fail = 0;
 const ok = (cond, msg) => { if (cond) { pass++; console.log('  OK ', msg); } else { fail++; console.log('  XX FAIL:', msg); } };
@@ -40,7 +40,7 @@ ok(snap.me.aim === 2.35 && snap.players[0].aim === 0, 'aim rounded to 0.01');
 const quantized = v => Math.abs(v * 100 - Math.round(v * 100)) < 1e-9;
 ok(snap.cars.every(c => quantized(c.an)), 'every world car angle is quantized');
 
-const netSource = readSource('net.js');
+const netSource = readNetSource();
 const client = loadSim('PSNAP02');
 vm.runInContext(['function interpFeed() {}', extractTopLevel(netSource, 'netApplyCar'), extractTopLevel(netSource, 'netMakeWorldCar'), extractTopLevel(netSource, 'netMakePlayerCar')].join('\n'), client.context);
 client.context.__payload = snap.me.car;

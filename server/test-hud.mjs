@@ -1,6 +1,6 @@
 import fs from 'node:fs';
 import vm from 'node:vm';
-import { readSource, readRenderSource } from './render-test-kit.mjs';
+import { readNetSource, readSource, readRenderSource } from './render-test-kit.mjs';
 
 let pass = 0, fail = 0;
 const ok = (cond, msg) => { if (cond) { pass++; console.log('  OK ', msg); } else { fail++; console.log('  XX FAIL:', msg); } };
@@ -254,7 +254,7 @@ ok(hud.PICKER_AUTOCLOSE_MS === 4000 && hud.WEAPON_WHEEL_STEP_MS === 120, 'picker
   context.nearGunshop = () => null;
 }
 {
-  const netSource = readSource('net.js');
+  const netSource = readNetSource();
   const glueSource = readSource('server-sim-glue.js');
   ok(netSource.includes('if (Array.isArray(me.own)) player.owned = me.own.slice();') && glueSource.includes('own: me.owned.slice()'), 'guests receive the owned list from the server snapshot');
   context.player = { car: null, x: 0, y: 0, weaponIdx: 3, owned: ALL_OWNED_OFF.slice() };

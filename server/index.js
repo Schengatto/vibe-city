@@ -20,7 +20,7 @@
 // moves the simulation here, making the server authoritative over the world and removing
 // the divergence.
 //
-// Protocol (JSON over WebSocket) — compatible with the handlers already in js/net.js:
+// Protocol (JSON over WebSocket) — compatible with the handlers already in the js/net-*.js files:
 //   client → server: create | join | s | shot | punch | rocket | park | gone | kill | ping
 //   server → client: ok | no | join | leave | end | kill | <relayed state/event> | pong
 // =============================================================================

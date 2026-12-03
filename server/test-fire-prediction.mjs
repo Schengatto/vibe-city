@@ -1,5 +1,5 @@
 import vm from 'node:vm';
-import { readSource, extractTopLevel } from './render-test-kit.mjs';
+import { readNetSource, readSource, extractTopLevel } from './render-test-kit.mjs';
 import runtime from './sim-runtime.js';
 
 const { createRoomSim } = runtime;
@@ -13,11 +13,8 @@ const NET_NAMES = ['NET_PREDICTED_SHOT_TTL_MS', 'netLagCompMs', 'netPredictedSho
 const PREDICTION_NAMES = ['netApplyFx', 'netWorldBulletsFrom', 'netStepPredictedBullets', 'netPredictFire'];
 
 function loadHelpers() {
-  const sources = [['core.js', CORE_NAMES], ['entities.js', ENTITY_NAMES], ['net.js', NET_NAMES]];
-  const declarations = sources.map(([file, names]) => {
-    const source = readSource(file);
-    return names.map(name => extractTopLevel(source, name)).join('\n');
-  }).join('\n');
+  const sources = [[readSource('core.js'), CORE_NAMES], [readSource('entities.js'), ENTITY_NAMES], [readNetSource(), NET_NAMES]];
+  const declarations = sources.map(([source, names]) => names.map(name => extractTopLevel(source, name)).join('\n')).join('\n');
   const exported = [...CORE_NAMES, ...ENTITY_NAMES, ...NET_NAMES];
   const context = vm.createContext({});
   vm.runInContext(declarations + '\n;globalThis.api = { ' + exported.join(', ') + ' };', context);
@@ -257,7 +254,7 @@ function createPredictionContext() {
     performance: { now: () => sandbox.now },
   };
   const context = vm.createContext(sandbox);
-  const source = readSource('net.js');
+  const source = readNetSource();
   const names = ['NET_PREDICTED_SHOT_TTL_MS', 'netPredictedShotPush', 'netPredictedShotConsume', ...PREDICTION_NAMES];
   const declarations = names.map(name => extractTopLevel(source, name)).join('\n');
   vm.runInContext(declarations + '\n;globalThis.api = { ' + names.join(', ') + ' };', context);
@@ -406,7 +403,7 @@ function testPredictPunch() {
 
 function testGhostPunchEdge() {
   const context = vm.createContext({});
-  vm.runInContext(extractTopLevel(readSource('net.js'), 'netGhostPunchEdge') + '\n;globalThis.edge = netGhostPunchEdge;', context);
+  vm.runInContext(extractTopLevel(readNetSource(), 'netGhostPunchEdge') + '\n;globalThis.edge = netGhostPunchEdge;', context);
   const ghost = { punchT: 0 };
   const swingStarts = [];
   for (const punching of [false, true, true, true, true, true, false, false, true, true, false]) {
@@ -423,7 +420,7 @@ function testGhostPunchEdge() {
 }
 
 function testNetShutdownResetsPrediction() {
-  const shutdown = extractTopLevel(readSource('net.js'), 'netShutdown');
+  const shutdown = extractTopLevel(readNetSource(), 'netShutdown');
   ok(/predBullets\.length = 0/.test(shutdown) && /predictedShots\.length = 0/.test(shutdown), 'netShutdown clears predicted bullets and shots');
 }
 

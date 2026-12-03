@@ -33,7 +33,7 @@ File coinvolti:
 |------|-------|
 | `server/index.js` | Server WebSocket: stanze, relay, orologio, riaggancio |
 | `server/test.mjs` | Smoke test del protocollo (`npm test` in `server/`) |
-| `js/net.js` | Client: crea/entra, ghost, PvP, ladder, riaggancio automatico |
+| `js/net-*.js` | Client: crea/entra, ghost, PvP, ladder, riaggancio automatico |
 | `index.html` | `<meta name="vc-server">` con l'URL del server |
 
 ## Fase 2 — Server autoritativo (prossima)
@@ -230,7 +230,7 @@ npm run build               # genera dist/ (senza URL = sviluppo locale)
 
 **2. Client**
 
-In sviluppo `js/net.js` punta da solo a `ws://localhost:8787` quando il sito è
+In sviluppo `js/net-connect.js` punta da solo a `ws://localhost:8787` quando il sito è
 aperto da `localhost`/`127.0.0.1`/`file://` — non serve configurare niente.
 Serve il sito statico e apri due schede (o due dispositivi in LAN):
 ```bash

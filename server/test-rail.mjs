@@ -1,7 +1,7 @@
 import vm from 'node:vm';
 import runtime from './sim-runtime.js';
 import stubs from '../js/sim-stubs.js';
-import { readSource, extractTopLevel } from './render-test-kit.mjs';
+import { readNetSource, readSource, extractTopLevel } from './render-test-kit.mjs';
 const { BUNDLE } = runtime;
 
 let pass = 0, fail = 0;
@@ -122,7 +122,7 @@ checkRailway('PABC12 peace city', 'PABC12', { peace: true });
 
 console.log('client train clock');
 {
-  const netSource = readSource('net.js');
+  const netSource = readNetSource();
   const clockSource = ['TRAIN_CLOCK_SNAP', 'netSlewTrainOffset', 'netNoteTrainTick', 'netTrainClock'].map(name => extractTopLevel(netSource, name)).join('\n');
   const makeClient = localFrame => {
     const context = vm.createContext({ net: { trainOffset: null, trainOffsetTarget: 0, trainSlewFrame: 0 }, frame: localFrame });

@@ -1,7 +1,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import vm from 'node:vm';
-import { readSource, readRenderSource } from './render-test-kit.mjs';
+import { readNetSource, readSource, readRenderSource } from './render-test-kit.mjs';
 
 let pass = 0, fail = 0;
 const ok = (cond, msg) => { if (cond) { pass++; console.log('  OK ', msg); } else { fail++; console.log('  XX FAIL:', msg); } };
@@ -158,7 +158,7 @@ context.document.getElementById = () => null;
 console.log('7) wiring guards (source text)');
 const renderSource = readRenderSource();
 const inputSource = readSource('input.js');
-const netSource = readSource('net.js');
+const netSource = readNetSource();
 const htmlSource = fs.readFileSync(path.join(import.meta.dirname, '..', 'index.html'), 'utf8').replace(/\r\n/g, '\n');
 const before = (source, first, second) => source.indexOf(first) >= 0 && source.indexOf(first) < source.indexOf(second);
 ok(before(renderSource, 'drawDayNight();', 'drawEmoteBubbles();') && before(renderSource, 'drawEmoteBubbles();', 'drawPops();'), 'bubbles drawn after the night overlay and before the pops');
