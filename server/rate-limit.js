@@ -14,10 +14,11 @@ const BUCKET_RATES = {
   arenaPublish: { perMinute: 3, burst: 3 },
   arenaDelete: { perMinute: 10, burst: 5 },
 };
-const GLOBAL_BUCKET_RATES = { submit: { perMinute: 600, burst: 600 } };
+const GLOBAL_BUCKET_RATES = { submit: { perMinute: 600, burst: 600 }, arenaPublish: { perMinute: 0.5, burst: 30 } };
 const MAPPED_IPV4_PATTERN = /^::ffff:(\d{1,3}(?:\.\d{1,3}){3})$/i;
 const IPV6_GROUPS = 8;
 const IPV6_PREFIX_GROUPS = 4;
+const IPV6_OWNER_PREFIX_GROUPS = 3;
 
 const trackedIps = new Map();
 const globalBuckets = {};
@@ -40,7 +41,7 @@ function takeToken(bucket, rate, now) {
 function bucketIn(owner, bucketName, rate, now) {
   return owner[bucketName] || (owner[bucketName] = { tokens: rate.burst, at: now });
 }
-function rateLimitKey(ip) {
+function rateLimitKey(ip, prefixGroups = IPV6_PREFIX_GROUPS) {
   const mapped = MAPPED_IPV4_PATTERN.exec(ip);
   if (mapped) return mapped[1];
   if (!ip.includes(':')) return ip;
@@ -49,7 +50,7 @@ function rateLimitKey(ip) {
   const tailGroups = tail ? tail.split(':') : [];
   const missingGroups = tail === undefined ? 0 : Math.max(0, IPV6_GROUPS - headGroups.length - tailGroups.length);
   return [...headGroups, ...Array(missingGroups).fill('0'), ...tailGroups]
-    .slice(0, IPV6_PREFIX_GROUPS).map(group => (Number.parseInt(group, 16) || 0).toString(16)).join(':');
+    .slice(0, prefixGroups).map(group => (Number.parseInt(group, 16) || 0).toString(16)).join(':');
 }
 function bucketsOfIp(address, now) {
   const ip = rateLimitKey(address);
@@ -90,6 +91,6 @@ function resetRateLimits() {
 }
 
 module.exports = {
-  hashIp, rateLimitKey, retryAfterSeconds, chargeGlobalBucket, pruneIdleBuckets, resetRateLimits,
+  hashIp, rateLimitKey, IPV6_OWNER_PREFIX_GROUPS, retryAfterSeconds, chargeGlobalBucket, pruneIdleBuckets, resetRateLimits,
   MINUTE_MS, MAX_TRACKED_IPS, BUCKET_RATES, GLOBAL_BUCKET_RATES,
 };

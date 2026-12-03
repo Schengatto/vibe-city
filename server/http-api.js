@@ -2,6 +2,7 @@
 
 const rateLimit = require('./rate-limit');
 const runRoutes = require('./run-routes');
+const { loopbackOnlyHeaders } = require('./arena-cors');
 
 const { BUCKET_RATES, hashIp, retryAfterSeconds, resetRateLimits, pruneIdleBuckets } = rateLimit;
 const { startRun, submitRun, readBoard } = runRoutes;
@@ -32,7 +33,7 @@ const idRoutes = new Map();
 let bodyTimeoutMs = DEFAULT_BODY_TIMEOUT_MS;
 
 function sendJson(res, status, payload, extraHeaders = {}) {
-  res.writeHead(status, { ...API_HEADERS, ...extraHeaders });
+  res.writeHead(status, { ...(res.apiHeaders || API_HEADERS), ...extraHeaders });
   res.end(JSON.stringify(payload));
 }
 function sendError(res, error, extraHeaders, errors) {
@@ -75,13 +76,13 @@ function readJsonBody(req) {
   });
 }
 
-function registerApiRoute(method, routePath, handler, bucketName = null) {
+function registerApiRoute(method, routePath, handler, bucketName = null, { loopbackOnly = false } = {}) {
   if (bucketName !== null && !BUCKET_RATES[bucketName]) throw new Error(`unknown rate bucket ${bucketName}`);
   const isIdRoute = routePath.endsWith(ID_SEGMENT_SUFFIX);
   const table = isIdRoute ? idRoutes : routes;
   const key = isIdRoute ? routePath.slice(0, -ID_SEGMENT_SUFFIX.length + 1) : routePath;
   if (!table.has(key)) table.set(key, new Map());
-  table.get(key).set(method, { handler, bucketName });
+  table.get(key).set(method, { handler, bucketName, loopbackOnly });
 }
 
 function matchRoute(pathname) {
@@ -95,6 +96,7 @@ function matchRoute(pathname) {
 
 async function dispatch(req, res, route, url, params) {
   const ip = clientIp(req);
+  if (route.loopbackOnly) res.apiHeaders = loopbackOnlyHeaders(API_HEADERS, req.headers.origin);
   let body = null;
   if (req.method === 'POST') {
     const parsed = await readJsonBody(req);
@@ -115,7 +117,8 @@ function handleApi(req, res) {
   const matched = matchRoute(url.pathname);
   if (!matched) return false;
   if (req.method === 'OPTIONS') {
-    res.writeHead(204, PREFLIGHT_HEADERS);
+    const requestedRoute = matched.methods.get(String(req.headers['access-control-request-method'] || '').toUpperCase());
+    res.writeHead(204, requestedRoute?.loopbackOnly ? loopbackOnlyHeaders(PREFLIGHT_HEADERS, req.headers.origin) : PREFLIGHT_HEADERS);
     res.end();
     return true;
   }
