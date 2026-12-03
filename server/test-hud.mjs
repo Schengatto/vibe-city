@@ -1,6 +1,6 @@
 import fs from 'node:fs';
 import vm from 'node:vm';
-import { readSource } from './render-test-kit.mjs';
+import { readSource, readRenderSource } from './render-test-kit.mjs';
 
 let pass = 0, fail = 0;
 const ok = (cond, msg) => { if (cond) { pass++; console.log('  OK ', msg); } else { fail++; console.log('  XX FAIL:', msg); } };
@@ -376,7 +376,7 @@ for (const id of ['btnCar', 'btnWeapon', 'btnHorn', 'btnEmote']) ok(dockMarkup.i
 const beforePrompt = dockHtml.slice(touchUiStart, enterPromptAt);
 ok(enterPromptAt > touchUiStart && beforePrompt.split('<div').length === beforePrompt.split('</div>').length, 'enter prompt sits outside the touch UI');
 ok(readSource('ui.js').includes('updateActionDock(t)'), 'the loop refreshes the dock');
-ok(readSource('render.js').includes('#ffd23a') && readSource('render.js').includes('drawDockCarRing();'), 'world draw rings the dock car target');
+ok(readRenderSource().includes('#ffd23a') && readRenderSource().includes('drawDockCarRing();'), 'world draw rings the dock car target');
 const i18nSource = readSource('i18n.js');
 ok(i18nSource.includes("'shop.titleTouch': '🛒 ARMERIA — apri 🔫 Armi e tocca un\\'arma per comprarla'") && i18nSource.includes("'shop.titleTouch': '🛒 GUN SHOP — open 🔫 Weapons and tap one to buy it'"), 'gunshop touch title points at the weapon button in both languages');
 for (const key of ['hud.enter', 'hud.exit', 'hud.horn', 'hud.enterPrompt', 'hud.weapons']) ok(i18nSource.split(`'${key}'`).length === 3, `${key} exists in it and en`);

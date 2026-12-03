@@ -3,6 +3,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import runtime from './sim-runtime.js';
 import stubs from '../js/sim-stubs.js';
+import { readRenderSource } from './render-test-kit.mjs';
 const { BUNDLE, JS_DIR } = runtime;
 
 let pass = 0, fail = 0;
@@ -84,8 +85,8 @@ ok(!/turn[oi]/i.test(italianLines), 'the Italian scene lines never say turno/tur
 console.log('3) the robber bubble is translated');
 const bubbles = run(`(() => { const previous = LANG; const read = lang => { LANG = lang; return t('ped.thief'); }; const labels = { en: read('en'), it: read('it') }; LANG = previous; return labels; })()`);
 ok(bubbles.en === 'THIEF!' && bubbles.it === 'LADRO!', 'the robber bubble reads THIEF! in English and LADRO! in Italian');
-const renderSource = fs.readFileSync(path.join(JS_DIR, 'render.js'), 'utf8');
-ok(renderSource.includes("pedBubble(x, y, t('ped.thief'), '#ff5a5a')") && !renderSource.includes("'LADRO!'"), 'render.js draws the robber bubble through t()');
+const renderSource = readRenderSource();
+ok(renderSource.includes("pedBubble(x, y, t('ped.thief'), '#ff5a5a')") && !renderSource.includes("'LADRO!'"), 'the render files draw the robber bubble through t()');
 
 console.log('4) free play keeps calls for the patrol car only');
 const freePlay = run(`(() => {

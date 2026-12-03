@@ -1,6 +1,6 @@
-import { readSource, extractTopLevel, createRecordingContext } from './render-test-kit.mjs';
+import { readSource, readRenderSource, extractTopLevel, createRecordingContext } from './render-test-kit.mjs';
 
-const SOURCES = { core: readSource('core.js'), city: readSource('city.js'), render: readSource('render.js') };
+const SOURCES = { core: readSource('core.js'), city: readSource('city.js'), render: readRenderSource() };
 const DECLARATIONS = [
   ['core', 'TAU'], ['city', 'T'], ['city', 'hash2'], ['city', 'ROAD'], ['city', 'RES_KIND'], ['city', 'BUILD_CAT'],
   ['render', 'shade'], ['render', 'tracePolygon'], ['render', 'fillPolygon'], ['render', 'roundRect'],
@@ -246,8 +246,8 @@ console.log('10) port');
   inlandQuay.renderer.drawPortProps([]);
   ok(inlandQuay.recorder.calls.length === 0, 'no bollards away from the water');
 
-  ok(readSource('render.js').includes('t === SAND ? \'#d8c48a\'') && readSource('render.js').includes('t === QUAY ? \'#9a958a\'')
-    && readSource('render.js').includes('t === PROP ? \'#b8642e\''), 'minimap knows the port tiles');
+  ok(readRenderSource().includes('t === SAND ? \'#d8c48a\'') && readRenderSource().includes('t === QUAY ? \'#9a958a\'')
+    && readRenderSource().includes('t === PROP ? \'#b8642e\''), 'minimap knows the port tiles');
 }
 
 console.log(`\n${pass} ok, ${fail} falliti`);

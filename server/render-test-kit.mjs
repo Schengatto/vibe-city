@@ -6,6 +6,8 @@ const JS_DIR = path.join(import.meta.dirname, '..', 'js');
 
 export const readSource = file => fs.readFileSync(path.join(JS_DIR, file), 'utf8').replace(/\r\n/g, '\n');
 export const readGameplaySource = () => runtime.GAMEPLAY_FILES.map(readSource).join('\n');
+const RENDER_FILES = [...fs.readFileSync(path.join(JS_DIR, '..', 'index.html'), 'utf8').matchAll(/<script src="js\/(render-[^"]+\.js)"><\/script>/g)].map(match => match[1]);
+export const readRenderSource = () => RENDER_FILES.map(readSource).join('\n');
 
 export function extractTopLevel(source, name) {
   const start = source.search(new RegExp(`^(function ${name}\\(|const ${name}\\b)`, 'm'));

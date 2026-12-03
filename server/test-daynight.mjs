@@ -1,7 +1,7 @@
 import fs from 'node:fs';
 import vm from 'node:vm';
 import assert from 'node:assert/strict';
-import { readSource, readGameplaySource } from './render-test-kit.mjs';
+import { readSource, readRenderSource, readGameplaySource } from './render-test-kit.mjs';
 
 let pass = 0, fail = 0;
 const ok = (cond, msg) => { if (cond) { pass++; console.log('  OK ', msg); } else { fail++; console.log('  XX FAIL:', msg); } };
@@ -239,7 +239,7 @@ const hasRotatedBlit = recording => {
 }
 
 {
-  const render = readSource('render.js');
+  const render = readRenderSource();
   const body = render.slice(render.indexOf('function render()'));
   const dayNight = body.indexOf('drawDayNight();');
   const afterOverlay = ['drawPops();', 'drawGunshopMenu();', 'flashT > 0', 'drawMinimap();', 'drawAim();'];
