@@ -1,7 +1,7 @@
 import fs from 'node:fs';
 import vm from 'node:vm';
 import assert from 'node:assert/strict';
-import { readSource, readRenderSource, readGameplaySource } from './render-test-kit.mjs';
+import { readNetSource, readSource, readRenderSource, readGameplaySource } from './render-test-kit.mjs';
 
 let pass = 0, fail = 0;
 const ok = (cond, msg) => { if (cond) { pass++; console.log('  OK ', msg); } else { fail++; console.log('  XX FAIL:', msg); } };
@@ -245,7 +245,7 @@ const hasRotatedBlit = recording => {
   const afterOverlay = ['drawPops();', 'drawGunshopMenu();', 'flashT > 0', 'drawMinimap();', 'drawAim();'];
   ok(dayNight > body.indexOf('drawParts();') && afterOverlay.every(marker => dayNight < body.indexOf(marker)), 'night overlay sits after the particles and before pops, gunshop menu, flash, minimap and aim');
 
-  const net = readSource('net.js');
+  const net = readNetSource();
   const resumeBlock = net.slice(net.indexOf('if (resumed && started && gameMinutes > 0) {'));
   ok(/^if \(resumed && started && gameMinutes > 0\) \{\n\s+timeLeft = net\.clockLeft;\n\s+matchElapsedFrames = gameMinutes \* 60 \* 60 - net\.clockLeft;\n\s+\}/.test(resumeBlock), 'reconnect resyncs matchElapsedFrames with the server clock');
 }
@@ -307,7 +307,7 @@ const hasRotatedBlit = recording => {
   const saveBody = ui.slice(ui.indexOf("onClick('settingsSave'"), ui.indexOf("onClick('settingsBack'"));
   ok(!openBody.includes('dayNight') && !saveBody.includes('dayNight'), 'settings no longer touch dayNight');
 
-  const netSource = readSource('net.js');
+  const netSource = readNetSource();
   const joinedStart = netSource.indexOf('function netOnJoined(');
   const joinedBody = netSource.slice(joinedStart, netSource.indexOf('\nfunction ', joinedStart + 1));
   ok(joinedBody.includes('dayNightOn = m.dayNight !== false;'), 'ok applies the room day/night choice, missing field means on');

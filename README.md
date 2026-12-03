@@ -205,7 +205,7 @@ js/                   14 classic scripts, loaded in order (shared global scope)
   render-*.js         drawing
   audio.js            sound
   input.js ui.js      controls, menus, game loop
-  net.js              client networking
+  net-*.js            client networking
   i18n.js save.js     translations, saved games
   server-sim-glue.js  adapter that runs the sim headless
 server/               authoritative multiplayer server (only dependency: ws)

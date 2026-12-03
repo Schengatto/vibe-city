@@ -1,5 +1,5 @@
 import vm from 'node:vm';
-import { readSource, extractTopLevel } from './render-test-kit.mjs';
+import { readNetSource, readSource, extractTopLevel } from './render-test-kit.mjs';
 
 let pass = 0, fail = 0;
 const ok = (cond, msg) => { if (cond) { pass++; console.log('  OK ', msg); } else { fail++; console.log('  XX FAIL:', msg); } };
@@ -9,7 +9,7 @@ const NAMES = [
   'NET_SIM_FRAME_MS', 'NET_TRAFFIC_LEAD_MAX_MS', 'NET_TRAFFIC_LEAD_EASE', 'NET_TRAFFIC_STILL_SPEED',
   'netTrafficLeadFrames', 'netTrafficCollider', 'netSolidCars',
 ];
-const netSource = readSource('net.js');
+const netSource = readNetSource();
 const context = vm.createContext({});
 vm.runInContext('var net;\n' + NAMES.map(name => extractTopLevel(netSource, name)).join('\n') +
   '\n;globalThis.api = { ' + NAMES.join(', ') + ', setNet: value => { net = value; } };', context);

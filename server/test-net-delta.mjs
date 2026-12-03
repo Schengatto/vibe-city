@@ -1,7 +1,7 @@
 import vm from 'node:vm';
 import { createRequire } from 'node:module';
 import runtime from './sim-runtime.js';
-import { readSource, extractTopLevel } from './render-test-kit.mjs';
+import { readNetSource, readSource, extractTopLevel } from './render-test-kit.mjs';
 const { createRoomSim, JS_DIR } = runtime;
 const require = createRequire(import.meta.url);
 const { snapshotEncode, snapshotDecode } = require(JS_DIR + '/snapshot-codec.js');
@@ -38,7 +38,7 @@ const context = vm.createContext({
   interpFeed: () => {}, netWorldBulletsFrom: () => [], makeGhost: () => ({}),
   netApplyWorldEvents: (fx, ev) => recordedEvents.push({ fx, ev }),
 });
-const netSource = readSource('net.js');
+const netSource = readNetSource();
 vm.runInContext(readSource('snapshot-delta.js'), context);
 const names = ['netResetSnapshotBaseline', 'netResolveSnapshot', 'netOnSnapshot'];
 vm.runInContext([extractTopLevel(readSource('rtc.js'), 'rtcFreshSnapshot'), ...names.map(name => extractTopLevel(netSource, name))].join('\n')

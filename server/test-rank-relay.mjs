@@ -2,7 +2,7 @@ import vm from 'node:vm';
 import fs from 'node:fs';
 import path from 'node:path';
 import { spawn } from 'node:child_process';
-import { extractTopLevel } from './render-test-kit.mjs';
+import { extractTopLevel, readNetSource } from './render-test-kit.mjs';
 
 const root = path.resolve(import.meta.dirname, '..');
 const read = file => fs.readFileSync(path.join(root, file), 'utf8').replace(/\r\n/g, '\n');
@@ -34,7 +34,7 @@ for (const [value, expected] of hostileRanks) ok(clampRank(value) === expected, 
 ok(clampRank(0) === 0 && clampRank(23) === 23 && clampRank(24) === 23 && clampRank(12) === 12, 'clampRank keeps 0..23 and clamps 24');
 
 console.log('client ghosts and ladders');
-const netSource = read('js/net.js');
+const netSource = readNetSource();
 const clientContext = vm.createContext({});
 vm.runInContext(`
   var storeData = {};

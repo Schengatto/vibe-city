@@ -147,7 +147,7 @@ const CAR_COLORS = ['#d23a3a','#3a72d2','#e0a92a','#37a05a','#8a3ad2','#e06a2a',
 // ---------- Weapons: you start bare-handed, everything is bought at the GUN SHOP ----------
 // auto=true → continuous fire while held; otherwise one shot per click
 // melee=true → close-quarters attack (fists): no bullets, hits whatever is in range
-// pvp = damage per hit against ANOTHER PLAYER in multiplayer (see js/net.js)
+// pvp = damage per hit against ANOTHER PLAYER in multiplayer (see js/net-events.js)
 const WEAPONS = [
   { k: 'fists',    icon: '👊', price: 0,   cd: 22, auto: false, melee: true, range: 34, knock: 5, dmgCar: 2, sfx: 'punch' },
   { k: 'pistol',   icon: '🔫', price: 10,  cd: 20, auto: false, spd: 13, life: 52, spread: 0.03,  knock: 4, dmgCar: 10, pvp: 10, sfx: 'shoot' },

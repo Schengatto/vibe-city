@@ -1,12 +1,13 @@
 import vm from 'node:vm';
 import fs from 'node:fs';
 import path from 'node:path';
+import { readNetSource } from './render-test-kit.mjs';
 
 const rootDir = path.join(import.meta.dirname, '..');
 const read = file => fs.readFileSync(path.join(rootDir, file), 'utf8');
 const html = read('index.html');
 const uiSource = read('js/ui.js');
-const netSource = read('js/net.js');
+const netSource = readNetSource();
 
 let pass = 0, fail = 0;
 const ok = (cond, msg) => { if (cond) { pass++; console.log('  OK ', msg); } else { fail++; console.log('  XX FAIL:', msg); } };

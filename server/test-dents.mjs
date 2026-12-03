@@ -3,7 +3,7 @@ import path from 'node:path';
 import vm from 'node:vm';
 import runtime from './sim-runtime.js';
 import stubs from '../js/sim-stubs.js';
-import { readSource, readRenderSource, readGameplaySource, extractTopLevel, createRecordingContext } from './render-test-kit.mjs';
+import { readNetSource, readSource, readRenderSource, readGameplaySource, extractTopLevel, createRecordingContext } from './render-test-kit.mjs';
 const { BUNDLE } = runtime;
 let pass = 0, fail = 0;
 const ok = (cond, msg) => { if (cond) { pass++; console.log('  OK ', msg); } else { fail++; console.log('  XX FAIL:', msg); } };
@@ -69,7 +69,7 @@ const struck = run(`(() => {
 })()`);
 ok(struck.rear === 2 && struck.front === 0 && struck.health === 70, `damageCar dents the struck side (${JSON.stringify(struck)})`);
 
-const netSource = readSource('net.js');
+const netSource = readNetSource();
 const networkDecoder = loadSim('PVEH06');
 vm.runInContext([
   'function interpFeed() {}',

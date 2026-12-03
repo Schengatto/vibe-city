@@ -2,7 +2,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import vm from 'node:vm';
 import { fileURLToPath } from 'node:url';
-import { extractTopLevel } from './render-test-kit.mjs';
+import { extractTopLevel, readNetSource } from './render-test-kit.mjs';
 
 const JS_DIR = path.join(path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..'), 'js');
 
@@ -100,10 +100,10 @@ const closeCallsBeforeStop = rtcCloseAllCalls;
 host.simHostStop();
 ok(rtcCloseAllCalls === closeCallsBeforeStop + 1, 'simHostStop closes every rtc link');
 
-const netSource = fs.readFileSync(path.join(JS_DIR, 'net.js'), 'utf8');
+const netSource = readNetSource();
 const prefixLine = netSource.match(/^const NET_SNAPSHOT_FRAME_PREFIX = .*$/m);
 const guardSource = netSource.match(/^function netForgedSnapshotFrame\([\s\S]*?^}/m);
-ok(!!prefixLine && !!guardSource, 'net.js defines the forged snapshot guard');
+ok(!!prefixLine && !!guardSource, 'net-room.js defines the forged snapshot guard');
 const guard = vm.runInNewContext(prefixLine[0] + '\n' + guardSource[0] + '\nnetForgedSnapshotFrame;');
 const check = raw => guard(raw, JSON.parse(raw));
 ok(check('{"t":"w","t":"end"}') === true, 'duplicate t key behind the w prefix is rejected');

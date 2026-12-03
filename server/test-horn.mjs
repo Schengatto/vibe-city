@@ -1,5 +1,5 @@
 import vm from 'node:vm';
-import { readSource, extractTopLevel } from './render-test-kit.mjs';
+import { readNetSource, readSource, extractTopLevel } from './render-test-kit.mjs';
 import runtime from './sim-runtime.js';
 
 const { createRoomSim } = runtime;
@@ -58,7 +58,7 @@ function testClientPlaysHorn() {
     sfx: { horn: (h, voice) => calls.push({ h, voice }) },
   };
   const context = vm.createContext(sandbox);
-  vm.runInContext(extractTopLevel(readSource('net.js'), 'netApplyFx') + '\n;globalThis.netApplyFx = netApplyFx;', context);
+  vm.runInContext(extractTopLevel(readNetSource(), 'netApplyFx') + '\n;globalThis.netApplyFx = netApplyFx;', context);
   context.netApplyFx({ k: HORN_EFFECT, x: 10, y: 20, f: 175, h: 'truck' });
   ok(calls.length === 1, 'client plays the horn effect');
   ok(calls[0] && calls[0].h.x === 10 && calls[0].h.y === 20, 'client hears the horn from the effect position');

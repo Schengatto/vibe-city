@@ -1,6 +1,6 @@
 import { spawn } from 'node:child_process';
 import vm from 'node:vm';
-import { readSource, extractTopLevel } from './render-test-kit.mjs';
+import { readNetSource, readSource, extractTopLevel } from './render-test-kit.mjs';
 
 let pass = 0, fail = 0;
 const ok = (cond, msg) => { if (cond) { pass++; console.log('  OK ', msg); } else { fail++; console.log('  XX FAIL:', msg); } };
@@ -16,7 +16,7 @@ const NET_STATS_NAMES = [
 const PING_BAND_NAMES = ['PING_MID_MS', 'PING_BAD_MS', 'pingBandClass'];
 
 function loadNetStats() {
-  const netSource = readSource('net.js');
+  const netSource = readNetSource();
   const publicGamesSource = readSource('public-games.js');
   const declarations = [
     ...PING_BAND_NAMES.map(name => extractTopLevel(publicGamesSource, name)),
@@ -75,7 +75,7 @@ function testPingBadgeView() {
 }
 
 function testPingBadgeWiring() {
-  const netSource = readSource('net.js');
+  const netSource = readNetSource();
   const refreshBadgeSource = extractTopLevel(netSource, 'netRefreshBadge');
   const refreshPingSource = extractTopLevel(netSource, 'netRefreshPingBadge');
   ok(refreshBadgeSource.includes("'mpBadgeText'") && refreshBadgeSource.includes('netRefreshPingBadge()'),

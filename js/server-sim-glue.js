@@ -159,7 +159,7 @@ function tickWorld() {
         // After a respawn the client still reports the death point: ignore it until it
         // matches the respawn point (on receiving the snapshot the client teleports there
         // and starts reporting that position). The threshold is ABOVE the client's teleport
-        // threshold (300, net.js): so once the client is close enough NOT to teleport, we
+        // threshold (300, net-client.js): so once the client is close enough NOT to teleport, we
         // unblock here anyway (no stall).
         if (dist(pl.rx, pl.ry, pl.x, pl.y) < 320) pl.teleHold = false;
       } else if (pl.hasReport) {
