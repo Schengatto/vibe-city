@@ -400,6 +400,30 @@ builtSocket.onopen();
 deliver(builtSocket, { t: 'hoststart', roster: [{ id: 'p1', name: 'Host', shirtIdx: 0 }], state: [] });
 built.advance(100);
 ok(built.posted.some(m => m.type === 'snapshot'), 'built bundle runs the sim');
+built.send({ type: 'arenaPreview' });
+const builtPreview = built.posted.find(m => m.type === 'arenaPreview');
+ok(builtPreview && builtPreview.payload.w > 0 && builtPreview.payload.errors.length === 0, 'built bundle answers arenaPreview without importing scripts');
+
+console.log('arena preview message');
+const previewJson = JSON.stringify({ v: 1, name: 'Preview', size: 'P', seed: 'PRV001', edits: { roads: [], blocks: [], landmarks: [] } });
+const previewHarness = createWorkerHarness({ ARENA_JSON: previewJson, name: 'ARENA0' });
+previewHarness.run('sim-worker.js');
+previewHarness.send({ type: 'arenaPreview' });
+const devPreview = previewHarness.posted.find(m => m.type === 'arenaPreview');
+ok(previewHarness.importedFiles[0] === 'sim-stubs.js' && devPreview && devPreview.payload.w > 0, 'dev worker loads the scripts and answers arenaPreview');
+ok(devPreview.payload.errors.length === 0 && ArrayBuffer.isView(devPreview.payload.grid), 'dev preview payload carries a grid and no errors for an edit-free arena');
+const baseUrlImports = [];
+const baseHarness = createWorkerHarness({ ARENA_JSON: previewJson, name: 'ARENA0', SIM_BASE_URL: 'http://host/js/' });
+const readImported = baseHarness.scope.importScripts;
+baseHarness.scope.importScripts = (...files) => { baseUrlImports.push(...files); readImported(...files.map(file => file.replace('http://host/js/', ''))); };
+baseHarness.run('sim-worker.js');
+baseHarness.send({ type: 'arenaPreview' });
+ok(baseUrlImports.length === SIM_FILES.length + 1 && baseUrlImports.every(file => file.startsWith('http://host/js/')), 'SIM_BASE_URL prefixes every dev script');
+const plainHarness = createWorkerHarness();
+plainHarness.run('sim-worker.js');
+plainHarness.send({ type: 'start', url: 'ws://fake/host', code: 'test', token: 'tok', hostId: 'p1' });
+ok(plainHarness.importedFiles[0] === 'sim-stubs.js' && plainHarness.importedFiles.length === SIM_FILES.length + 1, 'start without SIM_BASE_URL still imports bare script names');
+
 fs.rmSync(TEST_DIST_DIR, { recursive: true, force: true });
 
 console.log(`\n${pass} ok, ${fail} fail`);

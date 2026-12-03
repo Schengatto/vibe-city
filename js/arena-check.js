@@ -86,3 +86,20 @@ function arenaCityErrors() {
     ...arenaUnreachableBlockErrors(),
   ];
 }
+
+const ARENA_PREVIEW_MAX_ERRORS = 20;
+
+function arenaPreviewPayload() {
+  return {
+    w: MAP_W,
+    h: MAP_H,
+    grid: grid.slice(),
+    nodes: nodes.map(node => [node.x / T, node.y / T, node.live !== false]),
+    edges: edges.map(edge => [edge.a, edge.b]),
+    districts: districtGrid.slice(),
+    cols: DISTRICT_COLS,
+    rows: DISTRICT_ROWS,
+    landmarks: landmarks.map(landmark => [landmark.type, landmark.x0, landmark.y0, landmark.x1, landmark.y1]),
+    errors: arenaCityErrors().slice(0, ARENA_PREVIEW_MAX_ERRORS),
+  };
+}
