@@ -84,8 +84,8 @@ console.log('# headers, preflight, routing');
   for (const route of ['/runs/start', '/runs/submit', '/boards']) {
     const preflight = await request('OPTIONS', route);
     ok(preflight.status === 204, `OPTIONS ${route} is 204`);
-    ok(preflight.headers['access-control-allow-methods'] === 'GET, POST, OPTIONS'
-      && preflight.headers['access-control-allow-headers'] === 'content-type'
+    ok(preflight.headers['access-control-allow-methods'] === 'GET, POST, DELETE, OPTIONS'
+      && preflight.headers['access-control-allow-headers'] === 'content-type, authorization'
       && preflight.headers['access-control-max-age'] === '600'
       && preflight.headers['access-control-allow-origin'] === '*', `preflight headers on ${route}`);
   }
@@ -335,6 +335,42 @@ console.log('# registerApiRoute');
   let threw = false;
   try { api.registerApiRoute('GET', '/test-bad', () => ({ ok: true }), 'nope'); } catch { threw = true; }
   ok(threw, 'unknown bucket name refused');
+}
+
+console.log('# id routes, DELETE and error payloads');
+{
+  api.registerApiRoute('GET', '/test-items/:id', (req, res, { params }) => ({ ok: true, id: params.id }), 'boards');
+  api.registerApiRoute('DELETE', '/test-items/:id', (req, res, { params }) => ({ ok: true, deleted: params.id }), 'boards');
+  api.registerApiRoute('DELETE', '/test-removable', (req, res, { params }) => ({ ok: true, params }));
+  api.registerApiRoute('GET', '/test-items/special', () => ({ ok: true, exact: true }));
+  api.registerApiRoute('GET', '/test-invalid', () => ({ ok: false, error: 'invalid_arena', errors: [{ code: 'x', at: [] }], secret: 1 }));
+  api.registerApiRoute('GET', '/test-plain-error', () => ({ ok: false, error: 'rejected', secret: 1 }));
+  const item = await request('GET', '/test-items/abc');
+  ok(item.status === 200 && item.body.id === 'abc', 'id route echoes params.id');
+  ok((await request('GET', '/test-items/')).status === 404, 'empty id segment is not handled');
+  ok((await request('GET', '/test-items/a/b')).status === 404, 'id with a slash is not handled');
+  ok((await request('GET', '/test-items')).status === 404, 'bare prefix without slash is not handled');
+  ok((await request('GET', '/test-items/special')).body.exact === true, 'exact route wins over id route');
+  const removed = await request('DELETE', '/test-items/xyz');
+  ok(removed.status === 200 && removed.body.deleted === 'xyz', 'DELETE reaches an id route handler');
+  const plainDelete = await request('DELETE', '/test-removable');
+  ok(plainDelete.status === 200 && JSON.stringify(plainDelete.body.params) === '{}', 'DELETE on an exact route has empty params');
+  const wrong = await request('POST', '/test-items/abc', { body: {} });
+  ok(wrong.status === 405 && wrong.headers.allow === 'GET, DELETE, OPTIONS', 'id route lists its methods on 405');
+  const idPreflight = await request('OPTIONS', '/test-items/abc');
+  ok(idPreflight.status === 204 && idPreflight.headers['access-control-allow-methods'] === 'GET, POST, DELETE, OPTIONS'
+    && idPreflight.headers['access-control-allow-headers'] === 'content-type, authorization', 'preflight on an id route lists DELETE and authorization');
+  const invalid = await request('GET', '/test-invalid');
+  ok(invalid.status === 422 && invalid.body.error === 'invalid_arena', 'invalid_arena is 422');
+  ok(JSON.stringify(invalid.body.errors) === '[{"code":"x","at":[]}]' && !('secret' in invalid.body), 'errors array passed through, other fields dropped');
+  ok(!('secret' in (await request('GET', '/test-plain-error')).body), 'plain error drops extra fields');
+  const statuses = { invalid_arena: 422, id_collision: 409, owner_full: 429, store_full: 507, busy: 503, check_failed: 503 };
+  ok(Object.entries(statuses).every(([error, status]) => api.ERROR_STATUS[error] === status), 'new error statuses mapped');
+  const arenaBuckets = { arenas: [60, 20], arenaPublish: [3, 3], arenaDelete: [10, 5] };
+  ok(Object.entries(arenaBuckets).every(([name, [perMinute, burst]]) => api.BUCKET_RATES[name]?.perMinute === perMinute
+    && api.BUCKET_RATES[name]?.burst === burst), 'arena rate buckets defined');
+  const lineCount = fs.readFileSync(new URL('./http-api.js', import.meta.url), 'utf8').split('\n').length - 1;
+  ok(lineCount <= 180, `http-api.js within 180 lines (${lineCount})`);
 }
 
 server.close();
