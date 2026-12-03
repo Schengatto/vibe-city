@@ -71,5 +71,6 @@ function explodeCar(c, chain = 0) {
     if (dist(v.x, v.y, c.x, c.y) < 90) asPlayer(v, () => hurtPlayer(28, datan2(v.y - c.y, v.x - c.x)));
   });
   for (const o of [...cars]) if (dist(o.x, o.y, c.x, c.y) < 95) damageCar(o, 26, datan2(o.y - c.y, o.x - c.x), chain + 1);
-  if (player.car === c) { player.car = null; engineGain(0); }
+  if (player.car === c) engineGain(0);
+  eachActivePlayer(v => { if (v.car === c) v.car = null; });
 }
