@@ -31,13 +31,24 @@ function arenaDoorlessLandmarkErrors() {
     .map(landmark => ({ code: 'landmark-no-door', at: [landmark.type, Math.floor(landmark.x0 / PERIOD), Math.floor(landmark.y0 / PERIOD)] }));
 }
 
+const ARENA_TILE_STEPS = [[-1, -1], [0, -1], [1, -1], [-1, 0], [1, 0], [-1, 1], [0, 1], [1, 1]];
+
+function arenaTileInside(x, y) {
+  return x >= 0 && y >= 0 && x < MAP_W && y < MAP_H;
+}
+
 function arenaTileNeighbours(tileIndex) {
-  const x = tileIndex % MAP_W, y = (tileIndex - x) / MAP_W, neighbours = [];
-  if (x > 0) neighbours.push(tileIndex - 1);
-  if (x < MAP_W - 1) neighbours.push(tileIndex + 1);
-  if (y > 0) neighbours.push(tileIndex - MAP_W);
-  if (y < MAP_H - 1) neighbours.push(tileIndex + MAP_W);
-  return neighbours;
+  const x = tileIndex % MAP_W, y = (tileIndex - x) / MAP_W;
+  return ARENA_TILE_STEPS.filter(([dx, dy]) => arenaTileInside(x + dx, y + dy)).map(([dx, dy]) => tileIndex + dy * MAP_W + dx);
+}
+
+function arenaCanSpread(distances, tileIndex) {
+  return distances[tileIndex] < ARENA_MAX_ROAD_DISTANCE;
+}
+
+function arenaUnreachableBuilding(distance, tileIndex) {
+  const x = tileIndex % MAP_W;
+  return distance < 0 && grid[tileIndex] === BUILDING && !inArmyZone(x, (tileIndex - x) / MAP_W);
 }
 
 function arenaRoadDistances() {
@@ -50,7 +61,7 @@ function arenaRoadDistances() {
   }
   for (let head = 0; head < tail; head++) {
     const tileIndex = queue[head];
-    if (distances[tileIndex] === ARENA_MAX_ROAD_DISTANCE) continue;
+    if (!arenaCanSpread(distances, tileIndex)) continue;
     const unvisited = arenaTileNeighbours(tileIndex).filter(next => distances[next] < 0);
     for (const next of unvisited) { distances[next] = distances[tileIndex] + 1; queue[tail++] = next; }
   }
@@ -58,12 +69,10 @@ function arenaRoadDistances() {
 }
 
 function arenaUnreachableBlockErrors() {
-  const distances = arenaRoadDistances();
-  for (let tileIndex = 0; tileIndex < grid.length; tileIndex++) {
-    const x = tileIndex % MAP_W, y = (tileIndex - x) / MAP_W;
-    if (grid[tileIndex] === BUILDING && distances[tileIndex] < 0 && !inArmyZone(x, y)) return [{ code: 'block-unreachable', at: [Math.floor(x / PERIOD), Math.floor(y / PERIOD)] }];
-  }
-  return [];
+  const tileIndex = arenaRoadDistances().findIndex(arenaUnreachableBuilding);
+  if (tileIndex < 0) return [];
+  const x = tileIndex % MAP_W, y = (tileIndex - x) / MAP_W;
+  return [{ code: 'block-unreachable', at: [Math.floor(x / PERIOD), Math.floor(y / PERIOD)] }];
 }
 
 function arenaCityErrors() {

@@ -29,17 +29,20 @@ const facts = loadArena(base).run(`(() => {
   for (let j = 1; j < NY - 1; j++) for (let i = 1; i < NX - 1; i++) corners.push([i, j]);
   const spot = corners.find(([i, j]) => i + 1 < NX - 1 && j + 1 < NY - 1 && clearOfArmy(i - 2, j - 2, i + 3, j + 3));
   const groupRoads = [], patchRoads = [];
+  let hollowCell = null;
   if (spot) {
     const [i0, j0] = spot;
     for (const j of [j0, j0 + 1]) groupRoads.push([id(i0 - 1, j), id(i0, j), 0], [id(i0, j), id(i0 + 1, j), 1], [id(i0 + 1, j), id(i0 + 2, j), 0]);
     for (const i of [i0, i0 + 1]) groupRoads.push([id(i, j0 - 1), id(i, j0), 0], [id(i, j0), id(i, j0 + 1), 1], [id(i, j0 + 1), id(i, j0 + 2), 0]);
     for (const [first, second] of groupRoads) patchRoads.push([first, second, 0]);
+    const nearCorner = nodes[id(i0 - 1, j0 - 1)], farCorner = nodes[id(i0 + 2, j0 + 2)];
+    hollowCell = [Math.round((nearCorner.x + farCorner.x) / 2 / T / PERIOD), Math.round((nearCorner.y + farCorner.y) / 2 / T / PERIOD)];
   }
   const cells = [];
   for (let by = 2; by < DISTRICT_ROWS - 2; by++) for (let bx = 2; bx < DISTRICT_COLS - 2; bx++) cells.push([bx, by]);
   return {
     armyRoad: [armyNode - 1, armyNode, 1],
-    groupRoads, patchRoads,
+    groupRoads, patchRoads, hollowCell,
     railCell: cells.find(([bx, by]) => cellTouchesRail(bx, by)),
     quietCell: cells.find(([bx, by]) => !cellTouchesRail(bx, by)),
   };
@@ -52,6 +55,12 @@ ok(hasError(isolated, 'roads-disconnected'), 'isolating a 2x2 node group gives r
 
 const hollow = errorsOf(arenaDef('G', 'CHK001', { roads: facts.patchRoads }));
 ok(hasError(hollow, 'block-unreachable'), 'dropping the streets of a 3x3 face patch gives block-unreachable ' + JSON.stringify(hollow));
+
+const [hollowX, hollowY] = facts.hollowCell;
+const hollowBlocks = [-1, 0, 1].flatMap(dy => [-1, 0, 1].map(dx => [hollowX + dx, hollowY + dy, 'industrial']));
+const doorlessBank = ['bank', hollowX, hollowY];
+const doorless = errorsOf(arenaDef('G', 'CHK001', { roads: facts.patchRoads, blocks: hollowBlocks, landmarks: [doorlessBank] }));
+ok(hasError(doorless, 'landmark-no-door', doorlessBank), 'a bank in the middle of the hollow patch gives landmark-no-door ' + JSON.stringify(doorless));
 
 const armyEdit = errorsOf(arenaDef('G', 'CHK001', { roads: [facts.armyRoad] }));
 ok(hasError(armyEdit, 'road-on-army', facts.armyRoad), 'a road edit on the army node gives road-on-army ' + JSON.stringify(armyEdit));
