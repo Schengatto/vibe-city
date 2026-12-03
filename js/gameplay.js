@@ -1057,7 +1057,8 @@ function explodeCar(c, chain = 0) {
   });
   // ...and it damages the cars alongside, which can catch fire in turn: chain reaction!
   for (const o of [...cars]) if (dist(o.x, o.y, c.x, c.y) < 95) damageCar(o, 26, datan2(o.y - c.y, o.x - c.x), chain + 1);
-  if (player.car === c) { player.car = null; engineGain(0); }
+  if (player.car === c) engineGain(0);
+  eachActivePlayer(v => { if (v.car === c) v.car = null; });
 }
 
 // ---------- Action score: crimes, explosions and missions ----------
