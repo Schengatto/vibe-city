@@ -106,5 +106,24 @@ ok(run('arenaEditorLoadDraft()') === null, 'corrupt draft loads as null: non-str
 storage.set('arenaDraft', JSON.stringify({ ...filled, name: 5 }));
 ok(run('arenaEditorLoadDraft()') === null, 'corrupt draft loads as null: non-text name');
 
+console.log('draft tolerates live-validated errors');
+const longestKind = run('[...ARENA_DISTRICT_KINDS, ...ARENA_CATEGORY_KINDS].sort((p, q) => q.length - p.length)[0]');
+const everyBlock = [];
+for (let by = 0; by < 27; by++) for (let bx = 0; bx < 27; bx++) everyBlock.push([bx, by, longestKind]);
+const interiorRoads = [];
+for (let row = 1; row < 15; row++) for (let column = 1; column < 14; column++) interiorRoads.push([row * 16 + column, row * 16 + column + 1, 0]);
+const loadStored = value => { storage.set('arenaDraft', JSON.stringify(value)); return run('arenaEditorLoadDraft()'); };
+const withEdits = (edits, extra = {}) => ({ ...filled, ...extra, edits: { ...filled.edits, ...edits } });
+const threeBanks = [['bank', 0, 0], ['bank', 1, 0], ['bank', 2, 0]];
+ok(loadStored(withEdits({ landmarks: threeBanks }, { name: '' })) !== null, 'unnamed draft with 3 same-type landmarks loads');
+ok(loadStored({ ...filled, seed: 'bad seed!' }) !== null, 'draft with a bad seed loads');
+const hugeDraft = { ...filled, size: 'G', edits: { roads: interiorRoads, blocks: everyBlock, landmarks: [] } };
+ok(run('arenaStaticErrors(def)', { def: hugeDraft }).some(error => error.code === 'too-large'), 'huge draft really is too large');
+ok(loadStored(hugeDraft) !== null, 'too-large draft loads');
+ok(loadStored(withEdits({ roads: [[8, 16, 0]] })) === null, 'draft with a ring road edit gives null');
+ok(loadStored(withEdits({ landmarks: [['bank', 99, 0]] })) === null, 'draft with an out-of-bounds landmark gives null');
+ok(loadStored(withEdits({ roads: [[8, 16, 0]] }, { name: '' })) === null, 'bad name plus ring road edit gives null');
+ok(loadStored({ ...filled, seed: 7 }) === null, 'non-text seed gives null');
+
 console.log(`\n${pass} passed, ${fail} failed`);
 process.exit(fail ? 1 : 0);

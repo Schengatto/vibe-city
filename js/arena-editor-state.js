@@ -2,7 +2,7 @@ const ARENA_EDITOR_HISTORY_LIMIT = 200;
 const ARENA_EDITOR_SEED_LENGTH = 8;
 const ARENA_EDITOR_SEED_ALPHABET = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789';
 const ARENA_EDITOR_DRAFT_KEY = 'arenaDraft';
-const ARENA_EDITOR_NAME_PLACEHOLDER = 'draft';
+const ARENA_EDITOR_TOLERATED_ERRORS = ['bad-name', 'bad-seed', 'landmark-too-many', 'too-large'];
 
 function arenaEditorNewDraft(size, seed) {
   return { v: 1, name: '', size, seed, edits: { roads: [], blocks: [], landmarks: [] } };
@@ -95,13 +95,19 @@ function arenaEditorSaveDraft(def) {
   store.set(ARENA_EDITOR_DRAFT_KEY, canonicalArenaJson(def));
 }
 
+function arenaEditorParseJson(text) {
+  try { return JSON.parse(text); } catch { return null; }
+}
+
+function arenaEditorIsLoadableDraft(parsed) {
+  const errors = arenaStaticErrors(parsed);
+  if (!errors.every(error => ARENA_EDITOR_TOLERATED_ERRORS.includes(error.code))) return false;
+  return typeof parsed.name === 'string' && typeof parsed.seed === 'string';
+}
+
 function arenaEditorParseDraft(text) {
-  const parsed = parseArenaJson(text);
-  if (parsed.ok) return parsed.def;
-  if (!parsed.errors.every(error => error.code === 'bad-name')) return null;
-  const raw = JSON.parse(text);
-  const placeholderParse = parseArenaJson(JSON.stringify({ ...raw, name: ARENA_EDITOR_NAME_PLACEHOLDER }));
-  return placeholderParse.ok && typeof raw.name === 'string' ? { ...placeholderParse.def, name: raw.name } : null;
+  const parsed = arenaEditorParseJson(text);
+  return parsed && arenaEditorIsLoadableDraft(parsed) ? JSON.parse(canonicalArenaJson(parsed)) : null;
 }
 
 function arenaEditorLoadDraft() {
