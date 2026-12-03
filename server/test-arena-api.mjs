@@ -3,6 +3,7 @@ import http from 'node:http';
 import os from 'node:os';
 import path from 'node:path';
 import { createRequire } from 'node:module';
+import { loadCity } from './arena-test-kit.mjs';
 
 const require = createRequire(import.meta.url);
 let pass = 0, fail = 0;
@@ -16,7 +17,7 @@ process.env.BOARDS_FILE = path.join(TMP, 'boards.json');
 process.env.TRUST_PROXY = '1';
 
 const arenaStore = require('./arenas.js');
-const { _terminateCityWorker } = require('./arena-validate.js');
+const { _terminateCityWorker, validateArenaText } = require('./arena-validate.js');
 const api = require('./http-api.js');
 require('./arena-api.js');
 
@@ -99,6 +100,19 @@ const wrongType = await request('POST', '/arenas', { rawBody: JSON.stringify(val
 ok(wrongType.status === 415, 'non-JSON content type answers 415');
 const notAnObject = await request('POST', '/arenas', { rawBody: '[1,2]' });
 ok(notAnObject.status === 400, 'JSON array body answers 400');
+
+console.log('# city check rejection');
+const armyNode = loadCity('CROOM1', JSON.stringify(arenaDef('Probe', 'CHK001'))).run('nodes.findIndex(node => !node.live)');
+const armyRoad = [armyNode - 1, armyNode, 1];
+const cityRejectedBody = { edits: { landmarks: [], blocks: [], roads: [armyRoad] }, seed: 'CHK001', size: 'P', name: 'Army road', v: 1 };
+const cityRejectedId = validateArenaText(JSON.stringify(cityRejectedBody)).id;
+ok(JSON.stringify(cityRejectedBody) !== validateArenaText(JSON.stringify(cityRejectedBody)).json, 'the city-rejected body is not in canonical form');
+const storedBefore = arenaStore.list(100).length;
+const cityRejected = await publish(cityRejectedBody);
+ok(cityRejected.status === 422 && cityRejected.body.error === 'invalid_arena', 'an arena the city rejects answers 422 invalid_arena');
+ok(Array.isArray(cityRejected.body.errors) && cityRejected.body.errors.some(error => error.code === 'road-on-army'), 'city rejection reports road-on-army');
+ok((await request('GET', `/arenas/${cityRejectedId}`)).status === 404, 'a city-rejected arena is not stored');
+ok(arenaStore.list(100).length === storedBefore, 'a city-rejected publish leaves the store unchanged');
 
 console.log('# publish rate limit');
 {
