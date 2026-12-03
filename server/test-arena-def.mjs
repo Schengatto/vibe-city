@@ -61,8 +61,8 @@ ok(codesOf(withField('name', 'a\u0007b')).includes('bad-name'), 'control charact
 ok(codesOf(withField('name', 5)).includes('bad-name'), 'non-text name is bad-name');
 ok(parse(withField('name', '\u{1F600}'.repeat(32))).ok, '32 emoji name is accepted');
 ok(codesOf(withField('name', '\u{1F600}'.repeat(33))).includes('bad-name'), '33 emoji name is bad-name');
-ok(codesOf(withField('name', 'evil‮name')).includes('bad-name'), 'bidi override is bad-name');
-ok(codesOf(withField('name', 'zero​width')).includes('bad-name'), 'zero-width space is bad-name');
+ok(codesOf(withField('name', 'evil\u202Ename')).includes('bad-name'), 'bidi override is bad-name');
+ok(codesOf(withField('name', 'zero\u200Bwidth')).includes('bad-name'), 'zero-width space is bad-name');
 ok(codesOf(withField('size', 'X')).includes('bad-size'), 'size X is bad-size');
 ok(codesOf(withField('size', ['P'])).includes('bad-size'), 'array size is bad-size');
 ok(codesOf(withField('seed', 'ab')).includes('bad-seed'), 'seed ab is bad-seed');

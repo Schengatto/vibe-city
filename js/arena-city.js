@@ -11,7 +11,7 @@ function arenaStreetOverride(a, b) {
 }
 
 function arenaDistrictId(kind) {
-  return [MIXED, RESIDENTIAL, INDUSTRIAL, CHINATOWN, PORT][ARENA_DISTRICT_KINDS.indexOf(kind)];
+  return { mixed: MIXED, residential: RESIDENTIAL, industrial: INDUSTRIAL, chinatown: CHINATOWN, port: PORT }[kind];
 }
 
 function arenaKindCat(kind) {

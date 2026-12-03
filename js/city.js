@@ -69,7 +69,7 @@ const AWNING_COLS = ['#c0392b', '#2e86c0', '#27ae60', '#d68910'];
 const BUILD_CAT = 0, PARK_CAT = 1, PLAZA_CAT = 2;
 function blockCat(bx, by) {
   const arenaCat = arenaBlockCat(bx, by); if (arenaCat !== undefined) return arenaCat;
-  const h =hash2(bx + 7, by + 3) % 9, district = cellTouchesRail(bx, by) ? MIXED : districtAt(bx, by);
+  const h = hash2(bx + 7, by + 3) % 9, district = cellTouchesRail(bx, by) ? MIXED : districtAt(bx, by);
   if (h === 0 || h === 6 || (h === 8 && district === RESIDENTIAL)) return PARK_CAT;
   if (h === 3 && district !== INDUSTRIAL && district !== PORT) return PLAZA_CAT;
   return BUILD_CAT;

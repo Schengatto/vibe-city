@@ -38,6 +38,17 @@ ok(!hasEdge(roadOff.run, streetFacts.present), 'road edit 0 removes a present st
 const roadOn = loadArena('PROOM3', arenaDef({}, { roads: [[...streetFacts.absent, 1]] }));
 ok(hasEdge(roadOn.run, streetFacts.absent), 'road edit 1 adds an absent street');
 
+const edgeKeysOf = run => run('edges.map(e => e.a + ":" + e.b)');
+const neighbourEdit = [2, 10, 0];
+const neighbourDef = arenaDef({}, { roads: [neighbourEdit] });
+const plainKeys = new Set(edgeKeysOf(plain.run));
+const firstKeys = edgeKeysOf(loadArena('PROOM3', neighbourDef).run);
+const secondKeys = edgeKeysOf(loadArena('PROOM4', neighbourDef).run);
+const changedKeys = [...plainKeys].filter(key => !firstKeys.includes(key)).concat(firstKeys.filter(key => !plainKeys.has(key)));
+const sideEffects = changedKeys.filter(key => key !== '2:10');
+ok(sideEffects.length > 0, 'a road edit can also change a neighbouring street (accepted behaviour)');
+ok(JSON.stringify(firstKeys) === JSON.stringify(secondKeys), 'the neighbouring side effect is identical on every load');
+
 const [parkCell, chinaCell] = plain.run(`(() => {
   const cells = [];
   for (let by = 2; by < DISTRICT_ROWS - 2; by++) for (let bx = 2; bx < DISTRICT_COLS - 2; bx++) if (!cellTouchesRail(bx, by)) cells.push([bx, by]);
