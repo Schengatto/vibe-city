@@ -3,6 +3,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import runtime from './sim-runtime.js';
 import stubs from '../js/sim-stubs.js';
+import { readGameplaySource } from './render-test-kit.mjs';
 
 const { BUNDLE, JS_DIR } = runtime;
 
@@ -187,7 +188,7 @@ const burning = run(`(() => {
   return toasts.slice();
 })()`);
 ok(burning[0] === run("t('run.burning')") && burning[1] === run("t('veh.burning')"), 'a burning vehicle warns that the run ends, instead of saying to get out');
-const gameplaySource = fs.readFileSync(path.join(JS_DIR, 'gameplay.js'), 'utf8');
+const gameplaySource = readGameplaySource();
 ok(gameplaySource.includes('if (inShiftRun()) endShiftOnVehicleLoss();'), 'the main update checks for the lost vehicle in shift runs');
 
 console.log('6) shift panel rows and launch');

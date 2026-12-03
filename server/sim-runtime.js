@@ -19,13 +19,13 @@ const vm = require('node:vm');
 // The sim sources live in ../js during development; the deploy copies them into ./sim (see
 // deploy-vps.sh / Dockerfile), so we try ./sim first and then ../js.
 const SIM_DIRS = [path.resolve(__dirname, 'sim'), path.resolve(__dirname, '..', 'js')];
-const JS_DIR = SIM_DIRS.find(d => fs.existsSync(path.join(d, 'gameplay.js')));
+const JS_DIR = SIM_DIRS.find(d => fs.existsSync(path.join(d, 'gameplay-loop.js')));
 if (!JS_DIR) throw new Error('sim-runtime: sorgenti della simulazione non trovati in ' + SIM_DIRS.join(' | '));
 
 // The browser's load order minus input/render/audio/ui/net, plus the glue. i18n.js is needed
 // because the sim calls t()/tList() (pedestrian speech bubbles, and messages that locally end
 // up in toasts): without it the bundle does not run.
-const SIM_FILES = ['dmath.js', 'core.js', 'mutators.js', 'i18n.js', 'arena-def.js', 'arena-rules.js', 'arena-city.js', 'arena-check.js', 'city.js', 'race-track.js', 'train.js', 'entities.js', 'game-events.js', 'job-ladder.js', 'job-ladder-sim.js', 'missions.js', 'patrol-ladder.js', 'patrol-crooks.js', 'patrol-getaway.js', 'patrol-mission.js', 'army.js', 'survival.js', 'gameplay.js', 'snapshot-codec.js', 'snapshot-delta.js', 'server-sim-glue.js'];
+const SIM_FILES = ['dmath.js', 'core.js', 'mutators.js', 'i18n.js', 'arena-def.js', 'arena-rules.js', 'arena-city.js', 'arena-check.js', 'city.js', 'race-track.js', 'train.js', 'entities.js', 'game-events.js', 'job-ladder.js', 'job-ladder-sim.js', 'missions.js', 'patrol-ladder.js', 'patrol-crooks.js', 'patrol-getaway.js', 'patrol-mission.js', 'army.js', 'survival.js', 'gameplay-player.js', 'gameplay-driving.js', 'gameplay-peds.js', 'gameplay-cops-robbers.js', 'gameplay-traffic.js', 'gameplay-police-cars.js', 'gameplay-car-collisions.js', 'gameplay-bullets.js', 'gameplay-car-damage.js', 'gameplay-score.js', 'gameplay-survival.js', 'gameplay-down.js', 'gameplay-population.js', 'gameplay-fx.js', 'gameplay-pickups.js', 'gameplay-loop.js', 'snapshot-codec.js', 'snapshot-delta.js', 'server-sim-glue.js'];
 const BUNDLE = SIM_FILES
   .map(f => `\n//# ${f} ------------------------------------------------------------\n` + fs.readFileSync(path.join(JS_DIR, f), 'utf8'))
   .join('\n');
@@ -51,4 +51,6 @@ function accumulateSimTime(accumulatorMs, elapsedMs) {
   return accumulatorMs + Math.min(elapsedMs, MAX_CATCHUP_MS);
 }
 
-module.exports = { createRoomSim, accumulateSimTime, MAX_CATCHUP_MS, BUNDLE, SIM_FILES, JS_DIR };
+const GAMEPLAY_FILES = SIM_FILES.filter(file => file.startsWith('gameplay-'));
+
+module.exports = { createRoomSim, GAMEPLAY_FILES, accumulateSimTime, MAX_CATCHUP_MS, BUNDLE, SIM_FILES, JS_DIR };

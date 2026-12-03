@@ -1,7 +1,7 @@
 import vm from 'node:vm';
 import runtime from './sim-runtime.js';
 import stubs from '../js/sim-stubs.js';
-import { readSource, extractTopLevel, createRecordingContext } from './render-test-kit.mjs';
+import { readSource, readGameplaySource, extractTopLevel, createRecordingContext } from './render-test-kit.mjs';
 const { BUNDLE } = runtime;
 let pass = 0, fail = 0;
 const ok = (cond, msg) => { if (cond) { pass++; console.log('  OK ', msg); } else { fail++; console.log('  XX FAIL:', msg); } };
@@ -227,7 +227,7 @@ const kerbParking = loadSim('PVEH08').run(`(() => {
 })()`);
 ok(kerbParking.found > 0 && kerbParking.nearest >= kerbParking.clearance, `a parked saloon keeps ${kerbParking.clearance} px from a bus (nearest ${kerbParking.nearest.toFixed(1)}, ${kerbParking.found} spots)`);
 
-const gameplaySource = readSource('gameplay.js');
+const gameplaySource = readGameplaySource();
 const plainCarGuard = '!c.livery && !c.isBike && !c.isTaxi';
 const spawnerLines = name => gameplaySource.split('\n').filter(line => line.includes(`${name}(c)`));
 for (const dresser of ['makeTaxi', 'makeDeliveryMoto']) {

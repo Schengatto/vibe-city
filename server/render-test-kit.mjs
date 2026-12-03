@@ -1,9 +1,11 @@
 import fs from 'node:fs';
 import path from 'node:path';
+import runtime from './sim-runtime.js';
 
 const JS_DIR = path.join(import.meta.dirname, '..', 'js');
 
 export const readSource = file => fs.readFileSync(path.join(JS_DIR, file), 'utf8').replace(/\r\n/g, '\n');
+export const readGameplaySource = () => runtime.GAMEPLAY_FILES.map(readSource).join('\n');
 
 export function extractTopLevel(source, name) {
   const start = source.search(new RegExp(`^(function ${name}\\(|const ${name}\\b)`, 'm'));

@@ -1,7 +1,7 @@
 import fs from 'node:fs';
 import vm from 'node:vm';
 import assert from 'node:assert/strict';
-import { readSource } from './render-test-kit.mjs';
+import { readSource, readGameplaySource } from './render-test-kit.mjs';
 
 let pass = 0, fail = 0;
 const ok = (cond, msg) => { if (cond) { pass++; console.log('  OK ', msg); } else { fail++; console.log('  XX FAIL:', msg); } };
@@ -41,7 +41,7 @@ const steps = samples.map((sample, i) => [sample, samples[(i + 1) % samples.leng
 ok(steps.every(([a, b]) => Math.abs(a.r - b.r) <= MAX_CHANNEL_STEP && Math.abs(a.g - b.g) <= MAX_CHANNEL_STEP && Math.abs(a.b - b.b) <= MAX_CHANNEL_STEP), 'ambient is continuous including the wrap');
 ok(samples.every(s => s.r >= 70 && s.g >= 85 && s.b >= 120), 'ambient never goes darker than night');
 
-const gameplay = readSource('gameplay.js');
+const gameplay = readGameplaySource();
 const updateBody = gameplay.slice(gameplay.search(/^function update\(\) \{/m));
 ok(updateBody.indexOf('matchElapsedFrames++') > 0 && updateBody.indexOf('matchElapsedFrames++') < updateBody.indexOf('gameMinutes > 0'), 'update increments matchElapsedFrames before the timed branch');
 

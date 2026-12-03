@@ -52,7 +52,11 @@ const FX_DRAW = /\bfx(Rnd|Rndi|Pick|Random)\(/;
 ok(!SHARED_STREAM_DRAW.test('fxRnd(0, 1) + fxRndi(0, 1) + fxPick([1]) + fxRandom()'), 'the shared-stream pattern does not match the fx helpers');
 ok(SHARED_STREAM_DRAW.test('rnd(0, 1)') && SHARED_STREAM_DRAW.test('a + pick(list)') && SHARED_STREAM_DRAW.test('Math.random()'), 'the shared-stream pattern matches rnd, pick and Math.random');
 const FX_FUNCTIONS = {
-  'gameplay.js': ['spawnBlood', 'spawnSparks', 'spawnMuzzle', 'spawnExplosion', 'pedSay', 'updateBurningCars', 'updateCoins', 'updateCamera'],
+  'gameplay-fx.js': ['spawnBlood', 'spawnSparks', 'spawnMuzzle', 'spawnExplosion'],
+  'gameplay-peds.js': ['pedSay'],
+  'gameplay-car-damage.js': ['updateBurningCars'],
+  'gameplay-pickups.js': ['updateCoins'],
+  'gameplay-loop.js': ['updateCamera'],
   'missions.js': ['updateFires'],
   'army.js': ['updateRockets'],
 };

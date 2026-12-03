@@ -1,12 +1,12 @@
 import vm from 'node:vm';
-import { readSource } from './render-test-kit.mjs';
+import { readSource, readGameplaySource } from './render-test-kit.mjs';
 import runtime from './sim-runtime.js';
 
 let pass = 0, fail = 0;
 const ok = (cond, msg) => { if (cond) { pass++; console.log('  OK ', msg); } else { fail++; console.log('  XX FAIL:', msg); } };
 
 const mutatorsSource = readSource('mutators.js');
-const gameplay = readSource('gameplay.js');
+const gameplay = readGameplaySource();
 const missions = [readSource('missions.js'), readSource('patrol-mission.js')].join('\n');
 const serverSimGlue = readSource('server-sim-glue.js');
 const indexHtml = readSource('../index.html');
@@ -27,11 +27,11 @@ ok(vm.runInContext('Object.isFrozen(TUNING_DEFAULTS)', context), 'TUNING_DEFAULT
 ok(!vm.runInContext('Object.isFrozen(TUNING)', context), 'TUNING is mutable');
 ok(vm.runInContext('TUNING !== TUNING_DEFAULTS', context), 'TUNING is a separate copy of the defaults');
 
-ok(!/COP_RANGE/.test(gameplay), 'gameplay.js no longer defines or reads COP_RANGE');
-ok(!gameplay.includes('0.0016'), 'gameplay.js no longer hardcodes the heat decay');
-ok(!gameplay.includes('rndi(42, 66)'), 'gameplay.js no longer hardcodes the cop fire cooldown');
-ok(!gameplay.includes('26 * nP'), 'gameplay.js no longer hardcodes the civilian cap');
-ok(!gameplay.includes('14 * nP && frame % 12'), 'gameplay.js no longer hardcodes the traffic cap');
+ok(!/COP_RANGE/.test(gameplay), 'the gameplay files no longer defines or reads COP_RANGE');
+ok(!gameplay.includes('0.0016'), 'the gameplay files no longer hardcodes the heat decay');
+ok(!gameplay.includes('rndi(42, 66)'), 'the gameplay files no longer hardcodes the cop fire cooldown');
+ok(!gameplay.includes('26 * nP'), 'the gameplay files no longer hardcodes the civilian cap');
+ok(!gameplay.includes('14 * nP && frame % 12'), 'the gameplay files no longer hardcodes the traffic cap');
 ok(gameplay.includes('nCiv < TUNING.civilianCap * nP && frame % TUNING.civilianSpawnEvery === 0'), 'civilian spawning reads TUNING');
 ok(gameplay.includes('nTraf < TUNING.trafficCap * nP && frame % TUNING.trafficSpawnEvery === 0'), 'traffic spawning reads TUNING');
 ok(gameplay.includes('d < TUNING.copRange'), 'cop range reads TUNING.copRange');
