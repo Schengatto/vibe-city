@@ -13,27 +13,27 @@ function arenaEditorStart(def) {
   if (previous) clearTimeout(previous.previewTimer);
   arenaEditorSession = arenaEditorNewSession(def, previous);
   arenaEditorSaveDraft(def);
-  arenaEditorMarkPreviewPending(arenaEditorSession);
-  arenaEditorSendPreview(arenaEditorSession);
+  arenaEditorQueuePreview(arenaEditorSession, 0);
   arenaEditorRenderPanel();
 }
 
-function arenaEditorMarkPreviewPending(session) {
+function arenaEditorQueuePreview(session, delayMs) {
   session.previewTicket++;
-  session.previewState = 'pending';
   clearTimeout(session.previewTimer);
   session.previewTimer = null;
-}
-
-function arenaEditorSchedulePreview(session) {
-  arenaEditorMarkPreviewPending(session);
-  session.previewTimer = setTimeout(() => arenaEditorSendPreview(session), ARENA_EDITOR_PREVIEW_DELAY_MS);
+  if (!arenaEditorPreviewAllowed(arenaEditorCurrentDef(session))) {
+    session.previewState = 'blocked';
+    return;
+  }
+  session.previewState = 'pending';
+  if (delayMs) session.previewTimer = setTimeout(() => arenaEditorSendPreview(session), delayMs);
+  else arenaEditorSendPreview(session);
 }
 
 function arenaEditorSendPreview(session) {
   session.previewTimer = null;
   const ticket = session.previewTicket;
-  arenaPreviewRequest(arenaEditorCurrentDef(session)).then(
+  arenaPreviewRequest(arenaEditorPreviewDef(arenaEditorCurrentDef(session))).then(
     payload => arenaEditorPreviewArrived(session, ticket, payload),
     reason => arenaEditorPreviewFailed(session, ticket, reason),
   );
@@ -62,7 +62,7 @@ function arenaEditorReplaceHistory(history) {
   session.status = '';
   arenaEditorSaveDraft(history.present);
   session.staticErrors = arenaStaticErrors(history.present);
-  arenaEditorSchedulePreview(session);
+  arenaEditorQueuePreview(session, ARENA_EDITOR_PREVIEW_DELAY_MS);
   arenaEditorRenderPanel();
 }
 
@@ -89,8 +89,10 @@ function arenaEditorRename(name) {
   const renamed = arenaEditorApply(arenaEditorCurrentDef(session), { type: 'name', name });
   session.history = { ...session.history, present: renamed };
   session.serverErrors = [];
+  session.status = '';
   session.staticErrors = arenaStaticErrors(renamed);
   arenaEditorSaveDraft(renamed);
+  if (session.previewState === 'blocked') arenaEditorQueuePreview(session, ARENA_EDITOR_PREVIEW_DELAY_MS);
   arenaEditorRenderPanel();
 }
 
@@ -107,12 +109,14 @@ function arenaEditorPublishClick() {
   session.publishing = true;
   session.status = t('arenaedit.publishing');
   arenaEditorRenderPanel();
-  arenaPublishSend(arenaEditorCurrentDef(session)).then(result => arenaEditorPublishDone(session, result));
+  const sentDef = arenaEditorCurrentDef(session);
+  arenaPublishSend(sentDef).then(result => arenaEditorPublishDone(session, result, sentDef));
 }
 
-function arenaEditorPublishDone(session, result) {
+function arenaEditorPublishDone(session, result, sentDef) {
   session.publishing = false;
-  if (result.ok) session.status = t(result.existing ? 'arenaedit.alreadyPublished' : 'arenaedit.published', { id: result.id });
+  if (arenaEditorCurrentDef(session) !== sentDef) session.status = '';
+  else if (result.ok) session.status = t(result.existing ? 'arenaedit.alreadyPublished' : 'arenaedit.published', { id: result.id });
   else {
     session.serverErrors = result.errors || [];
     session.status = arenaEditorErrorText(result.error);

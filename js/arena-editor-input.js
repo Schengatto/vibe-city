@@ -52,8 +52,8 @@ function arenaEditorZoomCentre(factor) {
 function arenaEditorBindMouse(canvas) {
   const pointAt = event => arenaEditorCanvasPoint(canvas, event.clientX, event.clientY);
   canvas.addEventListener('mousedown', event => { if (event.button === 0) arenaEditorPointerDown(pointAt(event)); });
-  addEventListener('mousemove', event => arenaEditorPointerMove(pointAt(event)));
-  addEventListener('mouseup', event => arenaEditorPointerUp(pointAt(event)));
+  addEventListener('mousemove', event => { if (arenaEditorPointer) arenaEditorPointerMove(pointAt(event)); });
+  addEventListener('mouseup', event => { if (arenaEditorPointer) arenaEditorPointerUp(pointAt(event)); });
   canvas.addEventListener('wheel', event => {
     event.preventDefault();
     const point = pointAt(event);

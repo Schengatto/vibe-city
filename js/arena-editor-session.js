@@ -24,7 +24,24 @@ function arenaEditorCurrentDef(session) {
   return session.history.present;
 }
 
-const arenaEditorEdgeKey = (a, b) => Math.min(a, b) + ':' + Math.max(a, b);
+const ARENA_EDITOR_PREVIEW_NAME = 'Arena';
+
+function arenaEditorPreviewDef(def) {
+  return arenaNameErrors(def.name).length ? { ...def, name: ARENA_EDITOR_PREVIEW_NAME } : def;
+}
+
+function arenaEditorPreviewAllowed(def) {
+  return arenaStaticErrors(arenaEditorPreviewDef(def)).length === 0;
+}
+
+function arenaEditorPayloadFits(session) {
+  const payload = session.payload;
+  if (!payload) return false;
+  const [width, height] = MAP_DIMS[arenaEditorCurrentDef(session).size];
+  return payload.w === width && payload.h === height;
+}
+
+const arenaEditorEdgeKey =(a, b) => Math.min(a, b) + ':' + Math.max(a, b);
 
 function arenaEditorRoadIsOn(def, payload, a, b) {
   const key = arenaEditorEdgeKey(a, b);
@@ -65,7 +82,7 @@ const ARENA_EDITOR_TAP_ACTIONS = {
 
 function arenaEditorTapAction(session, tx, ty) {
   const def = arenaEditorCurrentDef(session);
-  if (!session.payload) return null;
+  if (!arenaEditorPayloadFits(session)) return null;
   if (session.tool === 'erase') {
     const target = arenaEditorEraseTarget(def, session.payload, tx, ty);
     return target && { type: 'erase', target };
@@ -81,7 +98,13 @@ function arenaEditorVisibleErrors(session) {
   const nameEmpty = !def.name.trim();
   const staticErrors = session.staticErrors.filter(error => !(nameEmpty && error.code === 'bad-name'));
   const cityErrors = session.payload ? session.payload.errors : [];
-  return [...staticErrors, ...cityErrors, ...session.serverErrors];
+  const seen = new Set();
+  return [...staticErrors, ...cityErrors, ...session.serverErrors].filter(error => {
+    const key = error.code + JSON.stringify(error.at);
+    if (seen.has(key)) return false;
+    seen.add(key);
+    return true;
+  });
 }
 
 function arenaEditorPublishBlocked(session) {

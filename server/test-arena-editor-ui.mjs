@@ -156,8 +156,56 @@ console.log('publish gating');
   const storedDraft = JSON.stringify({ v: 1, name: 'Rocca', size: 'P', seed: 'ab', edits: { roads: [], blocks: [], landmarks: [] } });
   const editor = createEditor({ storedDraft });
   editor.$('#mpArenaEditBtn').onclick();
-  await editor.resolvePreview();
   ok(editor.def().seed === 'ab' && editor.$('#arenaEditorPublish').disabled && editor.errorTexts().includes('<arenaerr.bad_seed>'), 'publish disabled with static errors');
+  ok(editor.calls.previews.length === 0 && editor.$('#arenaEditorStatus').textContent !== '<arenaedit.previewPending>', 'a def with static errors requests no preview');
+}
+
+console.log('preview with unnamed drafts');
+{
+  const editor = createEditor();
+  editor.$('#mpArenaEditBtn').onclick();
+  await editor.resolvePreview();
+  editor.tap(88, 64);
+  editor.flushTimers();
+  const sent = editor.calls.previews[1].def, present = editor.def();
+  ok(present.name === '' && sent.name.trim().length > 0 && sent.size === present.size && sent.seed === present.seed && same(sent.edits, present.edits),
+    'an empty name still previews the edits with a placeholder name');
+}
+{
+  const editor = createEditor();
+  editor.$('#mpArenaEditBtn').onclick();
+  await editor.resolvePreview();
+  editor.$('#arenaEditorSizeG').onclick();
+  const sent = editor.calls.previews[1].def;
+  ok(sent.size === 'G' && sent.name.trim().length > 0, 'a size change previews the new size');
+  await editor.resolvePreview();
+  editor.tap(88, 64);
+  ok(editor.def().edits.roads.length === 0, 'taps are ignored while the payload size differs from the draft size');
+}
+{
+  const editor = createEditor();
+  editor.$('#mpArenaEditBtn').onclick();
+  editor.typeName('Rocca');
+  await editor.resolvePreview();
+  const publish = editor.$('#arenaEditorPublish');
+  editor.tap(88, 64);
+  editor.flushTimers();
+  editor.tap(88, 64);
+  editor.flushTimers();
+  editor.calls.previews[1].resolve(latticePayload());
+  await settle();
+  ok(publish.disabled && editor.$('#arenaEditorStatus').textContent === '<arenaedit.previewPending>', 'a payload for older edits keeps the state pending');
+  await editor.resolvePreview();
+  const previewCount = editor.calls.previews.length;
+  editor.typeName('Rocca nuova');
+  ok(!publish.disabled && editor.calls.previews.length === previewCount && editor.timers.size === 0, 'a rename keeps the ready preview and requests none');
+}
+{
+  const editor = createEditor();
+  editor.$('#mpArenaEditBtn').onclick();
+  const duplicated = { code: 'landmark-no-room', at: ['edits', 'landmarks', 0] };
+  await editor.resolvePreview({ ...latticePayload(), errors: [duplicated, { ...duplicated }] });
+  ok(editor.errorTexts().filter(text => text === '<arenaerr.landmark_no_room>').length === 1, 'the error list shows each code and position once');
 }
 
 console.log('publishing');
@@ -169,6 +217,21 @@ console.log('publishing');
   editor.$('#arenaEditorPublish').onclick();
   await settle();
   ok(editor.errorTexts().includes('<arenaerr.roads_disconnected>') && editor.$('#arenaEditorStatus').textContent === '<arenaerr.invalid_arena>', '422 result fills error list');
+  editor.typeName('Rocca nuova');
+  ok(editor.$('#arenaEditorStatus').textContent !== '<arenaerr.invalid_arena>' && !editor.errorTexts().length, 'a rename clears the publish status and server errors');
+}
+{
+  let answer;
+  const editor = createEditor({ publishAnswer: () => new Promise(resolve => { answer = resolve; }) });
+  editor.$('#mpArenaEditBtn').onclick();
+  editor.typeName('Rocca');
+  await editor.resolvePreview();
+  editor.$('#arenaEditorPublish').onclick();
+  editor.tap(88, 64);
+  answer({ ok: false, error: 'invalid_arena', errors: [{ code: 'roads-disconnected', at: 9 }] });
+  await settle();
+  ok(!editor.errorTexts().includes('<arenaerr.roads_disconnected>') && editor.$('#arenaEditorStatus').textContent !== '<arenaerr.invalid_arena>',
+    'a publish result for an older def is ignored');
 }
 {
   const editor = createEditor();
