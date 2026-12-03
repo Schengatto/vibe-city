@@ -1,7 +1,7 @@
 import vm from 'node:vm';
 import runtime from './sim-runtime.js';
 import stubs from '../js/sim-stubs.js';
-import { readSource, readGameplaySource, extractTopLevel, createRecordingContext } from './render-test-kit.mjs';
+import { readSource, readRenderSource, readGameplaySource, extractTopLevel, createRecordingContext } from './render-test-kit.mjs';
 const { BUNDLE } = runtime;
 let pass = 0, fail = 0;
 const ok = (cond, msg) => { if (cond) { pass++; console.log('  OK ', msg); } else { fail++; console.log('  XX FAIL:', msg); } };
@@ -155,7 +155,7 @@ const remoteCarColH = remoteDecoder.run(`(() => {
 ok(remoteCarColH.saloon === 13 && remoteCarColH.bus === 15 && remoteCarColH.bike === 8, `remote player car colH follows vehicle change (${JSON.stringify(remoteCarColH)})`);
 ok(!extractTopLevel(netSource, 'netApplyRemote').includes('colH: 13'), 'netApplyRemote has no fixed colH');
 
-const renderSource = readSource('render.js');
+const renderSource = readRenderSource();
 const RENDER_DECLARATIONS = ['shade', 'roundRect', 'bodyPaint', 'drawTyres', 'drawGlassGlint', 'GLASS_COLOR', 'fillPolygon', 'tracePolygon',
   'drawSaloonCabin', 'drawVanCabin', 'drawBusCabin', 'drawLorryCabin', 'drawSpiderCockpit', 'drawCarLights', 'BRAKE_DECELERATION', 'DENT_CORNER_RADIUS', 'drawCarDents', 'drawCar'];
 function loadCarRenderer() {

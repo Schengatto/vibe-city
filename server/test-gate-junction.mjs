@@ -1,7 +1,7 @@
 import vm from 'node:vm';
 import runtime from './sim-runtime.js';
 import stubs from '../js/sim-stubs.js';
-import { readSource, extractTopLevel } from './render-test-kit.mjs';
+import { readSource, readRenderSource, extractTopLevel } from './render-test-kit.mjs';
 const { BUNDLE } = runtime;
 
 let pass = 0, fail = 0;
@@ -10,7 +10,7 @@ const ok = (cond, msg) => { if (cond) { pass++; console.log('  OK ', msg); } els
 const SEEDS_PER_SIZE = 30;
 const CODES = ['P', 'M', 'G'].flatMap(size => Array.from({ length: SEEDS_PER_SIZE }, (_, k) => `${size}JOG${k}`));
 const LEAVING_CARS_PER_SEED = 200;
-const DRAW_TRAFFIC_LIGHTS = extractTopLevel(readSource('render.js'), 'drawTrafficLights');
+const DRAW_TRAFFIC_LIGHTS = extractTopLevel(readRenderSource(), 'drawTrafficLights');
 
 function loadCity(code) {
   const sandbox = stubs.makeSimStubs(code, 900, { setTimeout, clearTimeout, setInterval, clearInterval });

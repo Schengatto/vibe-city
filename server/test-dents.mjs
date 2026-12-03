@@ -3,7 +3,7 @@ import path from 'node:path';
 import vm from 'node:vm';
 import runtime from './sim-runtime.js';
 import stubs from '../js/sim-stubs.js';
-import { readSource, readGameplaySource, extractTopLevel, createRecordingContext } from './render-test-kit.mjs';
+import { readSource, readRenderSource, readGameplaySource, extractTopLevel, createRecordingContext } from './render-test-kit.mjs';
 const { BUNDLE } = runtime;
 let pass = 0, fail = 0;
 const ok = (cond, msg) => { if (cond) { pass++; console.log('  OK ', msg); } else { fail++; console.log('  XX FAIL:', msg); } };
@@ -141,7 +141,7 @@ for (const file of callFiles) {
 }
 ok(callCount >= 9 && undirectedCalls.length === 0, `every damageCar call passes a direction (${callCount} calls) ${undirectedCalls.join(' | ')}`);
 
-const renderSource = readSource('render.js');
+const renderSource = readRenderSource();
 const gameplaySource = readGameplaySource();
 function loadDentRenderer() {
   const recorder = createRecordingContext();

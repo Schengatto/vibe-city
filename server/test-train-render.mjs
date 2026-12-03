@@ -1,7 +1,7 @@
 import vm from 'node:vm';
 import runtime from './sim-runtime.js';
 import stubs from '../js/sim-stubs.js';
-import { readSource, extractTopLevel, createRecordingContext } from './render-test-kit.mjs';
+import { readSource, readRenderSource, extractTopLevel, createRecordingContext } from './render-test-kit.mjs';
 const { BUNDLE } = runtime;
 
 let pass = 0, fail = 0;
@@ -9,7 +9,7 @@ const ok = (cond, msg) => { if (cond) { pass++; console.log('  OK ', msg); } els
 
 const CODES = ['PTRN0', 'PTRN1', 'MTRN0', 'GTRN0'];
 const CHUNK = 1024, T = 32;
-const RENDER_SOURCE = readSource('render.js');
+const RENDER_SOURCE = readRenderSource();
 const RENDER_HELPERS = [
   extractTopLevel(RENDER_SOURCE, 'roundRect'),
   extractTopLevel(RENDER_SOURCE, 'clipOutTiles'),

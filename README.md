@@ -202,7 +202,8 @@ js/                   14 classic scripts, loaded in order (shared global scope)
   entities.js         vehicles, pedestrians, weapons
   gameplay-*.js       player, driving, police, combat, population, main update loop
   missions.js army.js jobs, barracks
-  render.js audio.js  drawing and sound
+  render-*.js         drawing
+  audio.js            sound
   input.js ui.js      controls, menus, game loop
   net.js              client networking
   i18n.js save.js     translations, saved games
@@ -216,7 +217,7 @@ The server runs the *same* simulation code as the browser: `server/sim-runtime.j
 of those client scripts into a single `vm` context per room, with the render, audio, UI, input and
 network layers stubbed out. Gameplay therefore cannot drift between client and server — but it does
 mean **a new file used by the simulation must be added to `SIM_FILES`** in `server/sim-runtime.js`,
-and that simulation code must never call into `render.js`, `audio.js`, `ui.js` or `input.js`.
+and that simulation code must never call into the `render-*.js` files, `audio.js`, `ui.js` or `input.js`.
 
 ## Tests
 

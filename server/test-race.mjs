@@ -1,7 +1,7 @@
 import vm from 'node:vm';
 import fs from 'node:fs';
 import path from 'node:path';
-import { readSource, readGameplaySource, extractTopLevel } from './render-test-kit.mjs';
+import { readSource, readRenderSource, readGameplaySource, extractTopLevel } from './render-test-kit.mjs';
 
 const RACE_SCRIPTS = ['race-store.js', 'race-ghosts.js', 'race-world.js', 'race-hud.js', 'race.js', 'race-panel.js'];
 let pass = 0, fail = 0;
@@ -176,9 +176,9 @@ ok(startBody.includes('raceTrack(raceGraphFromCity(), config.roomCode, config.ra
 const runSource = readSource('run.js');
 ok(runSource.includes('lowerIsBetter') && extractTopLevel(runSource, 'finishRun').includes('runBeats(result.mode, result.score, target.score)'), 'run.js honours lowerIsBetter in the target check');
 ok(readGameplaySource().includes("runConfig.mode === 'race') updateRace();"), 'gameplay update ticks the race');
-ok(readSource('render.js').includes("if (typeof drawRace === 'function') drawRace();"), 'render draws the race overlay');
+ok(readRenderSource().includes("if (typeof drawRace === 'function') drawRace();"), 'render draws the race overlay');
 const gameplaySource = readGameplaySource();
-ok(!gameplaySource.includes("'racer'") && !readSource('render.js').includes("'racer'"), 'no AI racer special case is left in gameplay or render');
+ok(!gameplaySource.includes("'racer'") && !readRenderSource().includes("'racer'"), 'no AI racer special case is left in gameplay or render');
 ok(startBody.includes("makeRaceGhosts(config.ghost === 'pb' ? raceGhostRuns(id) : [], car)") && !startBody.includes('cars.push(...'), 'race start races against the stored ghosts only, no AI cars');
 const positionKeys = ['race.position', 'race.stat.position', 'race.ghost.rank'];
 ok(extractTopLevel(readSource('race-panel.js'), 'launchSelectedRace').includes('RACE_CATALOGUE[racePickTrack].code'), 'the picker launches the room code of the selected catalogue race');

@@ -1,0 +1,121 @@
+const WORLD_CHUNK = 1024;
+const WORLD_CHUNKS_X = Math.ceil(WORLD_W / WORLD_CHUNK);
+const WORLD_CHUNKS_Y = Math.ceil(WORLD_H / WORLD_CHUNK);
+const worldChunks = new Map();
+
+function bakeWorldChunk(cx, cy) {
+  const cv = document.createElement('canvas');
+  cv.width = WORLD_CHUNK; cv.height = WORLD_CHUNK;
+  const cctx = cv.getContext('2d');
+  const _ctx = ctx, _camX = camX, _camY = camY, _vw = vw, _vh = vh;
+  ctx = cctx; camX = cx * WORLD_CHUNK; camY = cy * WORLD_CHUNK; vw = WORLD_CHUNK; vh = WORLD_CHUNK;
+  drawWorldStatic();
+  ctx = _ctx; camX = _camX; camY = _camY; vw = _vw; vh = _vh;
+  return cv;
+}
+function worldChunkAt(cx, cy) {
+  const key = cx + ',' + cy;
+  let cv = worldChunks.get(key);
+  if (!cv) { cv = bakeWorldChunk(cx, cy); worldChunks.set(key, cv); }
+  return cv;
+}
+function drawWorld() {
+  const cx0 = Math.max(0, Math.floor(camX / WORLD_CHUNK));
+  const cy0 = Math.max(0, Math.floor(camY / WORLD_CHUNK));
+  const cx1 = Math.min(WORLD_CHUNKS_X - 1, Math.floor((camX + vw) / WORLD_CHUNK));
+  const cy1 = Math.min(WORLD_CHUNKS_Y - 1, Math.floor((camY + vh) / WORLD_CHUNK));
+  for (let cy = cy0; cy <= cy1; cy++) for (let cx = cx0; cx <= cx1; cx++)
+    ctx.drawImage(worldChunkAt(cx, cy), Math.floor(cx * WORLD_CHUNK - camX), Math.floor(cy * WORLD_CHUNK - camY));
+  prefetch: for (let cy = cy0 - 1; cy <= cy1 + 1; cy++)
+    for (let cx = cx0 - 1; cx <= cx1 + 1; cx++) {
+      if (cx < 0 || cy < 0 || cx >= WORLD_CHUNKS_X || cy >= WORLD_CHUNKS_Y) continue;
+      if (!worldChunks.has(cx + ',' + cy)) { worldChunkAt(cx, cy); break prefetch; }
+    }
+  if (worldChunks.size > 24) for (const key of [...worldChunks.keys()]) {
+    const i = key.indexOf(','), kx = +key.slice(0, i), ky = +key.slice(i + 1);
+    if (kx < cx0 - 1 || kx > cx1 + 1 || ky < cy0 - 1 || ky > cy1 + 1) worldChunks.delete(key);
+  }
+}
+function drawWorldStatic() {
+  const x0 = Math.max(0, Math.floor(camX / T)), y0 = Math.max(0, Math.floor(camY / T));
+  const x1 = Math.min(MAP_W - 1, Math.ceil((camX + vw) / T)), y1 = Math.min(MAP_H - 1, Math.ceil((camY + vh) / T));
+  for (let y = y0; y <= y1; y++) for (let x = x0; x <= x1; x++) {
+    const t = grid[gi(x, y)];
+    if (t === ROAD || (t === SIDEWALK && roadAdjacent(x, y))) continue;
+    const px = Math.floor(x * T - camX), py = Math.floor(y * T - camY);
+    drawTile(t, px, py, x, y);
+  }
+  drawBuildings();
+  ctx.save();
+  clipOutTiles(solidTile);
+  drawRoads();
+  drawRoadDecals();
+  for (let y = y0; y <= y1; y++) for (let x = x0; x <= x1; x++) {
+    const t = grid[gi(x, y)];
+    if (t !== ROAD && !(t === SIDEWALK && roadAdjacent(x, y))) continue;
+    const px = Math.floor(x * T - camX), py = Math.floor(y * T - camY);
+    if (t === SIDEWALK) { ctx.fillStyle = 'rgba(0,0,0,.06)'; ctx.fillRect(px, py, T, 1); ctx.fillRect(px, py, 1, T); }
+    else drawAsphaltGrain(px, py, x, y);
+    if (tileAt(x, y - 1) === BUILDING) { ctx.fillStyle = 'rgba(0,0,0,.20)'; ctx.fillRect(px, py, T, 5); }
+    if (tileAt(x - 1, y) === BUILDING) { ctx.fillStyle = 'rgba(0,0,0,.14)'; ctx.fillRect(px, py, 5, T); }
+    drawBridgeParapets(px, py, x, y);
+  }
+  drawMarkings();
+  drawCrosswalks();
+  ctx.restore();
+  ctx.save();
+  clipOutTiles((x, y) => tileAt(x, y) === BUILDING);
+  drawTrees(x0, y0, x1, y1);
+  ctx.restore();
+  drawRailway();
+  drawBuildingShadows();
+  drawPortProps(portProps);
+  if (chinaGate) drawChinaGatePillars(chinaGate);
+  drawLandmarks();
+}
+function roadAdjacent(x, y) {
+  for (let dy = -1; dy <= 1; dy++) for (let dx = -1; dx <= 1; dx++) {
+    if (dx === 0 && dy === 0) continue;
+    if (tileAt(x + dx, y + dy) === ROAD) return true;
+  }
+  return false;
+}
+function traceEdge(e) {
+  const A = nodes[e.a], B = nodes[e.b], steps = Math.max(6, Math.ceil(e.len / (T * 0.7)));
+  for (let s = 0; s <= steps; s++) {
+    const p = bez(A, B, e.cx, e.cy, s / steps);
+    if (s === 0) ctx.moveTo(p.x - camX, p.y - camY); else ctx.lineTo(p.x - camX, p.y - camY);
+  }
+}
+function edgeVisible(e, pad) {
+  const A = nodes[e.a], B = nodes[e.b];
+  const minx = Math.min(A.x, B.x, e.cx) - pad, maxx = Math.max(A.x, B.x, e.cx) + pad;
+  const miny = Math.min(A.y, B.y, e.cy) - pad, maxy = Math.max(A.y, B.y, e.cy) + pad;
+  return !(maxx < camX || minx > camX + vw || maxy < camY || miny > camY + vh);
+}
+const SW_BAND = 1.65 * T;
+function clipOutTiles(isClippedOut) {
+  const x0 = Math.max(0, Math.floor(camX / T)), y0 = Math.max(0, Math.floor(camY / T));
+  const x1 = Math.min(MAP_W - 1, Math.floor((camX + vw) / T)), y1 = Math.min(MAP_H - 1, Math.floor((camY + vh) / T));
+  ctx.beginPath();
+  ctx.rect(0, 0, vw, vh);
+  for (let y = y0; y <= y1; y++) for (let x = x0; x <= x1; x++) {
+    if (isClippedOut(x, y)) ctx.rect(x * T - camX, y * T - camY, T, T);
+  }
+  ctx.clip('evenodd');
+}
+function drawRoads() {
+  const SWHALF = HALF_ROAD + SW_BAND, pad = SWHALF + 6;
+  ctx.save();
+  ctx.lineJoin = 'miter'; ctx.lineCap = 'square';
+  ctx.strokeStyle = '#9aa0a8'; ctx.lineWidth = 2 * SWHALF; ctx.beginPath();
+  for (const e of edges) if (edgeVisible(e, pad)) traceEdge(e);
+  ctx.stroke();
+  ctx.strokeStyle = '#767d87'; ctx.lineWidth = 2 * HALF_ROAD + 7; ctx.beginPath();
+  for (const e of edges) if (edgeVisible(e, pad)) traceEdge(e);
+  ctx.stroke();
+  ctx.strokeStyle = '#33363d'; ctx.lineWidth = 2 * HALF_ROAD; ctx.beginPath();
+  for (const e of edges) if (edgeVisible(e, pad)) traceEdge(e);
+  ctx.stroke();
+  ctx.restore();
+}

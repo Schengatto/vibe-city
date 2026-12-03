@@ -1,7 +1,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import vm from 'node:vm';
-import { readSource } from './render-test-kit.mjs';
+import { readSource, readRenderSource } from './render-test-kit.mjs';
 
 let pass = 0, fail = 0;
 const ok = (cond, msg) => { if (cond) { pass++; console.log('  OK ', msg); } else { fail++; console.log('  XX FAIL:', msg); } };
@@ -156,7 +156,7 @@ ok(domLookups > 0, 'dom refreshed in multiplayer');
 context.document.getElementById = () => null;
 
 console.log('7) wiring guards (source text)');
-const renderSource = readSource('render.js');
+const renderSource = readRenderSource();
 const inputSource = readSource('input.js');
 const netSource = readSource('net.js');
 const htmlSource = fs.readFileSync(path.join(import.meta.dirname, '..', 'index.html'), 'utf8').replace(/\r\n/g, '\n');

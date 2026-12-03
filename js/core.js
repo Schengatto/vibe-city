@@ -7,7 +7,7 @@
 // ---------- Canvas ----------
 const canvas = document.getElementById('game');
 // `ctx` is usually the on-screen canvas context, but static-world rendering
-// temporarily redirects it to an offscreen canvas (chunk baking, see render.js) —
+// temporarily redirects it to an offscreen canvas (chunk baking, see render-world.js) —
 // hence `let` rather than `const`.
 let ctx = canvas.getContext('2d');
 let vw = 0, vh = 0;

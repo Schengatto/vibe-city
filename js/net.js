@@ -1070,7 +1070,7 @@ function netInterpWorld() {
   for (const r of net.wrockets) { r.x += r.vx; r.y += r.vy; }
 }
 
-// Rebuilds the global arrays render.js draws from (using the interpolated targets).
+// Rebuilds the global arrays the render-*.js files draw from (using the interpolated targets).
 function netRebuildArrays() {
   cars.length = 0;
   for (const c of net.wcars.values()) cars.push(c);
@@ -1190,7 +1190,7 @@ function updateNetClient() {
   if (frame % 30 === 0 && ladderEl && !ladderEl.classList.contains('hidden')) renderLadder();
 }
 
-// ---------- Drawing the ghosts (called by render.js) ----------
+// ---------- Drawing the ghosts (called by the render-*.js files) ----------
 function netPushEnts(ents) {
   // In authoritative mode, only show ghosts once a snapshot has positioned them.
   for (const g of net.players.values()) if (!g.down && (!net.authoritative || g.seen)) ents.push({ netG: g, y: g.y });

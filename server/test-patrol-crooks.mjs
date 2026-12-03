@@ -1,7 +1,7 @@
 import vm from 'node:vm';
 import runtime from './sim-runtime.js';
 import stubs from '../js/sim-stubs.js';
-import { readSource, readGameplaySource, extractTopLevel } from './render-test-kit.mjs';
+import { readSource, readRenderSource, readGameplaySource, extractTopLevel } from './render-test-kit.mjs';
 const { BUNDLE } = runtime;
 
 let pass = 0, fail = 0;
@@ -138,7 +138,7 @@ const shoved = run(`(() => {
 ok(shoved, 'a shove moves the getaway car along its lane');
 
 console.log('6) wiring');
-const gameplaySource = readGameplaySource(), renderSource = readSource('render.js');
+const gameplaySource = readGameplaySource(), renderSource = readRenderSource();
 ok(extractTopLevel(gameplaySource, 'updateCar').includes("c.role === 'getaway' && typeof updateGetawayCar === 'function'"), 'updateCar hands getaway cars to patrol-getaway.js behind a typeof guard');
 ok(extractTopLevel(gameplaySource, 'updatePed').includes("p.armed && typeof updateArmedRobber === 'function'"), 'updatePed hands armed robbers to patrol-crooks.js behind a typeof guard');
 ok(renderSource.includes("e.role === 'getaway'") && renderSource.includes('!!p.armed'), 'render draws getaway cars and armed robbers with a gun');

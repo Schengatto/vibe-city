@@ -1,11 +1,11 @@
 import vm from 'node:vm';
-import { readSource } from './render-test-kit.mjs';
+import { readSource, readRenderSource } from './render-test-kit.mjs';
 
 let pass = 0, fail = 0;
 const ok = (cond, msg) => { if (cond) { pass++; console.log('  OK ', msg); } else { fail++; console.log('  XX FAIL:', msg); } };
 
 const html = readSource('../index.html');
-const renderSource = readSource('render.js');
+const renderSource = readRenderSource();
 const uiSource = readSource('ui.js');
 const raceSource = readSource('race-hud.js');
 const inputSource = readSource('input.js');
@@ -32,8 +32,8 @@ ok(!inputSource.includes("bindBtn('btnMissions'") && !inputSource.includes("bind
 ok(/\$\('#pauseLadder'\);[^\n]*netActive\(\)/.test(uiSource), 'togglePause shows the ladder button only in multiplayer');
 ok(/onClick\('pauseMissions'/.test(uiSource) && /onClick\('pauseLadder'/.test(uiSource), 'pause buttons are wired');
 
-ok(!renderSource.includes('roundRect(vw / 2 - tw / 2 - 12, 10,'), 'render.js no longer draws the mission box on the canvas');
-ok(renderSource.includes('setMissionLine('), 'render.js feeds the DOM mission line');
+ok(!renderSource.includes('roundRect(vw / 2 - tw / 2 - 12, 10,'), 'the render files no longer draws the mission box on the canvas');
+ok(renderSource.includes('setMissionLine('), 'the render files feed the DOM mission line');
 ok(/hudBandBottom\(\)/.test(renderSource), 'gunshop box offsets itself with hudBandBottom()');
 const raceHudSource = raceSource.slice(raceSource.indexOf('function drawRaceHud()'), raceSource.indexOf('function drawRace()'));
 ok(/top = hudBandBottom\(\) \+ 8/.test(raceHudSource), 'race box offsets itself with hudBandBottom()');

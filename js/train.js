@@ -107,7 +107,7 @@ function trainCollide() {
   });
 }
 
-// ---------- Drawing the railway (static, baked into the chunks by render.js) ----------
+// ---------- Drawing the railway (static, baked into the chunks by render-world.js) ----------
 function railAlongSpans(rx0, ry0, rx1, ry1) {
   const { straights, arcLen, sideStarts } = railLoop, spans = [], pad = 1;
   const axisRange = (start, direction, low, high) => direction > 0 ? [low - start, high - start]

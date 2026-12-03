@@ -2,6 +2,7 @@ import vm from 'node:vm';
 import fs from 'node:fs';
 import runtime from './sim-runtime.js';
 import stubs from '../js/sim-stubs.js';
+import { readRenderSource } from './render-test-kit.mjs';
 const { BUNDLE } = runtime;
 
 let pass = 0, fail = 0;
@@ -98,7 +99,7 @@ const late = run(`(() => {
 ok(late.goesOn, 'when the timer runs out the mission goes on: no fail, the thief stays, the timer rests at 0');
 ok(late.completion && late.completion.pay === 45 && late.completion.tip === 0 && late.completion.timerLeft === 0, 'a late arrest pays the base 45 with no bonus');
 ok(late.toast === run(`t('patrol.arrest', { pay: 45, bonus: 0 })`), 'the late arrest toast shows no bonus');
-const renderGuide = fs.readFileSync(new URL('../js/render.js', import.meta.url), 'utf8');
+const renderGuide = readRenderSource();
 ok(renderGuide.includes("t('patrol.boxLate', { pay: patrol.pay })") && run(`t('patrol.boxLate', { pay: 45 })`) !== 'patrol.boxLate', 'the mission line switches to the bonus-lost text after expiry');
 
 console.log('4) cancel');
