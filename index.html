@@ -1178,6 +1178,37 @@
     #survPanel .surv-foot { flex-direction:column-reverse; }
     #survPanel .surv-foot button { width:100%; }
   }
+  #arenaEditorPanel { position:relative; margin-top:0; display:flex; flex-direction:column; gap:12px;
+    width:min(720px,100%); min-width:0; padding:20px; box-sizing:border-box;
+    max-height:calc(100vh - 132px); max-height:calc(100dvh - 132px); overflow-y:auto; overscroll-behavior:contain; }
+  #arenaEditorPanel > * { flex-shrink:0; }
+  #arenaEditorPanel .ae-row { display:flex; flex-wrap:wrap; align-items:center; gap:8px; }
+  #arenaEditorPanel .seg button, #arenaEditorPanel .icon-btn, #arenaEditorPanel .back-arrow { min-width:44px; min-height:44px; }
+  #arenaEditorPanel .btn-ghost, #arenaEditorPanel .btn-gold { min-height:44px; }
+  #arenaEditorPanel .icon-btn { font-size:20px; }
+  #arenaEditorPanel select { flex:1 1 140px; min-width:0; height:44px; padding:0 10px; border-radius:var(--menu-r-ctl); border:1px solid var(--menu-line-strong);
+    background:var(--menu-ink-950); color:var(--menu-text); font:400 15px 'Rubik','Trebuchet MS',sans-serif; }
+  #arenaEditorCanvas { display:block; width:100%; height:clamp(240px, calc(100vh - 530px), 640px); height:clamp(240px, calc(100dvh - 530px), 640px); touch-action:none; background:#14101f;
+    border:1px solid var(--menu-line); border-radius:var(--menu-r-ctl); cursor:crosshair; }
+  #arenaEditorStatus { color:var(--menu-text-2); font-size:14px; }
+  #arenaEditorStatus:empty, #arenaEditorErrors:empty { display:none; }
+  #arenaEditorErrors { list-style:none; margin:0; padding:0; display:grid; gap:4px; max-height:180px; overflow-y:auto; }
+  #arenaEditorErrors button { width:100%; min-height:44px; padding:8px 12px; border-radius:var(--menu-r-ctl); border:1px solid var(--menu-err-line); color:var(--menu-err); text-align:left; }
+  #arenaEditorErrors button:disabled { cursor:default; }
+  #arenaEditorPanel .ae-foot { position:sticky; bottom:-20px; z-index:1; display:flex; align-items:center; gap:8px;
+    margin:0 -20px -20px; padding:12px 20px 20px; border-top:1px solid var(--menu-line); background:var(--menu-ink-900); }
+  #arenaEditorPanel .txt { flex:1; min-width:0; box-sizing:border-box; height:44px; padding:0 12px; border-radius:var(--menu-r-ctl); border:1px solid var(--menu-line-strong);
+    background:var(--menu-ink-950); color:var(--menu-text); font:400 15px 'Rubik','Trebuchet MS',sans-serif; letter-spacing:normal; text-shadow:none; }
+  #arenaEditorPublish:disabled { filter:grayscale(1); opacity:.5; cursor:default; }
+  #start:has(#arenaEditorPanel:not(.hidden)) :is(h1, .tag) { display:none; }
+  @media (max-width:760px) {
+    #start:has(#arenaEditorPanel:not(.hidden)) { padding-left:0; padding-right:0; }
+    #start:has(#arenaEditorPanel:not(.hidden)) #credits { display:none; }
+    #arenaEditorPanel { padding:12px; border-radius:0; border-left:0; border-right:0; }
+    #arenaEditorPanel .ae-foot { bottom:-12px; margin:0 -12px -12px; padding:12px; }
+    #arenaEditorPanel .ae-label { display:none; }
+    #arenaEditorCanvas { height:clamp(240px, calc(100vh - 560px), 390px); height:clamp(240px, calc(100dvh - 560px), 390px); }
+  }
 </style>
 </head>
 <body>
@@ -1688,6 +1719,11 @@
           <span class="hub-text"><span class="hub-t" data-i18n="mp.host">Crea una partita</span><span class="hub-d" data-i18n="mp.hostSub">Privata o pubblica, fino a 8 giocatori</span></span>
           <svg class="ico hub-caret" aria-hidden="true"><use href="#ph-caret-right"></use></svg>
         </button>
+        <button id="mpArenaEditBtn" class="hub-card">
+          <span class="hub-icon"><svg class="ico" aria-hidden="true"><use href="#ph-pencil-simple"></use></svg></span>
+          <span class="hub-text"><span class="hub-t" data-i18n="arenaedit.hub">Arene</span><span class="hub-d" data-i18n="arenaedit.hubSub">Disegna una città in cui sfidarsi</span></span>
+          <svg class="ico hub-caret" aria-hidden="true"><use href="#ph-caret-right"></use></svg>
+        </button>
         <div class="hub-card hub-join">
           <span class="hub-icon"><svg class="ico" aria-hidden="true"><use href="#ph-key"></use></svg></span>
           <span class="hub-text"><span class="hub-t" data-i18n="mp.join">Entra con codice invito</span><span class="hub-d" data-i18n="mp.joinSub">Il codice che ti ha mandato chi ospita</span></span>
@@ -1914,6 +1950,43 @@
       </footer>
     </div>
 
+    <div id="arenaEditorPanel" class="menu-screen hidden">
+      <header class="scr-head">
+        <button id="arenaEditorBack" class="back-arrow" data-i18n-aria="common.back" aria-label="Indietro"><svg class="ico" aria-hidden="true"><use href="#ph-arrow-left"></use></svg></button>
+        <h2 data-i18n="arenaedit.title">Arene</h2>
+      </header>
+      <div class="ae-row">
+        <div class="seg" role="group" data-i18n-aria="arenaedit.size" aria-label="Dimensione">
+          <button id="arenaEditorSizeP" type="button" aria-pressed="true" data-i18n-aria="arenaedit.sizeP" aria-label="Piccola"><span data-i18n="common.sizeShortS">Piccola</span></button>
+          <button id="arenaEditorSizeM" type="button" aria-pressed="false" data-i18n-aria="arenaedit.sizeM" aria-label="Media"><span data-i18n="common.sizeShortM">Media</span></button>
+          <button id="arenaEditorSizeG" type="button" aria-pressed="false" data-i18n-aria="arenaedit.sizeG" aria-label="Grande"><span data-i18n="common.sizeShortL">Grande</span></button>
+        </div>
+        <button id="arenaEditorReseed" type="button" class="btn-ghost" data-i18n-aria="arenaedit.reseed" aria-label="Nuovo seme"><svg class="ico" aria-hidden="true"><use href="#ph-arrow-clockwise"></use></svg><span class="ae-label" data-i18n="arenaedit.reseed">Nuovo seme</span></button>
+      </div>
+      <canvas id="arenaEditorCanvas" role="img" data-i18n-aria="arenaedit.canvas" aria-label="Mappa dell'arena"></canvas>
+      <div class="ae-row">
+        <div class="seg" role="group" data-i18n-aria="arenaedit.tools" aria-label="Strumenti">
+          <button id="arenaEditorToolRoad" type="button" aria-pressed="true" data-i18n="arenaedit.toolRoad">Strada</button>
+          <button id="arenaEditorToolBlock" type="button" aria-pressed="false" data-i18n="arenaedit.toolBlock">Isolato</button>
+          <button id="arenaEditorToolLandmark" type="button" aria-pressed="false" data-i18n="arenaedit.toolLandmark">Edificio</button>
+          <button id="arenaEditorToolErase" type="button" aria-pressed="false" data-i18n="arenaedit.toolErase">Gomma</button>
+        </div>
+        <button id="arenaEditorUndo" type="button" class="icon-btn" disabled data-i18n-aria="arenaedit.undo" aria-label="Annulla"><svg class="ico" aria-hidden="true"><use href="#ph-arrow-counter-clockwise"></use></svg></button>
+        <button id="arenaEditorZoomOut" type="button" class="icon-btn" data-i18n-aria="arenaedit.zoomOut" aria-label="Riduci">−</button>
+        <button id="arenaEditorZoomIn" type="button" class="icon-btn" data-i18n-aria="arenaedit.zoomIn" aria-label="Ingrandisci">+</button>
+      </div>
+      <div class="ae-row">
+        <select id="arenaEditorBlockKind" data-i18n-aria="arenaedit.blockKind" aria-label="Tipo di isolato"></select>
+        <select id="arenaEditorLandmarkType" data-i18n-aria="arenaedit.landmarkType" aria-label="Tipo di edificio"></select>
+      </div>
+      <div id="arenaEditorStatus" role="status" aria-live="polite"></div>
+      <ul id="arenaEditorErrors" data-i18n-aria="arenaedit.errors" aria-label="Problemi"></ul>
+      <footer class="ae-foot">
+        <input id="arenaEditorName" class="txt" maxlength="32" autocomplete="off" spellcheck="false" data-i18n-ph="arenaedit.namePh" placeholder="Dai un nome all'arena" data-i18n-aria="arenaedit.name" aria-label="Nome dell'arena">
+        <button id="arenaEditorPublish" type="button" class="btn-gold" disabled><span data-i18n="arenaedit.publish">Pubblica</span></button>
+      </footer>
+    </div>
+
     <!-- Settings -->
     <div id="settingsPanel" class="menu-screen hidden">
       <header class="scr-head">
@@ -2133,6 +2206,16 @@
   <script src="js/achievements-run.js"></script>
   <script src="js/achievements-toast.js"></script>
   <script src="js/ui.js"></script>
+  <script src="js/arena-editor-state.js"></script>
+  <script src="js/arena-editor-errors.js"></script>
+  <script src="js/arena-editor-hit.js"></script>
+  <script src="js/arena-preview.js"></script>
+  <script src="js/arena-publish.js"></script>
+  <script src="js/arena-editor-draw.js"></script>
+  <script src="js/arena-editor-session.js"></script>
+  <script src="js/arena-editor-input.js"></script>
+  <script src="js/arena-editor-controls.js"></script>
+  <script src="js/arena-editor-ui.js"></script>
 
   <!-- PWA: service worker (offline + installation) and the "Install the app" button -->
   <script>

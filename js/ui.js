@@ -93,7 +93,7 @@ function loop(nowT) {
 //  MAIN MENU · SETTINGS · HIGH SCORES · PAUSE
 // =========================================================
 const PANELS = ['namePanel','menuPanel', 'spHubPanel', 'spPanel', 'shiftPanel', 'racePanel', 'survPanel', 'settingsPanel', 'boardPanel',
-                'howtoPanel', 'mpPanel', 'publicPanel', 'hostPanel', 'queuePanel', 'invitePanel', 'joinPanel', 'challengePanel'];
+                'howtoPanel', 'mpPanel', 'publicPanel', 'hostPanel', 'queuePanel', 'invitePanel', 'joinPanel', 'challengePanel', 'arenaEditorPanel'];
 const PUBLIC_GAMES_POLL_MS = 5000;
 const PUBLIC_GAMES_TICK_MS = 1000;
 const PUBLIC_ROOM_CODE_PATTERN = /^[A-Z0-9]{4,12}$/;

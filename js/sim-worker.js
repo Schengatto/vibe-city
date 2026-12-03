@@ -39,11 +39,20 @@
 
   // dev-only:begin
   function loadSimScripts(roomCode) {
-    importScripts('sim-stubs.js');
+    const scriptBase = self.SIM_BASE_URL || '';
+    importScripts(scriptBase + 'sim-stubs.js');
     applySimStubs(roomCode);
-    importScripts(...SIM_SCRIPT_FILES);
+    importScripts(...SIM_SCRIPT_FILES.map(file => scriptBase + file));
   }
   // dev-only:end
+
+  function postArenaPreview() {
+    // dev-only:begin
+    if (!bundled && typeof arenaPreviewPayload !== 'function') loadSimScripts('ARENA0');
+    // dev-only:end
+    const payload = arenaPreviewPayload();
+    post({ type: 'arenaPreview', payload }, [payload.grid.buffer]);
+  }
 
   if (bundled) applySimStubs(self.name);
 
@@ -271,5 +280,6 @@
     else if (message.type === 'p2p') setGuestP2P(message.id, message.open === true);
     else if (message.type === 'guestInput') applyGuestInput(message.id, message.input);
     else if (message.type === 'stop') stopRoom();
+    else if (message.type === 'arenaPreview') postArenaPreview();
   };
 })();
