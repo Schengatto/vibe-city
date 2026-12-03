@@ -100,10 +100,10 @@ ok(codesOf('x'.repeat(140000)).includes('too-large'), 'oversized text is too-lar
 ok(codesOf(withEdits({ roads: [[9, 12, 1]] })).length === 1, 'a single violation yields a single error');
 const sameJson = (left, right) => JSON.stringify(left) === JSON.stringify(right);
 const firstErrorAt = value => parse(value).errors[0].at;
-for (const badName of ['\uD800x', 'a b', 'a b', 'x', 'ㅤㅤ', '⠀', '   ', 'é́́́']) {
+for (const badName of ['\uD800x', 'a\u2028b', 'a\u2029b', '\uE000x', '\u3164\u3164', '\u2800', '   ', 'e\u0301\u0301\u0301\u0301']) {
   ok(codesOf(withField('name', badName)).includes('bad-name'), 'name ' + JSON.stringify(badName) + ' is bad-name');
 }
-for (const goodName of ['Café', 'é', 'Città 1', '東京']) {
+for (const goodName of ['Caf\u00E9', 'e\u0301', 'Citt\u00E0 1', '\u6771\u4EAC']) {
   ok(parse(withField('name', goodName)).ok, 'name ' + JSON.stringify(goodName) + ' is accepted');
 }
 console.log('error locations are paths');
