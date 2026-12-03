@@ -107,7 +107,7 @@ async function dispatch(req, res, route, url, params) {
   if (retryAfter) return sendError(res, 'rate_limited', { 'retry-after': String(retryAfter) });
   const payload = await route.handler(req, res, { body, query: url.searchParams, ip, now: Date.now(), params });
   if (!payload || res.headersSent) return;
-  if (payload.ok === false) sendError(res, payload.error, undefined, payload.errors);
+  if (payload.ok === false) sendError(res, payload.error, payload.retryAfter ? { 'retry-after': String(payload.retryAfter) } : undefined, payload.errors);
   else sendJson(res, 200, payload);
 }
 

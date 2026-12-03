@@ -54,6 +54,8 @@ const arenaDef = (name, edits = {}) => ({
   v: 1, name, size: 'P', seed: 'CHK001', edits: { roads: [], blocks: [], landmarks: [], ...edits },
 });
 const publish = (def, options) => request('POST', '/arenas', { body: def, ...options });
+const armyNode = loadCity('CROOM1', JSON.stringify(arenaDef('Probe'))).run('nodes.findIndex(node => !node.live)');
+const cityRejectedDef = name => arenaDef(name, { roads: [[armyNode - 1, armyNode, 1]] });
 
 console.log('# global publish bucket');
 {
@@ -68,6 +70,42 @@ console.log('# global publish bucket');
   api._reset();
   ok(answers[0].status === 200 && answers[1].status === 200, 'publishes within the global budget pass');
   ok(answers[2].status === 429 && answers[2].body.error === 'rate_limited' && Number(answers[2].headers['retry-after']) >= 1, 'publish over the global budget answers 429 with retry-after');
+}
+
+console.log('# publish limits are charged only on a successful publish');
+{
+  const globalRate = api.GLOBAL_BUCKET_RATES.arenaPublish;
+  const savedRate = { ...globalRate };
+  api._reset();
+  Object.assign(globalRate, { perMinute: 0.5, burst: 2 });
+  const rejected = [];
+  for (let attempt = 0; attempt < 3; attempt++) rejected.push(await publish(cityRejectedDef(`Spent ${attempt}`)));
+  ok(rejected.every(answer => answer.status === 422), 'city-rejected publishes answer 422 and do not hit the global limit');
+  const first = await publish(arenaDef('Charged first'));
+  ok(first.status === 200 && typeof first.body.token === 'string', 'a valid publish after three rejected ones answers 200');
+  const repeats = [];
+  for (let attempt = 0; attempt < 3; attempt++) repeats.push(await publish(arenaDef('Charged first')));
+  ok(repeats.every(answer => answer.status === 200 && answer.body.existing === true), 'republishing the same arena answers existing');
+  const second = await publish(arenaDef('Charged second'));
+  ok(second.status === 200 && typeof second.body.token === 'string', 'existing answers did not spend the global bucket');
+  const third = await publish(arenaDef('Charged third'));
+  ok(third.status === 429 && Number(third.headers['retry-after']) >= 1, 'only successful publishes spent the two global tokens');
+  Object.assign(globalRate, savedRate);
+  api._reset();
+}
+
+console.log('# per-owner publish limit');
+{
+  api._reset();
+  const answers = [];
+  for (let attempt = 0; attempt < 6; attempt++) answers.push(await publish(arenaDef(`Owner limit ${attempt}`), { ip: `2001:db8:5:${attempt + 1}::1` }));
+  ok(answers.slice(0, 5).every(answer => answer.status === 200), 'five publishes from one /48 pass, each from another /64');
+  ok(answers[5].status === 429 && answers[5].body.error === 'rate_limited' && Number(answers[5].headers['retry-after']) >= 1, 'the sixth publish from the same /48 answers 429 with retry-after');
+  const sameArenaAgain = await publish(arenaDef('Owner limit 0'), { ip: '2001:db8:5:9::1' });
+  ok(sameArenaAgain.status === 200 && sameArenaAgain.body.existing === true, 'an existing answer is still served to a limited owner');
+  const otherNetwork = await publish(arenaDef('Owner limit other'), { ip: '2001:db8:6:1::1' });
+  ok(otherNetwork.status === 200 && typeof otherNetwork.body.token === 'string', 'another /48 is not limited');
+  api._reset();
 }
 
 console.log('# owner key by IPv6 /48');
@@ -117,9 +155,8 @@ console.log('# one city check per owner');
   ok(answers.some(answer => answer.body.error === 'busy'), 'the refused publish answers busy');
   ok((await publish(arenaDef('Owner three'), { ip })).status === 200, 'the slot is free again once the check settles');
 
-  const armyNode = loadCity('CROOM1', JSON.stringify(arenaDef('Probe'))).run('nodes.findIndex(node => !node.live)');
   const otherIp = freshIp();
-  const rejected = await publish(arenaDef('Owner rejected', { roads: [[armyNode - 1, armyNode, 1]] }), { ip: otherIp });
+  const rejected = await publish(cityRejectedDef('Owner rejected'), { ip: otherIp });
   ok(rejected.status === 422, 'a city-rejected publish answers 422');
   ok((await publish(arenaDef('Owner after rejection'), { ip: otherIp })).status === 200, 'a rejected check releases the owner slot');
 }

@@ -3,7 +3,9 @@
 const arenaStore = require('./arenas');
 const { validateArenaText, checkArenaCity } = require('./arena-validate');
 const { registerApiRoute } = require('./http-api');
-const { hashIp, rateLimitKey, chargeGlobalBucket, IPV6_OWNER_PREFIX_GROUPS } = require('./rate-limit');
+const {
+  hashIp, rateLimitKey, chargeGlobalBucket, ownerPublishWait, chargeOwnerPublish, IPV6_OWNER_PREFIX_GROUPS,
+} = require('./rate-limit');
 
 const ARENA_ID_PATTERN = /^[0-9a-z]{12}$/;
 const BEARER_PATTERN = /^Bearer (\S+)$/i;
@@ -15,7 +17,7 @@ const REMOVE_FAILURES = { not_found: NOT_FOUND, bad_token: BAD_TOKEN };
 
 const ownersWithPendingCheck = new Set();
 
-const log =(...parts) => console.log(new Date().toISOString(), '[api]', ...parts);
+const log = (...parts) => console.log(new Date().toISOString(), '[api]', ...parts);
 
 function arenaOwnerKey(ip) {
   return hashIp(rateLimitKey(ip, IPV6_OWNER_PREFIX_GROUPS));
@@ -25,10 +27,9 @@ function validateBody(body) {
   try { return validateArenaText(JSON.stringify(body)); } catch { return BAD_REQUEST; }
 }
 
-async function checkCityOncePerOwner(ownerKey, json, now) {
+async function checkCityOncePerOwner(ownerKey, json) {
   if (ownersWithPendingCheck.has(ownerKey)) return BUSY;
   ownersWithPendingCheck.add(ownerKey);
-  chargeGlobalBucket('arenaPublish', now);
   try { return await checkArenaCity(json); } finally { ownersWithPendingCheck.delete(ownerKey); }
 }
 
@@ -59,11 +60,15 @@ async function publishArena(req, res, { body, ip, now }) {
   const ownerKey = arenaOwnerKey(ip);
   const capacityError = arenaStore.capacityError(ownerKey);
   if (capacityError) return { ok: false, error: capacityError };
-  const cityCheck = await checkCityOncePerOwner(ownerKey, json, now);
+  const retryAfter = ownerPublishWait(ownerKey, now);
+  if (retryAfter) return { ok: false, error: 'rate_limited', retryAfter };
+  const cityCheck = await checkCityOncePerOwner(ownerKey, json);
   if (!cityCheck.ok) return cityCheck;
   const published = arenaStore.publish({ id, json, name: def.name, size: def.size, ownerKey, now });
   if (published.error === 'exists') return answerForExistingId(id, json);
   if (!published.ok) return published;
+  chargeGlobalBucket('arenaPublish', now);
+  chargeOwnerPublish(ownerKey, now);
   log('publish', id, ownerKey);
   return { ok: true, id, token: published.token };
 }

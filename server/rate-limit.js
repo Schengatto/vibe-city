@@ -15,6 +15,7 @@ const BUCKET_RATES = {
   arenaDelete: { perMinute: 10, burst: 5 },
 };
 const GLOBAL_BUCKET_RATES = { submit: { perMinute: 600, burst: 600 }, arenaPublish: { perMinute: 0.5, burst: 30 } };
+const OWNER_PUBLISH_RATE = { perMinute: 5 / 60, burst: 5 };
 const MAPPED_IPV4_PATTERN = /^::ffff:(\d{1,3}(?:\.\d{1,3}){3})$/i;
 const IPV6_GROUPS = 8;
 const IPV6_PREFIX_GROUPS = 4;
@@ -22,6 +23,7 @@ const IPV6_OWNER_PREFIX_GROUPS = 3;
 
 const trackedIps = new Map();
 const globalBuckets = {};
+const ownerPublishBuckets = new Map();
 
 function hashIp(ip) { return runs.keyedHash(ip).slice(0, 12); }
 
@@ -79,6 +81,20 @@ function chargeGlobalBucket(bucketName, now) {
   refillBucket(bucket, rate, now);
   bucket.tokens = Math.max(0, bucket.tokens - 1);
 }
+function ownerPublishWait(ownerKey, now) {
+  const bucket = ownerPublishBuckets.get(ownerKey);
+  if (!bucket) return 0;
+  refillBucket(bucket, OWNER_PUBLISH_RATE, now);
+  return secondsUntilToken(bucket, OWNER_PUBLISH_RATE);
+}
+function chargeOwnerPublish(ownerKey, now) {
+  const bucket = ownerPublishBuckets.get(ownerKey) || { tokens: OWNER_PUBLISH_RATE.burst, at: now };
+  ownerPublishBuckets.delete(ownerKey);
+  refillBucket(bucket, OWNER_PUBLISH_RATE, now);
+  bucket.tokens = Math.max(0, bucket.tokens - 1);
+  ownerPublishBuckets.set(ownerKey, bucket);
+  if (ownerPublishBuckets.size > MAX_TRACKED_IPS) ownerPublishBuckets.delete(ownerPublishBuckets.keys().next().value);
+}
 function pruneIdleBuckets(now = Date.now()) {
   for (const [ip, tracked] of trackedIps) {
     if (now - tracked.seenAt < MINUTE_MS) break;
@@ -87,10 +103,11 @@ function pruneIdleBuckets(now = Date.now()) {
 }
 function resetRateLimits() {
   trackedIps.clear();
+  ownerPublishBuckets.clear();
   for (const bucketName of Object.keys(globalBuckets)) delete globalBuckets[bucketName];
 }
 
 module.exports = {
-  hashIp, rateLimitKey, IPV6_OWNER_PREFIX_GROUPS, retryAfterSeconds, chargeGlobalBucket, pruneIdleBuckets, resetRateLimits,
-  MINUTE_MS, MAX_TRACKED_IPS, BUCKET_RATES, GLOBAL_BUCKET_RATES,
+  hashIp, rateLimitKey, IPV6_OWNER_PREFIX_GROUPS, retryAfterSeconds, chargeGlobalBucket, ownerPublishWait, chargeOwnerPublish, pruneIdleBuckets, resetRateLimits,
+  MINUTE_MS, MAX_TRACKED_IPS, BUCKET_RATES, GLOBAL_BUCKET_RATES, OWNER_PUBLISH_RATE,
 };
