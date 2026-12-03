@@ -200,7 +200,7 @@ js/                   14 classic scripts, loaded in order (shared global scope)
   core.js             canvas, seeded RNG, room code
   city.js train.js    map generation, railway
   entities.js         vehicles, pedestrians, weapons
-  gameplay.js         player, driving, police, combat
+  gameplay-*.js       player, driving, police, combat, population, main update loop
   missions.js army.js jobs, barracks
   render.js audio.js  drawing and sound
   input.js ui.js      controls, menus, game loop

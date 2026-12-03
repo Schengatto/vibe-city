@@ -84,7 +84,7 @@ function applyI18n() {
 // Date format for the high-score table.
 function dateLocale() { return LANG === 'en' ? 'en-GB' : 'it-IT'; }
 
-// Text for a match event ({k, p, s}, see pushEvent in js/gameplay.js): the server sends
+// Text for a match event ({k, p, s}, see pushEvent in js/gameplay-score.js): the server sends
 // keys and each client composes the message in ITS OWN language. A bare string (from a
 // server on an older build) passes through unchanged.
 function evText(e) {

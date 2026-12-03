@@ -479,7 +479,7 @@ function netApplyCops(owner, list) {
   for (const [cid, c] of net.remoteCops) if (c.owner === owner && (!seen || !seen.has(cid))) net.remoteCops.delete(cid);
 }
 // All SOLID remote cars my own car can collide with (players, abandoned vehicles, patrol
-// cars). Used by the collision resolution in gameplay.js.
+// cars). Used by the collision resolution in gameplay-car-collisions.js.
 function netSolidCars(out) {
   for (const g of net.players.values()) if (g.car && !g.down) out.push(g.car);
   for (const c of net.looseCars.values()) out.push(c);
@@ -612,7 +612,7 @@ function netTick() {
 //  The world (traffic, pedestrians, police, bullets) is simulated by the server and sent
 //  as snapshots ('w') per area of interest. Nothing is simulated here: only our own
 //  player is PREDICTED (for responsiveness) and the snapshots are interpolated towards
-//  their targets. update() (gameplay.js) diverts here when net.authoritative is true.
+//  their targets. update() (gameplay-loop.js) diverts here when net.authoritative is true.
 // =============================================================================
 
 // ---------- Snapshot interpolation (rendering in the past) ----------

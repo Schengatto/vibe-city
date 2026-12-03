@@ -1,6 +1,6 @@
 (function () {
   // dev-only:begin
-  const SIM_SCRIPT_FILES = ['dmath.js', 'core.js', 'mutators.js', 'i18n.js', 'arena-def.js', 'arena-rules.js', 'arena-city.js', 'arena-check.js', 'city.js', 'race-track.js', 'train.js', 'entities.js', 'game-events.js', 'job-ladder.js', 'job-ladder-sim.js', 'missions.js', 'patrol-ladder.js', 'patrol-crooks.js', 'patrol-getaway.js', 'patrol-mission.js', 'army.js', 'survival.js', 'gameplay.js', 'snapshot-codec.js', 'snapshot-delta.js', 'server-sim-glue.js'];
+  const SIM_SCRIPT_FILES = ['dmath.js', 'core.js', 'mutators.js', 'i18n.js', 'arena-def.js', 'arena-rules.js', 'arena-city.js', 'arena-check.js', 'city.js', 'race-track.js', 'train.js', 'entities.js', 'game-events.js', 'job-ladder.js', 'job-ladder-sim.js', 'missions.js', 'patrol-ladder.js', 'patrol-crooks.js', 'patrol-getaway.js', 'patrol-mission.js', 'army.js', 'survival.js', 'gameplay-player.js', 'gameplay-driving.js', 'gameplay-peds.js', 'gameplay-cops-robbers.js', 'gameplay-traffic.js', 'gameplay-police-cars.js', 'gameplay-car-collisions.js', 'gameplay-bullets.js', 'gameplay-car-damage.js', 'gameplay-score.js', 'gameplay-survival.js', 'gameplay-down.js', 'gameplay-population.js', 'gameplay-fx.js', 'gameplay-pickups.js', 'gameplay-loop.js', 'snapshot-codec.js', 'snapshot-delta.js', 'server-sim-glue.js'];
   // dev-only:end
   const STEP_MS = 1000 / 60;
   const MAX_CATCHUP_MS = 250;

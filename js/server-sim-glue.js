@@ -125,7 +125,7 @@ function simHorn(pl) {
   else __fx.push({ k: 4, x: R2(c.x), y: R2(c.y), f: c.hornF | 0, h: c.hornKind || 'car' });
 }
 
-// ===== The authoritative world's tick (replaces gameplay.js's update()) =====
+// ===== The authoritative world's tick (replaces gameplay-loop.js's update()) =====
 function tickWorld() {
   __shooterId = null;
   updateLights();
@@ -236,7 +236,7 @@ function snapshotPayloadId(entity) {
   return id;
 }
 // ---- Cosmetic effects → 'fx' events for the client ----
-// Particles are of no use on the server: we intercept gameplay.js's spawn* calls and turn
+// Particles are of no use on the server: we intercept gameplay-fx.js's spawn* calls and turn
 // them into lightweight events (position + type), sent inside the snapshots. The client
 // recreates them (particles + audio via hear). Muzzle flashes/blood/sparks/explosions are
 // therefore seen and heard in multiplayer too, without growing `parts` on the server.

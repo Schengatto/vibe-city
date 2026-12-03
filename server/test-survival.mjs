@@ -5,7 +5,7 @@ import { createRequire } from 'node:module';
 import { fileURLToPath } from 'node:url';
 import runtime from './sim-runtime.js';
 import stubs from '../js/sim-stubs.js';
-import { readSource } from './render-test-kit.mjs';
+import { readSource, readGameplaySource } from './render-test-kit.mjs';
 
 const here = path.dirname(fileURLToPath(import.meta.url));
 const require = createRequire(import.meta.url);
@@ -128,7 +128,7 @@ run('resetSurvivalRun();');
 ok(run('survivalRun') === null && run('canSave()') === true, 'reset clears the run');
 
 console.log('source guards');
-const gameplay = readSource('gameplay.js');
+const gameplay = readGameplaySource();
 const army = readSource('army.js');
 const survivalSource = readSource('survival.js');
 const ui = readSource('ui.js');
@@ -145,8 +145,8 @@ ok(/function updateDown\(\) \{[\s\S]*?endSurvivalRun\(downKind\)[\s\S]*?respawnP
 ok(/function startDown\(kind\) \{\n.*\n\s+if \(survivalRun && !survivalRun\.ended && survivalRun\.endFrame === null\) \{ survivalRun\.endFrame = matchElapsedFrames;/.test(gameplay), 'startDown fixes the end frame');
 ok(gameplay.includes('if (survivalRun) survivalTick();\n  updateArmy();'), 'survival tick runs before the army update');
 ok(!/document|window|\$\(/.test(survivalSource), 'survival.js touches no DOM');
-ok(SIM_FILES.indexOf('survival.js') >= 0 && SIM_FILES.indexOf('survival.js') < SIM_FILES.indexOf('gameplay.js'), 'survival.js is in SIM_FILES before gameplay.js');
-ok(indexHtml.includes('<script src="js/survival.js"></script>\n  <script src="js/gameplay.js"></script>'), 'index.html loads survival.js right before gameplay.js');
+ok(SIM_FILES.indexOf('survival.js') >= 0 && SIM_FILES.indexOf('survival.js') < SIM_FILES.indexOf('gameplay-player.js'), 'survival.js is in SIM_FILES before gameplay-player.js');
+ok(indexHtml.includes('<script src="js/survival.js"></script>\n  <script src="js/gameplay-player.js"></script>'), 'index.html loads survival.js right before gameplay-player.js');
 ok(/resetSurvivalRun\(\);\n\s+if \(runConfig\) startRun\(\);/.test(ui), 'startMatch resets the survival run');
 ok(/function resetSurvivalRun\(\) \{[\s\S]*?survivalRun = null;/.test(gameplay), 'resetSurvivalRun sets survivalRun = null');
 
