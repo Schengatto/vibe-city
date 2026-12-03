@@ -125,7 +125,7 @@ const scriptIndex = name => indexHtml.indexOf(`<script src="js/${name}"></script
 ok(scriptIndex('i18n.js') < scriptIndex('arena-def.js') && scriptIndex('arena-def.js') < scriptIndex('arena-rules.js') && scriptIndex('arena-rules.js') < scriptIndex('city.js'), 'index.html loads arena-def.js, arena-rules.js right before city.js');
 const filesLine = /\['dmath\.js'[^\]]*\]/;
 for (const file of ['server/sim-runtime.js', 'js/sim-worker.js']) {
-  ok(/'i18n\.js', 'arena-def\.js', 'arena-rules\.js', 'city\.js'/.test(readSource(file).match(filesLine)[0]), file + ' lists arena-def.js and arena-rules.js between i18n.js and city.js');
+  ok(/'i18n\.js', 'arena-def\.js', 'arena-rules\.js', 'arena-city\.js', 'city\.js'/.test(readSource(file).match(filesLine)[0]), file + ' lists arena-def.js, arena-rules.js and arena-city.js between i18n.js and city.js');
 }
 
 console.log(`\n${pass} passed, ${fail} failed`);
