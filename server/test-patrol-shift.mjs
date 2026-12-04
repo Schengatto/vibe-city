@@ -3,7 +3,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { createRequire } from 'node:module';
 import runtime from './sim-runtime.js';
-import stubs from '../js/sim-stubs.js';
+import stubs from '../js/sim/sim-stubs.js';
 
 const require = createRequire(import.meta.url);
 const { checkShiftLog, shiftScoreExtras } = require('./validators/shift.js');
@@ -16,10 +16,10 @@ const ok = (cond, msg) => { if (cond) { pass++; console.log('  OK ', msg); } els
 const context = vm.createContext(stubs.makeSimStubs('PSHIFT', 900, { setTimeout, clearTimeout, setInterval, clearInterval }));
 vm.runInContext(BUNDLE, context, { timeout: 5000 });
 vm.runInContext("LANG = 'en';", context);
-for (const file of ['job-score.js', 'run.js', 'run-log.js', 'shift.js']) vm.runInContext(fs.readFileSync(path.join(JS_DIR, file), 'utf8'), context, { filename: file });
-const inputSource = fs.readFileSync(path.join(JS_DIR, 'input.js'), 'utf8').replace(/\r\n/g, '\n');
+for (const file of ['missions/job-score.js', 'runs/run.js', 'runs/run-log.js', 'missions/shift.js']) vm.runInContext(fs.readFileSync(path.join(JS_DIR, file), 'utf8'), context, { filename: file });
+const inputSource = fs.readFileSync(path.join(JS_DIR, 'ui/input.js'), 'utf8').replace(/\r\n/g, '\n');
 const toggleCarStart = inputSource.indexOf('function toggleCar() {');
-vm.runInContext(inputSource.slice(toggleCarStart, inputSource.indexOf('\n}\n', toggleCarStart) + 2), context, { filename: 'input.js' });
+vm.runInContext(inputSource.slice(toggleCarStart, inputSource.indexOf('\n}\n', toggleCarStart) + 2), context, { filename: 'ui/input.js' });
 const run = expr => vm.runInContext(expr, context);
 
 run(`

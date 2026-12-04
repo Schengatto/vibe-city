@@ -2,7 +2,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import vm from 'node:vm';
 import runtime from './sim-runtime.js';
-import stubs from '../js/sim-stubs.js';
+import stubs from '../js/sim/sim-stubs.js';
 const { BUNDLE } = runtime;
 
 let pass = 0, fail = 0;
@@ -188,7 +188,7 @@ ok(missingLandmarks.length === 0, 'all landmarks placed' + (missingLandmarks.len
 const { JS_DIR } = runtime;
 const guardMisses = [];
 let solidLineHasProp = false;
-for (const file of fs.readdirSync(JS_DIR).filter(name => name.endsWith('.js'))) fs.readFileSync(path.join(JS_DIR, file), 'utf8').split('\n').forEach((line, index) => {
+for (const file of fs.readdirSync(JS_DIR, { recursive: true }).filter(name => name.endsWith('.js'))) fs.readFileSync(path.join(JS_DIR, file), 'utf8').split('\n').forEach((line, index) => {
   if (/t === BUILDING \|\| t === TREE \|\| t === WATER/.test(line) && !line.includes('t === PROP')) guardMisses.push(`${file}:${index + 1}`);
   if (line.includes('const solidTile') && line.includes('t === PROP')) solidLineHasProp = true;
 });

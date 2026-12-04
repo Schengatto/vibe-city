@@ -165,7 +165,7 @@ npm run build                                          # → dist/
 VC_SERVER=wss://your-server.example.com npm run build  # baked-in server address
 ```
 
-`build.js` copies the sources into `dist/`, fingerprints every script (`js/ui.js` →
+`build.js` copies the sources into `dist/`, fingerprints every script (`js/ui/ui.js` →
 `js/ui.406921ff2f.js`) and rewrites the tags in `index.html`, then emits a service worker,
 `version.json`, both web manifests, the icons and cache headers for Netlify/Cloudflare Pages
 (`_headers`) and Apache (`.htaccess`). It does not minify, and it pulls in no build dependencies.
@@ -196,18 +196,22 @@ does not lose it. Point `LEADERBOARD_FILE` at a persistent volume in production.
 
 ```
 index.html            markup, styles and menus for every screen
-js/                   14 classic scripts, loaded in order (shared global scope)
-  core.js             canvas, seeded RNG, room code
-  city.js train.js    map generation, railway
-  entities.js         vehicles, pedestrians, weapons
-  gameplay-*.js       player, driving, police, combat, population, main update loop
-  missions.js army.js jobs, barracks
-  render-*.js         drawing
-  audio.js            sound
-  input.js ui.js      controls, menus, game loop
-  net-*.js            client networking
-  i18n.js save.js     translations, saved games
-  server-sim-glue.js  adapter that runs the sim headless
+js/                   classic scripts, loaded in order (shared global scope)
+  core/               canvas, seeded RNG, room code, i18n, saves, game events
+  world/              map generation, railway, vehicles, pedestrians, weapons, barracks, day/night
+  gameplay/           player, driving, police, combat, population, main update loop
+  missions/           missions, patrol, jobs, shifts, career
+  runs/               survival, combo, mutators, run log
+  race/               races, ghosts, replays
+  challenges/         challenge links and panels
+  achievements/       achievements and toasts
+  arena/              arena definitions, editor, preview, publishing
+  render/             drawing
+  audio/              sound and music
+  ui/                 controls, menus, HUD, boards
+  net/                client networking, WebRTC, snapshot codec
+  sim/                sim host, inputs and the adapter that runs the sim headless
+  sim-worker.js       Web Worker entry that runs the sim in the browser
 server/               authoritative multiplayer server (only dependency: ws)
 build.js              production build → dist/
 tools/gen-icons.js    icon generation

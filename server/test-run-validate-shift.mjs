@@ -16,7 +16,7 @@ require('./validators');
 const { checkShiftLog, shiftScoreExtras } = require('./validators/shift.js');
 shiftScoreExtras.length = 0;
 const { loadPureScript } = require('./pure-scripts.js');
-const { jobScore, SHIFT_MINUTES, SHIFT_RULES_VERSION } = loadPureScript('job-score.js', ['jobScore', 'SHIFT_MINUTES', 'SHIFT_RULES_VERSION']);
+const { jobScore, SHIFT_MINUTES, SHIFT_RULES_VERSION } = loadPureScript('missions/job-score.js', ['jobScore', 'SHIFT_MINUTES', 'SHIFT_RULES_VERSION']);
 
 const fareTip = (pay, timerLeft) => timerLeft > 0 ? Math.ceil(pay * 0.5 / 5) * 5 : 0;
 const quickBonus = (pay, timerLeft, timerTotal) => timerLeft > timerTotal * 0.5 ? 20 : 0;

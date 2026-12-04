@@ -2,8 +2,8 @@
 
 const { loadPureScript } = require('./pure-scripts');
 
-const { GHOST_SAMPLE_FRAMES } = loadPureScript('ghost.js', ['GHOST_SAMPLE_FRAMES']);
-const { RACE_CAR } = loadPureScript('race-track.js', ['RACE_CAR']);
+const { GHOST_SAMPLE_FRAMES } = loadPureScript('race/ghost.js', ['GHOST_SAMPLE_FRAMES']);
+const { RACE_CAR } = loadPureScript('race/race-track.js', ['RACE_CAR']);
 
 const START_TOLERANCE_PX = 64;
 const FIRST_GEAR_PEAK_PULL = 1.45;

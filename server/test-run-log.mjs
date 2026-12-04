@@ -27,7 +27,7 @@ function makeContext() {
     var $ = () => null;
     var t = key => key;
   `, context);
-  for (const file of ['game-events.js', 'job-score.js', 'combo.js', 'run.js', 'run-log.js', 'combo-run.js']) vm.runInContext(read(file), context, { filename: file });
+  for (const file of ['core/game-events.js', 'missions/job-score.js', 'runs/combo.js', 'runs/run.js', 'runs/run-log.js', 'runs/combo-run.js']) vm.runInContext(read(file), context, { filename: file });
   return context;
 }
 const evaluate = (context, source) => JSON.parse(vm.runInContext(`JSON.stringify(${source})`, context));
@@ -120,7 +120,7 @@ ok(same(verdict.boards, ['shift:taxi:all', 'shift:taxi:2026-W48']), 'validator a
 console.log('4) daily challenge log takes minutes and mutators from the challenge and passes validateChallenge');
 const { validateChallenge } = require('./validators/challenge.js');
 const { loadPureScript } = require('./pure-scripts.js');
-const { challengeById, currentChallengeIds, CHALLENGE_DAY_MS } = loadPureScript('challenge-def.js', ['challengeById', 'currentChallengeIds', 'CHALLENGE_DAY_MS']);
+const { challengeById, currentChallengeIds, CHALLENGE_DAY_MS } = loadPureScript('challenges/challenge-def.js', ['challengeById', 'currentChallengeIds', 'CHALLENGE_DAY_MS']);
 const firstChallengeNoon = Date.UTC(2026, 11, 1, 12);
 const taxiDailyNoon = Array.from({ length: 60 }, (_, dayIndex) => firstChallengeNoon + dayIndex * CHALLENGE_DAY_MS).find(noonMs => {
   const def = challengeById(currentChallengeIds(noonMs).daily);

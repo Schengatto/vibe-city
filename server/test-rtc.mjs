@@ -5,8 +5,8 @@ import { fileURLToPath } from 'node:url';
 import { extractTopLevel, readNetSource } from './render-test-kit.mjs';
 
 const JS_DIR = path.join(path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..'), 'js');
-const RTC_SOURCE = fs.readFileSync(path.join(JS_DIR, 'rtc.js'), 'utf8');
-const CODEC_SOURCE = fs.readFileSync(path.join(JS_DIR, 'snapshot-codec.js'), 'utf8');
+const RTC_SOURCE = fs.readFileSync(path.join(JS_DIR, 'net/rtc.js'), 'utf8');
+const CODEC_SOURCE = fs.readFileSync(path.join(JS_DIR, 'net/snapshot-codec.js'), 'utf8');
 const NET_DECODER_SOURCE = extractTopLevel(readNetSource(), 'netDecodeBinarySnapshot');
 
 let pass = 0, fail = 0;

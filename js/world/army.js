@@ -1,4 +1,4 @@
-// VIBE CITY · js/army.js — the army: tank and rockets, base alarm, guard soldiers
+// VIBE CITY · js/world/army.js — the army: tank and rockets, base alarm, guard soldiers
 // and military jeeps.
 
 // ---------- Tank 🪖 ----------
@@ -105,7 +105,7 @@ function tankCrush(c) {
 // they have kept well away for a good while.
 const ARMY_ALERT_T = 60 * 18;
 let armyAlertT = 0;
-const SAY_ARMY = 'say.army';               // the phrases live in js/i18n.js
+const SAY_ARMY = 'say.army';               // the phrases live in js/core/i18n.js
 function nearestArmyBase() {
   const fp = player;
   let best = null, bd = Infinity;
@@ -155,7 +155,7 @@ function updateArmy() {
   if (armyAlertT > 0 && frame % 90 === 0 && lm) { const h = hear(lm.cx, lm.cy, 1100); if (h) sfx.alarm(h); }
   updateTurrets();                                   // the corner turrets fire on intruders
 }
-// (makeSoldier and makeArmyCar live in js/entities.js with the other factories: they
+// (makeSoldier and makeArmyCar live in js/world/entities.js with the other factories: they
 //  are already needed by the initial world spawn, which runs as that file loads.)
 // Soldier on foot: like a cop, but shoots on sight (no arrests). With no alarm raised,
 // guards patrol the barracks yard.

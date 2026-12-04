@@ -1,4 +1,4 @@
-// VIBE CITY · js/entities.js — game state, saved profile, player and weapons, traffic
+// VIBE CITY · js/world/entities.js — game state, saved profile, player and weapons, traffic
 // lights, entity factories (cars, pedestrians, service vehicles, coins) and initial spawn.
 
 // ---------- State ----------
@@ -118,7 +118,7 @@ const store = {
 };
 let playerName  = store.get('name', '');       // empty = first run: ask for the name
 let gameMinutes = store.get('minutes', 0);     // game length in minutes · 0 = untimed
-let audioOn     = store.get('audio', true);    // audio toggle from settings (js/audio.js)
+let audioOn     = store.get('audio', true);    // audio toggle from settings (js/audio/audio.js)
 let dayNightOn = true;
 let timeLeft = 0;                              // frames left (only when a length is set)
 let matchElapsedFrames = 0;
@@ -147,7 +147,7 @@ const CAR_COLORS = ['#d23a3a','#3a72d2','#e0a92a','#37a05a','#8a3ad2','#e06a2a',
 // ---------- Weapons: you start bare-handed, everything is bought at the GUN SHOP ----------
 // auto=true → continuous fire while held; otherwise one shot per click
 // melee=true → close-quarters attack (fists): no bullets, hits whatever is in range
-// pvp = damage per hit against ANOTHER PLAYER in multiplayer (see js/net-events.js)
+// pvp = damage per hit against ANOTHER PLAYER in multiplayer (see js/net/net-events.js)
 const WEAPONS = [
   { k: 'fists',    icon: '👊', price: 0,   cd: 22, auto: false, melee: true, range: 34, knock: 5, dmgCar: 2, sfx: 'punch' },
   { k: 'pistol',   icon: '🔫', price: 10,  cd: 20, auto: false, spd: 13, life: 52, spread: 0.03,  knock: 4, dmgCar: 10, pvp: 10, sfx: 'shoot' },
@@ -165,7 +165,7 @@ const WEAPONS = [
   // playerShoot/updateRockets). Slow to reload, but devastating in PvP.
   { k: 'rocket',   icon: '🚀', price: 500, cd: 85, auto: false, rocket: true, spd: 7, life: 120, knock: 12, dmgCar: 95, pvp: 40, shake: 8, sfx: 'rocket' },
 ];
-// Weapon name in the current language (weapons are identified by `k`, see js/i18n.js).
+// Weapon name in the current language (weapons are identified by `k`, see js/core/i18n.js).
 function wName(w) { return t('weapon.' + w.k); }
 const VEST_CRATE = -1, VEST_PRICE = 60, ARMOR_MAX = 100, SPAWN_PROTECTION_FRAMES = 300;
 const CRATE_TARGET = 10, CRATE_RESPAWN_FRAMES = 300, CRATE_PICKUP_RADIUS = 22;
@@ -400,7 +400,7 @@ function armySpotIn(area, clear) {
 }
 const motorPoolBay = lm => ({ x0: lm.layout.motorPool.x0, y0: lm.layout.motorPool.y0 + 1,
                               x1: lm.layout.motorPool.x1, y1: lm.layout.motorPool.y1 - 1 });
-// Army soldier (the AI lives in js/army.js).
+// Army soldier (the AI lives in js/world/army.js).
 function makeSoldier(x, y) {
   const p = makePed(x, y, 'soldier');
   p.shirt = '#3d5226'; p.hair = '#2a2a1e';

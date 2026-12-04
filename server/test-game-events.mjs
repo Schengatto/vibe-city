@@ -3,7 +3,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import runtime from './sim-runtime.js';
-import stubs from '../js/sim-stubs.js';
+import stubs from '../js/sim/sim-stubs.js';
 
 const { BUNDLE, JS_DIR } = runtime;
 const rootDir = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
@@ -14,7 +14,7 @@ const ok = (cond, msg) => { if (cond) { pass++; console.log('  OK ', msg); } els
 const loggedErrors = [];
 const busContext = vm.createContext({ console: { error: (...args) => loggedErrors.push(args) } });
 vm.runInContext('var matchElapsedFrames = 0;', busContext);
-vm.runInContext(fs.readFileSync(path.join(JS_DIR, 'game-events.js'), 'utf8'), busContext);
+vm.runInContext(fs.readFileSync(path.join(JS_DIR, 'core/game-events.js'), 'utf8'), busContext);
 const bus = expr => JSON.parse(vm.runInContext(`JSON.stringify(${expr})`, busContext));
 
 console.log('1) bus: on, off, order, frame, enabled guard');
@@ -142,11 +142,11 @@ ok(disabled === 0, 'no events while the bus is disabled (multiplayer and sim)');
 console.log('5) wiring guards');
 const read = relative => fs.readFileSync(path.join(rootDir, relative), 'utf8');
 const html = read('index.html');
-ok(html.indexOf('js/game-events.js') > 0 && html.indexOf('js/game-events.js') < html.indexOf('js/missions.js'), 'index.html loads game-events.js before missions.js');
+ok(html.indexOf('js/core/game-events.js') > 0 && html.indexOf('js/core/game-events.js') < html.indexOf('js/missions/missions.js'), 'index.html loads game-events.js before missions.js');
 const workerSource = read('js/sim-worker.js');
-ok(workerSource.indexOf("'game-events.js'") > 0 && workerSource.indexOf("'game-events.js'") < workerSource.indexOf("'missions.js'"), 'sim-worker script list includes game-events.js before missions.js');
-ok(runtime.SIM_FILES.indexOf('game-events.js') > 0 && runtime.SIM_FILES.indexOf('game-events.js') < runtime.SIM_FILES.indexOf('missions.js'), 'SIM_FILES includes game-events.js before missions.js');
-ok(read('js/ui.js').includes('gameEvents.enabled = !netActive();'), 'startMatch enables the bus for single player only');
+ok(workerSource.indexOf("'core/game-events.js'") > 0 && workerSource.indexOf("'core/game-events.js'") < workerSource.indexOf("'missions/missions.js'"), 'sim-worker script list includes game-events.js before missions.js');
+ok(runtime.SIM_FILES.indexOf('core/game-events.js') > 0 && runtime.SIM_FILES.indexOf('core/game-events.js') < runtime.SIM_FILES.indexOf('missions/missions.js'), 'SIM_FILES includes game-events.js before missions.js');
+ok(read('js/ui/ui.js').includes('gameEvents.enabled = !netActive();'), 'startMatch enables the bus for single player only');
 
 console.log(`\n${pass} passed, ${fail} failed`);
 process.exit(fail ? 1 : 0);

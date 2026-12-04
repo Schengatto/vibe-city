@@ -10,7 +10,7 @@ let pass = 0, fail = 0;
 const ok = (cond, msg) => { if (cond) { pass++; console.log('  OK ', msg); } else { fail++; console.log('  XX FAIL:', msg); } };
 
 const context = vm.createContext({});
-for (const file of ['js/i18n.js', 'js/arena-editor-errors.js']) vm.runInContext(readSource(file), context, { filename: file });
+for (const file of ['js/core/i18n.js', 'js/arena/arena-editor-errors.js']) vm.runInContext(readSource(file), context, { filename: file });
 const run = (expression, bindings = {}) => { Object.assign(context, bindings); return vm.runInContext(expression, context); };
 const plain = value => JSON.parse(JSON.stringify(value));
 const target = (error, def) => plain(run('arenaEditorErrorTarget(error, def)', { error, def }));
@@ -49,7 +49,7 @@ const codes = plain(run('ARENA_EDITOR_ERROR_CODES'));
 ok(new Set(codes).size === codes.length, 'error codes are unique');
 for (const code of ['too_large', 'rate_limited', 'owner_full', 'busy', 'check_failed', 'store_full', 'network', 'bad_request', 'server_error']) ok(codes.includes(code), 'server code listed: ' + code);
 const sourceCodes = new Set();
-for (const file of ['js/arena-rules.js', 'js/arena-check.js', 'js/arena-city.js']) {
+for (const file of ['js/arena/arena-rules.js', 'js/arena/arena-check.js', 'js/arena/arena-city.js']) {
   for (const match of readSource(file).matchAll(/code:\s*'([^']+)'/g)) sourceCodes.add(match[1]);
 }
 ok(sourceCodes.size > 20, 'guard found the code literals (' + sourceCodes.size + ')');

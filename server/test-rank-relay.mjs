@@ -26,9 +26,9 @@ const { clampRank } = serverContext;
 
 console.log('server clampRank');
 const rankModule = vm.createContext({ module: {} });
-vm.runInContext(read('js/rank.js'), rankModule);
+vm.runInContext(read('js/ui/rank.js'), rankModule);
 ok(serverContext.RANK_LEVEL_MAX === 23 && serverContext.RANK_LEVEL_MAX === rankModule.module.exports.RANK_LEVEL_MAX,
-  'server RANK_LEVEL_MAX equals js/rank.js');
+  'server RANK_LEVEL_MAX equals js/ui/rank.js');
 const hostileRanks = [['5', 0], [1e9, 23], [-5, 0], [3.5, 0], [{ level: 9 }, 0], [[7], 0], [null, 0], [NaN, 0], [undefined, 0], [Infinity, 0]];
 for (const [value, expected] of hostileRanks) ok(clampRank(value) === expected, `clampRank(${typeof value === 'number' ? value : JSON.stringify(value) ?? 'undefined'}) -> ${expected}`);
 ok(clampRank(0) === 0 && clampRank(23) === 23 && clampRank(24) === 23 && clampRank(12) === 12, 'clampRank keeps 0..23 and clamps 24');
@@ -65,8 +65,8 @@ vm.runInContext(`
   var playerName = 'Me';
   var net = { score: 10, kills: 1, deaths: 0, bounty: 0, players: new Map() };
 `, clientContext);
-vm.runInContext(read('js/rank.js'), clientContext, { filename: 'rank.js' });
-vm.runInContext(read('js/career.js'), clientContext, { filename: 'career.js' });
+vm.runInContext(read('js/ui/rank.js'), clientContext, { filename: 'ui/rank.js' });
+vm.runInContext(read('js/missions/career.js'), clientContext, { filename: 'missions/career.js' });
 vm.runInContext(['NET_SHIRTS', 'netRankLevel', 'makeGhost', 'netClientInfo', 'ladderRows', 'ladderRankBadge', 'renderLadder']
   .map(name => extractTopLevel(netSource, name)).join('\n'), clientContext);
 const client = code => vm.runInContext(code, clientContext);

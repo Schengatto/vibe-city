@@ -114,7 +114,7 @@ La colonna "prima" è rimisurata su adc6bb8: i 183 / 239 KB/s della tabella sopr
 un main precedente, con un mondo diverso. Il raw conta ora perché il canale `fast` P2P
 (LIBRE-33) invia senza deflate.
 
-**LIBRE-34 fase 2** (snapshot binari: codec `js/snapshot-codec.js`, tabella delle stringhe
+**LIBRE-34 fase 2** (snapshot binari: codec `js/net/snapshot-codec.js`, tabella delle stringhe
 ripetute e interi varint al posto del JSON; sull'hostlink il frame è `0x57`, lunghezza id,
 id, codec). Stessa misura, livello 6, seed 1-5, media / max, con `.tmp/host-bandwidth.mjs`
 adattato a contare i frame binari davvero inviati:
@@ -230,7 +230,7 @@ npm run build               # genera dist/ (senza URL = sviluppo locale)
 
 **2. Client**
 
-In sviluppo `js/net-connect.js` punta da solo a `ws://localhost:8787` quando il sito è
+In sviluppo `js/net/net-connect.js` punta da solo a `ws://localhost:8787` quando il sito è
 aperto da `localhost`/`127.0.0.1`/`file://` — non serve configurare niente.
 Serve il sito statico e apri due schede (o due dispositivi in LAN):
 ```bash

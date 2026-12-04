@@ -8,7 +8,7 @@
 // The game's files are classic <script> tags sharing ONE single global scope: in Node we
 // reproduce that by concatenating them into ONE bundle and running it as a SINGLE
 // `vm.Script` per room (so one file's top-level const/let stay visible to the others). The
-// headless glue (js/server-sim-glue.js) goes last: it supplies the input shims (input.js is
+// headless glue (js/sim/server-sim-glue.js) goes last: it supplies the input shims (input.js is
 // excluded) and exposes the `__sim` API. Everything presentational or IO-bound
 // (render/audio/ui/net) is absent and STUBBED to no-ops on the context's global.
 
@@ -19,20 +19,20 @@ const vm = require('node:vm');
 // The sim sources live in ../js during development; the deploy copies them into ./sim (see
 // deploy-vps.sh / Dockerfile), so we try ./sim first and then ../js.
 const SIM_DIRS = [path.resolve(__dirname, 'sim'), path.resolve(__dirname, '..', 'js')];
-const JS_DIR = SIM_DIRS.find(d => fs.existsSync(path.join(d, 'gameplay-loop.js')));
+const JS_DIR = SIM_DIRS.find(d => fs.existsSync(path.join(d, 'gameplay/gameplay-loop.js')));
 if (!JS_DIR) throw new Error('sim-runtime: sorgenti della simulazione non trovati in ' + SIM_DIRS.join(' | '));
 
 // The browser's load order minus input/render/audio/ui/net, plus the glue. i18n.js is needed
 // because the sim calls t()/tList() (pedestrian speech bubbles, and messages that locally end
 // up in toasts): without it the bundle does not run.
-const SIM_FILES = ['dmath.js', 'core.js', 'mutators.js', 'i18n.js', 'arena-def.js', 'arena-rules.js', 'arena-city.js', 'arena-check.js', 'city.js', 'race-track.js', 'train.js', 'entities.js', 'game-events.js', 'job-ladder.js', 'job-ladder-sim.js', 'missions.js', 'patrol-ladder.js', 'patrol-crooks.js', 'patrol-getaway.js', 'patrol-mission.js', 'army.js', 'survival.js', 'gameplay-player.js', 'gameplay-driving.js', 'gameplay-peds.js', 'gameplay-cops-robbers.js', 'gameplay-traffic.js', 'gameplay-police-cars.js', 'gameplay-car-collisions.js', 'gameplay-bullets.js', 'gameplay-car-damage.js', 'gameplay-score.js', 'gameplay-survival.js', 'gameplay-down.js', 'gameplay-population.js', 'gameplay-fx.js', 'gameplay-pickups.js', 'gameplay-loop.js', 'snapshot-codec.js', 'snapshot-delta.js', 'server-sim-glue.js'];
+const SIM_FILES = ['core/dmath.js', 'core/core.js', 'runs/mutators.js', 'core/i18n.js', 'arena/arena-def.js', 'arena/arena-rules.js', 'arena/arena-city.js', 'arena/arena-check.js', 'world/city.js', 'race/race-track.js', 'world/train.js', 'world/entities.js', 'core/game-events.js', 'missions/job-ladder.js', 'missions/job-ladder-sim.js', 'missions/missions.js', 'missions/patrol-ladder.js', 'missions/patrol-crooks.js', 'missions/patrol-getaway.js', 'missions/patrol-mission.js', 'world/army.js', 'runs/survival.js', 'gameplay/gameplay-player.js', 'gameplay/gameplay-driving.js', 'gameplay/gameplay-peds.js', 'gameplay/gameplay-cops-robbers.js', 'gameplay/gameplay-traffic.js', 'gameplay/gameplay-police-cars.js', 'gameplay/gameplay-car-collisions.js', 'gameplay/gameplay-bullets.js', 'gameplay/gameplay-car-damage.js', 'gameplay/gameplay-score.js', 'gameplay/gameplay-survival.js', 'gameplay/gameplay-down.js', 'gameplay/gameplay-population.js', 'gameplay/gameplay-fx.js', 'gameplay/gameplay-pickups.js', 'gameplay/gameplay-loop.js', 'net/snapshot-codec.js', 'net/snapshot-delta.js', 'sim/server-sim-glue.js'];
 const BUNDLE = SIM_FILES
   .map(f => `\n//# ${f} ------------------------------------------------------------\n` + fs.readFileSync(path.join(JS_DIR, f), 'utf8'))
   .join('\n');
 // Compiled ONCE and reused for every room (amortises the parse).
 const SCRIPT = new vm.Script(BUNDLE, { filename: 'vibe-sim-bundle.js' });
 
-const { makeSimStubs } = require(path.join(JS_DIR, 'sim-stubs.js'));
+const { makeSimStubs } = require(path.join(JS_DIR, 'sim/sim-stubs.js'));
 
 // Creates a room's simulation: isolated context, seed = room code. Returns the __sim API
 // exposed by the glue.
@@ -51,6 +51,6 @@ function accumulateSimTime(accumulatorMs, elapsedMs) {
   return accumulatorMs + Math.min(elapsedMs, MAX_CATCHUP_MS);
 }
 
-const GAMEPLAY_FILES = SIM_FILES.filter(file => file.startsWith('gameplay-'));
+const GAMEPLAY_FILES = SIM_FILES.filter(file => file.startsWith('gameplay/'));
 
 module.exports = { createRoomSim, GAMEPLAY_FILES, accumulateSimTime, MAX_CATCHUP_MS, BUNDLE, SIM_FILES, JS_DIR };

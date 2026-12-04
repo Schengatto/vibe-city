@@ -76,7 +76,7 @@ const hostContext = vm.createContext({
   setTimeout: (fn, ms) => { const id = nextTimerId++; timers.set(id, { fn, ms }); return id; },
   clearTimeout: id => timers.delete(id),
 });
-vm.runInContext(readSource('js/arena-def.js') + readSource('js/arena-rules.js') + readSource('js/arena-preview.js'), hostContext, { filename: 'arena-preview.js' });
+vm.runInContext(readSource('js/arena/arena-def.js') + readSource('js/arena/arena-rules.js') + readSource('js/arena/arena-preview.js'), hostContext, { filename: 'arena/arena-preview.js' });
 const request = def => { hostContext.def = def; return vm.runInContext('arenaPreviewRequest(def)', hostContext); };
 const settled = promise => promise.then(value => ({ resolved: value }), reason => ({ rejected: reason }));
 const reply = (worker, message) => worker.onmessage({ data: message });

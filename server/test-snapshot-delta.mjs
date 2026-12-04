@@ -2,7 +2,7 @@ import vm from 'node:vm';
 import { createRequire } from 'node:module';
 import { isDeepStrictEqual } from 'node:util';
 import runtime from './sim-runtime.js';
-import stubs from '../js/sim-stubs.js';
+import stubs from '../js/sim/sim-stubs.js';
 const { BUNDLE, JS_DIR } = runtime;
 const require = createRequire(import.meta.url);
 const { snapshotEncode, snapshotDecode } = require(JS_DIR + '/snapshot-codec.js');

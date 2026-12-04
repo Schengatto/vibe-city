@@ -9,7 +9,7 @@ const ok = (cond, msg) => { if (cond) { pass++; console.log('  OK ', msg); } els
 
 const read = file => fs.readFileSync(path.join(JS_DIR, file), 'utf8');
 const json = value => JSON.stringify(value);
-const TOAST_FILES = ['game-events.js', 'achievements.js', 'achievements-import.js', 'achievements-run.js', 'achievements-toast.js'];
+const TOAST_FILES = ['core/game-events.js', 'achievements/achievements.js', 'achievements/achievements-import.js', 'achievements/achievements-run.js', 'achievements/achievements-toast.js'];
 
 const boot = (anchorRects = {}) => {
   const context = vm.createContext({ console });
@@ -106,12 +106,12 @@ ok(run(`toastElement.style.top`) === '8px', 'empty band and no #toast keep the c
 console.log('wiring');
 const html = fs.readFileSync(path.join(JS_DIR, '..', 'index.html'), 'utf8');
 const scriptAt = file => html.indexOf(`<script src="js/${file}"></script>`);
-ok(scriptAt('achievements-toast.js') > scriptAt('achievements-run.js') && scriptAt('achievements-toast.js') < scriptAt('ui.js'), 'achievements-toast.js loads after the glue and before ui.js');
+ok(scriptAt('achievements/achievements-toast.js') > scriptAt('achievements/achievements-run.js') && scriptAt('achievements/achievements-toast.js') < scriptAt('ui/ui.js'), 'achievements-toast.js loads after the glue and before ui.js');
 ok(/<div id="achToast"[^>]*>\s*<div class="ach-toast-head" data-i18n="ach\.toast">/.test(html), '#achToast card markup with the ach.toast header');
 const toastCss = html.slice(html.indexOf('#achToast {'), html.indexOf('}', html.indexOf('#achToast {')));
 ok(toastCss.includes('pointer-events:none') && /transform \.2s/.test(toastCss), 'card does not block input and slides in over 200 ms');
 ok(/z-index:47/.test(toastCss), 'card sits above the results screen (45) and below the menu (50)');
-const toastSource = read('achievements-toast.js');
+const toastSource = read('achievements/achievements-toast.js');
 ok(toastSource.split('\n').length <= 180 && !/\/\/|\/\*/.test(toastSource), 'achievements-toast.js under 180 lines with no comments');
 ok(run(`(gameEvents.handlers['ach:unlock'] || []).length`) === 1, 'subscribes once to ach:unlock');
 

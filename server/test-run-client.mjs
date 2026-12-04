@@ -45,7 +45,7 @@ function makeContext(fetchHandler) {
     var nowForTest = 1000;
     Date.now = () => nowForTest;
   `, context);
-  for (const file of ['game-events.js', 'job-score.js', 'run.js', 'result-screen.js', 'run-log.js', 'run-client.js']) vm.runInContext(read(file), context, { filename: file });
+  for (const file of ['core/game-events.js', 'missions/job-score.js', 'runs/run.js', 'ui/result-screen.js', 'runs/run-log.js', 'runs/run-client.js']) vm.runInContext(read(file), context, { filename: file });
   return { context, calls, delays, callsAtDelay, element };
 }
 
@@ -233,7 +233,7 @@ const raceSamples = count => Array.from({ length: count }, (_, index) => ({ x: 1
 function makeRaceContext(fetchHandler) {
   const raceHarness = makeContext(fetchHandler);
   vm.runInContext('var raceState = null; var makeRaceGhosts = runs => runs;', raceHarness.context);
-  for (const file of ['ghost.js', 'race-world.js']) vm.runInContext(read(file), raceHarness.context, { filename: file });
+  for (const file of ['race/ghost.js', 'race/race-world.js']) vm.runInContext(read(file), raceHarness.context, { filename: file });
   return raceHarness;
 }
 async function playRace(raceHarness, raceStateSource) {

@@ -33,7 +33,7 @@ function createHostHarness() {
     rtcHostSendFrame: (id, snapshot, events) => rtcFrames.push({ id, snapshot, events }),
     rtcHostCloseAll: () => { rtcCloseAllCalls++; },
   });
-  vm.runInContext(fs.readFileSync(path.join(JS_DIR, 'sim-host.js'), 'utf8'), context);
+  vm.runInContext(fs.readFileSync(path.join(JS_DIR, 'sim/sim-host.js'), 'utf8'), context);
   return { context, sentToServer, snapshots };
 }
 
@@ -119,7 +119,7 @@ ok(binaryBranchAt > 0 && binaryBranchAt < textBranchAt
   'binary socket frames go through netDecodeBinarySnapshot into the same dispatch as text and never reach the text path');
 
 const codecContext = vm.createContext({ TextEncoder, TextDecoder });
-vm.runInContext(fs.readFileSync(path.join(JS_DIR, 'snapshot-codec.js'), 'utf8') + '\n' + extractTopLevel(netSource, 'netDecodeBinarySnapshot'), codecContext);
+vm.runInContext(fs.readFileSync(path.join(JS_DIR, 'net/snapshot-codec.js'), 'utf8') + '\n' + extractTopLevel(netSource, 'netDecodeBinarySnapshot'), codecContext);
 const decodeBinary = value => vm.runInContext('netDecodeBinarySnapshot(snapshotEncode(' + JSON.stringify(value) + ').buffer)', codecContext);
 const worldSnapshot = decodeBinary({ t: 'w', cars: [] });
 ok(worldSnapshot && worldSnapshot.t === 'w' && Array.isArray(worldSnapshot.cars), 'a binary world snapshot decodes to its object');
@@ -151,7 +151,7 @@ function createNetGuestHarness({ guestSendResult = false, hostActive = false } =
   });
   const names = ['netSendInput', 'netOnSnapshot', 'netSyncHostRole', 'onServerMessage', 'netResetSnapshotBaseline', 'netResolveSnapshot', 'netSendHostPing', 'netHostPingRole'];
   const declarations = names.map(name => extractTopLevel(netSource, name)).join('\n');
-  vm.runInContext(fs.readFileSync(path.join(JS_DIR, 'snapshot-delta.js'), 'utf8'), context);
+  vm.runInContext(fs.readFileSync(path.join(JS_DIR, 'net/snapshot-delta.js'), 'utf8'), context);
   vm.runInContext(declarations + '\n;globalThis.api = { ' + names.join(', ') + ' };', context);
   return { api: context.api, net: context.net, calls, context };
 }

@@ -9,7 +9,7 @@ const BUNDLE_TIMEOUT_MS = 5000;
 
 const log = (...parts) => console.log(new Date().toISOString(), '[race-cities]', ...parts);
 
-const { RACE_CATALOGUE } = loadPureScript('race-track.js', ['RACE_CATALOGUE']);
+const { RACE_CATALOGUE } = loadPureScript('race/race-track.js', ['RACE_CATALOGUE']);
 const RACE_CODES = Object.freeze(Array.from(RACE_CATALOGUE, entry => String(entry.code)));
 
 const builtCities = new Map();
@@ -19,7 +19,7 @@ function plainCopy(value) { return JSON.parse(JSON.stringify(value)); }
 
 function bundleContext(code) {
   const { BUNDLE, JS_DIR } = require('./sim-runtime');
-  const { makeSimStubs } = require(path.join(JS_DIR, 'sim-stubs.js'));
+  const { makeSimStubs } = require(path.join(JS_DIR, 'sim/sim-stubs.js'));
   const context = makeSimStubs(code, SIM_VIEW_RADIUS, { setTimeout, clearTimeout, setInterval, clearInterval });
   vm.createContext(context);
   vm.runInContext(BUNDLE, context, { timeout: BUNDLE_TIMEOUT_MS });

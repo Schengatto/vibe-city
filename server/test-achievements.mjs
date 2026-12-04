@@ -5,7 +5,7 @@ import { createRequire } from 'node:module';
 import { fileURLToPath } from 'node:url';
 
 const here = path.dirname(fileURLToPath(import.meta.url));
-const modulePath = path.resolve(here, '..', 'js', 'achievements.js');
+const modulePath = path.resolve(here, '..', 'js', 'achievements/achievements.js');
 const require = createRequire(import.meta.url);
 const { ACH_CATALOGUE, achInitial, achSessionInitial, achEvaluate, achProgressOf, achSeedFromBests } = require(modulePath);
 
@@ -288,8 +288,8 @@ ok(changed.session === frozenSession, 'session reference kept when the event has
 
 console.log('25) load order and bare vm');
 const html = fs.readFileSync(path.resolve(here, '..', 'index.html'), 'utf8');
-const achievementsAt = html.indexOf('js/achievements.js');
-ok(achievementsAt >= 0 && achievementsAt < html.indexOf('js/achievements-import.js') && achievementsAt < html.indexOf('js/storage-move.js'), 'index.html loads achievements.js before achievements-import.js and storage-move.js');
+const achievementsAt = html.indexOf('js/achievements/achievements.js');
+ok(achievementsAt >= 0 && achievementsAt < html.indexOf('js/achievements/achievements-import.js') && achievementsAt < html.indexOf('js/core/storage-move.js'), 'index.html loads achievements.js before achievements-import.js and storage-move.js');
 const bareContext = vm.createContext({});
 vm.runInContext(fs.readFileSync(modulePath, 'utf8'), bareContext);
 ok(vm.runInContext('achEvaluate(achInitial(), achSessionInitial(), "vehicle:enter", { vehicleKind: "tank" }, {}, 1).unlocked.join()', bareContext) === 'tankDriver', 'achEvaluate works in vm.createContext({})');

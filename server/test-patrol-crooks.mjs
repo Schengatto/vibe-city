@@ -1,6 +1,6 @@
 import vm from 'node:vm';
 import runtime from './sim-runtime.js';
-import stubs from '../js/sim-stubs.js';
+import stubs from '../js/sim/sim-stubs.js';
 import { readSource, readRenderSource, readGameplaySource, extractTopLevel } from './render-test-kit.mjs';
 const { BUNDLE } = runtime;
 
@@ -10,7 +10,7 @@ const ok = (cond, msg) => { if (cond) { pass++; console.log('  OK ', msg); } els
 const context = vm.createContext(stubs.makeSimStubs('PCROOK1', 900, { setTimeout, clearTimeout, setInterval, clearInterval }));
 vm.runInContext(BUNDLE, context, { timeout: 5000 });
 const run = expr => vm.runInContext(expr, context);
-run(extractTopLevel(readSource('hud.js'), 'nearestEnterableCar'));
+run(extractTopLevel(readSource('ui/hud.js'), 'nearestEnterableCar'));
 
 run(`
   var RULES = { fireCdMin: 30, fireCdMax: 40 };

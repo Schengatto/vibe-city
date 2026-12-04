@@ -5,7 +5,7 @@ const vm = require('node:vm');
 const { parentPort } = require('node:worker_threads');
 const { BUNDLE, JS_DIR } = require('./sim-runtime.js');
 
-const { makeSimStubs } = require(path.join(JS_DIR, 'sim-stubs.js'));
+const { makeSimStubs } = require(path.join(JS_DIR, 'sim/sim-stubs.js'));
 
 const ROOM_CODE = 'ARENA0';
 const VIEW_SIZE = 900;

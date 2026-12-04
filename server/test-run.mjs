@@ -21,7 +21,7 @@ function makeContext() {
     var $ = selector => elements[selector] || null;
     var t = key => key;
   `, context);
-  for (const file of ['game-events.js', 'job-score.js', 'run.js', 'board-tabs.js', 'result-screen.js']) vm.runInContext(read(file), context, { filename: file });
+  for (const file of ['core/game-events.js', 'missions/job-score.js', 'runs/run.js', 'ui/board-tabs.js', 'ui/result-screen.js']) vm.runInContext(read(file), context, { filename: file });
   return context;
 }
 const evaluate = (context, source) => JSON.parse(vm.runInContext(`JSON.stringify(${source})`, context));
@@ -346,10 +346,10 @@ ok(freePlay.unranked.title === 'result.gameOver' && freePlay.unranked.titleIcon 
 ok(freePlay.unranked.medal === 'result.unranked' && freePlay.unranked.medalMissing && freePlay.unranked.sub === 'result.noRankLine' && freePlay.unranked.rowsHidden && freePlay.unranked.mutatorsHidden, 'outside the top 10: muted badge, no neighbour rows, no mutators');
 ok(freePlay.reloads === 2, 'Menu reloads to the menu');
 
-ok(!read('run.js').includes('showRunFallbackResult') && !read('run.js').includes('#gameOver'), 'the game over fallback is gone');
+ok(!read('runs/run.js').includes('showRunFallbackResult') && !read('runs/run.js').includes('#gameOver'), 'the game over fallback is gone');
 
 console.log('6) wiring guards');
-const ui = read('ui.js');
+const ui = read('ui/ui.js');
 const endGameBody = ui.slice(ui.indexOf('function endGame('), ui.indexOf('function startMatch('));
 ok(endGameBody.indexOf('if (runConfig) { finishRun(reason); return; }') > 0
   && endGameBody.indexOf('if (runConfig) { finishRun(reason); return; }') < endGameBody.indexOf('saveScore()'), 'endGame leaves through finishRun before saveScore when runConfig is set');
@@ -358,11 +358,11 @@ ok(endGameBody.includes('if (!netActive()) { showFreePlayResult(reason, rank); s
 ok(ui.includes('runConfig = _spIntent.runConfig || null;') && ui.indexOf('runConfig = _spIntent.runConfig || null;') < ui.indexOf('startMatch(false);', ui.indexOf('runConfig = _spIntent.runConfig')), 'startup branch sets runConfig before startMatch(false)');
 ok(/if \(runConfig\) startRun\(\);/.test(ui), 'startMatch starts the run');
 ok(ui.includes("ps.classList.toggle('hidden', netActive() || !!runConfig)") && ui.includes("t(runConfig ? (runConfig.mode === 'race' ? 'race.quit' : 'shift.quit') : 'pause.quit')"), 'pause hides Save and relabels Quit in a run');
-ok(read('save.js').includes('function canSave() { return started && !netActive() && !runConfig && !survivalRun; }'), 'canSave is false in a run');
+ok(read('core/save.js').includes('function canSave() { return started && !netActive() && !runConfig && !survivalRun; }'), 'canSave is false in a run');
 const html = read('../index.html');
-ok(html.indexOf('js/job-score.js') < html.indexOf('js/run.js') && html.indexOf('js/run.js') < html.indexOf('js/ui.js'), 'index.html loads run.js after job-score.js and before ui.js');
-ok(html.indexOf('js/run.js') < html.indexOf('js/result-screen.js') && html.indexOf('js/result-screen.js') < html.indexOf('js/ui.js'), 'index.html loads result-screen.js between run.js and ui.js');
-ok(!/innerHTML/.test(read('result-screen.js')) && !/[\u{1F300}-\u{1FAFF}☀-➿]/u.test(read('result-screen.js')), 'result screen builds nodes without innerHTML or emoji');
+ok(html.indexOf('js/missions/job-score.js') < html.indexOf('js/runs/run.js') && html.indexOf('js/runs/run.js') < html.indexOf('js/ui/ui.js'), 'index.html loads run.js after job-score.js and before ui.js');
+ok(html.indexOf('js/runs/run.js') < html.indexOf('js/ui/result-screen.js') && html.indexOf('js/ui/result-screen.js') < html.indexOf('js/ui/ui.js'), 'index.html loads result-screen.js between run.js and ui.js');
+ok(!/innerHTML/.test(read('ui/result-screen.js')) && !/[\u{1F300}-\u{1FAFF}☀-➿]/u.test(read('ui/result-screen.js')), 'result screen builds nodes without innerHTML or emoji');
 
 console.log('7) survival mode');
 const survivalSetup = `
@@ -379,7 +379,7 @@ const survivalSetup = `
 const makeSurvivalContext = () => {
   const context = makeContext();
   vm.runInContext(survivalSetup, context);
-  for (const file of ['survival.js', 'import-validators.js', 'survival-run.js']) vm.runInContext(read(file), context, { filename: file });
+  for (const file of ['runs/survival.js', 'core/import-validators.js', 'runs/survival-run.js']) vm.runInContext(read(file), context, { filename: file });
   return context;
 };
 const survivalRuns = evaluate(makeSurvivalContext(), `(() => {
@@ -441,7 +441,7 @@ const survivalHud = evaluate(makeSurvivalContext(), `(() => {
 ok(survivalHud.start.wave === 1 && survivalHud.start.time === '0:00' && survivalHud.start.nextIn === '1:00' && survivalHud.start.progress === 0, 'HUD starts on wave 1 with a minute to the next wave');
 ok(survivalHud.late.wave === 1 && survivalHud.late.nextIn === '0:01', 'the countdown rounds up to whole seconds');
 ok(survivalHud.second.wave === 2 && survivalHud.second.time === '1:00' && survivalHud.second.nextIn === '1:00', 'wave 2 starts at 1:00');
-ok(read('../index.html').indexOf('js/survival-run.js') > read('../index.html').indexOf('js/result-screen.js'), 'index.html loads survival-run.js after result-screen.js');
+ok(read('../index.html').indexOf('js/runs/survival-run.js') > read('../index.html').indexOf('js/ui/result-screen.js'), 'index.html loads survival-run.js after result-screen.js');
 
 console.log(`\n${pass} passed, ${fail} failed`);
 process.exit(fail ? 1 : 0);

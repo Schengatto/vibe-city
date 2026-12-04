@@ -22,8 +22,8 @@ const { checkShiftLog, shiftScoreExtras } = require('./validators/shift.js');
 shiftScoreExtras.length = 0;
 const { checkStart, validateChallenge, pruneChallengeBoards, currentChallenge } = require('./validators/challenge.js');
 const { loadPureScript } = require('./pure-scripts.js');
-const { challengeById, currentChallengeIds } = loadPureScript('challenge-def.js', ['challengeById', 'currentChallengeIds']);
-const { jobScore, SHIFT_RULES_VERSION } = loadPureScript('job-score.js', ['jobScore', 'SHIFT_RULES_VERSION']);
+const { challengeById, currentChallengeIds } = loadPureScript('challenges/challenge-def.js', ['challengeById', 'currentChallengeIds']);
+const { jobScore, SHIFT_RULES_VERSION } = loadPureScript('missions/job-score.js', ['jobScore', 'SHIFT_RULES_VERSION']);
 
 const DAY_MS = 86_400_000;
 const WEEK_MS = 7 * DAY_MS;

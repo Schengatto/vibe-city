@@ -7,7 +7,7 @@ function buildSimWorkerBundle(rootDir) {
   const { SIM_FILES } = require(path.join(rootDir, 'server', 'sim-runtime.js'));
   const readJs = name => fs.readFileSync(path.join(rootDir, 'js', name), 'utf8');
   const workerBody = readJs('sim-worker.js').replace(DEV_ONLY_BLOCK, '');
-  return [readJs('sim-stubs.js'), workerBody, ...SIM_FILES.map(readJs)].join('\n');
+  return [readJs('sim/sim-stubs.js'), workerBody, ...SIM_FILES.map(readJs)].join('\n');
 }
 
 module.exports = { buildSimWorkerBundle };

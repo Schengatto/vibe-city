@@ -6,7 +6,7 @@ import { readNetSource } from './render-test-kit.mjs';
 const rootDir = path.join(import.meta.dirname, '..');
 const read = file => fs.readFileSync(path.join(rootDir, file), 'utf8');
 const html = read('index.html');
-const uiSource = read('js/ui.js');
+const uiSource = read('js/ui/ui.js');
 const netSource = readNetSource();
 
 let pass = 0, fail = 0;
@@ -14,7 +14,7 @@ const ok = (cond, msg) => { if (cond) { pass++; console.log('  OK ', msg); } els
 const same = (actual, expected) => JSON.stringify(actual) === JSON.stringify(expected);
 
 const context = vm.createContext({ document: {}, t: key => key });
-vm.runInContext(read('js/menu-kit.js'), context);
+vm.runInContext(read('js/ui/menu-kit.js'), context);
 const { seatStates, joinErrorKey } = context;
 
 console.log('1) seat states');
@@ -119,7 +119,7 @@ ok(!functionBody(uiSource, 'updateJoinSummary').includes('innerHTML'), 'the type
 ok(functionBody(uiSource, 'joinPublicGame').includes('reportJoinError(err)'), 'a public game join reports errors the same way');
 
 console.log('7) join texts');
-const i18nSource = read('js/i18n.js');
+const i18nSource = read('js/core/i18n.js');
 const enStart = i18nSource.indexOf('\n  en: {');
 const textOf = (key, english) => {
   const keyIndex = i18nSource.indexOf("'" + key + "':", english ? enStart : 0);

@@ -5,7 +5,7 @@ import { createRequire } from 'node:module';
 import { fileURLToPath } from 'node:url';
 
 const here = path.dirname(fileURLToPath(import.meta.url));
-const modulePath = path.resolve(here, '..', 'js', 'combo.js');
+const modulePath = path.resolve(here, '..', 'js', 'runs/combo.js');
 const require = createRequire(import.meta.url);
 const { COMBO_STEPS, COMBO_MAX, HEAVY_CRASH_DAMAGE, comboMultiplier, comboInitial, comboApply } = require(modulePath);
 
@@ -22,7 +22,7 @@ const completeJobs = (count, start = comboInitial()) => {
 console.log('1) constants and initial state');
 ok(JSON.stringify(COMBO_STEPS) === '[0,2,4,7,11]' && COMBO_MAX === 5 && HEAVY_CRASH_DAMAGE === 8, 'steps, max and heavy crash damage');
 ok(JSON.stringify(comboInitial()) === JSON.stringify({ streak: 0, multiplier: 1, best: 1, breaks: 0, lastBreakFrame: -1 }), 'initial state');
-const runSource = fs.readFileSync(path.resolve(here, '..', 'js', 'run.js'), 'utf8');
+const runSource = fs.readFileSync(path.resolve(here, '..', 'js', 'runs/run.js'), 'utf8');
 const runLogDamageMin = Number(/RUN_LOG_DAMAGE_MIN = (\d+)/.exec(runSource)[1]);
 ok(HEAVY_CRASH_DAMAGE >= runLogDamageMin, `HEAVY_CRASH_DAMAGE >= RUN_LOG_DAMAGE_MIN (${runLogDamageMin})`);
 

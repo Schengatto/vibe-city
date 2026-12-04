@@ -39,9 +39,9 @@ vm.runInContext(`
   function renderChallengeStanding(kind) { standings.push(kind); }
   function setChallengeCountdown(kind, ms) { countdownLog.push({ kind, text: formatChallengeCountdown(ms) }); }
 `, context);
-for (const file of ['js/challenge-def.js', 'js/challenge-panel.js']) vm.runInContext(read(file), context, { filename: file });
-const showPanelSource = read('js/ui.js').match(/function showPanel\(id\) \{[\s\S]*?\n\}/)[0];
-vm.runInContext(showPanelSource, context, { filename: 'js/ui.js#showPanel' });
+for (const file of ['js/challenges/challenge-def.js', 'js/challenges/challenge-panel.js']) vm.runInContext(read(file), context, { filename: file });
+const showPanelSource = read('js/ui/ui.js').match(/function showPanel\(id\) \{[\s\S]*?\n\}/)[0];
+vm.runInContext(showPanelSource, context, { filename: 'js/ui/ui.js#showPanel' });
 
 const run = source => vm.runInContext(source, context);
 const flush = () => new Promise(resolve => setImmediate(resolve));

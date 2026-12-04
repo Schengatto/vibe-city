@@ -4,7 +4,7 @@ const { isInt } = require('./run-validate');
 const { loadPureScript } = require('./pure-scripts');
 const { pathFailure, distanceBetween } = require('./race-path-check');
 
-const { ghostDecode, GHOST_SAMPLE_FRAMES } = loadPureScript('ghost.js', ['ghostDecode', 'GHOST_SAMPLE_FRAMES']);
+const { ghostDecode, GHOST_SAMPLE_FRAMES } = loadPureScript('race/ghost.js', ['ghostDecode', 'GHOST_SAMPLE_FRAMES']);
 
 const RACE_LOG_VERSION = 1;
 const MIN_RACE_FRAMES = 600;

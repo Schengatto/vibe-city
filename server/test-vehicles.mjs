@@ -1,6 +1,6 @@
 import vm from 'node:vm';
 import runtime from './sim-runtime.js';
-import stubs from '../js/sim-stubs.js';
+import stubs from '../js/sim/sim-stubs.js';
 import { readNetSource, readSource, readRenderSource, readGameplaySource, extractTopLevel, createRecordingContext } from './render-test-kit.mjs';
 const { BUNDLE } = runtime;
 let pass = 0, fail = 0;
@@ -165,7 +165,7 @@ function loadCarRenderer() {
     t: key => key, playerSirenOn: () => false, drawVehicleShadow: () => {}, drawCarFlames: () => {}, drawBike: () => {}, drawTank: () => {},
   });
   const cabinNames = ['drawSaloonCabin', 'drawVanCabin', 'drawBusCabin', 'drawLorryCabin', 'drawSpiderCockpit'];
-  const declarations = [extractTopLevel(readSource('core.js'), 'TAU'), ...RENDER_DECLARATIONS.map(name => extractTopLevel(renderSource, name))];
+  const declarations = [extractTopLevel(readSource('core/core.js'), 'TAU'), ...RENDER_DECLARATIONS.map(name => extractTopLevel(renderSource, name))];
   const wrappers = cabinNames.map(name => `{ const original = ${name}; ${name} = function (...args) { cabinsRun.push('${name}'); return original(...args); }; }`);
   vm.runInContext(['var cabinsRun = [];', ...declarations, ...wrappers].join('\n'), context);
   const draw = car => {

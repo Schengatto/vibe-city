@@ -39,9 +39,9 @@ const context = vm.createContext({
   netApplyWorldEvents: (fx, ev) => recordedEvents.push({ fx, ev }),
 });
 const netSource = readNetSource();
-vm.runInContext(readSource('snapshot-delta.js'), context);
+vm.runInContext(readSource('net/snapshot-delta.js'), context);
 const names = ['netResetSnapshotBaseline', 'netResolveSnapshot', 'netOnSnapshot'];
-vm.runInContext([extractTopLevel(readSource('rtc.js'), 'rtcFreshSnapshot'), ...names.map(name => extractTopLevel(netSource, name))].join('\n')
+vm.runInContext([extractTopLevel(readSource('net/rtc.js'), 'rtcFreshSnapshot'), ...names.map(name => extractTopLevel(netSource, name))].join('\n')
   + '\n;globalThis.api = { ' + ['rtcFreshSnapshot', ...names].join(', ') + ' };', context);
 const { netOnSnapshot, netResetSnapshotBaseline } = context.api;
 

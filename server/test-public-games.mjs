@@ -7,7 +7,7 @@ let pass = 0, fail = 0;
 const ok = (cond, msg) => { if (cond) { pass++; console.log('  OK ', msg); } else { fail++; console.log('  XX FAIL:', msg); } };
 
 const helpers = vm.runInNewContext(
-  readSource('public-games.js') +
+  readSource('ui/public-games.js') +
   '\n({ publicGameSizeKey, formatTimeLeft, isTimeLeftLow, visiblePublicRooms, isPublicRoomFull, publicRoomsUrl, serverHttpBase,' +
   ' recentFetchDurations, ownRttEstimateMs, publicRoomHostRttMs, estimatedHostPingMs, pingBandClass, formatPingEstimate,' +
   ' PUBLIC_ROOM_RTT_SAMPLES, PING_MID_MS, PING_BAD_MS, PICK_MIN_LEFT_SEC, pickRecommendedGame });',
@@ -47,7 +47,7 @@ console.log('5) rooms url');
 ok(helpers.publicRoomsUrl('wss://vibecity.example/') === 'https://vibecity.example/rooms', 'wss with trailing slash');
 ok(helpers.publicRoomsUrl('ws://localhost:8787') === 'http://localhost:8787/rooms', 'ws with port');
 
-const uiSource = readSource('ui.js');
+const uiSource = readSource('ui/ui.js');
 const indexHtml = fs.readFileSync(path.join(import.meta.dirname, '..', 'index.html'), 'utf8');
 const functionSource = name => {
   const start = uiSource.indexOf(`function ${name}(`);
@@ -71,7 +71,7 @@ ok(/if \(!playerName\) \{[^}]*joinName[^}]*focus\(\);\s*return;/.test(functionSo
 ok(/Number\.isInteger\(room\.leftSec\)/.test(functionSource('isRenderablePublicRoom')), 'only integer leftSec reaches formatTimeLeft');
 ok(/_joinIntent\.auto && ROOM_FROM_URL === _joinIntent\.code && playerName/.test(uiSource), 'auto-join boot branch is guarded by code and player name');
 ok(/reloadIntoPublicRoom\(code\)/.test(functionSource('joinPublicGame')), 'joining another city reloads into it through the shared helper');
-ok(/store\.set\('joinIntent', \{ code, pass: '', auto: true \}\)/.test(readSource('public-arena.js')), 'the shared helper stores an auto joinIntent');
+ok(/store\.set\('joinIntent', \{ code, pass: '', auto: true \}\)/.test(readSource('arena/public-arena.js')), 'the shared helper stores an auto joinIntent');
 const pingCellSource = functionSource('setPublicGamePing');
 ok(pingCellSource.length > 0 && !/innerHTML|insertAdjacentHTML/.test(pingCellSource), 'ping cell never uses innerHTML');
 ok(rowBuilderSource.includes('setPublicGamePing('), 'row builder fills the ping cell');

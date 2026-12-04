@@ -4,7 +4,7 @@ import vm from 'node:vm';
 import { createRequire } from 'node:module';
 import { fileURLToPath } from 'node:url';
 import runtime from './sim-runtime.js';
-import stubs from '../js/sim-stubs.js';
+import stubs from '../js/sim/sim-stubs.js';
 import { readSource, readGameplaySource } from './render-test-kit.mjs';
 
 const here = path.dirname(fileURLToPath(import.meta.url));
@@ -12,7 +12,7 @@ const require = createRequire(import.meta.url);
 const {
   SURVIVAL_WAVE_FRAMES, SURVIVAL_MEDALS, SURVIVAL_NEUTRAL_KNOBS, SURVIVAL_MIN_SHOOT_CD,
   survivalWave, survivalKnobs, survivalScore, survivalMedal, survivalScaleCooldown,
-} = require(path.resolve(here, '..', 'js', 'survival.js'));
+} = require(path.resolve(here, '..', 'js', 'runs/survival.js'));
 const { BUNDLE, JS_DIR, SIM_FILES } = runtime;
 
 let pass = 0, fail = 0;
@@ -78,7 +78,7 @@ ok(survivalScaleCooldown(10, 0.5) === SURVIVAL_MIN_SHOOT_CD, 'scaled cooldown fl
 console.log('sim bundle hooks');
 const context = vm.createContext(stubs.makeSimStubs('SURV12', 900, { setTimeout, clearTimeout, setInterval, clearInterval }));
 vm.runInContext(BUNDLE, context, { timeout: 5000 });
-vm.runInContext(fs.readFileSync(path.join(JS_DIR, 'save.js'), 'utf8'), context, { filename: 'save.js' });
+vm.runInContext(fs.readFileSync(path.join(JS_DIR, 'core/save.js'), 'utf8'), context, { filename: 'core/save.js' });
 vm.runInContext('var runConfig = null;', context);
 const run = source => vm.runInContext(source, context);
 const evaluate = expression => JSON.parse(run(`JSON.stringify(${expression})`));
@@ -129,9 +129,9 @@ ok(run('survivalRun') === null && run('canSave()') === true, 'reset clears the r
 
 console.log('source guards');
 const gameplay = readGameplaySource();
-const army = readSource('army.js');
-const survivalSource = readSource('survival.js');
-const ui = readSource('ui.js');
+const army = readSource('world/army.js');
+const survivalSource = readSource('runs/survival.js');
+const ui = readSource('ui/ui.js');
 const indexHtml = readSource('../index.html');
 ok(/if \(!survivalRun\) \{\n\s+if \(crimeCd > 0\) crimeCd--;\n\s+else if \(wantedHeat > 0\) \{ wantedHeat = Math\.max\(0, wantedHeat - TUNING\.heatDecay\)/.test(gameplay), 'heat decay is skipped during a survival run');
 ok(gameplay.includes("Math.ceil(wanted * nP * TUNING.copsPerStar) * survivalFactor('copMul'))"), 'foot cop count scales with copMul');
@@ -145,20 +145,20 @@ ok(/function updateDown\(\) \{[\s\S]*?endSurvivalRun\(downKind\)[\s\S]*?respawnP
 ok(/function startDown\(kind\) \{\n.*\n\s+if \(survivalRun && !survivalRun\.ended && survivalRun\.endFrame === null\) \{ survivalRun\.endFrame = matchElapsedFrames;/.test(gameplay), 'startDown fixes the end frame');
 ok(gameplay.includes('if (survivalRun) survivalTick();\n  updateArmy();'), 'survival tick runs before the army update');
 ok(!/document|window|\$\(/.test(survivalSource), 'survival.js touches no DOM');
-ok(SIM_FILES.indexOf('survival.js') >= 0 && SIM_FILES.indexOf('survival.js') < SIM_FILES.indexOf('gameplay-player.js'), 'survival.js is in SIM_FILES before gameplay-player.js');
-ok(indexHtml.includes('<script src="js/survival.js"></script>\n  <script src="js/gameplay-player.js"></script>'), 'index.html loads survival.js right before gameplay-player.js');
+ok(SIM_FILES.indexOf('runs/survival.js') >= 0 && SIM_FILES.indexOf('runs/survival.js') < SIM_FILES.indexOf('gameplay/gameplay-player.js'), 'survival.js is in SIM_FILES before gameplay-player.js');
+ok(indexHtml.includes('<script src="js/runs/survival.js"></script>\n  <script src="js/gameplay/gameplay-player.js"></script>'), 'index.html loads survival.js right before gameplay-player.js');
 ok(/resetSurvivalRun\(\);\n\s+if \(runConfig\) startRun\(\);/.test(ui), 'startMatch resets the survival run');
 ok(/function resetSurvivalRun\(\) \{[\s\S]*?survivalRun = null;/.test(gameplay), 'resetSurvivalRun sets survivalRun = null');
 
 console.log('survival run wiring');
-const survivalRunSource = readSource('survival-run.js');
+const survivalRunSource = readSource('runs/survival-run.js');
 ok(survivalRunSource.includes('runModes.survival = {') && !survivalSource.includes('runModes'), 'survival-run.js registers the mode and survival.js stays free of the run layer');
 ok(!/document|\$\(/.test(survivalSource), 'survival.js stays free of the DOM');
 ok(/start\(\) \{\s+startSurvivalRun\(\);\s+startSurvivalHud\(\);/.test(survivalRunSource), 'the start hook begins the survival run and its HUD');
 const endSurvivalRunBody = gameplay.slice(gameplay.indexOf('function endSurvivalRun(kind)'), gameplay.indexOf('\n}', gameplay.indexOf('function endSurvivalRun(kind)')));
 ok(endSurvivalRunBody.includes("endGame('down');") && !endSurvivalRunBody.includes('finishRun('), 'endSurvivalRun stops the match through endGame, which then finishes the run');
 const scriptIndex = name => indexHtml.indexOf('<script src="js/' + name + '"></script>');
-ok(['run.js', 'result-screen.js', 'race.js'].every(name => scriptIndex(name) > 0 && scriptIndex(name) < scriptIndex('survival-run.js')) && scriptIndex('survival-run.js') < scriptIndex('ui.js'), 'index.html loads survival-run.js after the run layer and before ui.js');
+ok(['runs/run.js', 'ui/result-screen.js', 'race/race.js'].every(name => scriptIndex(name) > 0 && scriptIndex(name) < scriptIndex('runs/survival-run.js')) && scriptIndex('runs/survival-run.js') < scriptIndex('ui/ui.js'), 'index.html loads survival-run.js after the run layer and before ui.js');
 ok(survivalRunSource.split('\n').length <= 181 && !/^\s*\/\//m.test(survivalRunSource), 'survival-run.js stays within 180 lines with no comments');
 console.log(`\n${pass} passed, ${fail} failed`);
 if (fail) process.exit(1);

@@ -6,10 +6,10 @@ const ok = (cond, msg) => { if (cond) { pass++; console.log('  OK ', msg); } els
 
 const html = readSource('../index.html');
 const renderSource = readRenderSource();
-const uiSource = readSource('ui.js');
-const raceSource = readSource('race-hud.js');
-const inputSource = readSource('input.js');
-const i18nSource = readSource('i18n.js');
+const uiSource = readSource('ui/ui.js');
+const raceSource = readSource('race/race-hud.js');
+const inputSource = readSource('ui/input.js');
+const i18nSource = readSource('core/i18n.js');
 
 const hudTopMarkupStart = html.indexOf('<div id="hudTop">');
 const hudTopMarkupEnd = html.indexOf('<div id="mapFull"');

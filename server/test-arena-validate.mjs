@@ -10,7 +10,7 @@ const {
   validateArenaText, checkArenaCity, _terminateCityWorker,
   ARENA_TEXT_MAX_CHARS, ARENA_MAX_REPORTED_ERRORS, MAX_PENDING_CITY_CHECKS, CITY_CHECK_TIMEOUT_MS,
 } = require(validatePath);
-const { arenaId } = loadPureScript('arena-def.js', ['arenaId']);
+const { arenaId } = loadPureScript('arena/arena-def.js', ['arenaId']);
 
 let pass = 0, fail = 0;
 const ok = (cond, msg) => { if (cond) { pass++; console.log('  OK ', msg); } else { fail++; console.log('  XX FAIL:', msg); } };

@@ -61,7 +61,7 @@ function createWorkerHarness(workerGlobals = {}) {
   return { scope, posted, importedFiles, run, advance, send };
 }
 
-const { snapshotDecode } = require('../js/snapshot-codec.js');
+const { snapshotDecode } = require('../js/net/snapshot-codec.js');
 const binaryFramesTo = (fakeSocket, guestId) => fakeSocket.sent.filter(frame => ArrayBuffer.isView(frame) && frame[0] === 0x57
   && Buffer.from(frame.buffer, frame.byteOffset + 2, frame[1]).toString('utf8') === guestId);
 const decodeGuestFrame = frame => snapshotDecode(frame.subarray(2 + frame[1]));
@@ -76,7 +76,7 @@ const harness = createWorkerHarness();
 harness.run('sim-worker.js');
 ok(harness.importedFiles.length === 0, 'no sim script loaded before start');
 harness.send({ type: 'start', url: 'ws://fake/host', code: 'test', token: 'tok-1', hostId: 'p1' });
-ok(harness.importedFiles[0] === 'sim-stubs.js', 'stubs are imported first');
+ok(harness.importedFiles[0] === 'sim/sim-stubs.js', 'stubs are imported first');
 ok(JSON.stringify(harness.importedFiles.slice(1)) === JSON.stringify(SIM_FILES), 'sim files are imported in the server order');
 ok(harness.scope.location.hash === '#room=TEST', 'location is the stub carrying the room code');
 ok(harness.scope.navigator.userAgent === 'fake-worker', 'native navigator is not overridden');
@@ -190,7 +190,7 @@ const ticksAfterStall = lastGuestTick() - tickBeforeStall;
 ok(ticksAfterStall >= 14 && ticksAfterStall <= 20, 'a long stall catches up at most 250 ms of ticks (' + ticksAfterStall + ')');
 
 console.log('delta frames');
-const { snapshotDeltaApply } = require('../js/snapshot-delta.js');
+const { snapshotDeltaApply } = require('../js/net/snapshot-delta.js');
 const SNAPSHOT_ROUND_MS = 40;
 function startGuestRoom() {
   const room = createWorkerHarness();
@@ -410,7 +410,7 @@ const previewHarness = createWorkerHarness({ ARENA_JSON: previewJson, name: 'ARE
 previewHarness.run('sim-worker.js');
 previewHarness.send({ type: 'arenaPreview' });
 const devPreview = previewHarness.posted.find(m => m.type === 'arenaPreview');
-ok(previewHarness.importedFiles[0] === 'sim-stubs.js' && devPreview && devPreview.payload.w > 0, 'dev worker loads the scripts and answers arenaPreview');
+ok(previewHarness.importedFiles[0] === 'sim/sim-stubs.js' && devPreview && devPreview.payload.w > 0, 'dev worker loads the scripts and answers arenaPreview');
 ok(devPreview.payload.errors.length === 0 && ArrayBuffer.isView(devPreview.payload.grid), 'dev preview payload carries a grid and no errors for an edit-free arena');
 const baseUrlImports = [];
 const baseHarness = createWorkerHarness({ ARENA_JSON: previewJson, name: 'ARENA0', SIM_BASE_URL: 'http://host/js/' });
@@ -422,7 +422,7 @@ ok(baseUrlImports.length === SIM_FILES.length + 1 && baseUrlImports.every(file =
 const plainHarness = createWorkerHarness();
 plainHarness.run('sim-worker.js');
 plainHarness.send({ type: 'start', url: 'ws://fake/host', code: 'test', token: 'tok', hostId: 'p1' });
-ok(plainHarness.importedFiles[0] === 'sim-stubs.js' && plainHarness.importedFiles.length === SIM_FILES.length + 1, 'start without SIM_BASE_URL still imports bare script names');
+ok(plainHarness.importedFiles[0] === 'sim/sim-stubs.js' && plainHarness.importedFiles.length === SIM_FILES.length + 1, 'start without SIM_BASE_URL still imports bare script names');
 
 fs.rmSync(TEST_DIST_DIR, { recursive: true, force: true });
 

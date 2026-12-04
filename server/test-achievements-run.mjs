@@ -8,7 +8,7 @@ let pass = 0, fail = 0;
 const ok = (cond, msg) => { if (cond) { pass++; console.log('  OK ', msg); } else { fail++; console.log('  XX FAIL:', msg); } };
 
 const read = file => fs.readFileSync(path.join(JS_DIR, file), 'utf8');
-const GLUE_FILES = ['game-events.js', 'achievements.js', 'achievements-import.js', 'achievements-run.js'];
+const GLUE_FILES = ['core/game-events.js', 'achievements/achievements.js', 'achievements/achievements-import.js', 'achievements/achievements-run.js'];
 
 const boot = (storeEntries = {}, { busEnabled = false } = {}) => {
   const context = vm.createContext({ console });
@@ -26,7 +26,7 @@ const boot = (storeEntries = {}, { busEnabled = false } = {}) => {
     var runConfig = null;
     var unlockEvents = [];
   `, context);
-  vm.runInContext(read('game-events.js'), context, { filename: 'game-events.js' });
+  vm.runInContext(read('core/game-events.js'), context, { filename: 'core/game-events.js' });
   vm.runInContext(`gameEvents.enabled = ${busEnabled}; gameEvents.on('ach:unlock', payload => unlockEvents.push(payload));`, context);
   for (const file of GLUE_FILES.slice(1)) vm.runInContext(read(file), context, { filename: file });
   vm.runInContext('gameEvents.enabled = true;', context);
@@ -108,14 +108,14 @@ run = boot();
 const subscribed = ['job:start', 'job:complete', 'job:fail', 'vehicle:damage', 'vehicle:enter', 'wanted:change', 'kill', 'player:down', 'run:start', 'run:end', 'combo:change', 'combo:break'];
 ok(subscribed.every(type => run(`(gameEvents.handlers[${json(type)}] || []).length === 1`)), 'subscribes to every spec event type');
 ok(!run(`'ach:unlock' in gameEvents.handlers && gameEvents.handlers['ach:unlock'].length > 1`), 'does not listen to its own ach:unlock');
-const runSource = read('run.js');
+const runSource = read('runs/run.js');
 const runLogTypes = runSource.slice(runSource.indexOf('const RUN_LOG_TYPES'), runSource.indexOf('];', runSource.indexOf('const RUN_LOG_TYPES')));
 ok(runLogTypes.length > 0 && !runLogTypes.includes('ach:unlock'), 'ach:unlock stays out of RUN_LOG_TYPES');
 const html = fs.readFileSync(path.join(JS_DIR, '..', 'index.html'), 'utf8');
 const scriptAt = file => html.indexOf(`<script src="js/${file}"></script>`);
-const glueAt = scriptAt('achievements-run.js');
-ok(glueAt >= 0 && ['game-events.js', 'achievements.js', 'achievements-import.js', 'entities.js', 'run.js', 'shift.js', 'career.js'].every(file => scriptAt(file) >= 0 && scriptAt(file) < glueAt), 'achievements-run.js loads after its dependencies');
-ok(glueAt < scriptAt('ui.js'), 'achievements-run.js loads before ui.js');
+const glueAt = scriptAt('achievements/achievements-run.js');
+ok(glueAt >= 0 && ['core/game-events.js', 'achievements/achievements.js', 'achievements/achievements-import.js', 'world/entities.js', 'runs/run.js', 'missions/shift.js', 'missions/career.js'].every(file => scriptAt(file) >= 0 && scriptAt(file) < glueAt), 'achievements-run.js loads after its dependencies');
+ok(glueAt < scriptAt('ui/ui.js'), 'achievements-run.js loads before ui.js');
 
 console.log(fail === 0 ? `\n✅  ${pass} ok, 0 fail` : `\n❌  ${pass} ok, ${fail} FAIL`);
 process.exit(fail === 0 ? 0 : 1);

@@ -5,14 +5,14 @@ import runtime from './sim-runtime.js';
 let pass = 0, fail = 0;
 const ok = (cond, msg) => { if (cond) { pass++; console.log('  OK ', msg); } else { fail++; console.log('  XX FAIL:', msg); } };
 
-const mutatorsSource = readSource('mutators.js');
+const mutatorsSource = readSource('runs/mutators.js');
 const gameplay = readGameplaySource();
-const missions = [readSource('missions.js'), readSource('patrol-mission.js')].join('\n');
-const serverSimGlue = readSource('server-sim-glue.js');
+const missions = [readSource('missions/missions.js'), readSource('missions/patrol-mission.js')].join('\n');
+const serverSimGlue = readSource('sim/server-sim-glue.js');
 const indexHtml = readSource('../index.html');
 
 const context = vm.createContext({});
-vm.runInContext(mutatorsSource, context, { filename: 'mutators.js' });
+vm.runInContext(mutatorsSource, context, { filename: 'runs/mutators.js' });
 const evaluate = expression => JSON.parse(vm.runInContext(`JSON.stringify(${expression})`, context));
 
 const EXPECTED_DEFAULTS = {
@@ -48,11 +48,11 @@ ok(!serverSimGlue.includes('0.0016'), 'server-sim-glue.js no longer hardcodes th
 const timerLines = missions.split('\n').filter(line => /\b(taxi|pizza|rescue)\.timer = |\b(patrol|firejob)\.timer0 = /.test(line));
 ok(timerLines.length === 5, 'missions.js and patrol-mission.js have five job timer assignments');
 ok(timerLines.every(line => line.includes('TUNING.jobTimerScale') || line.includes('ladderTimerScale(')), 'every job timer in missions.js and patrol-mission.js reads TUNING.jobTimerScale directly or through ladderTimerScale');
-ok(/function ladderTimerScale\([^)]*\) \{\n  return TUNING\.jobTimerScale \*/.test(readSource('job-ladder-sim.js')), 'ladderTimerScale multiplies TUNING.jobTimerScale');
+ok(/function ladderTimerScale\([^)]*\) \{\n  return TUNING\.jobTimerScale \*/.test(readSource('missions/job-ladder-sim.js')), 'ladderTimerScale multiplies TUNING.jobTimerScale');
 
 const scriptOrder = file => indexHtml.indexOf(`<script src="js/${file}">`);
-ok(scriptOrder('mutators.js') > scriptOrder('core.js') && scriptOrder('mutators.js') < scriptOrder('i18n.js'), 'index.html loads mutators.js right after core.js');
-ok(runtime.SIM_FILES.indexOf('mutators.js') === runtime.SIM_FILES.indexOf('core.js') + 1, 'SIM_FILES lists mutators.js right after core.js');
+ok(scriptOrder('runs/mutators.js') > scriptOrder('core/core.js') && scriptOrder('runs/mutators.js') < scriptOrder('core/i18n.js'), 'index.html loads mutators.js right after core.js');
+ok(runtime.SIM_FILES.indexOf('runs/mutators.js') === runtime.SIM_FILES.indexOf('core/core.js') + 1, 'SIM_FILES lists mutators.js right after core.js');
 ok(/SIM_SCRIPT_FILES = \['dmath\.js', 'core\.js', 'mutators\.js'/.test(readSource('sim-worker.js')), 'sim-worker.js imports mutators.js right after core.js');
 
 const mutatorIds = evaluate('MUTATOR_IDS');
@@ -106,12 +106,12 @@ ok(JSON.stringify(evaluate("sanitizeMutatorIds(['crowds'])")) === JSON.stringify
 execute('MUTATOR_CONFLICTS.length = 0');
 ok(evaluate('MUTATOR_CONFLICTS').length === 0, 'the temporary conflict pairs are removed');
 
-const daynightSource = readSource('daynight.js');
+const daynightSource = readSource('world/daynight.js');
 ok(/const NIGHT_FULL_FRAME = DAY_NIGHT_KEYFRAMES\.find\(keyframe => keyframe\.light === 1\)\.frame;/.test(daynightSource), 'NIGHT_FULL_FRAME is derived from the keyframes');
 ok(daynightSource.includes('TUNING.forceNight'), 'drawDayNight reads TUNING.forceNight');
 
-const ui = readSource('ui.js');
-const i18nSource = readSource('i18n.js');
+const ui = readSource('ui/ui.js');
+const i18nSource = readSource('core/i18n.js');
 const occurrences = (text, needle) => text.split(needle).length - 1;
 ok(/function showMenu\(\) \{[\s\S]*?resetMutators\(\);[\s\S]*?\n\}/.test(ui), 'showMenu resets the mutators');
 ok(/if \(netActive\(\)\) resetMutators\(\);/.test(ui), 'startMatch resets the mutators when multiplayer starts');
@@ -123,7 +123,7 @@ ok(/activeMutatorIds\.length > 0 && !netActive\(\)/.test(ui), 'badges are hidden
 ok(ui.includes("badges.title = t('hud.mutators');"), 'the badge row is labelled with hud.mutators');
 ok(daynightSource.includes('TUNING.forceNight && !netActive()'), 'forced night is ignored in multiplayer');
 const endGameBody = ui.slice(ui.indexOf('function endGame('), ui.indexOf('// ---- Starting a match'));
-const resultScreenSource = readSource('result-screen.js');
+const resultScreenSource = readSource('ui/result-screen.js');
 const freePlayResultBody = resultScreenSource.slice(resultScreenSource.indexOf('function showFreePlayResult('));
 ok(endGameBody.includes('if (!netActive()) { showFreePlayResult(reason, rank);') && endGameBody.indexOf('finishRun(reason); return;') < endGameBody.indexOf('showFreePlayResult('), 'free play, and only free play, ends on the results screen');
 ok(freePlayResultBody.includes('renderRunMutators(activeMutatorIds);') && resultScreenSource.includes('renderRunMutators(runConfig.mutators || []);'), 'the results screen lists the free play mutators and the run mutators');

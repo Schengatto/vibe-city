@@ -10,7 +10,7 @@ let pass = 0, fail = 0;
 const ok = (cond, msg) => { if (cond) { pass++; console.log('  OK ', msg); } else { fail++; console.log('  XX FAIL:', msg); } };
 
 const context = vm.createContext({});
-vm.runInContext(readSource('js/arena-editor-hit.js'), context, { filename: 'js/arena-editor-hit.js' });
+vm.runInContext(readSource('js/arena/arena-editor-hit.js'), context, { filename: 'js/arena/arena-editor-hit.js' });
 const run = (expression, bindings = {}) => { Object.assign(context, bindings); return vm.runInContext(expression, context); };
 const plain = value => JSON.parse(JSON.stringify(value));
 const same = (actual, expected) => JSON.stringify(actual) === JSON.stringify(expected);

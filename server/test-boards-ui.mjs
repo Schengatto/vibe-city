@@ -33,8 +33,8 @@ const findAll = (root, predicate) => root.children.flatMap(child => (predicate(c
 const byTag = (root, tagName) => findAll(root, node => node.tagName === tagName);
 const byClass = (root, className) => findAll(root, node => node.className.split(' ').includes(className));
 
-const boardsUiSource = readSource('boards-ui.js');
-const shiftJobsSource = extractTopLevel(readSource('shift.js'), 'SHIFT_JOBS');
+const boardsUiSource = readSource('ui/boards-ui.js');
+const shiftJobsSource = extractTopLevel(readSource('missions/shift.js'), 'SHIFT_JOBS');
 
 function makeContext({ serverUrl = 'http://board.test', fetchHandler = () => Promise.reject(new Error('offline')), playerName = 'Ada', shiftBests = {} } = {}) {
   const rootHolder = { element: null };
@@ -58,8 +58,8 @@ function makeContext({ serverUrl = 'http://board.test', fetchHandler = () => Pro
     runClient: { boardsUrl: (id, limit, name) => (serverUrl ? `${serverUrl}/boards?id=${id}&limit=${limit}${name ? '&name=' + name : ''}` : null) },
     fetch: url => { fetchCalls.push(url); return fetchHandler(url); },
   });
-  vm.runInContext(readSource('board-tabs.js'), context, { filename: 'board-tabs.js' });
-  vm.runInContext(`${shiftJobsSource}\n${boardsUiSource}`, context, { filename: 'boards-ui.js' });
+  vm.runInContext(readSource('ui/board-tabs.js'), context, { filename: 'ui/board-tabs.js' });
+  vm.runInContext(`${shiftJobsSource}\n${boardsUiSource}`, context, { filename: 'ui/boards-ui.js' });
   const run = source => vm.runInContext(source, context);
   const click = label => byTag(elements['#boardContent'], 'button').find(button => button.textContent === label).onclick();
   return { run, elements, fetchCalls, click };

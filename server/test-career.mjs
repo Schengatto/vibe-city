@@ -29,8 +29,8 @@ vm.runInContext(`
     emit(type, payload) { for (const handler of this.handlers[type] || []) handler(payload); },
   };
 `, context);
-vm.runInContext(read('js/rank.js'), context, { filename: 'rank.js' });
-vm.runInContext(read('js/career.js'), context, { filename: 'career.js' });
+vm.runInContext(read('js/ui/rank.js'), context, { filename: 'ui/rank.js' });
+vm.runInContext(read('js/missions/career.js'), context, { filename: 'missions/career.js' });
 
 const exec = source => vm.runInContext(source, context);
 const run = expr => JSON.parse(exec(`JSON.stringify((() => { const value = (${expr}); return value === undefined ? null : value; })())`));
@@ -114,11 +114,11 @@ ok(run(`awardMatchXp(${validMatch})`).gained === run(`xpForMatch(${validMatch})`
 
 console.log('8) code guards');
 const indexHtml = read('index.html');
-const careerTag = indexHtml.indexOf('<script src="js/career.js"></script>');
-ok(careerTag > indexHtml.indexOf('<script src="js/rank.js"></script>') && careerTag < indexHtml.indexOf('<script src="js/ui.js"></script>'), 'index.html loads career.js after rank.js and before ui.js');
-ok(!read('server/sim-runtime.js').includes('career.js'), 'sim-runtime.js does not bundle career.js');
-ok(!read('js/sim-worker.js').includes('career.js'), 'sim-worker.js does not load career.js');
-const ui = read('js/ui.js');
+const careerTag = indexHtml.indexOf('<script src="js/missions/career.js"></script>');
+ok(careerTag > indexHtml.indexOf('<script src="js/ui/rank.js"></script>') && careerTag < indexHtml.indexOf('<script src="js/ui/ui.js"></script>'), 'index.html loads career.js after rank.js and before ui.js');
+ok(!read('server/sim-runtime.js').includes('missions/career.js'), 'sim-runtime.js does not bundle career.js');
+ok(!read('js/sim-worker.js').includes('missions/career.js'), 'sim-worker.js does not load career.js');
+const ui = read('js/ui/ui.js');
 const endGameBody = ui.slice(ui.indexOf('function endGame('), ui.indexOf('// ---- Starting a match'));
 ok(endGameBody.includes('awardMatchXp({ reason, playedFrames: matchElapsedFrames, place: my, players: rows.length, kills: net.kills })'), 'ui.js endGame awards match xp in multiplayer');
 

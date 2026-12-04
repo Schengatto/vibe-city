@@ -18,7 +18,7 @@ const ok = (cond, msg) => { if (cond) { pass++; console.log('  OK ', msg); } els
 
 // ---- 1. Catalogues --------------------------------------------------------
 // The client sources are absent from the container (only server/sim/ is there): skipped.
-const I18N = path.join(ROOT, 'js', 'i18n.js');
+const I18N = path.join(ROOT, 'js', 'core/i18n.js');
 const HTML = path.join(ROOT, 'index.html');
 if (!fs.existsSync(I18N) || !fs.existsSync(HTML)) {
   console.log('1) cataloghi: sorgenti del client assenti — salto');
@@ -32,7 +32,7 @@ if (!fs.existsSync(I18N) || !fs.existsSync(HTML)) {
   // Keys in use: every string shaped like 'group.name' in the sources (keys also travel
   // inside ternaries and as arguments, e.g. cancelTaxi('taxi.lost')).
   const used = new Set();
-  for (const f of fs.readdirSync(path.join(ROOT, 'js'))) {
+  for (const f of fs.readdirSync(path.join(ROOT, 'js'), { recursive: true })) {
     if (!f.endsWith('.js')) continue;
     const s = fs.readFileSync(path.join(ROOT, 'js', f), 'utf8');
     for (const m of s.matchAll(/'([a-z]+\.[A-Za-z0-9_]+)'/g)) used.add(m[1]);

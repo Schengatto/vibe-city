@@ -8,9 +8,9 @@ let pass = 0, fail = 0;
 const ok = (cond, msg) => { if (cond) { pass++; console.log('  OK ', msg); } else { fail++; console.log('  XX FAIL:', msg); } };
 
 const context = vm.createContext({ TextEncoder, TextDecoder, URLSearchParams, btoa, atob, Uint8Array, JSON, Object, Array, String, Math });
-vm.runInContext(fs.readFileSync(path.join(JS_DIR, 'race-track.js'), 'utf8'), context, { filename: 'race-track.js' });
-vm.runInContext(fs.readFileSync(path.join(JS_DIR, 'import-validators.js'), 'utf8'), context, { filename: 'import-validators.js' });
-vm.runInContext(fs.readFileSync(path.join(JS_DIR, 'storage-move.js'), 'utf8'), context, { filename: 'storage-move.js' });
+vm.runInContext(fs.readFileSync(path.join(JS_DIR, 'race/race-track.js'), 'utf8'), context, { filename: 'race/race-track.js' });
+vm.runInContext(fs.readFileSync(path.join(JS_DIR, 'core/import-validators.js'), 'utf8'), context, { filename: 'core/import-validators.js' });
+vm.runInContext(fs.readFileSync(path.join(JS_DIR, 'core/storage-move.js'), 'utf8'), context, { filename: 'core/storage-move.js' });
 const run = source => vm.runInContext(source, context);
 const migrateStoragePrefix = storage => { context.__s = storage; return run('migrateStoragePrefix(__s)'); };
 const encodeStorageExport = storage => { context.__s = storage; return run('encodeStorageExport(__s)'); };
@@ -312,8 +312,8 @@ delete context.window;
 ok(navigationOrder.join(',') === 'stop,replace', 'legacy host stops loading before redirecting');
 
 console.log('import validators file');
-const storageMoveSource = fs.readFileSync(path.join(JS_DIR, 'storage-move.js'), 'utf8');
-const importValidatorsSource = fs.readFileSync(path.join(JS_DIR, 'import-validators.js'), 'utf8');
+const storageMoveSource = fs.readFileSync(path.join(JS_DIR, 'core/storage-move.js'), 'utf8');
+const importValidatorsSource = fs.readFileSync(path.join(JS_DIR, 'core/import-validators.js'), 'utf8');
 const indexHtml = fs.readFileSync(path.join(JS_DIR, '..', 'index.html'), 'utf8');
 ok(importValidatorsSource.includes('function isValidSurvivalBest(') && !storageMoveSource.includes('function isImportedShiftBest('), 'validators live in import-validators.js, not storage-move.js');
 ok(storageMoveSource.includes("[STORAGE_PREFIX + 'survivalBest']: isValidSurvivalBest,"), 'IMPORT_VALIDATORS lists survivalBest');
@@ -321,12 +321,12 @@ ok(/<script src="js\/import-validators\.js"><\/script>\r?\n\s*<script src="js\/s
 ok(storageMoveSource.split('\n').length <= 181 && importValidatorsSource.split('\n').length <= 181, 'storage-move.js and import-validators.js stay within 180 lines');
 
 console.log('auto-boot');
-const autoBootSource = fs.readFileSync(path.join(JS_DIR, 'storage-move.js'), 'utf8');
+const autoBootSource = fs.readFileSync(path.join(JS_DIR, 'core/storage-move.js'), 'utf8');
 const blockedStorageLocation = makeLocation('libre-city.schengatto.com', '', '');
 const blockedStorageContext = vm.createContext({ TextEncoder, TextDecoder, URLSearchParams, btoa, atob, Uint8Array, location: blockedStorageLocation, history: makeHistory() });
 Object.defineProperty(blockedStorageContext, 'localStorage', { get() { throw new Error('SecurityError'); } });
-vm.runInContext(fs.readFileSync(path.join(JS_DIR, 'import-validators.js'), 'utf8'), blockedStorageContext, { filename: 'import-validators.js' });
-vm.runInContext(autoBootSource, blockedStorageContext, { filename: 'storage-move.js' });
+vm.runInContext(fs.readFileSync(path.join(JS_DIR, 'core/import-validators.js'), 'utf8'), blockedStorageContext, { filename: 'core/import-validators.js' });
+vm.runInContext(autoBootSource, blockedStorageContext, { filename: 'core/storage-move.js' });
 ok(blockedStorageLocation.replaced === 'https://vibecity.schengatto.com/', 'auto-boot redirects the legacy host when localStorage access throws');
 
 const throwingHistoryStorage = makeStorage({ 'libreCity.lang': '"en"' });

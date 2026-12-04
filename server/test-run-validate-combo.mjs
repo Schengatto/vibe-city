@@ -17,7 +17,7 @@ const { shiftScoreExtras } = require('./validators/shift.js');
 const { shiftComboBonus } = require('./validators/shift-combo.js');
 const { validateChallenge, currentChallenge } = require('./validators/challenge.js');
 const { PURE_FILES, loadPureScript } = require('./pure-scripts.js');
-const { jobScore, SHIFT_MINUTES } = loadPureScript('job-score.js', ['jobScore', 'SHIFT_MINUTES']);
+const { jobScore, SHIFT_MINUTES } = loadPureScript('missions/job-score.js', ['jobScore', 'SHIFT_MINUTES']);
 
 const EXPECTED_COMBO_STEPS = [0, 2, 4, 7, 11];
 const TAXI_DISTANCE = 1000;
@@ -85,7 +85,7 @@ const plainScore = log => log.events.filter(([type]) => type === 'jc').reduce((s
 
 console.log('# wiring');
 {
-  ok(PURE_FILES.includes('combo.js'), 'combo.js is staged as a pure file');
+  ok(PURE_FILES.includes('runs/combo.js'), 'combo.js is staged as a pure file');
   ok(shiftScoreExtras.includes(shiftComboBonus), 'shift-combo.js registers its recompute in shiftScoreExtras');
 }
 

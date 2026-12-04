@@ -2,7 +2,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import vm from 'node:vm';
 import runtime from './sim-runtime.js';
-import stubs from '../js/sim-stubs.js';
+import stubs from '../js/sim/sim-stubs.js';
 import { readSource, extractTopLevel } from './render-test-kit.mjs';
 const { BUNDLE, SIM_FILES } = runtime;
 
@@ -20,18 +20,18 @@ const runtimeList = parseFileList(fs.readFileSync(path.join(import.meta.dirname,
 const workerList = parseFileList(readSource('sim-worker.js'), 'SIM_SCRIPT_FILES');
 ok(runtimeList && runtimeList.length > 10 && runtimeList.join() === SIM_FILES.join(), `SIM_FILES parsed from sim-runtime.js (${runtimeList && runtimeList.length} files)`);
 ok(workerList && workerList.join() === runtimeList.join(), 'sim-worker.js SIM_SCRIPT_FILES equals sim-runtime.js SIM_FILES');
-const coreSource = readSource('core.js');
+const coreSource = readSource('core/core.js');
 const mintStart = coreSource.indexOf('const ROOM_CODE = ROOM_FROM_URL ||');
 const mintEnd = coreSource.indexOf('})();', mintStart);
 const roomCodeMint = mintStart >= 0 && mintEnd > mintStart ? coreSource.slice(mintStart, mintEnd) : '';
 ok(countMathRandom(roomCodeMint) === 2, 'the core.js room-code mint keeps its 2 Math.random calls');
 for (const file of runtimeList) {
-  const source = file === 'core.js' ? coreSource.replace(roomCodeMint, '') : readSource(file);
-  ok(countMathRandom(source) === 0, `${file} has no Math.random${file === 'core.js' ? ' outside the room-code mint' : ''}`);
+  const source = file === 'core/core.js' ? coreSource.replace(roomCodeMint, '') : readSource(file);
+  ok(countMathRandom(source) === 0, `${file} has no Math.random${file === 'core/core.js' ? ' outside the room-code mint' : ''}`);
 }
 const ENGINE_DEPENDENT_MATH = /Math\.(sin|cos|tan|atan2|hypot|exp|pow|log|asin|acos|atan|cbrt)\b/;
-ok(runtimeList[0] === 'dmath.js', 'dmath.js loads first in SIM_FILES');
-for (const file of runtimeList.filter(file => file !== 'dmath.js')) {
+ok(runtimeList[0] === 'core/dmath.js', 'dmath.js loads first in SIM_FILES');
+for (const file of runtimeList.filter(file => file !== 'core/dmath.js')) {
   ok(!ENGINE_DEPENDENT_MATH.test(readSource(file)), `${file} uses dmath.js instead of engine-dependent Math functions`);
 }
 
@@ -52,13 +52,13 @@ const FX_DRAW = /\bfx(Rnd|Rndi|Pick|Random)\(/;
 ok(!SHARED_STREAM_DRAW.test('fxRnd(0, 1) + fxRndi(0, 1) + fxPick([1]) + fxRandom()'), 'the shared-stream pattern does not match the fx helpers');
 ok(SHARED_STREAM_DRAW.test('rnd(0, 1)') && SHARED_STREAM_DRAW.test('a + pick(list)') && SHARED_STREAM_DRAW.test('Math.random()'), 'the shared-stream pattern matches rnd, pick and Math.random');
 const FX_FUNCTIONS = {
-  'gameplay-fx.js': ['spawnBlood', 'spawnSparks', 'spawnMuzzle', 'spawnExplosion'],
-  'gameplay-peds.js': ['pedSay'],
-  'gameplay-car-damage.js': ['updateBurningCars'],
-  'gameplay-pickups.js': ['updateCoins'],
-  'gameplay-loop.js': ['updateCamera'],
-  'missions.js': ['updateFires'],
-  'army.js': ['updateRockets'],
+  'gameplay/gameplay-fx.js': ['spawnBlood', 'spawnSparks', 'spawnMuzzle', 'spawnExplosion'],
+  'gameplay/gameplay-peds.js': ['pedSay'],
+  'gameplay/gameplay-car-damage.js': ['updateBurningCars'],
+  'gameplay/gameplay-pickups.js': ['updateCoins'],
+  'gameplay/gameplay-loop.js': ['updateCamera'],
+  'missions/missions.js': ['updateFires'],
+  'world/army.js': ['updateRockets'],
 };
 for (const [file, names] of Object.entries(FX_FUNCTIONS)) {
   const source = readSource(file);

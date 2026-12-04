@@ -6,7 +6,7 @@ import { fileURLToPath } from 'node:url';
 import { readSource, extractTopLevel } from './render-test-kit.mjs';
 
 const here = path.dirname(fileURLToPath(import.meta.url));
-const modulePath = path.resolve(here, '..', 'js', 'challenge-def.js');
+const modulePath = path.resolve(here, '..', 'js', 'challenges/challenge-def.js');
 const require = createRequire(import.meta.url);
 const challenges = require(modulePath);
 const {
@@ -48,12 +48,12 @@ ok(JSON.stringify(CHALLENGE_JOB_IDS) === JSON.stringify(['taxi', 'pizza', 'ambul
 ok(JSON.stringify(CHALLENGE_MUTATOR_POOL) === JSON.stringify(['night', 'traffic2x', 'glassCars', 'tightClock', 'crowds']), 'CHALLENGE_MUTATOR_POOL matches the spec');
 ok(JSON.stringify(CHALLENGE_KINDS) === JSON.stringify({ daily: { minutes: 5, mutatorCount: 1, sizeLetter: '' }, weekly: { minutes: 10, mutatorCount: 2, sizeLetter: 'M' } }), 'CHALLENGE_KINDS matches the spec');
 ok(CHALLENGE_EPOCH_MS === Date.UTC(2026, 11, 1), 'CHALLENGE_EPOCH_MS is 2026-12-01 UTC');
-const coreSource = readSource('core.js');
-ok(coreSource.includes(`const A = '${ROOM_ALPHABET}';`), 'ROOM_ALPHABET equals the js/core.js room alphabet');
+const coreSource = readSource('core/core.js');
+ok(coreSource.includes(`const A = '${ROOM_ALPHABET}';`), 'ROOM_ALPHABET equals the js/core/core.js room alphabet');
 const mutatorContext = vm.createContext({});
-vm.runInContext(readSource('mutators.js'), mutatorContext, { filename: 'mutators.js' });
+vm.runInContext(readSource('runs/mutators.js'), mutatorContext, { filename: 'runs/mutators.js' });
 const mutatorIds = JSON.parse(vm.runInContext('JSON.stringify(MUTATOR_IDS)', mutatorContext));
-ok(CHALLENGE_MUTATOR_POOL.every(id => mutatorIds.includes(id)), 'every pool id exists in js/mutators.js MUTATOR_IDS');
+ok(CHALLENGE_MUTATOR_POOL.every(id => mutatorIds.includes(id)), 'every pool id exists in js/runs/mutators.js MUTATOR_IDS');
 ok(!CHALLENGE_MUTATOR_POOL.includes('copsAggro'), 'copsAggro is excluded from the pool');
 
 console.log('2) golden table (must never change)');
@@ -132,7 +132,7 @@ ok(isChallengeRetained('weekly:2026-W50', Date.UTC(2027, 0, 1)) && !isChallengeR
 ok(!isChallengeRetained('daily:2026-11-30', Date.UTC(2026, 11, 2)), 'pre-epoch ids are never retained');
 ok(!isChallengeRetained('nonsense', now), 'a bad id is not retained');
 
-console.log('9) hash and PRNG parity with js/core.js');
+console.log('9) hash and PRNG parity with js/core/core.js');
 const coreContext = vm.createContext({});
 vm.runInContext(`${extractTopLevel(coreSource, 'hashStr')}\n${extractTopLevel(coreSource, 'makeRandomStream')}\n${extractTopLevel(coreSource, 'mulberry32')}`, coreContext);
 const moduleSource = fs.readFileSync(modulePath, 'utf8');
@@ -153,7 +153,7 @@ ok(vm.runInContext('challengeById("weekly:2026-W50").job', challengeContext) ===
 ok(!/\b(window|document|localStorage|location|navigator)\b/.test(moduleSource), 'the module reads no browser globals');
 const indexHtml = readSource('../index.html');
 const scriptIndex = name => indexHtml.indexOf(`<script src="js/${name}"></script>`);
-ok(scriptIndex('challenge-def.js') > scriptIndex('job-score.js') && scriptIndex('challenge-def.js') < scriptIndex('run.js') && scriptIndex('run.js') < scriptIndex('ui.js'), 'index.html loads challenge-def.js after job-score.js and before run.js and ui.js');
+ok(scriptIndex('challenges/challenge-def.js') > scriptIndex('missions/job-score.js') && scriptIndex('challenges/challenge-def.js') < scriptIndex('runs/run.js') && scriptIndex('runs/run.js') < scriptIndex('ui/ui.js'), 'index.html loads challenge-def.js after job-score.js and before run.js and ui.js');
 
 console.log(`\n${pass} passed, ${fail} failed`);
 process.exit(fail ? 1 : 0);

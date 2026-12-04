@@ -4,9 +4,9 @@ import { createRequire } from 'node:module';
 
 const require = createRequire(import.meta.url);
 const { chromium, firefox, webkit } = require(process.env.PLAYWRIGHT_CORE || 'playwright-core');
-const dmath = require('../js/dmath.js');
+const dmath = require('../js/core/dmath.js');
 
-const dmathSource = fs.readFileSync(path.join(import.meta.dirname, '..', 'js', 'dmath.js'), 'utf8');
+const dmathSource = fs.readFileSync(path.join(import.meta.dirname, '..', 'js', 'core/dmath.js'), 'utf8');
 const testSource = fs.readFileSync(path.join(import.meta.dirname, 'test-dmath.mjs'), 'utf8');
 const goldenBody = /const GOLDEN_CASES = \[\r?\n([\s\S]*?)\r?\n\];/.exec(testSource);
 if (!goldenBody) throw new Error('GOLDEN_CASES not found in test-dmath.mjs');

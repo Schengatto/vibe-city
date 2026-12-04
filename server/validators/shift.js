@@ -5,7 +5,7 @@ const { loadPureScript } = require('../pure-scripts');
 const { isoWeekId } = require('../boards');
 const { JOB_RULES } = require('./shift-rules');
 
-const { jobScore, SHIFT_MINUTES } = loadPureScript('job-score.js', ['jobScore', 'SHIFT_MINUTES']);
+const { jobScore, SHIFT_MINUTES } = loadPureScript('missions/job-score.js', ['jobScore', 'SHIFT_MINUTES']);
 
 const SHIFT_ROOM_CODE = 'PSHIFT';
 const LOG_VERSION = 1;

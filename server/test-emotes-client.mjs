@@ -36,7 +36,7 @@ const context = {
 };
 vm.createContext(context);
 const emotes = vm.runInContext(
-  readSource('hud.js') + '\n' + readSource('emotes.js') +
+  readSource('ui/hud.js') + '\n' + readSource('ui/emotes.js') +
   '\n({ EMOTES, emoteState, emoteCooldownLeft, emoteBubbleLook, sendEmote, onRemoteEmote, drawEmoteBubbles, toggleEmoteBar, closeEmoteBar });',
   context
 );
@@ -157,7 +157,7 @@ context.document.getElementById = () => null;
 
 console.log('7) wiring guards (source text)');
 const renderSource = readRenderSource();
-const inputSource = readSource('input.js');
+const inputSource = readSource('ui/input.js');
 const netSource = readNetSource();
 const htmlSource = fs.readFileSync(path.join(import.meta.dirname, '..', 'index.html'), 'utf8').replace(/\r\n/g, '\n');
 const before = (source, first, second) => source.indexOf(first) >= 0 && source.indexOf(first) < source.indexOf(second);
@@ -169,7 +169,7 @@ ok(inputSource.includes("bindBtn('btnEmote', toggleEmoteBar);"), 'touch button t
 const netShutdownBody = netSource.slice(netSource.indexOf('function netShutdown()')).split('\n}')[0];
 ok(netShutdownBody.includes('closeEmoteBar();'), 'netShutdown closes the emoji bar');
 ok(netSource.includes("case 'emo': onRemoteEmote(m.id, m.e)"), 'network routes emo to onRemoteEmote');
-ok(before(htmlSource, 'id="emoteBar"', 'js/emotes.js') && before(htmlSource, 'js/emotes.js', 'js/input.js'), 'emotes.js loads after the bar element and before input.js');
+ok(before(htmlSource, 'id="emoteBar"', 'js/ui/emotes.js') && before(htmlSource, 'js/ui/emotes.js', 'js/ui/input.js'), 'emotes.js loads after the bar element and before input.js');
 
 console.log(`\n${pass} passed, ${fail} failed`);
 process.exit(fail ? 1 : 0);

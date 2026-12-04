@@ -1,6 +1,6 @@
 (function () {
   // dev-only:begin
-  const SIM_SCRIPT_FILES = ['dmath.js', 'core.js', 'mutators.js', 'i18n.js', 'arena-def.js', 'arena-rules.js', 'arena-city.js', 'arena-check.js', 'city.js', 'race-track.js', 'train.js', 'entities.js', 'game-events.js', 'job-ladder.js', 'job-ladder-sim.js', 'missions.js', 'patrol-ladder.js', 'patrol-crooks.js', 'patrol-getaway.js', 'patrol-mission.js', 'army.js', 'survival.js', 'gameplay-player.js', 'gameplay-driving.js', 'gameplay-peds.js', 'gameplay-cops-robbers.js', 'gameplay-traffic.js', 'gameplay-police-cars.js', 'gameplay-car-collisions.js', 'gameplay-bullets.js', 'gameplay-car-damage.js', 'gameplay-score.js', 'gameplay-survival.js', 'gameplay-down.js', 'gameplay-population.js', 'gameplay-fx.js', 'gameplay-pickups.js', 'gameplay-loop.js', 'snapshot-codec.js', 'snapshot-delta.js', 'server-sim-glue.js'];
+  const SIM_SCRIPT_FILES = ['core/dmath.js', 'core/core.js', 'runs/mutators.js', 'core/i18n.js', 'arena/arena-def.js', 'arena/arena-rules.js', 'arena/arena-city.js', 'arena/arena-check.js', 'world/city.js', 'race/race-track.js', 'world/train.js', 'world/entities.js', 'core/game-events.js', 'missions/job-ladder.js', 'missions/job-ladder-sim.js', 'missions/missions.js', 'missions/patrol-ladder.js', 'missions/patrol-crooks.js', 'missions/patrol-getaway.js', 'missions/patrol-mission.js', 'world/army.js', 'runs/survival.js', 'gameplay/gameplay-player.js', 'gameplay/gameplay-driving.js', 'gameplay/gameplay-peds.js', 'gameplay/gameplay-cops-robbers.js', 'gameplay/gameplay-traffic.js', 'gameplay/gameplay-police-cars.js', 'gameplay/gameplay-car-collisions.js', 'gameplay/gameplay-bullets.js', 'gameplay/gameplay-car-damage.js', 'gameplay/gameplay-score.js', 'gameplay/gameplay-survival.js', 'gameplay/gameplay-down.js', 'gameplay/gameplay-population.js', 'gameplay/gameplay-fx.js', 'gameplay/gameplay-pickups.js', 'gameplay/gameplay-loop.js', 'net/snapshot-codec.js', 'net/snapshot-delta.js', 'sim/server-sim-glue.js'];
   // dev-only:end
   const STEP_MS = 1000 / 60;
   const MAX_CATCHUP_MS = 250;
@@ -40,7 +40,7 @@
   // dev-only:begin
   function loadSimScripts(roomCode) {
     const scriptBase = self.SIM_BASE_URL || '';
-    importScripts(scriptBase + 'sim-stubs.js');
+    importScripts(scriptBase + 'sim/sim-stubs.js');
     applySimStubs(roomCode);
     importScripts(...SIM_SCRIPT_FILES.map(file => scriptBase + file));
   }

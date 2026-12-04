@@ -52,9 +52,9 @@ vm.runInContext(`
     emit(type, payload) { for (const handler of this.handlers[type] || []) handler(payload); },
   };
 `, context);
-vm.runInContext(read('js/i18n.js'), context, { filename: 'i18n.js' });
-vm.runInContext(read('js/rank.js'), context, { filename: 'rank.js' });
-vm.runInContext(read('js/career.js'), context, { filename: 'career.js' });
+vm.runInContext(read('js/core/i18n.js'), context, { filename: 'core/i18n.js' });
+vm.runInContext(read('js/ui/rank.js'), context, { filename: 'ui/rank.js' });
+vm.runInContext(read('js/missions/career.js'), context, { filename: 'missions/career.js' });
 
 const exec = source => vm.runInContext(source, context);
 const run = expr => JSON.parse(exec(`JSON.stringify((() => { const value = (${expr}); return value === undefined ? null : value; })())`));
@@ -149,7 +149,7 @@ exec('elements = {}');
 ok(run('awardXp(10).gained') === 10, 'awardXp works without the menu card in the page');
 
 console.log('5) source guards');
-const career = read('js/career.js');
+const career = read('js/missions/career.js');
 ok(!career.includes('innerHTML'), 'career.js never uses innerHTML');
 ok(!career.includes("typeof renderMenuRank") && !career.includes("typeof renderRunXp"), 'career.js calls its render functions directly');
 const html = read('index.html');
@@ -159,7 +159,7 @@ ok(html.includes('<div id="runResultXp" class="hidden"></div>') && html.indexOf(
 ok(html.includes('<div id="goXp" class="hidden"></div>') && html.indexOf('id="goRank"') < html.indexOf('id="goXp"'), 'goXp follows goRank');
 const menuRankBlock = html.slice(html.indexOf('<div id="menuRank">'), html.indexOf('id="playBtn"'));
 ok(menuRankBlock.includes('data-i18n="rank.title"') && !menuRankBlock.includes('data-i18n-html'), 'menu card heading uses data-i18n, never data-i18n-html');
-const ui = read('js/ui.js');
+const ui = read('js/ui/ui.js');
 ok(/function showMenu\(\) \{[\s\S]*?renderMenuRank\(\);[\s\S]*?\n\}/.test(ui), 'showMenu renders the menu rank');
 const endGameBody = ui.slice(ui.indexOf('function endGame('), ui.indexOf('// ---- Starting a match'));
 ok(endGameBody.includes('matchXp = awardMatchXp(') && endGameBody.includes("renderRunXp(matchXp.gained, matchXp.level, 'goXp')"), 'endGame fills goXp from the match award');

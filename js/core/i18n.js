@@ -1,4 +1,4 @@
-// VIBE CITY · js/i18n.js — translations (Italian · English) and their application to the DOM.
+// VIBE CITY · js/core/i18n.js — translations (Italian · English) and their application to the DOM.
 //
 // How it works:
 //   • `t('key', {p:1})` → the string in the current language, with {…} placeholders
@@ -84,7 +84,7 @@ function applyI18n() {
 // Date format for the high-score table.
 function dateLocale() { return LANG === 'en' ? 'en-GB' : 'it-IT'; }
 
-// Text for a match event ({k, p, s}, see pushEvent in js/gameplay-score.js): the server sends
+// Text for a match event ({k, p, s}, see pushEvent in js/gameplay/gameplay-score.js): the server sends
 // keys and each client composes the message in ITS OWN language. A bare string (from a
 // server on an older build) passes through unchanged.
 function evText(e) {

@@ -54,7 +54,7 @@ const context = {
 };
 vm.createContext(context);
 const hud = vm.runInContext(
-  readSource('hud.js') + '\n' + readSource('emotes.js') +
+  readSource('ui/hud.js') + '\n' + readSource('ui/emotes.js') +
   '\n({ CAR_ENTER_RADIUS, CAR_BUTTON_HIDE_DELAY_MS, PICKER_AUTOCLOSE_MS, WEAPON_WHEEL_STEP_MS, nearestEnterableCar, isEmergencyVehicle, dockSlotsFor, carButtonVisible, pickerWeapons, nextOwnedWeapon, updateActionDock,' +
   ' resetActionDock, isPickerOpen, setPickerOpen, closeAllPickers, toggleWeaponPicker, updateWeaponButton, cycleWeapon, cycleWeaponByWheel, emoteState, toggleEmoteBar });',
   context
@@ -255,7 +255,7 @@ ok(hud.PICKER_AUTOCLOSE_MS === 4000 && hud.WEAPON_WHEEL_STEP_MS === 120, 'picker
 }
 {
   const netSource = readNetSource();
-  const glueSource = readSource('server-sim-glue.js');
+  const glueSource = readSource('sim/server-sim-glue.js');
   ok(netSource.includes('if (Array.isArray(me.own)) player.owned = me.own.slice();') && glueSource.includes('own: me.owned.slice()'), 'guests receive the owned list from the server snapshot');
   context.player = { car: null, x: 0, y: 0, weaponIdx: 3, owned: ALL_OWNED_OFF.slice() };
   hud.toggleWeaponPicker();
@@ -350,19 +350,19 @@ ok(hud.PICKER_AUTOCLOSE_MS === 4000 && hud.WEAPON_WHEEL_STEP_MS === 120, 'picker
   ok(dockCaches[0].weaponSlot === false && !('weaponSlot' in dockCaches[1]) && !('weaponSlot' in dockCaches[2]), 'hidden flags live only in the hidden cache');
   ok(dockCaches[2].inCar === false && !('inCar' in dockCaches[0]) && !('inCar' in dockCaches[1]), 'dock flags live apart from the DOM caches');
   ok(vm.runInContext('typeof dockState', context) === 'undefined', 'the shared dockState object is gone');
-  ok(readSource('hud.js').trimEnd().split('\n').length <= 200, 'hud.js does not grow past 200 lines');
+  ok(readSource('ui/hud.js').trimEnd().split('\n').length <= 200, 'hud.js does not grow past 200 lines');
 }
 
 const jsDir = new URL('../js/', import.meta.url);
-const sourcesWithWeaponBar = fs.readdirSync(jsDir).filter(name => name.endsWith('.js') && /wpnBar|updateWpnBar/i.test(fs.readFileSync(new URL(name, jsDir), 'utf8')));
+const sourcesWithWeaponBar = fs.readdirSync(jsDir, { recursive: true }).filter(name => name.endsWith('.js') && /wpnBar|updateWpnBar/i.test(fs.readFileSync(new URL(name, jsDir), 'utf8')));
 ok(sourcesWithWeaponBar.length === 0, 'no js file mentions #wpnBar or updateWpnBar' + (sourcesWithWeaponBar.length ? ': ' + sourcesWithWeaponBar.join(', ') : ''));
 ok(!/wpnBar|wbtn/.test(readSource('../index.html')), 'index.html has no #wpnBar markup or CSS');
-const inputSource = readSource('input.js');
+const inputSource = readSource('ui/input.js');
 ok(inputSource.includes("bindBtn('btnWeapon', toggleWeaponPicker);"), 'weapon button toggles the picker');
 ok(inputSource.indexOf('if (paused) return;') < inputSource.indexOf("e.code === 'KeyQ' && !e.repeat && started") && inputSource.includes('cycleWeapon(e.shiftKey ? -1 : 1)'), 'Q and Shift+Q cycle after the pause check, only in a match');
 ok(inputSource.includes("canvas.addEventListener('wheel', e => { if (started && !paused) cycleWeaponByWheel(e.deltaY, performance.now()); }"), 'canvas wheel cycles weapons in a running match');
 ok(!/1-[45]/.test(inputSource), 'input.js has no stale weapon digit comment');
-const uiSource = readSource('ui.js');
+const uiSource = readSource('ui/ui.js');
 const endGameBody = uiSource.slice(uiSource.indexOf('function endGame('), uiSource.indexOf('// ---- Starting a match'));
 ok(endGameBody.includes('resetActionDock();'), 'endGame resets the action dock');
 ok(uiSource.slice(uiSource.indexOf('function updateWeapon()'), uiSource.indexOf('function updateGear()')).includes('updateWeaponButton();'), 'updateWeapon refreshes the weapon button');
@@ -375,18 +375,18 @@ ok(touchUiStart > 0 && dockHtml.indexOf('id="actionDock"') > touchUiStart, 'acti
 for (const id of ['btnCar', 'btnWeapon', 'btnHorn', 'btnEmote']) ok(dockMarkup.includes(`id="${id}"`), `#${id} is in the action dock`);
 const beforePrompt = dockHtml.slice(touchUiStart, enterPromptAt);
 ok(enterPromptAt > touchUiStart && beforePrompt.split('<div').length === beforePrompt.split('</div>').length, 'enter prompt sits outside the touch UI');
-ok(readSource('ui.js').includes('updateActionDock(t)'), 'the loop refreshes the dock');
+ok(readSource('ui/ui.js').includes('updateActionDock(t)'), 'the loop refreshes the dock');
 ok(readRenderSource().includes('#ffd23a') && readRenderSource().includes('drawDockCarRing();'), 'world draw rings the dock car target');
-const i18nSource = readSource('i18n.js');
+const i18nSource = readSource('core/i18n.js');
 ok(i18nSource.includes("'shop.titleTouch': '🛒 ARMERIA — apri 🔫 Armi e tocca un\\'arma per comprarla'") && i18nSource.includes("'shop.titleTouch': '🛒 GUN SHOP — open 🔫 Weapons and tap one to buy it'"), 'gunshop touch title points at the weapon button in both languages');
 for (const key of ['hud.enter', 'hud.exit', 'hud.horn', 'hud.enterPrompt', 'hud.weapons']) ok(i18nSource.split(`'${key}'`).length === 3, `${key} exists in it and en`);
 
-const glueSource = readSource('server-sim-glue.js');
+const glueSource = readSource('sim/server-sim-glue.js');
 ok(glueSource.includes('bd = 52'), 'server keeps its enter radius at 52');
-ok(readSource('hud.js').includes('CAR_ENTER_RADIUS = 52'), 'client enter radius matches the server');
+ok(readSource('ui/hud.js').includes('CAR_ENTER_RADIUS = 52'), 'client enter radius matches the server');
 const htmlSource = readSource('../index.html');
-const hudTag = htmlSource.indexOf('js/hud.js');
-ok(hudTag > 0 && hudTag < htmlSource.indexOf('js/emotes.js') && hudTag < htmlSource.indexOf('js/input.js'), 'index.html loads hud.js before emotes.js and input.js');
+const hudTag = htmlSource.indexOf('js/ui/hud.js');
+ok(hudTag > 0 && hudTag < htmlSource.indexOf('js/ui/emotes.js') && hudTag < htmlSource.indexOf('js/ui/input.js'), 'index.html loads hud.js before emotes.js and input.js');
 ok(htmlSource.indexOf('id="weaponPicker"') > htmlSource.indexOf('id="btnWeapon"') && htmlSource.indexOf('id="weaponPicker"') < hudTag, 'weapon picker sits next to its button, before hud.js');
 
 console.log(`\n${pass} passed, ${fail} failed`);
