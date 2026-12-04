@@ -1,8 +1,8 @@
 import fs from 'node:fs';
 import path from 'node:path';
-import { readSource, readRenderSource, extractTopLevel, createRecordingContext } from './render-test-kit.mjs';
+import { readSource, readCitySource, readRenderSource, extractTopLevel, createRecordingContext } from './render-test-kit.mjs';
 
-const SOURCES = { core: readSource('core/core.js'), city: readSource('world/city.js'), render: readRenderSource() };
+const SOURCES = { core: readSource('core/core.js'), city: readCitySource(), render: readRenderSource() };
 
 const DECLARATIONS = [
   ['core', 'TAU'], ['city', 'T'], ['city', 'hash2'], ['city', 'ROOF_COLS'], ['city', 'AWNING_COLS'],
