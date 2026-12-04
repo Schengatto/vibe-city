@@ -1,6 +1,6 @@
 import vm from 'node:vm';
 import runtime from './sim-runtime.js';
-import stubs from '../js/sim-stubs.js';
+import stubs from '../js/sim/sim-stubs.js';
 import { readSource, extractTopLevel } from './render-test-kit.mjs';
 const { BUNDLE } = runtime;
 
@@ -10,7 +10,7 @@ const ok = (cond, msg) => { if (cond) { pass++; console.log('  OK ', msg); } els
 const context = vm.createContext(stubs.makeSimStubs('PGETAWAY1', 900, { setTimeout, clearTimeout, setInterval, clearInterval }));
 vm.runInContext(BUNDLE, context, { timeout: 5000 });
 const run = expr => vm.runInContext(expr, context);
-run(extractTopLevel(readSource('hud.js'), 'nearestEnterableCar'));
+run(extractTopLevel(readSource('ui/hud.js'), 'nearestEnterableCar'));
 
 run(`
   var toasts = [], events = [];
@@ -105,7 +105,7 @@ const refused = run(`(() => {
   return { moving, far, driving, intact: mission.getaway === car && car.role === 'getaway' && car.driver === 'crook' };
 })()`);
 ok(!refused.moving && !refused.far && !refused.driving && refused.intact, 'no drag-out while the car moves, from too far or from inside a car');
-const toggleSource = extractTopLevel(readSource('input.js'), 'toggleCar');
+const toggleSource = extractTopLevel(readSource('ui/input.js'), 'toggleCar');
 ok(toggleSource.indexOf('dragOutGetawayDriver()') > 0 && toggleSource.indexOf('dragOutGetawayDriver()') < toggleSource.indexOf('nearestEnterableCar('), 'toggleCar on foot tries the drag-out before entering a car');
 
 console.log('5) a wrecked getaway car counts its driver as stopped');

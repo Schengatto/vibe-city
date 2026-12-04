@@ -17,7 +17,7 @@ const PING_BAND_NAMES = ['PING_MID_MS', 'PING_BAD_MS', 'pingBandClass'];
 
 function loadNetStats() {
   const netSource = readNetSource();
-  const publicGamesSource = readSource('public-games.js');
+  const publicGamesSource = readSource('ui/public-games.js');
   const declarations = [
     ...PING_BAND_NAMES.map(name => extractTopLevel(publicGamesSource, name)),
     ...NET_STATS_NAMES.map(name => extractTopLevel(netSource, name)),

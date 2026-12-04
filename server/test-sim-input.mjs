@@ -29,7 +29,7 @@ const context = {
   weaponKey: index => actionLog.push(`weapon${index}`),
 };
 vm.createContext(context);
-for (const file of ['input.js', 'replay-codec.js', 'sim-input.js']) vm.runInContext(readSource(file), context, { filename: file });
+for (const file of ['ui/input.js', 'race/replay-codec.js', 'sim/sim-input.js']) vm.runInContext(readSource(file), context, { filename: file });
 Object.assign(context, {
   toggleCar: () => actionLog.push('car'),
   hornOrSiren: () => actionLog.push('horn'),

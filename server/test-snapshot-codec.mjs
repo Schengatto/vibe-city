@@ -4,7 +4,7 @@ import { createRequire } from 'node:module';
 import { isDeepStrictEqual } from 'node:util';
 import runtime from './sim-runtime.js';
 const { createRoomSim, JS_DIR } = runtime;
-const { snapshotEncode, snapshotDecode, SNAPSHOT_CODEC_MAGIC, SNAPSHOT_CODEC_VERSION } = createRequire(import.meta.url)(JS_DIR + '/snapshot-codec.js');
+const { snapshotEncode, snapshotDecode, SNAPSHOT_CODEC_MAGIC, SNAPSHOT_CODEC_VERSION } = createRequire(import.meta.url)(JS_DIR + '/net/snapshot-codec.js');
 
 let pass = 0, fail = 0;
 const ok = (cond, msg) => { if (cond) { pass++; console.log('  OK ', msg); } else { fail++; console.log('  XX FAIL:', msg); } };

@@ -6,7 +6,7 @@ import vm from 'node:vm';
 import { createRequire } from 'node:module';
 import runtime from './sim-runtime.js';
 const { createRoomSim, BUNDLE, JS_DIR } = runtime;
-const { makeSimStubs } = createRequire(import.meta.url)(JS_DIR + '/sim-stubs.js');
+const { makeSimStubs } = createRequire(import.meta.url)(JS_DIR + '/sim/sim-stubs.js');
 
 let pass = 0, fail = 0;
 const ok = (cond, msg) => { if (cond) { pass++; console.log('  OK ', msg); } else { fail++; console.log('  XX FAIL:', msg); } };

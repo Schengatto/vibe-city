@@ -16,8 +16,8 @@ const { checkShiftLog, shiftScoreExtras } = require('./validators/shift.js');
 shiftScoreExtras.length = 0;
 const { validateChallenge } = require('./validators/challenge.js');
 const { loadPureScript } = require('./pure-scripts.js');
-const { jobScore, SHIFT_RULES_VERSION } = loadPureScript('job-score.js', ['jobScore', 'SHIFT_RULES_VERSION']);
-const { challengeById, currentChallengeIds } = loadPureScript('challenge-def.js', ['challengeById', 'currentChallengeIds']);
+const { jobScore, SHIFT_RULES_VERSION } = loadPureScript('missions/job-score.js', ['jobScore', 'SHIFT_RULES_VERSION']);
+const { challengeById, currentChallengeIds } = loadPureScript('challenges/challenge-def.js', ['challengeById', 'currentChallengeIds']);
 
 const DAY_MS = 86_400_000;
 const PATROL_PAY = 45;

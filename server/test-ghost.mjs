@@ -3,7 +3,7 @@ import { createRequire } from 'node:module';
 import { readSource } from './render-test-kit.mjs';
 
 const require = createRequire(import.meta.url);
-const { GHOST_SAMPLE_FRAMES, GHOST_MAX_CHARS, ghostEncode, ghostDecode, ghostSampleAt } = require('../js/ghost.js');
+const { GHOST_SAMPLE_FRAMES, GHOST_MAX_CHARS, ghostEncode, ghostDecode, ghostSampleAt } = require('../js/race/ghost.js');
 
 let pass = 0, fail = 0;
 const ok = (cond, msg) => { if (cond) { pass++; console.log('  OK ', msg); } else { fail++; console.log('  XX FAIL:', msg); } };
@@ -98,7 +98,7 @@ vm.runInContext(`
   var cars = [];
   var dcos = Math.cos, dsin = Math.sin, T = 32, LANE = 18, ROAD = 0, tileAt = () => ROAD;
 `, context);
-for (const file of ['game-events.js', 'job-score.js', 'run.js', 'race-track.js', 'ghost.js', 'race-store.js', 'race-ghosts.js', 'race-world.js', 'race-hud.js', 'race.js']) vm.runInContext(readSource(file), context, { filename: file });
+for (const file of ['core/game-events.js', 'missions/job-score.js', 'runs/run.js', 'race/race-track.js', 'race/ghost.js', 'race/race-store.js', 'race/race-ghosts.js', 'race/race-world.js', 'race/race-hud.js', 'race/race.js']) vm.runInContext(readSource(file), context, { filename: file });
 const evaluate = source => JSON.parse(vm.runInContext(`JSON.stringify(${source})`, context));
 const STUB_TRACK = `{ code: 'PRACE1', index: 0, start: { x: 100, y: 100, angle: 0 }, checkpoints: [{ x: 1000, y: 100 }], parMs: { gold: 60000, silver: 70000, bronze: 80000 } }`;
 
@@ -187,13 +187,13 @@ ok(loading.world.ghosts.length === 0, "'world' starts without ghosts until the w
 ok(loading.broken.ghosts.length === 0 && loading.notObject.ghosts.length === 0 && loading.missing.ghosts.length === 0, 'a broken, non-object or missing store races alone');
 
 console.log('9) source guards');
-const ghostSource = readSource('ghost.js');
+const ghostSource = readSource('race/ghost.js');
 ok(!/\bdocument\b|\bwindow\b/.test(ghostSource), 'ghost.js uses no document or window');
 ok(!/\/\/|\/\*/.test(ghostSource.replace(/'[^']*'/g, '')), 'ghost.js has no comments');
 const html = readSource('../index.html');
-ok(html.includes('<script src="js/ghost.js"></script>') && html.indexOf('js/ghost.js') < html.indexOf('js/race.js'), 'index.html loads ghost.js before race.js');
-const raceGhostsSource = readSource('race-ghosts.js');
-ok(raceGhostsSource.includes('drawCar(ghost.car)') && !(readSource('race.js') + raceGhostsSource).includes('cars.push(ghost'), 'the ghosts are drawn, never pushed into cars');
+ok(html.includes('<script src="js/race/ghost.js"></script>') && html.indexOf('js/race/ghost.js') < html.indexOf('js/race/race.js'), 'index.html loads ghost.js before race.js');
+const raceGhostsSource = readSource('race/race-ghosts.js');
+ok(raceGhostsSource.includes('drawCar(ghost.car)') && !(readSource('race/race.js') + raceGhostsSource).includes('cars.push(ghost'), 'the ghosts are drawn, never pushed into cars');
 
 console.log(`\n${pass} passed, ${fail} failed`);
 process.exit(fail ? 1 : 0);

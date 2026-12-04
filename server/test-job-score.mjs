@@ -5,7 +5,7 @@ import { createRequire } from 'node:module';
 import { fileURLToPath } from 'node:url';
 
 const here = path.dirname(fileURLToPath(import.meta.url));
-const modulePath = path.resolve(here, '..', 'js', 'job-score.js');
+const modulePath = path.resolve(here, '..', 'js', 'missions/job-score.js');
 const require = createRequire(import.meta.url);
 const scoring = require(modulePath);
 const { jobScore, shiftMedal, MEDAL_THRESHOLDS, JOB_BASE_POINTS, SHIFT_MINUTES, SHIFT_RULES_VERSION } = scoring;

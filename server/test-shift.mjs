@@ -2,7 +2,7 @@ import vm from 'node:vm';
 import fs from 'node:fs';
 import path from 'node:path';
 import runtime from './sim-runtime.js';
-import stubs from '../js/sim-stubs.js';
+import stubs from '../js/sim/sim-stubs.js';
 import { readGameplaySource } from './render-test-kit.mjs';
 
 const { BUNDLE, JS_DIR } = runtime;
@@ -13,7 +13,7 @@ const ok = (cond, msg) => { if (cond) { pass++; console.log('  OK ', msg); } els
 const context = vm.createContext(stubs.makeSimStubs('PSHIFT', 900, { setTimeout, clearTimeout, setInterval, clearInterval }));
 vm.runInContext(BUNDLE, context, { timeout: 5000 });
 vm.runInContext("LANG = 'en'; var SVG_NAMESPACE = 'http://www.w3.org/2000/svg';", context);
-for (const file of ['job-score.js', 'combo.js', 'run.js', 'shift.js', 'shift-panel.js', 'medal-track.js', 'combo-run.js']) vm.runInContext(fs.readFileSync(path.join(JS_DIR, file), 'utf8'), context, { filename: file });
+for (const file of ['missions/job-score.js', 'runs/combo.js', 'runs/run.js', 'missions/shift.js', 'missions/shift-panel.js', 'missions/medal-track.js', 'runs/combo-run.js']) vm.runInContext(fs.readFileSync(path.join(JS_DIR, file), 'utf8'), context, { filename: file });
 vm.runInContext(`
   var armCalls = 0;
   function armMissionForCar() { armCalls++; }
@@ -109,9 +109,9 @@ for (const [job, check] of [['taxi', 'car.isTaxi'], ['pizza', 'car.isDelivery'],
 }
 
 console.log('5) locked in the vehicle; wreck, death and arrest end the run');
-const toggleCarSource = fs.readFileSync(path.join(JS_DIR, 'input.js'), 'utf8').replace(/\r\n/g, '\n');
+const toggleCarSource = fs.readFileSync(path.join(JS_DIR, 'ui/input.js'), 'utf8').replace(/\r\n/g, '\n');
 const toggleCarStart = toggleCarSource.indexOf('function toggleCar() {');
-vm.runInContext(toggleCarSource.slice(toggleCarStart, toggleCarSource.indexOf('\n}\n', toggleCarStart) + 2), context, { filename: 'input.js' });
+vm.runInContext(toggleCarSource.slice(toggleCarStart, toggleCarSource.indexOf('\n}\n', toggleCarStart) + 2), context, { filename: 'ui/input.js' });
 exec(`
   var endCalls = [];
   function endGame(reason) { endCalls.push(reason); }
@@ -310,7 +310,7 @@ console.log('medal track view');
 
 console.log('challenge run modes');
 {
-  vm.runInContext(fs.readFileSync(path.join(JS_DIR, 'challenge-run.js'), 'utf8'), context, { filename: 'challenge-run.js' });
+  vm.runInContext(fs.readFileSync(path.join(JS_DIR, 'challenges/challenge-run.js'), 'utf8'), context, { filename: 'challenges/challenge-run.js' });
   const dailyConfig = { mode: 'daily', challengeId: 'daily:2026-12-04', job: 'taxi', minutes: 5, roomCode: 'PSHIFT', mutators: ['glassCars'] };
   const challenge = run(`(() => {
     gameEvents.enabled = true;

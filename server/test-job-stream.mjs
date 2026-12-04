@@ -1,6 +1,6 @@
 import vm from 'node:vm';
 import runtime from './sim-runtime.js';
-import stubs from '../js/sim-stubs.js';
+import stubs from '../js/sim/sim-stubs.js';
 import { readSource, extractTopLevel } from './render-test-kit.mjs';
 const { BUNDLE } = runtime;
 
@@ -43,7 +43,7 @@ const jobStreamUntouched = run(`(() => {
 ok(jobStreamUntouched, 'randomPublicSidewalkNear and randomPublicRoadNear default to random');
 
 console.log('3) job draw sites in missions.js and patrol-mission.js use the job stream');
-const missionsSource = [readSource('missions.js'), readSource('patrol-mission.js')].join('\n');
+const missionsSource = [readSource('missions/missions.js'), readSource('missions/patrol-mission.js')].join('\n');
 const JOB_DRAW_FUNCTIONS = ['spawnFare', 'startRide', 'spawnOrder', 'spawnEmergency', 'completeRescue', 'spawnCrime', 'spawnFire'];
 for (const name of JOB_DRAW_FUNCTIONS) {
   const body = extractTopLevel(missionsSource, name);

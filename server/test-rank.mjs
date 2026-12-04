@@ -5,7 +5,7 @@ import { createRequire } from 'node:module';
 import { fileURLToPath } from 'node:url';
 
 const here = path.dirname(fileURLToPath(import.meta.url));
-const modulePath = path.resolve(here, '..', 'js', 'rank.js');
+const modulePath = path.resolve(here, '..', 'js', 'ui/rank.js');
 const require = createRequire(import.meta.url);
 const {
   RANK_TIERS, RANK_LEVEL_MAX, ROMAN, RUN_XP_BASE, MEDAL_XP, NEW_BEST_XP, ACHIEVEMENT_XP, MATCH_MIN_FRAMES,

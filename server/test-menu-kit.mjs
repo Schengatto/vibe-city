@@ -4,7 +4,7 @@ import path from 'node:path';
 
 const rootDir = path.join(import.meta.dirname, '..');
 const html = fs.readFileSync(path.join(rootDir, 'index.html'), 'utf8');
-const kitSource = fs.readFileSync(path.join(rootDir, 'js', 'menu-kit.js'), 'utf8');
+const kitSource = fs.readFileSync(path.join(rootDir, 'js', 'ui/menu-kit.js'), 'utf8');
 
 let pass = 0, fail = 0;
 const ok = (cond, msg) => { if (cond) { pass++; console.log('  OK ', msg); } else { fail++; console.log('  XX FAIL:', msg); } };
@@ -51,7 +51,7 @@ const buildPage = (inputId, values, initialValue) => {
 
 const loadKit = document => {
   const context = vm.createContext({ document, Event: class { constructor(type) { this.type = type; } } });
-  vm.runInContext(kitSource, context, { filename: 'menu-kit.js' });
+  vm.runInContext(kitSource, context, { filename: 'ui/menu-kit.js' });
   return vm.runInContext('({ makeIcon, parseInviteCode, setSegmentValue, syncSegmentedControl, bindSegmentedControls })', context);
 };
 
@@ -128,10 +128,10 @@ console.log('parseInviteCode');
 
 console.log('matchSummaryParts');
 {
-  const i18nSource = fs.readFileSync(path.join(rootDir, 'js', 'i18n.js'), 'utf8');
+  const i18nSource = fs.readFileSync(path.join(rootDir, 'js', 'core/i18n.js'), 'utf8');
   const context = vm.createContext({ document: undefined, navigator: { language: 'it' }, localStorage: { getItem: () => null, setItem() {} } });
-  vm.runInContext(i18nSource, context, { filename: 'i18n.js' });
-  vm.runInContext(kitSource, context, { filename: 'menu-kit.js' });
+  vm.runInContext(i18nSource, context, { filename: 'core/i18n.js' });
+  vm.runInContext(kitSource, context, { filename: 'ui/menu-kit.js' });
   const summarize = (language, options) => {
     vm.runInContext('LANG = ' + JSON.stringify(language), context);
     context.options = options;
@@ -158,8 +158,8 @@ console.log('index.html guards');
   const startOpening = html.indexOf('<div id="start">');
   const spriteOpening = html.indexOf('<svg id="iconSprite"');
   ok(spriteOpening > startOpening && html.slice(startOpening + 16, spriteOpening).trim() === '', 'sprite is the first child of #start');
-  const kitTag = html.indexOf('<script src="js/menu-kit.js">');
-  ok(kitTag > 0 && kitTag < html.indexOf('<script src="js/shift.js">') && kitTag < html.indexOf('<script src="js/ui.js">'), 'menu-kit.js loads before shift.js and ui.js');
+  const kitTag = html.indexOf('<script src="js/ui/menu-kit.js">');
+  ok(kitTag > 0 && kitTag < html.indexOf('<script src="js/missions/shift.js">') && kitTag < html.indexOf('<script src="js/ui/ui.js">'), 'menu-kit.js loads before shift.js and ui.js');
   const startRuleStart = html.indexOf('\n  #start {');
   const startRule = html.slice(startRuleStart, html.indexOf('}', startRuleStart));
   ok(startRule.includes('justify-content:safe center'), '#start centres with safe center');

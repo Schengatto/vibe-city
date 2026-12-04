@@ -13,7 +13,7 @@ const NET_NAMES = ['NET_PREDICTED_SHOT_TTL_MS', 'netLagCompMs', 'netPredictedSho
 const PREDICTION_NAMES = ['netApplyFx', 'netWorldBulletsFrom', 'netStepPredictedBullets', 'netPredictFire'];
 
 function loadHelpers() {
-  const sources = [[readSource('core.js'), CORE_NAMES], [readSource('entities.js'), ENTITY_NAMES], [readNetSource(), NET_NAMES]];
+  const sources = [[readSource('core/core.js'), CORE_NAMES], [readSource('world/entities.js'), ENTITY_NAMES], [readNetSource(), NET_NAMES]];
   const declarations = sources.map(([source, names]) => names.map(name => extractTopLevel(source, name)).join('\n')).join('\n');
   const exported = [...CORE_NAMES, ...ENTITY_NAMES, ...NET_NAMES];
   const context = vm.createContext({});

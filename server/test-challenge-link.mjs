@@ -6,16 +6,16 @@ const ok = (cond, msg) => { if (cond) { pass++; console.log('  OK ', msg); } els
 
 const DAY_MS = 86400000;
 const NOW_MS = Date.UTC(2026, 11, 4, 12);
-const linkSource = readSource('challenge-link.js');
-const shiftGlobalsSource = `${extractTopLevel(readSource('shift.js'), 'SHIFT_JOBS')}\n${extractTopLevel(readSource('job-score.js'), 'SHIFT_MINUTES')}`;
+const linkSource = readSource('challenges/challenge-link.js');
+const shiftGlobalsSource = `${extractTopLevel(readSource('missions/shift.js'), 'SHIFT_JOBS')}\n${extractTopLevel(readSource('missions/job-score.js'), 'SHIFT_MINUTES')}`;
 
 function loadCodec({ withChallengeDef }) {
   const context = vm.createContext({ TextEncoder, TextDecoder, btoa, atob, Uint8Array });
-  vm.runInContext(readSource('import-validators.js'), context, { filename: 'import-validators.js' });
-  vm.runInContext(readSource('storage-move.js'), context, { filename: 'storage-move.js' });
+  vm.runInContext(readSource('core/import-validators.js'), context, { filename: 'core/import-validators.js' });
+  vm.runInContext(readSource('core/storage-move.js'), context, { filename: 'core/storage-move.js' });
   vm.runInContext(shiftGlobalsSource, context, { filename: 'shift-globals.js' });
-  if (withChallengeDef) vm.runInContext(readSource('challenge-def.js'), context, { filename: 'challenge-def.js' });
-  vm.runInContext(linkSource, context, { filename: 'challenge-link.js' });
+  if (withChallengeDef) vm.runInContext(readSource('challenges/challenge-def.js'), context, { filename: 'challenges/challenge-def.js' });
+  vm.runInContext(linkSource, context, { filename: 'challenges/challenge-link.js' });
   const call = (name, ...args) => { context.__args = args; return vm.runInContext(`${name}(...__args)`, context); };
   return {
     encode: run => call('encodeChallengeLink', run),
@@ -201,8 +201,8 @@ ok(!/\b(document|window|innerHTML|localStorage|location)\b/.test(linkSource), 'c
 ok(!/^\s*\/\/|\/\*/m.test(linkSource), 'challenge-link.js has no code comments');
 const html = readSource('../index.html');
 const scriptIndex = file => html.indexOf(`<script src="js/${file}"></script>`);
-ok(scriptIndex('challenge-link.js') > scriptIndex('shift.js') && scriptIndex('shift.js') > scriptIndex('challenge-def.js')
-  && scriptIndex('challenge-def.js') > scriptIndex('storage-move.js') && scriptIndex('challenge-link.js') < scriptIndex('ui.js'),
+ok(scriptIndex('challenges/challenge-link.js') > scriptIndex('missions/shift.js') && scriptIndex('missions/shift.js') > scriptIndex('challenges/challenge-def.js')
+  && scriptIndex('challenges/challenge-def.js') > scriptIndex('core/storage-move.js') && scriptIndex('challenges/challenge-link.js') < scriptIndex('ui/ui.js'),
   'index.html loads challenge-link.js after storage-move.js, challenge-def.js and shift.js, before ui.js');
 
 console.log(`\n${pass} passed, ${fail} failed`);

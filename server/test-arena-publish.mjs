@@ -31,7 +31,7 @@ function createHarness({ storeThrows = false } = {}) {
     clearTimeout: handle => { if (timers[handle]) timers[handle].cleared = true; },
     fetch: (url, options) => { calls.push({ url, options }); return harness.nextFetch(url, options); },
   });
-  for (const file of ['js/arena-editor-errors.js', 'js/arena-publish.js']) vm.runInContext(readSource(file), context, { filename: file });
+  for (const file of ['js/arena/arena-editor-errors.js', 'js/arena/arena-publish.js']) vm.runInContext(readSource(file), context, { filename: file });
   harness.send = def => vm.runInContext('arenaPublishSend(def)', Object.assign(context, { def }));
   return harness;
 }

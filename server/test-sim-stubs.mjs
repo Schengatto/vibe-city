@@ -3,7 +3,7 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 const require = createRequire(import.meta.url);
-const stubsPath = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..', 'js', 'sim-stubs.js');
+const stubsPath = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..', 'js', 'sim/sim-stubs.js');
 
 let pass = 0, fail = 0;
 const ok = (cond, msg) => { if (cond) { pass++; console.log('  OK ', msg); } else { fail++; console.log('  XX FAIL:', msg); } };

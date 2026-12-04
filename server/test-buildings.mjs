@@ -2,7 +2,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { readSource, readRenderSource, extractTopLevel, createRecordingContext } from './render-test-kit.mjs';
 
-const SOURCES = { core: readSource('core.js'), city: readSource('city.js'), render: readRenderSource() };
+const SOURCES = { core: readSource('core/core.js'), city: readSource('world/city.js'), render: readRenderSource() };
 
 const DECLARATIONS = [
   ['core', 'TAU'], ['city', 'T'], ['city', 'hash2'], ['city', 'ROOF_COLS'], ['city', 'AWNING_COLS'],
@@ -120,7 +120,7 @@ ok(Array.isArray(tinyProps) && tinyProps.length === 0, 'planRoofProps su tetto 1
 const declarationPattern = /^(?:function|const|let|var|class)\s+([A-Za-z_$][\w$]*)/gm;
 const declaredIn = new Map();
 const indexHtml = fs.readFileSync(path.join(import.meta.dirname, '..', 'index.html'), 'utf8');
-const browserScripts = [...indexHtml.matchAll(/<script src="js\/([\w-]+\.js)">/g)].map(match => match[1]);
+const browserScripts = [...indexHtml.matchAll(/<script src="js\/([\w/-]+\.js)">/g)].map(match => match[1]);
 for (const file of browserScripts) {
   for (const match of readSource(file).matchAll(declarationPattern)) {
     if (!declaredIn.has(match[1])) declaredIn.set(match[1], []);
@@ -128,7 +128,7 @@ for (const file of browserScripts) {
   }
 }
 const duplicates = [...declaredIn].filter(([, files]) => files.length > 1).map(([name, files]) => `${name} (${files.join(', ')})`);
-ok(browserScripts.includes('render-frame.js') && duplicates.length === 0, `nomi top-level unici nei ${browserScripts.length} script js/ caricati da index.html` +(duplicates.length ? ': ' + duplicates.join('; ') : ''));
+ok(browserScripts.includes('render/render-frame.js') && duplicates.length === 0, `nomi top-level unici nei ${browserScripts.length} script js/ caricati da index.html` +(duplicates.length ? ': ' + duplicates.join('; ') : ''));
 
 console.log('5) pianificatore');
 const plannerSamples = [];

@@ -2,15 +2,15 @@ import vm from 'node:vm';
 import { createRequire } from 'node:module';
 import { isDeepStrictEqual } from 'node:util';
 import runtime from './sim-runtime.js';
-import stubs from '../js/sim-stubs.js';
+import stubs from '../js/sim/sim-stubs.js';
 const { BUNDLE, JS_DIR } = runtime;
 const require = createRequire(import.meta.url);
-const { snapshotEncode, snapshotDecode } = require(JS_DIR + '/snapshot-codec.js');
+const { snapshotEncode, snapshotDecode } = require(JS_DIR + '/net/snapshot-codec.js');
 const {
   SNAPSHOT_DELTA_HISTORY_SIZE, SNAPSHOT_DELTA_MAX_ENTITIES, SNAPSHOT_DELTA_KEYED_LISTS,
   snapshotDeltaSameValue, snapshotDeltaSplitEvents, snapshotDeltaWithEvents,
   snapshotDeltaEncode, snapshotDeltaApply, snapshotDeltaRemember,
-} = require(JS_DIR + '/snapshot-delta.js');
+} = require(JS_DIR + '/net/snapshot-delta.js');
 
 let pass = 0, fail = 0;
 const ok = (cond, msg) => { if (cond) { pass++; console.log('  OK ', msg); } else { fail++; console.log('  XX FAIL:', msg); } };

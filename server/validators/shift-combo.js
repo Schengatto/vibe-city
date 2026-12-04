@@ -3,8 +3,8 @@
 const { loadPureScript } = require('../pure-scripts');
 const { shiftScoreExtras } = require('./shift');
 
-const { jobScore } = loadPureScript('job-score.js', ['jobScore']);
-const { COMBO_MAX, comboInitial, comboApply } = loadPureScript('combo.js', ['COMBO_MAX', 'comboInitial', 'comboApply']);
+const { jobScore } = loadPureScript('missions/job-score.js', ['jobScore']);
+const { COMBO_MAX, comboInitial, comboApply } = loadPureScript('runs/combo.js', ['COMBO_MAX', 'comboInitial', 'comboApply']);
 
 const LOGGED_WANTED_BREAK = 'wanted';
 const COMBO_SOURCES = {

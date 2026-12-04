@@ -3,7 +3,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { readSource, readRenderSource, readGameplaySource, extractTopLevel } from './render-test-kit.mjs';
 
-const RACE_SCRIPTS = ['race-store.js', 'race-ghosts.js', 'race-world.js', 'race-hud.js', 'race.js', 'race-panel.js'];
+const RACE_SCRIPTS = ['race/race-store.js', 'race/race-ghosts.js', 'race/race-world.js', 'race/race-hud.js', 'race/race.js', 'race/race-panel.js'];
 let pass = 0, fail = 0;
 const ok = (cond, msg) => { if (cond) { pass++; console.log('  OK ', msg); } else { fail++; console.log('  XX FAIL:', msg); } };
 
@@ -18,7 +18,7 @@ function makeContext() {
     var cars = [];
     var dcos = Math.cos, dsin = Math.sin, T = 32, LANE = 18, ROAD = 0, tileAt = () => ROAD;
   `, context);
-  for (const file of ['game-events.js', 'job-score.js', 'run.js', 'race-track.js', 'ghost.js', ...RACE_SCRIPTS]) vm.runInContext(readSource(file), context, { filename: file });
+  for (const file of ['core/game-events.js', 'missions/job-score.js', 'runs/run.js', 'race/race-track.js', 'race/ghost.js', ...RACE_SCRIPTS]) vm.runInContext(readSource(file), context, { filename: file });
   return context;
 }
 const evaluate = (context, source) => JSON.parse(vm.runInContext(`JSON.stringify(${source})`, context));
@@ -168,12 +168,12 @@ ok(ambient.withoutRun === null && ambient.inShift === null, 'no pinned ambient f
 ok(ambient.pinned.length === 4 && ambient.pinned.every((frame, index) => frame === ambient.expected[index]), 'each catalogue race pins the ambient frame of its time of day');
 
 console.log('7) wiring guards');
-const raceSource = readSource('race.js');
+const raceSource = readSource('race/race.js');
 const startBody = raceSource.slice(raceSource.indexOf('  start(config) {'), raceSource.indexOf('  result(state, outcome) {'));
 ok(raceSource.includes('runModes.race = {'), 'race.js registers runModes.race');
 ok(startBody.includes('policeOn = false;') && startBody.includes('missionsOn = false;') && startBody.includes('wanted = 0; wantedHeat = 0;'), 'race start turns police and missions off and clears wanted');
 ok(startBody.includes('raceTrack(raceGraphFromCity(), config.roomCode, config.race)'), 'race start builds the track from the room code and index');
-const runSource = readSource('run.js');
+const runSource = readSource('runs/run.js');
 ok(runSource.includes('lowerIsBetter') && extractTopLevel(runSource, 'finishRun').includes('runBeats(result.mode, result.score, target.score)'), 'run.js honours lowerIsBetter in the target check');
 ok(readGameplaySource().includes("runConfig.mode === 'race') updateRace();"), 'gameplay update ticks the race');
 ok(readRenderSource().includes("if (typeof drawRace === 'function') drawRace();"), 'render draws the race overlay');
@@ -181,26 +181,26 @@ const gameplaySource = readGameplaySource();
 ok(!gameplaySource.includes("'racer'") && !readRenderSource().includes("'racer'"), 'no AI racer special case is left in gameplay or render');
 ok(startBody.includes("makeRaceGhosts(config.ghost === 'pb' ? raceGhostRuns(id) : [], car)") && !startBody.includes('cars.push(...'), 'race start races against the stored ghosts only, no AI cars');
 const positionKeys = ['race.position', 'race.stat.position', 'race.ghost.rank'];
-ok(extractTopLevel(readSource('race-panel.js'), 'launchSelectedRace').includes('RACE_CATALOGUE[racePickTrack].code'), 'the picker launches the room code of the selected catalogue race');
-ok(extractTopLevel(readSource('daynight.js'), 'drawDayNight').includes('raceAmbientFrame'), 'drawDayNight honours the race ambient frame');
-const i18nSource = readSource('i18n.js');
+ok(extractTopLevel(readSource('race/race-panel.js'), 'launchSelectedRace').includes('RACE_CATALOGUE[racePickTrack].code'), 'the picker launches the room code of the selected catalogue race');
+ok(extractTopLevel(readSource('world/daynight.js'), 'drawDayNight').includes('raceAmbientFrame'), 'drawDayNight honours the race ambient frame');
+const i18nSource = readSource('core/i18n.js');
 const raceLabelKeys = ['race.time.day', 'race.time.sunset', 'race.time.night', 'race.size.P', 'race.size.M', 'race.size.G'];
 ok(raceLabelKeys.every(key => i18nSource.split(`'${key}':`).length === 3), 'race.time.* and race.size.* exist in it and en');
 ok(!i18nSource.includes("'race.city."), 'no race.city.* key remains');
 ok(positionKeys.every(key => i18nSource.split(`'${key}':`).length === 3) && !i18nSource.includes("'race.rival."), 'race.position, race.stat.position and race.ghost.rank exist in it and en; no rival name is left');
 const html = readSource('../index.html');
-ok(html.indexOf('js/race-track.js') < html.indexOf('js/race.js') && html.indexOf('js/run.js') < html.indexOf('js/race.js')
-  && html.indexOf('js/shift.js') < html.indexOf('js/race.js') && html.indexOf('js/race.js') < html.indexOf('js/ui.js'), 'index.html loads race.js after race-track, run and shift, before ui');
-ok(html.includes('<script src="js/ghost.js"></script>') && html.indexOf('js/ghost.js') < html.indexOf('js/race.js'), 'index.html loads ghost.js before race.js');
-ok(html.indexOf('js/race-track.js') < html.indexOf('js/storage-move.js'),'index.html loads race-track.js before storage-move.js so imported race bests validate against the catalogue');
+ok(html.indexOf('js/race/race-track.js') < html.indexOf('js/race/race.js') && html.indexOf('js/runs/run.js') < html.indexOf('js/race/race.js')
+  && html.indexOf('js/missions/shift.js') < html.indexOf('js/race/race.js') && html.indexOf('js/race/race.js') < html.indexOf('js/ui/ui.js'), 'index.html loads race.js after race-track, run and shift, before ui');
+ok(html.includes('<script src="js/race/ghost.js"></script>') && html.indexOf('js/race/ghost.js') < html.indexOf('js/race/race.js'), 'index.html loads ghost.js before race.js');
+ok(html.indexOf('js/race/race-track.js') < html.indexOf('js/core/storage-move.js'),'index.html loads race-track.js before storage-move.js so imported race bests validate against the catalogue');
 ok(!html.includes('id="raceCities"') && html.includes('.raceDetail'), 'no city tabs; the race detail line has its muted style');
 ok(html.includes('id="raceBtn"') && html.includes('id="racePanel"') && html.includes('value="world">') && !html.includes('value="world" disabled'), 'race button, picker panel and enabled world ghost');
 ok(startBody.includes("if (config.ghost === 'world') loadWorldRaceGhosts(raceState, id);"), 'race start loads the world ghosts when chosen');
 ok(i18nSource.split("'race.rankWorld':").length === 3 && !i18nSource.includes("'race.world'"), 'race.rankWorld exists in it and en; the coming soon hint is gone');
 const simRuntime = fs.readFileSync(path.join(import.meta.dirname, 'sim-runtime.js'), 'utf8');
 ok(RACE_SCRIPTS.every(file => !simRuntime.includes(`'${file}'`)), 'the race scripts stay out of SIM_FILES');
-ok(RACE_SCRIPTS.every((file, index) => html.indexOf(`js/${file}`) > html.indexOf('js/ghost.js') && (index === 0 || html.indexOf(`js/${file}`) > html.indexOf(`js/${RACE_SCRIPTS[index - 1]}`))) && !html.includes('race-rival'), 'index.html loads the race scripts in order after ghost.js and no rival script');
-const uiSource = readSource('ui.js');
+ok(RACE_SCRIPTS.every((file, index) => html.indexOf(`js/${file}`) > html.indexOf('js/race/ghost.js') && (index === 0 || html.indexOf(`js/${file}`) > html.indexOf(`js/${RACE_SCRIPTS[index - 1]}`))) && !html.includes('race-rival'), 'index.html loads the race scripts in order after ghost.js and no rival script');
+const uiSource = readSource('ui/ui.js');
 ok(uiSource.includes("'racePanel'") && uiSource.includes("$('#raceBtn'); if (raceButton) raceButton.classList.toggle('hidden', netActive());"), 'racePanel in PANELS and the race button hidden while online');
 ok(RACE_SCRIPTS.every(file => !/\/\/|\/\*/.test(readSource(file).replace(/'[^']*'/g, ''))), 'the race scripts have no comments');
 ok(RACE_SCRIPTS.every(file => readSource(file).split('\n').length <= 181), 'each race script stays within 180 lines');

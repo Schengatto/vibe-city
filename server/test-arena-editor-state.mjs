@@ -13,7 +13,7 @@ const storage = new Map();
 const context = vm.createContext({
   store: { get: (key, fallback) => storage.has(key) ? storage.get(key) : fallback, set: (key, value) => storage.set(key, value) },
 });
-for (const file of ['js/arena-def.js', 'js/arena-rules.js', 'js/arena-editor-state.js']) vm.runInContext(readSource(file), context, { filename: file });
+for (const file of ['js/arena/arena-def.js', 'js/arena/arena-rules.js', 'js/arena/arena-editor-state.js']) vm.runInContext(readSource(file), context, { filename: file });
 const run = (expression, bindings = {}) => { Object.assign(context, bindings); return vm.runInContext(expression, context); };
 const plain = value => JSON.parse(JSON.stringify(value));
 const same = (left, right) => JSON.stringify(left) === JSON.stringify(right);

@@ -1,4 +1,4 @@
-// VIBE CITY · js/storage-move.js — storage prefix migration and legacy-host handoff.
+// VIBE CITY · js/core/storage-move.js — storage prefix migration and legacy-host handoff.
 const STORAGE_PREFIX = 'vibeCity.';
 const LEGACY_STORAGE_PREFIX = 'libreCity.';
 const LEGACY_HOST = 'libre-city.schengatto.com';

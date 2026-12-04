@@ -5,7 +5,7 @@ import { readSource } from './render-test-kit.mjs';
 import runtime from './sim-runtime.js';
 
 const require = createRequire(import.meta.url);
-const { jobLevel, jobTimerFactor, fireHpScale, patientFragility, FRAGILE_PATIENT_LEVEL } = require('../js/job-ladder.js');
+const { jobLevel, jobTimerFactor, fireHpScale, patientFragility, FRAGILE_PATIENT_LEVEL } = require('../js/missions/job-ladder.js');
 const { JOB_RULES } = require('./validators/shift-rules.js');
 
 let pass = 0, fail = 0;
@@ -43,7 +43,7 @@ const context = vm.createContext({
   TUNING: { jobTimerScale: 0.7 },
   t: (key, params) => `${key}:${params.level}`,
 });
-vm.runInContext(readSource('job-ladder.js') + '\n' + readSource('job-ladder-sim.js'), context);
+vm.runInContext(readSource('missions/job-ladder.js') + '\n' + readSource('missions/job-ladder-sim.js'), context);
 const run = source => vm.runInContext(source, context);
 ok(close(run('ladderTimerScale(4)'), 0.7 * 0.8), 'ladderTimerScale multiplies the mutator scale by the ladder factor');
 ok(run("jobLevelLine('taxi', 0)") === '', 'no level line at level 1');
@@ -68,17 +68,17 @@ run('ambulance.health = 70');
 ok(run('patientLost(ambulance)') === true, '30 more damage loses the patient');
 
 console.log('6) wiring');
-const LADDER_FILES = ['job-ladder.js', 'job-ladder-sim.js', 'missions.js'];
-const missionsIndex = runtime.SIM_FILES.indexOf('missions.js');
+const LADDER_FILES = ['missions/job-ladder.js', 'missions/job-ladder-sim.js', 'missions/missions.js'];
+const missionsIndex = runtime.SIM_FILES.indexOf('missions/missions.js');
 ok(LADDER_FILES.every((file, offset) => runtime.SIM_FILES[missionsIndex - 2 + offset] === file), 'SIM_FILES loads the ladder right before missions.js');
 ok(readSource('sim-worker.js').includes(LADDER_FILES.map(file => `'${file}'`).join(', ')), 'the sim worker loads the ladder right before missions.js');
 const indexHtml = fs.readFileSync(new URL('../index.html', import.meta.url), 'utf8');
 ok(LADDER_FILES.every(file => indexHtml.includes(`<script src="js/${file}"></script>`)), 'index.html loads the ladder files');
-const missions = readSource('missions.js');
+const missions = readSource('missions/missions.js');
 ok(!missions.includes('TUNING.jobTimerScale') && (missions.match(/ladderTimerScale\(/g) || []).length === 4, 'all four job timers use ladderTimerScale');
 ok(/fireHpScale\(jobLevel\(firejob\.jobs\)\)/.test(missions), 'fire hp scales with the fire level');
 ok(/patientLost\(c\)\) \{ cancelRescue\('rescue\.died', 'lost'\)/.test(missions), 'losing the patient fails the job with reason lost');
-ok(/resetJobLadder\(\)/.test(readSource('run.js')), 'startRun resets the job ladder');
+ok(/resetJobLadder\(\)/.test(readSource('runs/run.js')), 'startRun resets the job ladder');
 
 console.log(`\n${pass} passed, ${fail} failed`);
 if (fail) process.exit(1);

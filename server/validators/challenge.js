@@ -7,9 +7,9 @@ const { registerApiRoute } = require('../http-api');
 const { checkShiftLog } = require('./shift');
 
 const { challengeById, currentChallengeIds, isChallengeRetained } = loadPureScript(
-  'challenge-def.js', ['challengeById', 'currentChallengeIds', 'isChallengeRetained'],
+  'challenges/challenge-def.js', ['challengeById', 'currentChallengeIds', 'isChallengeRetained'],
 );
-const { MUTATORS } = loadPureScript('mutators.js', ['MUTATORS']);
+const { MUTATORS } = loadPureScript('runs/mutators.js', ['MUTATORS']);
 
 const CHALLENGE_KINDS = ['daily', 'weekly'];
 const MINUTE_MS = 60_000;

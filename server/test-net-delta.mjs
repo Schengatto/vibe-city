@@ -4,8 +4,8 @@ import runtime from './sim-runtime.js';
 import { readNetSource, readSource, extractTopLevel } from './render-test-kit.mjs';
 const { createRoomSim, JS_DIR } = runtime;
 const require = createRequire(import.meta.url);
-const { snapshotEncode, snapshotDecode } = require(JS_DIR + '/snapshot-codec.js');
-const { snapshotDeltaEncode, snapshotDeltaSplitEvents } = require(JS_DIR + '/snapshot-delta.js');
+const { snapshotEncode, snapshotDecode } = require(JS_DIR + '/net/snapshot-codec.js');
+const { snapshotDeltaEncode, snapshotDeltaSplitEvents } = require(JS_DIR + '/net/snapshot-delta.js');
 
 let pass = 0, fail = 0;
 const ok = (cond, msg) => { if (cond) { pass++; console.log('  OK ', msg); } else { fail++; console.log('  XX FAIL:', msg); } };
@@ -39,9 +39,9 @@ const context = vm.createContext({
   netApplyWorldEvents: (fx, ev) => recordedEvents.push({ fx, ev }),
 });
 const netSource = readNetSource();
-vm.runInContext(readSource('snapshot-delta.js'), context);
+vm.runInContext(readSource('net/snapshot-delta.js'), context);
 const names = ['netResetSnapshotBaseline', 'netResolveSnapshot', 'netOnSnapshot'];
-vm.runInContext([extractTopLevel(readSource('rtc.js'), 'rtcFreshSnapshot'), ...names.map(name => extractTopLevel(netSource, name))].join('\n')
+vm.runInContext([extractTopLevel(readSource('net/rtc.js'), 'rtcFreshSnapshot'), ...names.map(name => extractTopLevel(netSource, name))].join('\n')
   + '\n;globalThis.api = { ' + ['rtcFreshSnapshot', ...names].join(', ') + ' };', context);
 const { netOnSnapshot, netResetSnapshotBaseline } = context.api;
 

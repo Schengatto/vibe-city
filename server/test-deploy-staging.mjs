@@ -28,7 +28,7 @@ console.log('# deploy workflow');
   ok(/cp [^\n]*server\/\*\.js/.test(deployWorkflow), 'copies server/*.js into the release');
   ok(/cp -r server\/validators release\/validators/.test(deployWorkflow), 'copies server/validators/ into the release');
   ok(deployWorkflow.includes(`require('./server/pure-scripts.js').PURE_FILES.join(' ')`), 'reads PURE_FILES from server/pure-scripts.js');
-  ok(/for file in \$pure_files; do cp "js\/\$file" release\/sim\/; done/.test(deployWorkflow), 'stages every PURE_FILES entry into release/sim');
+  ok(/for file in \$pure_files; do mkdir -p "release\/sim\/\$\(dirname "\$file"\)"; cp "js\/\$file" "release\/sim\/\$file"; done/.test(deployWorkflow), 'stages every PURE_FILES entry into release/sim');
 }
 
 console.log('# release upload');
@@ -47,7 +47,7 @@ console.log('# release upload');
 
 console.log('# PURE_FILES');
 {
-  ok(Array.isArray(PURE_FILES) && PURE_FILES.includes('job-score.js'), 'job-score.js is a pure file');
+  ok(Array.isArray(PURE_FILES) && PURE_FILES.includes('missions/job-score.js'), 'job-score.js is a pure file');
   for (const file of PURE_FILES) ok(fs.existsSync(path.join(ROOT_DIR, 'js', file)), `js/${file} exists`);
 }
 

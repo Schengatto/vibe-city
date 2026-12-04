@@ -7,7 +7,7 @@ let pass = 0, fail = 0;
 const ok = (cond, msg) => { if (cond) { pass++; console.log('  OK ', msg); } else { fail++; console.log('  XX FAIL:', msg); } };
 const same = (actual, expected) => { try { assert.deepStrictEqual(actual, expected); return true; } catch { return false; } };
 
-const daynight = vm.runInNewContext(`${readSource('daynight.js')}
+const daynight = vm.runInNewContext(`${readSource('world/daynight.js')}
 ({ DAY_CYCLE_FRAMES, dayCycleFrame, dayNightAmbient })`);
 const { DAY_CYCLE_FRAMES, dayCycleFrame, dayNightAmbient } = daynight;
 
@@ -45,14 +45,14 @@ const gameplay = readGameplaySource();
 const updateBody = gameplay.slice(gameplay.search(/^function update\(\) \{/m));
 ok(updateBody.indexOf('matchElapsedFrames++') > 0 && updateBody.indexOf('matchElapsedFrames++') < updateBody.indexOf('gameMinutes > 0'), 'update increments matchElapsedFrames before the timed branch');
 
-const ui = readSource('ui.js');
+const ui = readSource('ui/ui.js');
 const startMatchBody = ui.slice(ui.search(/^function startMatch\(/m));
 const freshMatchBranch = startMatchBody.slice(startMatchBody.indexOf('if (!resume) {'), startMatchBody.indexOf('\n  }\n'));
 ok(startMatchBody.indexOf('if (!resume) {') > 0 && /matchElapsedFrames = 0;/.test(freshMatchBranch), 'startMatch resets matchElapsedFrames only in the fresh-match branch');
 ok(/netActive\(\) && net\.clockLeft != null && gameMinutes > 0\) matchElapsedFrames = gameMinutes \* 60 \* 60 - net\.clockLeft;/.test(freshMatchBranch), 'startMatch derives matchElapsedFrames from the server clock only in the fresh-match branch');
 ok((startMatchBody.match(/matchElapsedFrames/g) || []).length === (freshMatchBranch.match(/matchElapsedFrames/g) || []).length, 'startMatch touches matchElapsedFrames nowhere outside the fresh-match branch');
 
-const save = readSource('save.js');
+const save = readSource('core/save.js');
 ok(/matchElapsed: matchElapsedFrames/.test(save) && /matchElapsedFrames = s\.matchElapsed \| 0/.test(save), 'save writes and reads matchElapsed');
 
 import { createRecordingContext } from './render-test-kit.mjs';
@@ -95,7 +95,7 @@ function createNightWorld(rows, buildingList = []) {
     let matchElapsedFrames = 0, dayNightOn = true;
     const TUNING = { forceNight: false };
   `, world);
-  vm.runInContext(readSource('daynight.js'), world);
+  vm.runInContext(readSource('world/daynight.js'), world);
   return {
     world,
     canvases,
@@ -280,7 +280,7 @@ const hasRotatedBlit = recording => {
     ok(hostOrder.every(position => position > 0) && hostOrder[0] < hostOrder[1] && hostOrder[1] < hostOrder[2], 'host fields run duration, day and night, then map tiles');
   }
 
-  const i18n = readSource('i18n.js');
+  const i18n = readSource('core/i18n.js');
   const expected = {
     'sp.dayNight': ['Giorno e notte', 'Day and night'],
     'sp.dayNightOn': ['Ciclo completo', 'Full cycle'],
@@ -289,11 +289,11 @@ const hasRotatedBlit = recording => {
   const countOf = line => i18n.split(line).length - 1;
   ok(Object.entries(expected).every(([key, [it, en]]) => countOf(`'${key}': '${it}',`) === 1 && countOf(`'${key}': '${en}',`) === 1) && !i18n.includes("'set.dayNight"), 'IT and EN define the map option keys and drop the settings keys');
 
-  ok(/^let dayNightOn = true;$/m.test(readSource('entities.js')), 'dayNightOn no longer comes from the store');
+  ok(/^let dayNightOn = true;$/m.test(readSource('world/entities.js')), 'dayNightOn no longer comes from the store');
   const sourceDirectory = new URL('../js/', import.meta.url);
-  ok(fs.readdirSync(sourceDirectory).filter(file => file.endsWith('.js')).every(file => !/store\.(get|set)\('dayNight'/.test(fs.readFileSync(new URL(file, sourceDirectory), 'utf8'))), 'no code reads or writes the dayNight store key');
+  ok(fs.readdirSync(sourceDirectory, { recursive: true }).filter(file => file.endsWith('.js')).every(file => !/store\.(get|set)\('dayNight'/.test(fs.readFileSync(new URL(file, sourceDirectory), 'utf8'))), 'no code reads or writes the dayNight store key');
 
-  const ui = readSource('ui.js');
+  const ui = readSource('ui/ui.js');
   const spGoBody = ui.slice(ui.indexOf("onClick('spGo'"), ui.indexOf('// ---- Panel navigation'));
   ok(spGoBody.includes("$('#spDayNight')") && /store\.set\('spIntent', \{[^}]*\bdayNight\b/.test(spGoBody), 'spGo stores the day/night pick in spIntent');
   const spIntentBranch = ui.slice(ui.indexOf('if (_spIntent && ROOM_FROM_URL'));

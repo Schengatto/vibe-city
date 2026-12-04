@@ -3,7 +3,7 @@ import { readSource } from './render-test-kit.mjs';
 import runtime from './sim-runtime.js';
 
 const require = createRequire(import.meta.url);
-const { patrolLevel, patrolCriminalCount, PATROL_MAX_ACCOMPLICES } = require('../js/patrol-ladder.js');
+const { patrolLevel, patrolCriminalCount, PATROL_MAX_ACCOMPLICES } = require('../js/missions/patrol-ladder.js');
 
 let pass = 0, fail = 0;
 const ok = (cond, msg) => { if (cond) { pass++; console.log('  OK ', msg); } else { fail++; console.log('  XX FAIL:', msg); } };
@@ -54,13 +54,13 @@ ok(patrolLevel(1) !== patrolLevel(1) && (() => { patrolLevel(0).onFoot = 9; retu
 
 console.log('5) script wiring');
 const indexHtml = readSource('../index.html');
-const PATROL_FILES = ['patrol-ladder.js', 'patrol-crooks.js', 'patrol-getaway.js', 'patrol-mission.js'];
-ok(indexHtml.includes(['missions.js', ...PATROL_FILES].map(file => `<script src="js/${file}"></script>`).join('\n  ')), 'index.html loads the patrol files right after missions.js');
-const missionsIndex = runtime.SIM_FILES.indexOf('missions.js');
+const PATROL_FILES = ['missions/patrol-ladder.js', 'missions/patrol-crooks.js', 'missions/patrol-getaway.js', 'missions/patrol-mission.js'];
+ok(indexHtml.includes(['missions/missions.js', ...PATROL_FILES].map(file => `<script src="js/${file}"></script>`).join('\n  ')), 'index.html loads the patrol files right after missions.js');
+const missionsIndex = runtime.SIM_FILES.indexOf('missions/missions.js');
 ok(PATROL_FILES.every((file, offset) => runtime.SIM_FILES[missionsIndex + 1 + offset] === file), 'SIM_FILES lists the patrol files right after missions.js');
-ok(readSource('sim-worker.js').includes(`'missions.js', ${PATROL_FILES.map(file => `'${file}'`).join(', ')}`), 'the sim worker lists the patrol files right after missions.js');
-ok(!/function (spawnCrime|updatePatrol|completeArrest|cancelPatrol)\b/.test(readSource('missions.js')), 'missions.js no longer holds the patrol mission');
-ok(['spawnCrime', 'updatePatrol', 'completeArrest', 'cancelPatrol'].every(name => readSource('patrol-mission.js').includes(`function ${name}(`)), 'patrol-mission.js holds the patrol mission');
+ok(readSource('sim-worker.js').includes(`'missions/missions.js', ${PATROL_FILES.map(file => `'${file}'`).join(', ')}`), 'the sim worker lists the patrol files right after missions.js');
+ok(!/function (spawnCrime|updatePatrol|completeArrest|cancelPatrol)\b/.test(readSource('missions/missions.js')), 'missions.js no longer holds the patrol mission');
+ok(['spawnCrime', 'updatePatrol', 'completeArrest', 'cancelPatrol'].every(name => readSource('missions/patrol-mission.js').includes(`function ${name}(`)), 'patrol-mission.js holds the patrol mission');
 
 console.log(`\n${pass} passed, ${fail} failed`);
 if (fail) process.exit(1);

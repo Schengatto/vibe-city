@@ -2,7 +2,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import vm from 'node:vm';
 import runtime from './sim-runtime.js';
-import stubs from '../js/sim-stubs.js';
+import stubs from '../js/sim/sim-stubs.js';
 const { BUNDLE, JS_DIR } = runtime;
 
 let pass = 0, fail = 0;
@@ -10,7 +10,7 @@ const ok = (cond, msg) => { if (cond) { pass++; console.log('  OK ', msg); } els
 
 const context = vm.createContext(stubs.makeSimStubs('SAVE12', 900, { setTimeout, clearTimeout, setInterval, clearInterval }));
 vm.runInContext(BUNDLE, context, { timeout: 5000 });
-vm.runInContext(fs.readFileSync(path.join(JS_DIR, 'save.js'), 'utf8'), context, { filename: 'save.js' });
+vm.runInContext(fs.readFileSync(path.join(JS_DIR, 'core/save.js'), 'utf8'), context, { filename: 'core/save.js' });
 const run = source => vm.runInContext(source, context);
 
 const spawn = run('({ x: player.x, y: player.y })');

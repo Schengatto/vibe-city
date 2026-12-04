@@ -20,7 +20,7 @@ function makeContext() {
     var t = key => key;
     var LANG = 'en';
   `, context);
-  for (const file of ['game-events.js', 'job-score.js', 'combo.js', 'run.js', 'combo-run.js']) vm.runInContext(read(file), context, { filename: file });
+  for (const file of ['core/game-events.js', 'missions/job-score.js', 'runs/combo.js', 'runs/run.js', 'runs/combo-run.js']) vm.runInContext(read(file), context, { filename: file });
   vm.runInContext(`
     var shownResults = [];
     showRunResult = result => shownResults.push(result);
@@ -45,7 +45,7 @@ console.log('1) one vm context for run.js and combo-run.js');
 {
   const context = makeContext();
   ok(evaluate(context, 'runScoreMultiplier === comboScoreJob'), 'runScoreMultiplier is assigned to comboScoreJob');
-  const source = read('combo-run.js');
+  const source = read('runs/combo-run.js');
   ok(!/(function|let|const|var)\s+runScoreMultiplier\b/.test(source), 'combo-run.js never redeclares runScoreMultiplier');
   ok(evaluate(context, "RUN_LOG_TYPES.includes('combo:change') && RUN_LOG_TYPES.includes('combo:break')"), 'combo events are in RUN_LOG_TYPES');
   ok(source.split('\n').length <= 180, 'combo-run.js stays within 180 lines');

@@ -33,7 +33,7 @@ const makeIcon = (name, className) => {
   return icon;
 };
 
-const uiSource = readSource('ui.js');
+const uiSource = readSource('ui/ui.js');
 const renderLeaderboardSource = (() => {
   const start = uiSource.indexOf('async function renderLeaderboard(');
   return uiSource.slice(start, uiSource.indexOf('\n}\n', start) + 2);
@@ -56,7 +56,7 @@ function makeContext({ stored = {}, serverUrl = 'ws://board.test', fetchHandler 
     playerName: name,
     formatRunScore: score => String(score),
   });
-  vm.runInContext(readSource('board-tabs.js'), context, { filename: 'board-tabs.js' });
+  vm.runInContext(readSource('ui/board-tabs.js'), context, { filename: 'ui/board-tabs.js' });
   const helpers = ['formatBoardDate', 'localScoreRows', 'renderScores', 'LEADERBOARD_FETCH_LIMIT', 'leaderboardUrl'].map(helper => extractTopLevel(uiSource, helper));
   vm.runInContext([...helpers, renderLeaderboardSource].join('\n'), context, { filename: 'board-renderers.js' });
   return { context, elements, fetchCalls, run: source => vm.runInContext(source, context) };
@@ -217,11 +217,11 @@ console.log('4) markup and wiring');
   ok(!/id="(scoresBtn|lbBtn|scoresPanel|lbPanel|scoreTable|lbTable)"/.test(html), 'old entries and panels removed');
   ok(/id="boardPanel"[^>]*>\s*<header class="scr-head">\s*<button id="boardBack" class="back-arrow"[\s\S]*?<\/header>\s*<div id="boardTabs"[^>]*><\/div>\s*<div id="boardContent"><\/div>/.test(html), 'board panel: back arrow in the screen head, then the tab bar and the content');
   const scriptIndex = file => html.indexOf(`<script src="js/${file}"></script>`);
-  ok(scriptIndex('board-tabs.js') > scriptIndex('i18n.js') && scriptIndex('board-tabs.js') < scriptIndex('run-client.js') && scriptIndex('board-tabs.js') < scriptIndex('shift.js') && scriptIndex('board-tabs.js') < scriptIndex('ui.js'), 'board-tabs.js loads before every script that may register a tab');
+  ok(scriptIndex('ui/board-tabs.js') > scriptIndex('core/i18n.js') && scriptIndex('ui/board-tabs.js') < scriptIndex('runs/run-client.js') && scriptIndex('ui/board-tabs.js') < scriptIndex('missions/shift.js') && scriptIndex('ui/board-tabs.js') < scriptIndex('ui/ui.js'), 'board-tabs.js loads before every script that may register a tab');
   ok(/const PANELS = \[[^\]]*'boardPanel'/.test(uiSource) && !/'scoresPanel'|'lbPanel'/.test(uiSource), 'PANELS lists boardPanel instead of the old panels');
   ok(uiSource.includes("onClick('boardBtn', () => { showPanel('boardPanel'); renderBoardPanel(); });"), 'menu entry opens the board panel');
-  ok(!/innerHTML/.test(readSource('board-tabs.js') + extractTopLevel(uiSource, 'renderScores') + renderLeaderboardSource + readSource('boards-ui.js')), 'board renderers never use innerHTML');
-  ok(!/🥇|🥈|🥉/.test(readSource('board-tabs.js')), 'no medal emoji in the board renderers');
+  ok(!/innerHTML/.test(readSource('ui/board-tabs.js') + extractTopLevel(uiSource, 'renderScores') + renderLeaderboardSource + readSource('ui/boards-ui.js')), 'board renderers never use innerHTML');
+  ok(!/🥇|🥈|🥉/.test(readSource('ui/board-tabs.js')), 'no medal emoji in the board renderers');
 }
 
 console.log(fail === 0 ? `\n✅  ${pass} ok, 0 fail` : `\n❌  ${pass} ok, ${fail} FAIL`);

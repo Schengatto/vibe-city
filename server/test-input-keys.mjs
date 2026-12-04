@@ -51,8 +51,8 @@ vm.runInContext(
   'const keys = {};\n' +
   extractTopLevel(readNetSource(), 'ladderEl') + '\n' +
   extractTopLevel(readNetSource(), 'toggleLadder') + '\n' +
-  extractTopLevel(readSource('ui.js'), 'togglePause') + '\n' +
-  keydownHandlerSource(readSource('input.js')) + '\n' +
+  extractTopLevel(readSource('ui/ui.js'), 'togglePause') + '\n' +
+  keydownHandlerSource(readSource('ui/input.js')) + '\n' +
   'this.gameState = () => ({ paused });',
   context,
 );

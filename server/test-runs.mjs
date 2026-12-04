@@ -182,16 +182,16 @@ console.log('# validator registry and shared helpers');
 console.log('# pure scripts');
 {
   const pure = loadFresh('./pure-scripts.js');
-  const { jobScore, SHIFT_RULES_VERSION } = pure.loadPureScript('job-score.js', ['jobScore', 'SHIFT_RULES_VERSION']);
+  const { jobScore, SHIFT_RULES_VERSION } = pure.loadPureScript('missions/job-score.js', ['jobScore', 'SHIFT_RULES_VERSION']);
   ok(SHIFT_RULES_VERSION === 4, 'top-level const exposed');
   ok(jobScore({ job: 'taxi', pay: 40, tip: 20, timerLeft: 50, timerTotal: 100 }) === 200, 'jobScore runs in the vm');
-  ok(pure.loadPureScript('job-score.js', ['jobScore']).jobScore === jobScore, 'file evaluated once and cached');
-  const { globalThis: sandbox } = pure.loadPureScript('job-score.js', ['globalThis']);
+  ok(pure.loadPureScript('missions/job-score.js', ['jobScore']).jobScore === jobScore, 'file evaluated once and cached');
+  const { globalThis: sandbox } = pure.loadPureScript('missions/job-score.js', ['globalThis']);
   ok(typeof sandbox.require === 'undefined' && typeof sandbox.process === 'undefined' && typeof sandbox.module === 'undefined', 'no host globals in the sandbox');
   let threw = false;
   try { pure.loadPureScript('missing-file.js', ['x']); } catch { threw = true; }
   ok(threw, 'missing pure file throws');
-  ok(pure.PURE_FILES.includes('job-score.js'), 'job-score.js listed in PURE_FILES');
+  ok(pure.PURE_FILES.includes('missions/job-score.js'), 'job-score.js listed in PURE_FILES');
 }
 
 fs.rmSync(TMP, { recursive: true, force: true });

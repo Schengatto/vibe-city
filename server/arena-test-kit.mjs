@@ -1,7 +1,7 @@
 import crypto from 'node:crypto';
 import vm from 'node:vm';
 import runtime from './sim-runtime.js';
-import stubs from '../js/sim-stubs.js';
+import stubs from '../js/sim/sim-stubs.js';
 
 const { BUNDLE } = runtime;
 

@@ -25,7 +25,7 @@ const { validatorFor, framesToMs } = require('./run-validate.js');
 require('./validators');
 const { checkStart, validateRace, RACE_BOARD_IDS } = require('./validators/race.js');
 const { createRoomSim, BUNDLE, JS_DIR } = require('./sim-runtime.js');
-const { makeSimStubs } = require(path.join(JS_DIR, 'sim-stubs.js'));
+const { makeSimStubs } = require(path.join(JS_DIR, 'sim/sim-stubs.js'));
 const { PURE_FILES } = require('./pure-scripts.js');
 
 const clientTrack = (code, index) => {
@@ -43,7 +43,7 @@ const submitRace = (index, name, log, startedAt = Date.UTC(2026, 11, 1)) => {
 };
 
 console.log('1) wiring');
-ok(PURE_FILES.includes('ghost.js') && PURE_FILES.includes('race-track.js'), 'ghost.js and race-track.js are pure files');
+ok(PURE_FILES.includes('race/ghost.js') && PURE_FILES.includes('race/race-track.js'), 'ghost.js and race-track.js are pure files');
 ok(validatorFor('race').maxLogBytes === 20000, 'race log capped at 20000 bytes');
 ok(api.BUCKET_RATES.ghosts.perMinute === 20 && api.BUCKET_RATES.ghosts.burst === 5, 'ghosts bucket 20 per minute, burst 5');
 ok(RACE_CODES.length === 4 && RACE_BOARD_IDS[0] === `race:${RACE_CODES[0]}:0`, 'one board id per catalogue race');

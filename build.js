@@ -77,6 +77,7 @@ for (const rel of localScripts) {
   const buf = fs.readFileSync(path.join(ROOT, rel));
   const h = hash(buf);
   const hashedRel = rel.replace(/\.js$/, `.${h}.js`);
+  fs.mkdirSync(path.dirname(path.join(DIST, hashedRel)), { recursive: true });
   fs.writeFileSync(path.join(DIST, hashedRel), buf);
   html = html.replace(`src="${rel}"`, `src="${hashedRel}"`);
   fileHashes.push(h);
@@ -186,7 +187,7 @@ fs.writeFileSync(path.join(DIST, '.htaccess'), `AddType application/manifest+jso
 // cross-origin resources (fonts) live in a "stale-while-revalidate" runtime cache.
 // Multiplayer uses a WebSocket to the server (see server/): it bypasses the service worker
 // and needs the network.
-// Two manifests, one per language: js/i18n.js hooks the right one onto <link rel="manifest">.
+// Two manifests, one per language: js/core/i18n.js hooks the right one onto <link rel="manifest">.
 const manifests = ['manifest.webmanifest', 'manifest.en.webmanifest'];
 for (const f of manifests) fs.copyFileSync(path.join(ROOT, f), path.join(DIST, f));
 

@@ -4,9 +4,9 @@ import vm from 'node:vm';
 
 const rootDir = path.join(import.meta.dirname, '..');
 const html = fs.readFileSync(path.join(rootDir, 'index.html'), 'utf8');
-const uiSource = fs.readFileSync(path.join(rootDir, 'js', 'ui.js'), 'utf8');
-const i18nSource = fs.readFileSync(path.join(rootDir, 'js', 'i18n.js'), 'utf8');
-const kitSource = fs.readFileSync(path.join(rootDir, 'js', 'menu-kit.js'), 'utf8');
+const uiSource = fs.readFileSync(path.join(rootDir, 'js', 'ui/ui.js'), 'utf8');
+const i18nSource = fs.readFileSync(path.join(rootDir, 'js', 'core/i18n.js'), 'utf8');
+const kitSource = fs.readFileSync(path.join(rootDir, 'js', 'ui/menu-kit.js'), 'utf8');
 
 let pass = 0, fail = 0;
 const ok = (cond, msg) => { if (cond) { pass++; console.log('  OK ', msg); } else { fail++; console.log('  XX FAIL:', msg); } };

@@ -7,15 +7,15 @@ const require = createRequire(import.meta.url);
 const { loadPureScript, PURE_FILES } = require('./pure-scripts.js');
 
 const browserContext = vm.createContext({ Blob, Response, CompressionStream });
-for (const file of ['replay-codec.js', 'replay-pack.js']) vm.runInContext(fs.readFileSync(new URL(`../js/${file}`, import.meta.url), 'utf8'), browserContext, { filename: file });
+for (const file of ['race/replay-codec.js', 'race/replay-pack.js']) vm.runInContext(fs.readFileSync(new URL(`../js/${file}`, import.meta.url), 'utf8'), browserContext, { filename: file });
 const browserPackReplay = vm.runInContext('packReplay', browserContext);
 
 let pass = 0, fail = 0;
 const ok = (cond, msg) => { if (cond) { pass++; console.log('  OK ', msg); } else { fail++; console.log('  XX FAIL:', msg); } };
 const same = (a, b) => JSON.stringify(a) === JSON.stringify(b);
 
-const codec = loadPureScript('replay-codec.js', ['REPLAY_KIND', 'SIM_ACTION', 'isSimActionCode', 'encodeInputs', 'decodeInputs']);
-const pack = loadPureScript('replay-pack.js', ['REPLAY_INPUTS_MAX_CHARS', 'REPLAY_INFLATED_MAX_BYTES', 'REPLAY_HASH_EVERY', 'packReplay', 'unpackReplay', 'replayBytesToBase64Url', 'replayBase64UrlToBytes']);
+const codec = loadPureScript('race/replay-codec.js', ['REPLAY_KIND', 'SIM_ACTION', 'isSimActionCode', 'encodeInputs', 'decodeInputs']);
+const pack = loadPureScript('race/replay-pack.js', ['REPLAY_INPUTS_MAX_CHARS', 'REPLAY_INFLATED_MAX_BYTES', 'REPLAY_HASH_EVERY', 'packReplay', 'unpackReplay', 'replayBytesToBase64Url', 'replayBase64UrlToBytes']);
 const { REPLAY_KIND, SIM_ACTION, encodeInputs, decodeInputs } = codec;
 const inflateRaw = (bytes, maxOutputLength) => zlib.inflateRawSync(bytes, { maxOutputLength });
 const toBase64Url = bytes => Buffer.from(bytes).toString('base64url');
@@ -124,7 +124,7 @@ const lastFrame = toBase64Url(zlib.deflateRawSync(Buffer.from(encodeInputs([{ t:
 ok(refusal(validReplay({ inputs: lastFrame })) === 'ok', 'a record on the last frame is accepted');
 
 console.log('6) shared with the server');
-ok(PURE_FILES.includes('replay-codec.js') && PURE_FILES.includes('replay-pack.js'), 'both replay files are PURE_FILES');
+ok(PURE_FILES.includes('race/replay-codec.js') && PURE_FILES.includes('race/replay-pack.js'), 'both replay files are PURE_FILES');
 
 console.log(`\n${pass} passed, ${fail} failed`);
 process.exit(fail ? 1 : 0);

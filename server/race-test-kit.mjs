@@ -2,8 +2,8 @@ import { createRequire } from 'node:module';
 
 const require = createRequire(import.meta.url);
 const { loadPureScript } = require('./pure-scripts.js');
-const { ghostEncode, GHOST_SAMPLE_FRAMES } = loadPureScript('ghost.js', ['ghostEncode', 'GHOST_SAMPLE_FRAMES']);
-const { RACE_CAR } = loadPureScript('race-track.js', ['RACE_CAR']);
+const { ghostEncode, GHOST_SAMPLE_FRAMES } = loadPureScript('race/ghost.js', ['ghostEncode', 'GHOST_SAMPLE_FRAMES']);
+const { RACE_CAR } = loadPureScript('race/race-track.js', ['RACE_CAR']);
 const { FIRST_GEAR_PEAK_PULL } = require('./race-path-check.js');
 
 export const HONEST_PEAK_ACCEL = RACE_CAR.accel * FIRST_GEAR_PEAK_PULL;

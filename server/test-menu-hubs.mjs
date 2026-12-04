@@ -4,7 +4,7 @@ import vm from 'node:vm';
 
 const rootDir = path.join(import.meta.dirname, '..');
 const html = fs.readFileSync(path.join(rootDir, 'index.html'), 'utf8');
-const i18nSource = fs.readFileSync(path.join(rootDir, 'js', 'i18n.js'), 'utf8');
+const i18nSource = fs.readFileSync(path.join(rootDir, 'js', 'core/i18n.js'), 'utf8');
 
 let pass = 0, fail = 0;
 const ok = (cond, msg) => { if (cond) { pass++; console.log('  OK ', msg); } else { fail++; console.log('  XX FAIL:', msg); } };
@@ -57,7 +57,7 @@ console.log('3) i18n');
 
 console.log('4) singleplayer hub');
 {
-  const uiSource = fs.readFileSync(path.join(rootDir, 'js', 'ui.js'), 'utf8');
+  const uiSource = fs.readFileSync(path.join(rootDir, 'js', 'ui/ui.js'), 'utf8');
   const hubStart = html.indexOf('<div id="spHubPanel"');
   const hubMarkup = html.slice(hubStart, html.indexOf('<!-- Single-player', hubStart));
   ok(hubStart > menuStart && /PANELS = \[[^\]]*'spHubPanel'/.test(uiSource), '#spHubPanel exists after the home and is in PANELS');
@@ -120,7 +120,7 @@ console.log('5) against the clock');
 
 console.log('free play setup');
 {
-  const uiSource = fs.readFileSync(path.join(rootDir, 'js', 'ui.js'), 'utf8');
+  const uiSource = fs.readFileSync(path.join(rootDir, 'js', 'ui/ui.js'), 'utf8');
   const setupStart = html.indexOf('<div id="spPanel"');
   const setupMarkup = html.slice(setupStart, html.indexOf('<div id="shiftPanel"', setupStart));
   ok(setupStart > 0 && /<div id="spPanel" class="menu-screen hidden">/.test(setupMarkup), '#spPanel is a menu screen');
@@ -157,8 +157,8 @@ console.log('free play setup');
 
 console.log('multiplayer hub');
 {
-  const uiSource = fs.readFileSync(path.join(rootDir, 'js', 'ui.js'), 'utf8');
-  const kitSource = fs.readFileSync(path.join(rootDir, 'js', 'menu-kit.js'), 'utf8');
+  const uiSource = fs.readFileSync(path.join(rootDir, 'js', 'ui/ui.js'), 'utf8');
+  const kitSource = fs.readFileSync(path.join(rootDir, 'js', 'ui/menu-kit.js'), 'utf8');
   const mpStart = html.indexOf('<div id="mpPanel"');
   const mpMarkup = html.slice(mpStart, html.indexOf('<div id="publicPanel"', mpStart));
   const tagOf = id => { const at = mpMarkup.indexOf('id="' + id + '"'); return mpMarkup.slice(mpMarkup.lastIndexOf('<', at), mpMarkup.indexOf('>', at) + 1); };
@@ -209,7 +209,7 @@ console.log('multiplayer hub');
 
 console.log('create game');
 {
-  const uiSource = fs.readFileSync(path.join(rootDir, 'js', 'ui.js'), 'utf8');
+  const uiSource = fs.readFileSync(path.join(rootDir, 'js', 'ui/ui.js'), 'utf8');
   const hostStart = html.indexOf('<div id="hostPanel"');
   const hostMarkup = html.slice(hostStart, html.indexOf('<div id="queuePanel"', hostStart));
   const segmentValues = inputId => {
@@ -304,9 +304,9 @@ console.log('6) hall of fame');
   ok(entry(italianBlock, 'board.title') === 'Hall of Fame' && entry(englishBlock, 'board.title') === 'Hall of Fame', 'board.title is Hall of Fame in it and en, no emoji');
   ok(entry(italianBlock, 'board.missions') === 'Contro il tempo' && entry(englishBlock, 'board.missions') === 'Against the clock', 'board.missions tab label per language');
   ok(entry(italianBlock, 'board.missionsShort') === 'A tempo' && entry(englishBlock, 'board.missionsShort') === 'Clock', 'board.missionsShort short tab label per language');
-  const boardTabsSource = fs.readFileSync(path.join(rootDir, 'js', 'board-tabs.js'), 'utf8');
+  const boardTabsSource = fs.readFileSync(path.join(rootDir, 'js', 'ui/board-tabs.js'), 'utf8');
   ok(boardTabsSource.includes("registerBoardTab({ id: 'missions', labelKey: 'board.missions'"), 'tab id missions stays');
-  ok(fs.readFileSync(path.join(rootDir, 'js', 'boards-ui.js'), 'utf8').includes("registerBoardTab({ id: 'shifts'"), 'shifts tab stays registered');
+  ok(fs.readFileSync(path.join(rootDir, 'js', 'ui/boards-ui.js'), 'utf8').includes("registerBoardTab({ id: 'shifts'"), 'shifts tab stays registered');
 }
 
 console.log(`\n${pass} passed, ${fail} failed`);

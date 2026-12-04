@@ -2,7 +2,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { createRequire } from 'node:module';
 const require = createRequire(import.meta.url);
-const dmath = require('../js/dmath.js');
+const dmath = require('../js/core/dmath.js');
 const { dsin, dcos, datan2, dhypot } = dmath;
 
 let pass = 0, fail = 0;
@@ -121,11 +121,11 @@ const goldenMismatches = GOLDEN_CASES.filter(([name, args, expected]) => float64
 ok(goldenMismatches.length === 0, `every golden case matches bit for bit${goldenMismatches.length ? ': ' + JSON.stringify(goldenMismatches) : ''}`);
 
 console.log('4) source and load order');
-const source = fs.readFileSync(path.join(import.meta.dirname, '..', 'js', 'dmath.js'), 'utf8');
+const source = fs.readFileSync(path.join(import.meta.dirname, '..', 'js', 'core/dmath.js'), 'utf8');
 const mathMembers = new Set([...source.matchAll(/Math\.(\w+)/g)].map(match => match[1]));
 ok([...mathMembers].every(member => ['sqrt', 'floor', 'abs', 'PI'].includes(member)), `dmath.js uses only exact Math members (${[...mathMembers].join(', ')})`);
 const html = fs.readFileSync(path.join(import.meta.dirname, '..', 'index.html'), 'utf8');
-ok(/<script src="js\/dmath\.js"><\/script>\s*<script src="js\/core\.js"><\/script>/.test(html), 'index.html loads dmath.js right before core.js');
+ok(/<script src="js\/core\/dmath\.js"><\/script>\s*<script src="js\/core\/core\.js"><\/script>/.test(html), 'index.html loads dmath.js right before core.js');
 
 console.log(`\n${pass} passed, ${fail} failed`);
 if (fail) process.exit(1);

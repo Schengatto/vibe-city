@@ -37,7 +37,7 @@ function makeContext() {
     var flushTimers = ms => timers.filter(timer => timer.live && timer.ms === ms).forEach(timer => { timer.live = false; timer.callback(); });
     var sfx = { coins: 0, coin() { this.coins++; } };
   `, context);
-  for (const file of ['game-events.js', 'job-score.js', 'combo.js', 'run.js', 'combo-run.js', 'combo-meter.js']) {
+  for (const file of ['core/game-events.js', 'missions/job-score.js', 'runs/combo.js', 'runs/run.js', 'runs/combo-run.js', 'runs/combo-meter.js']) {
     vm.runInContext(read('js/' + file), context, { filename: file });
   }
   vm.runInContext(`
@@ -117,13 +117,13 @@ console.log('4) break banner');
 console.log('5) markup, i18n and source guards');
 {
   const html = read('index.html');
-  const source = read('js/combo-meter.js');
-  const i18n = read('js/i18n.js');
+  const source = read('js/runs/combo-meter.js');
+  const i18n = read('js/core/i18n.js');
   ok(/<div id="shiftHud" class="hidden"><\/div>\s*<div id="comboMeter" class="hidden"><\/div>/.test(html), '#comboMeter sits right after #shiftHud');
   ok(/<div id="hudCentre">\s*<div id="mpBadge"/.test(html), '#mpBadge stays the first child of #hudCentre');
   const shiftPanel = html.slice(html.indexOf('<div id="shiftPanel"'), html.indexOf('<div id="racePanel"'));
   ok(shiftPanel.includes('data-i18n="combo.howto"'), 'how-to line is in #shiftPanel');
-  ok(html.indexOf('src="js/combo-meter.js"') > html.indexOf('src="js/combo-run.js"'), 'combo-meter.js loads after combo-run.js');
+  ok(html.indexOf('src="js/runs/combo-meter.js"') > html.indexOf('src="js/runs/combo-run.js"'), 'combo-meter.js loads after combo-run.js');
   ok(html.includes('#comboMeter.pulse .combo-x { animation:comboPulse .3s'), 'the 300 ms pulse scales the multiplier label only');
   const portraitTouchBlock = html.slice(html.indexOf('body.touch #hudTop { display:flex; flex-direction:column'));
   ok(portraitTouchBlock.slice(0, 900).includes('body.touch #comboMeter .combo-next { display:none; }'), 'portrait touch drops the next-step text');

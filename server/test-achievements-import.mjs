@@ -13,7 +13,7 @@ const loadContext = files => {
   for (const file of files) vm.runInContext(fs.readFileSync(path.join(JS_DIR, file), 'utf8'), context, { filename: file });
   return context;
 };
-const context = loadContext(['race-track.js', 'achievements.js', 'achievements-import.js', 'import-validators.js', 'storage-move.js']);
+const context = loadContext(['race/race-track.js', 'achievements/achievements.js', 'achievements/achievements-import.js', 'core/import-validators.js', 'core/storage-move.js']);
 const run = source => vm.runInContext(source, context);
 const b64url = text => Buffer.from(text, 'utf8').toString('base64url');
 const decodeEntries = entries => { context.__e = b64url(JSON.stringify(entries)); return run('decodeStorageImport(__e)'); };
@@ -122,7 +122,7 @@ for (const [value, label] of rejected) {
 }
 
 console.log('typeof guard');
-const bareContext = loadContext(['race-track.js', 'import-validators.js', 'storage-move.js']);
+const bareContext = loadContext(['race/race-track.js', 'core/import-validators.js', 'core/storage-move.js']);
 bareContext.__e = b64url(JSON.stringify({ 'vibeCity.achievements': JSON.stringify(sample), 'vibeCity.lang': '"en"' }));
 const bareDecoded = vm.runInContext('decodeStorageImport(__e)', bareContext);
 ok(bareDecoded !== null && bareDecoded['vibeCity.achievements'] === undefined && bareDecoded['vibeCity.lang'] === '"en"', 'without achievements-import.js the key is dropped and nothing throws');
@@ -130,8 +130,8 @@ ok(bareDecoded !== null && bareDecoded['vibeCity.achievements'] === undefined &&
 console.log('wiring');
 const html = fs.readFileSync(path.join(JS_DIR, '..', 'index.html'), 'utf8');
 const scriptAt = file => html.indexOf(`<script src="js/${file}"></script>`);
-ok(scriptAt('achievements-import.js') >= 0 && scriptAt('achievements-import.js') < scriptAt('storage-move.js'), 'index.html loads achievements-import.js before storage-move.js');
-ok(scriptAt('achievements.js') >= 0 && scriptAt('achievements.js') < scriptAt('achievements-import.js'), 'index.html loads the catalogue before the import validator');
+ok(scriptAt('achievements/achievements-import.js') >= 0 && scriptAt('achievements/achievements-import.js') < scriptAt('core/storage-move.js'), 'index.html loads achievements-import.js before storage-move.js');
+ok(scriptAt('achievements/achievements.js') >= 0 && scriptAt('achievements/achievements.js') < scriptAt('achievements/achievements-import.js'), 'index.html loads the catalogue before the import validator');
 
 console.log(fail === 0 ? `\n✅  ${pass} ok, 0 fail` : `\n❌  ${pass} ok, ${fail} FAIL`);
 process.exit(fail === 0 ? 0 : 1);

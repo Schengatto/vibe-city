@@ -2,7 +2,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import vm from 'node:vm';
 import runtime from './sim-runtime.js';
-import stubs from '../js/sim-stubs.js';
+import stubs from '../js/sim/sim-stubs.js';
 import { readNetSource, readSource, readRenderSource, readGameplaySource, extractTopLevel, createRecordingContext } from './render-test-kit.mjs';
 const { BUNDLE } = runtime;
 let pass = 0, fail = 0;
@@ -130,7 +130,7 @@ function findDamageCarCalls(source) {
   }
   return calls;
 }
-const callFiles = fs.readdirSync(path.join(import.meta.dirname, '..', 'js')).filter(file => file.endsWith('.js'));
+const callFiles = fs.readdirSync(path.join(import.meta.dirname, '..', 'js'), { recursive: true }).filter(file => file.endsWith('.js'));
 let callCount = 0;
 const undirectedCalls = [];
 for (const file of callFiles) {
@@ -152,7 +152,7 @@ function loadDentRenderer() {
   const renderNames = ['shade', 'roundRect', 'bodyPaint', 'drawTyres', 'drawGlassGlint', 'GLASS_COLOR', 'fillPolygon', 'tracePolygon',
     'drawSaloonCabin', 'drawVanCabin', 'drawBusCabin', 'drawLorryCabin', 'drawSpiderCockpit', 'drawCarLights', 'BRAKE_DECELERATION', 'DENT_NOTCH_POINTS', 'DENT_DEPTH_PER_LEVEL', 'DENT_CORNER_RADIUS', 'dentNotchPoint', 'drawCarDents', 'drawCar'];
   const declarations = [
-    ...['TAU', 'hashStr'].map(name => extractTopLevel(readSource('core.js'), name)),
+    ...['TAU', 'hashStr'].map(name => extractTopLevel(readSource('core/core.js'), name)),
     ...['DENT_ZONE', 'dentLevel'].map(name => extractTopLevel(gameplaySource, name)),
     ...renderNames.map(name => extractTopLevel(renderSource, name)),
   ];

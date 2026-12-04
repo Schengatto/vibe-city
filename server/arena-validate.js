@@ -4,7 +4,7 @@ const path = require('node:path');
 const { Worker } = require('node:worker_threads');
 const { loadPureScript } = require('./pure-scripts.js');
 
-const { parseArenaJson, ARENA_MAX_BYTES } = loadPureScript('arena-rules.js', ['parseArenaJson', 'ARENA_MAX_BYTES']);
+const { parseArenaJson, ARENA_MAX_BYTES } = loadPureScript('arena/arena-rules.js', ['parseArenaJson', 'ARENA_MAX_BYTES']);
 
 const ARENA_TEXT_MAX_CHARS = 2 * ARENA_MAX_BYTES;
 const ARENA_MAX_REPORTED_ERRORS = 20;

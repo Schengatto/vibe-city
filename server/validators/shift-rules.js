@@ -2,8 +2,8 @@
 
 const { loadPureScript } = require('../pure-scripts');
 
-const { patrolLevel } = loadPureScript('patrol-ladder.js', ['patrolLevel']);
-const { jobLevel, jobTimerFactor } = loadPureScript('job-ladder.js', ['jobLevel', 'jobTimerFactor']);
+const { patrolLevel } = loadPureScript('missions/patrol-ladder.js', ['patrolLevel']);
+const { jobLevel, jobTimerFactor } = loadPureScript('missions/job-ladder.js', ['jobLevel', 'jobTimerFactor']);
 
 const steppedPay = (basePay, ratePerPx) => distance => basePay + Math.round(distance * ratePerPx / 5) * 5;
 const scaledTimer = (pxPerFrame, baseFrames) => (distance, timerScale) =>
