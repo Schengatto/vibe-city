@@ -81,8 +81,9 @@ function showRunResult(result) {
   renderRunMutators(runConfig.mutators || []);
   setResultText('#runResultNote', runResultNote(result));
   $('#runRetry').onclick = () => launchRun(mode.retryConfig ? mode.retryConfig(runConfig) : runConfig);
-  $('#runShare').classList.toggle('hidden', typeof runShareHandler !== 'function');
-  $('#runShare').onclick = () => runShareHandler(result);
+  const shareAction = typeof runShareHandler === 'function' ? runShareHandler(result) : null;
+  $('#runShare').classList.toggle('hidden', !shareAction);
+  $('#runShare').onclick = shareAction;
   $('#runMenu').onclick = () => location.reload();
   panel.classList.remove('hidden');
 }

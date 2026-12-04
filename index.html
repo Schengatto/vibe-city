@@ -715,6 +715,8 @@
   .result-card .r-badge span { font-size:13px; font-weight:500; color:var(--menu-gold); }
   .result-card .r-badge span.none { font-weight:400; color:var(--menu-text-3); }
   .result-card .r-track { margin:36px 4px 0; padding-bottom:28px; }
+  #challengeLinkField { box-sizing:border-box; width:100%; min-width:0; height:44px; margin-top:12px; padding:0 12px; border-radius:var(--menu-r-ctl);
+    border:1px solid var(--menu-line); background:var(--menu-ink-950); color:var(--menu-text-2); font:500 13px 'JetBrains Mono',monospace; }
   .result-card .r-delta, #runResultTarget, #runBoardStatus { margin-top:4px; font-size:13px; color:var(--menu-text-2); }
   .result-card .r-stats { display:flex; flex-wrap:wrap; gap:4px 16px; margin-top:12px; font-size:13px; color:var(--menu-text-3); }
   .result-card .r-stats b { margin-left:6px; font-family:'JetBrains Mono',monospace; font-weight:500; color:var(--menu-text-2); }
@@ -1338,6 +1340,7 @@
         <button id="runShare" class="mbtn hidden" data-i18n="shift.share">📤 Condividi</button>
         <button id="runMenu" class="btn-quiet" data-i18n="shift.menu">Menu</button>
       </div>
+      <input id="challengeLinkField" class="hidden" readonly data-i18n-aria="ch.linkField" aria-label="Link della sfida">
     </section>
   </div>
 
@@ -2279,6 +2282,7 @@
   <script src="js/missions/career.js"></script>
   <script src="js/challenges/challenge-link.js"></script>
   <script src="js/challenges/challenge-link-card.js"></script>
+  <script src="js/challenges/challenge-share.js"></script>
   <script src="js/challenges/challenge-run.js"></script>
   <script src="js/ui/boards-ui.js"></script>
   <script src="js/challenges/challenge-panel.js"></script>

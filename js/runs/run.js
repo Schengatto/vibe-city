@@ -12,7 +12,7 @@ const RUN_LOG_TYPES = ['run:start', 'job:pickup', 'job:start', 'job:complete', '
 const RUN_LOG_MAX = 600;
 const RUN_LOG_DAMAGE_MIN = 4;
 const RUN_MEDAL_GLYPHS = { gold: '🥇', silver: '🥈', bronze: '🥉' };
-const RUN_TARGET_KEYS = { beaten: 'ch.targetBeaten', missed: 'ch.targetMissed' };
+const RUN_TARGET_KEYS = { beaten: 'ch.targetBeaten', tie: 'ch.targetTie', missed: 'ch.targetMissed' };
 
 let runScoreMultiplier = () => 1;
 let runShareHandler = null;
@@ -90,7 +90,7 @@ function runBestLine(result) {
 
 function runTargetLine(target, modeName) {
   if (!target) return '';
-  const key = target.beaten ? RUN_TARGET_KEYS.beaten : RUN_TARGET_KEYS.missed;
+  const key = target.beaten ? RUN_TARGET_KEYS.beaten : target.tie ? RUN_TARGET_KEYS.tie : RUN_TARGET_KEYS.missed;
   const text = t(key, { score: formatRunValue(modeName, target.score), from: target.from });
   return text === key ? '' : text;
 }
@@ -107,7 +107,12 @@ function finishRun(outcome) {
   const result = buildRunResult(runState, outcome);
   const target = runConfig && runConfig.target;
   const lowerIsBetter = !!runModeOf(result.mode).lowerIsBetter;
-  result.target = target ? { score: target.score, from: target.from, beaten: (!lowerIsBetter || result.complete) && runBeats(result.mode, result.score, target.score) } : null;
+  const targetComparable = !lowerIsBetter || result.complete;
+  result.target = target ? {
+    score: target.score, from: target.from,
+    beaten: targetComparable && runBeats(result.mode, result.score, target.score),
+    tie: targetComparable && result.score === target.score,
+  } : null;
   if (typeof stopInputRecording === 'function') runState.replay = stopInputRecording();
   gameEvents.emit('run:end', {
     mode: result.mode, job: result.job, score: result.score, medal: result.medal, complete: result.complete,
