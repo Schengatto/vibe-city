@@ -11,6 +11,8 @@ const context = vm.createContext({ TextEncoder, TextDecoder, URLSearchParams, bt
 vm.runInContext(fs.readFileSync(path.join(JS_DIR, 'race/race-track.js'), 'utf8'), context, { filename: 'race/race-track.js' });
 vm.runInContext(fs.readFileSync(path.join(JS_DIR, 'core/import-validators.js'), 'utf8'), context, { filename: 'core/import-validators.js' });
 vm.runInContext(fs.readFileSync(path.join(JS_DIR, 'core/storage-move.js'), 'utf8'), context, { filename: 'core/storage-move.js' });
+vm.runInContext(fs.readFileSync(path.join(JS_DIR, 'challenges/challenge-def.js'), 'utf8'), context, { filename: 'challenges/challenge-def.js' });
+vm.runInContext(fs.readFileSync(path.join(JS_DIR, 'challenges/challenge-results.js'), 'utf8'), context, { filename: 'challenges/challenge-results.js' });
 const run = source => vm.runInContext(source, context);
 const migrateStoragePrefix = storage => { context.__s = storage; return run('migrateStoragePrefix(__s)'); };
 const encodeStorageExport = storage => { context.__s = storage; return run('encodeStorageExport(__s)'); };
@@ -152,6 +154,20 @@ ok(decodeSurvivalBest({ ...validSurvivalBest, at: 'today' }) === undefined, 'sur
 ok(decodeSurvivalBest([]) === undefined && decodeSurvivalBest(null) === undefined, 'survivalBest that is not a plain object dropped');
 const survivalExport = encodeStorageExport(makeStorage({ 'vibeCity.survivalBest': JSON.stringify(validSurvivalBest) }));
 ok(decodeStorageImport(survivalExport)['vibeCity.survivalBest'] === JSON.stringify(validSurvivalBest), 'survivalBest travels in the export');
+
+const validDailyBests = { 'daily:2026-12-03': { score: 4200, at: 1764720000000 }, 'weekly:2026-W49': { score: 0, at: 1764720000000 } };
+const decodeDailyBests = value => decodeEntries({ 'vibeCity.dailyBests': JSON.stringify(value) })['vibeCity.dailyBests'];
+const dailyBestsOfDays = count => Object.fromEntries(Array.from({ length: count }, (_, day) => [`daily:2026-12-${String(day + 1).padStart(2, '0')}`, { score: 10, at: 1 }]));
+ok(decodeDailyBests(validDailyBests) === JSON.stringify(validDailyBests), 'valid dailyBests imported');
+ok(decodeDailyBests({}) === '{}', 'empty dailyBests imported');
+ok(decodeDailyBests(dailyBestsOfDays(11)) !== undefined, 'dailyBests with 11 keys imported');
+ok(decodeDailyBests(dailyBestsOfDays(12)) === undefined, 'dailyBests with 12 keys dropped');
+ok(decodeDailyBests({ 'daily:2026-02-30': { score: 10, at: 1 } }) === undefined && decodeDailyBests({ 'shift:taxi:all': { score: 10, at: 1 } }) === undefined, 'dailyBests with a bad challenge id dropped');
+ok(decodeDailyBests({ 'daily:2026-12-03': { score: -1, at: 1 } }) === undefined, 'dailyBests with a negative score dropped');
+ok(decodeDailyBests({ 'daily:2026-12-03': { score: 12.5, at: 1 } }) === undefined, 'dailyBests with a fractional score dropped');
+ok(decodeDailyBests({ 'daily:2026-12-03': { score: 10000001, at: 1 } }) === undefined, 'dailyBests with a score over the cap dropped');
+ok(decodeDailyBests({ 'daily:2026-12-03': { score: 10, at: null } }) === undefined && decodeDailyBests({ 'daily:2026-12-03': { score: 10, at: 'today' } }) === undefined, 'dailyBests with a non-finite at dropped');
+ok(decodeDailyBests([validDailyBests]) === undefined && decodeDailyBests(null) === undefined && decodeDailyBests({ 'daily:2026-12-03': 4200 }) === undefined, 'dailyBests that is not a plain object dropped');
 const capPayload =JSON.stringify({ 'vibeCity.minutes': '5' });
 const paddedPayload = byteLength => b64url(capPayload.padEnd(byteLength));
 ok(decodeStorageImport(paddedPayload(149999))['vibeCity.minutes'] === '5', 'valid payload just under the cap accepted');

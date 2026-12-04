@@ -8,7 +8,6 @@ const RUN_BOARD_STATUS_KEYS = {
   noName: 'board.status.noName', badName: 'board.status.badName', serverRestarted: 'board.status.serverRestarted', tooLong: 'board.status.tooLong',
   rejected: 'board.status.rejected', practice: 'chal.practiceUnranked',
 };
-const RUN_CHALLENGE_RANK_KEYS = { daily: 'chal.rankDaily', weekly: 'chal.rankWeekly' };
 const RUN_BOARD_ERROR_STATUS = {
   bad_name: 'badName', bad_token: 'serverRestarted', token_expired: 'pausedTooLong', too_large: 'tooLong', rejected: 'rejected',
 };
@@ -67,17 +66,18 @@ function rankedRunRequest(config) {
   const mutators = Array.isArray(config.mutators) ? config.mutators : [];
   if (config.mode === 'shift') return mutators.length ? null : { mode: 'shift', job: config.job, roomCode: config.roomCode };
   if (config.mode === 'race') return mutators.length ? null : { mode: 'race', roomCode: config.roomCode, race: config.race, mutators: [] };
-  if (!RUN_CHALLENGE_RANK_KEYS[config.mode] || config.practice || !config.challengeId) return null;
+  if (!CHALLENGE_RANK_KEYS[config.mode] || config.practice || !config.challengeId) return null;
   return { mode: config.mode, job: config.job, roomCode: config.roomCode, challengeId: config.challengeId, mutators: mutators.slice() };
 }
 
 function runBoardRankKey(boardId) {
   if (boardId.startsWith('race:')) return 'race.rankWorld';
-  if (boardId.endsWith(':all')) return 'board.rankAll';
-  return RUN_CHALLENGE_RANK_KEYS[boardId.split(':')[0]] || 'board.rankWeek';
+  return boardId.endsWith(':all') ? 'board.rankAll' : 'board.rankWeek';
 }
 
 function runBoardRankText(boards, job) {
+  const challengeBoard = challengeBoardOf(boards);
+  if (challengeBoard) return challengeRankLine(challengeBoard);
   const jobName = t('shift.job.' + job);
   const isAllTime = board => board.id.endsWith(':all');
   const ranks = boards.filter(board => Number.isInteger(board.rank))

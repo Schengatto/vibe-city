@@ -63,6 +63,7 @@ function writeBoards(verdict, name, now) {
     id: boardId,
     ...(boards.submit(boardId, { name, value: verdict.value, ms: verdict.ms, at: now, meta: verdict.meta })
       || { rank: null, best: null, improved: false }),
+    total: boards.top(boardId, 1).total,
   }));
   return { ok: true, value: verdict.value, boards: boardResults };
 }

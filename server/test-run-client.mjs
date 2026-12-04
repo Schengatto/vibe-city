@@ -45,7 +45,7 @@ function makeContext(fetchHandler) {
     var nowForTest = 1000;
     Date.now = () => nowForTest;
   `, context);
-  for (const file of ['core/game-events.js', 'missions/job-score.js', 'runs/run.js', 'ui/result-screen.js', 'runs/run-log.js', 'runs/run-client.js']) vm.runInContext(read(file), context, { filename: file });
+  for (const file of ['core/game-events.js', 'missions/job-score.js', 'runs/run.js', 'ui/result-screen.js', 'runs/run-log.js', 'challenges/challenge-results.js', 'runs/run-client.js']) vm.runInContext(read(file), context, { filename: file });
   return { context, calls, delays, callsAtDelay, element };
 }
 
@@ -209,12 +209,12 @@ ok(rankedRequest({ mode: 'shift', job: 'taxi', roomCode: 'PSHIFT', mutators: ['n
 ok(rankedRequest({ mode: 'free', job: 'taxi', roomCode: 'PSHIFT', mutators: [] }) === 'null', 'free play asks no token');
 ok(rankedRequest(null) === 'null', 'no run config asks no token');
 
-harness = makeContext(answerByPath({ ...okAnswers, '/runs/submit': { ok: true, value: 900, boards: [{ id: 'daily:2026-12-03', rank: 4, best: 900, improved: true }] } }));
+harness = makeContext(answerByPath({ ...okAnswers, '/runs/submit': { ok: true, value: 900, boards: [{ id: 'daily:2026-12-03', rank: 4, best: 900, improved: true, total: 37 }] } }));
 await playChallenge(harness, DAILY_CONFIG);
 ok(startCalls(harness.calls).length === 1 && JSON.stringify(startCalls(harness.calls)[0].body) === rankedRequest(DAILY_CONFIG), 'daily start body sent to the server');
 const dailySubmit = submitCalls(harness.calls)[0];
 ok(!!dailySubmit && dailySubmit.body.log.minutes === 5 && JSON.stringify(dailySubmit.body.log.mutators) === '["night"]', 'submitted log takes minutes and mutators from the challenge');
-ok(harness.element.textContent === 'board.status.label  chal.rankDaily:4,shift.job.taxi', 'daily rank uses the daily label (' + harness.element.textContent + ')');
+ok(harness.element.textContent === 'board.status.label  chal.rankDaily:4,37', 'daily rank uses the daily label with the board total (' + harness.element.textContent + ')');
 
 harness = makeContext(answerByPath(okAnswers));
 await playChallenge(harness, { ...DAILY_CONFIG, mode: 'weekly', challengeId: 'weekly:2026-W49', minutes: 10, mutators: ['night', 'crowds'] });

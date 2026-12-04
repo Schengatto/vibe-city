@@ -310,7 +310,7 @@ console.log('medal track view');
 
 console.log('challenge run modes');
 {
-  vm.runInContext(fs.readFileSync(path.join(JS_DIR, 'challenges/challenge-run.js'), 'utf8'), context, { filename: 'challenges/challenge-run.js' });
+  for (const file of ['core/import-validators.js', 'challenges/challenge-def.js', 'challenges/challenge-results.js', 'challenges/challenge-run.js']) vm.runInContext(fs.readFileSync(path.join(JS_DIR, file), 'utf8'), context, { filename: file });
   const dailyConfig = { mode: 'daily', challengeId: 'daily:2026-12-04', job: 'taxi', minutes: 5, roomCode: 'PSHIFT', mutators: ['glassCars'] };
   const challenge = run(`(() => {
     gameEvents.enabled = true;
@@ -328,7 +328,7 @@ console.log('challenge run modes');
   ok(challenge.shiftRun === true, 'a daily run counts as a shift-scored run');
   ok(challenge.scored === expectedPoints, 'daily job completions use shift scoring');
   ok(challenge.result.mode === 'daily' && challenge.result.titleKey === 'chal.done.daily' && challenge.result.complete === true
-    && challenge.result.medal === null && challenge.result.newBest === false, 'the daily result keeps its mode and leaves medal and best to the challenge layer');
+    && challenge.result.medal === run(`challengeMedal('taxi', ${expectedPoints}, 5)`) && challenge.result.bestBefore === null, 'the daily result keeps its mode and takes medal and best from the challenge layer');
   ok(Object.keys(challenge.bests).length === 0, 'a challenge run never writes shiftBests');
   ok(typeof challenge.hud === 'string' && challenge.hud.length > 0, 'the daily HUD reuses the shift HUD');
   ok(run("typeof runModes.weekly.start === 'function' && runModes.weekly.result === runModes.daily.result"), 'weekly shares the challenge mode');
