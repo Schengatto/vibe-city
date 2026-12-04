@@ -2,6 +2,7 @@ import vm from 'node:vm';
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { readUiSource } from './render-test-kit.mjs';
 
 const here = path.dirname(fileURLToPath(import.meta.url));
 const root = path.resolve(here, '..');
@@ -159,9 +160,9 @@ ok(html.includes('<div id="runResultXp" class="hidden"></div>') && html.indexOf(
 ok(html.includes('<div id="goXp" class="hidden"></div>') && html.indexOf('id="goRank"') < html.indexOf('id="goXp"'), 'goXp follows goRank');
 const menuRankBlock = html.slice(html.indexOf('<div id="menuRank">'), html.indexOf('id="playBtn"'));
 ok(menuRankBlock.includes('data-i18n="rank.title"') && !menuRankBlock.includes('data-i18n-html'), 'menu card heading uses data-i18n, never data-i18n-html');
-const ui = read('js/ui/ui.js');
+const ui = readUiSource();
 ok(/function showMenu\(\) \{[\s\S]*?renderMenuRank\(\);[\s\S]*?\n\}/.test(ui), 'showMenu renders the menu rank');
-const endGameBody = ui.slice(ui.indexOf('function endGame('), ui.indexOf('// ---- Starting a match'));
+const endGameBody = ui.slice(ui.indexOf('function endGame('), ui.indexOf('function startMatch('));
 ok(endGameBody.includes('matchXp = awardMatchXp(') && endGameBody.includes("renderRunXp(matchXp.gained, matchXp.level, 'goXp')"), 'endGame fills goXp from the match award');
 
 console.log(`\n${pass} passed, ${fail} failed`);

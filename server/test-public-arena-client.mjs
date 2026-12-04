@@ -1,7 +1,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import vm from 'node:vm';
-import { readSource } from './render-test-kit.mjs';
+import { readUiSource, readSource } from './render-test-kit.mjs';
 
 let pass = 0, fail = 0;
 const ok = (cond, msg) => { if (cond) { pass++; console.log('  OK ', msg); } else { fail++; console.log('  XX FAIL:', msg); } };
@@ -82,13 +82,13 @@ ok(intent && intent.code === 'PARENA' && intent.auto === true && intent.pass ===
 ok(arenaResults.location.hash === 'room=PARENA' && arenaResults.calls.reloaded === 1, 'next round reloads into the arena room');
 
 console.log('5) wiring guards');
-const uiSource = readSource('ui/ui.js');
+const uiSource = readUiSource();
 const indexHtml = fs.readFileSync(path.join(import.meta.dirname, '..', 'index.html'), 'utf8');
 const i18nSource = readSource('core/i18n.js');
 ok(indexHtml.indexOf('id="mpArenaBtn"') !== -1 && indexHtml.indexOf('id="mpArenaBtn"') < indexHtml.indexOf('id="mpPublicBtn"'), '#mpArenaBtn comes before #mpPublicBtn');
 ok(indexHtml.indexOf('id="goNextRound"') !== -1 && indexHtml.indexOf('id="goNextRound"') < indexHtml.indexOf('id="backToMenu"'), '#goNextRound sits before Back to menu');
 const scriptAt = name => indexHtml.indexOf(`<script src="js/${name}"></script>`);
-ok(scriptAt('ui/public-games.js') < scriptAt('arena/public-arena.js') && scriptAt('arena/public-arena.js') < scriptAt('ui/ui.js'), 'public-arena.js loads after public-games.js and before ui.js');
+ok(scriptAt('ui/public-games.js') < scriptAt('arena/public-arena.js') && scriptAt('arena/public-arena.js') < scriptAt('ui/ui-hud.js'), 'public-arena.js loads after public-games.js and before ui-*.js');
 ok(/onClick\('mpArenaBtn', joinPublicArena\)/.test(uiSource) && /onClick\('goNextRound', playNextArenaRound\)/.test(uiSource), 'buttons are bound');
 ok(/function renderPublicGames\(\) \{\n\s*renderPublicArenaButton\(/.test(uiSource), 'every public games render refreshes the arena button');
 ok(/renderNextRoundButton\(reason\);\n\s*const go = \$\('#gameOver'\)/.test(uiSource), 'the multiplayer results screen decides the next-round button');

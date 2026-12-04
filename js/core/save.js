@@ -10,7 +10,7 @@
 //
 // Reloading implies REGENERATING the world: if the saved code differs from the
 // current ROOM_CODE the page reloads onto `#room=<code>` (like the host/join flow)
-// and the state is applied on the way back — that plumbing lives in ui.js
+// and the state is applied on the way back — that plumbing lives in ui-startup.js
 // (loadIntent); this file holds only the logic.
 
 const SAVE_VERSION = 1;

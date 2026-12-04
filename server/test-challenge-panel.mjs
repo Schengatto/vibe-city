@@ -2,6 +2,7 @@ import vm from 'node:vm';
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { readUiSource } from './render-test-kit.mjs';
 
 const rootDir = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const read = file => fs.readFileSync(path.join(rootDir, file), 'utf8');
@@ -76,9 +77,9 @@ ok(indexOf('id="playBtn"') < indexOf('id="challengeBtn"') && indexOf('id="challe
 ok(indexOf('id="challengePanel"') > 0 && indexOf('id="challengeList"') > 0 && indexOf('id="challengeReload"') > 0, 'challenge panel markup present');
 const scriptAt = file => indexOf(`<script src="js/${file}"></script>`);
 ok(['challenges/challenge-def.js', 'runs/run-client.js', 'ui/boards-ui.js'].every(file => scriptAt(file) > 0 && scriptAt(file) < scriptAt('challenges/challenge-panel.js')), 'panel loads after its dependencies');
-ok(scriptAt('challenges/challenge-panel.js') < scriptAt('challenges/challenge-cards.js') && scriptAt('challenges/challenge-cards.js') < scriptAt('ui/ui.js'), 'panel and cards load before ui.js');
+ok(scriptAt('challenges/challenge-panel.js') < scriptAt('challenges/challenge-cards.js') && scriptAt('challenges/challenge-cards.js') < scriptAt('ui/ui-hud.js'), 'panel and cards load before ui-*.js');
 ok(scriptAt('missions/shift.js') > 0 && scriptAt('missions/shift.js') < scriptAt('challenges/challenge-run.js'), 'challenge run modes load after shift.js');
-const ui = read('js/ui/ui.js');
+const ui = readUiSource();
 ok(/'challengePanel'/.test(ui.match(/const PANELS = \[[^\]]*\]/)[0]), 'PANELS lists the challenge panel');
 ok(/function showMenu\(\)[\s\S]{0,400}renderChallengeButton\(\)/.test(ui), 'showMenu refreshes the challenge countdown');
 ok(!/innerHTML/.test(read('js/challenges/challenge-cards.js')) && !/innerHTML/.test(read('js/challenges/challenge-panel.js')), 'challenge UI never writes innerHTML');

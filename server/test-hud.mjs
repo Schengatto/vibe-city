@@ -1,6 +1,6 @@
 import fs from 'node:fs';
 import vm from 'node:vm';
-import { readNetSource, readSource, readRenderSource } from './render-test-kit.mjs';
+import { readUiSource, readNetSource, readSource, readRenderSource } from './render-test-kit.mjs';
 
 let pass = 0, fail = 0;
 const ok = (cond, msg) => { if (cond) { pass++; console.log('  OK ', msg); } else { fail++; console.log('  XX FAIL:', msg); } };
@@ -366,8 +366,8 @@ ok(inputSource.includes("bindBtn('btnWeapon', toggleWeaponPicker);"), 'weapon bu
 ok(inputSource.indexOf('if (paused) return;') < inputSource.indexOf("e.code === 'KeyQ' && !e.repeat && started") && inputSource.includes('cycleWeapon(e.shiftKey ? -1 : 1)'), 'Q and Shift+Q cycle after the pause check, only in a match');
 ok(inputSource.includes("canvas.addEventListener('wheel', e => { if (started && !paused) cycleWeaponByWheel(e.deltaY, performance.now()); }"), 'canvas wheel cycles weapons in a running match');
 ok(!/1-[45]/.test(inputSource), 'input.js has no stale weapon digit comment');
-const uiSource = readSource('ui/ui.js');
-const endGameBody = uiSource.slice(uiSource.indexOf('function endGame('), uiSource.indexOf('// ---- Starting a match'));
+const uiSource = readUiSource();
+const endGameBody = uiSource.slice(uiSource.indexOf('function endGame('), uiSource.indexOf('function startMatch('));
 ok(endGameBody.includes('resetActionDock();'), 'endGame resets the action dock');
 ok(uiSource.slice(uiSource.indexOf('function updateWeapon()'), uiSource.indexOf('function updateGear()')).includes('updateWeaponButton();'), 'updateWeapon refreshes the weapon button');
 
@@ -379,7 +379,7 @@ ok(touchUiStart > 0 && dockHtml.indexOf('id="actionDock"') > touchUiStart, 'acti
 for (const id of ['btnCar', 'btnWeapon', 'btnHorn', 'btnEmote']) ok(dockMarkup.includes(`id="${id}"`), `#${id} is in the action dock`);
 const beforePrompt = dockHtml.slice(touchUiStart, enterPromptAt);
 ok(enterPromptAt > touchUiStart && beforePrompt.split('<div').length === beforePrompt.split('</div>').length, 'enter prompt sits outside the touch UI');
-ok(readSource('ui/ui.js').includes('updateActionDock(t)'), 'the loop refreshes the dock');
+ok(readUiSource().includes('updateActionDock(t)'), 'the loop refreshes the dock');
 ok(readRenderSource().includes('#ffd23a') && readRenderSource().includes('drawDockCarRing();'), 'world draw rings the dock car target');
 const i18nSource = readSource('core/i18n.js');
 ok(i18nSource.includes("'shop.titleTouch': '🛒 ARMERIA — apri 🔫 Armi e tocca un\\'arma per comprarla'") && i18nSource.includes("'shop.titleTouch': '🛒 GUN SHOP — open 🔫 Weapons and tap one to buy it'"), 'gunshop touch title points at the weapon button in both languages');

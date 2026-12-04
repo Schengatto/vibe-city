@@ -165,8 +165,8 @@ npm run build                                          # → dist/
 VC_SERVER=wss://your-server.example.com npm run build  # baked-in server address
 ```
 
-`build.js` copies the sources into `dist/`, fingerprints every script (`js/ui/ui.js` →
-`js/ui.406921ff2f.js`) and rewrites the tags in `index.html`, then emits a service worker,
+`build.js` copies the sources into `dist/`, fingerprints every script (`js/ui/ui-hud.js` →
+`js/ui/ui-hud.406921ff2f.js`) and rewrites the tags in `index.html`, then emits a service worker,
 `version.json`, both web manifests, the icons and cache headers for Netlify/Cloudflare Pages
 (`_headers`) and Apache (`.htaccess`). It does not minify, and it pulls in no build dependencies.
 
@@ -221,7 +221,7 @@ The server runs the *same* simulation code as the browser: `server/sim-runtime.j
 of those client scripts into a single `vm` context per room, with the render, audio, UI, input and
 network layers stubbed out. Gameplay therefore cannot drift between client and server — but it does
 mean **a new file used by the simulation must be added to `SIM_FILES`** in `server/sim-runtime.js`,
-and that simulation code must never call into the `render-*.js` files, `audio.js`, `ui.js` or `input.js`.
+and that simulation code must never call into the `render-*.js` files, `audio.js`, the `ui-*.js` files or `input.js`.
 
 ## Tests
 

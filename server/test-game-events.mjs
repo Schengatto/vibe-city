@@ -4,6 +4,7 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import runtime from './sim-runtime.js';
 import stubs from '../js/sim/sim-stubs.js';
+import { readUiSource } from './render-test-kit.mjs';
 
 const { BUNDLE, JS_DIR } = runtime;
 const rootDir = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
@@ -146,7 +147,7 @@ ok(html.indexOf('js/core/game-events.js') > 0 && html.indexOf('js/core/game-even
 const workerSource = read('js/sim-worker.js');
 ok(workerSource.indexOf("'core/game-events.js'") > 0 && workerSource.indexOf("'core/game-events.js'") < workerSource.indexOf("'missions/missions.js'"), 'sim-worker script list includes game-events.js before missions.js');
 ok(runtime.SIM_FILES.indexOf('core/game-events.js') > 0 && runtime.SIM_FILES.indexOf('core/game-events.js') < runtime.SIM_FILES.indexOf('missions/missions.js'), 'SIM_FILES includes game-events.js before missions.js');
-ok(read('js/ui/ui.js').includes('gameEvents.enabled = !netActive();'), 'startMatch enables the bus for single player only');
+ok(readUiSource().includes('gameEvents.enabled = !netActive();'), 'startMatch enables the bus for single player only');
 
 console.log(`\n${pass} passed, ${fail} failed`);
 process.exit(fail ? 1 : 0);

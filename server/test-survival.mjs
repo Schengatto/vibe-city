@@ -5,7 +5,7 @@ import { createRequire } from 'node:module';
 import { fileURLToPath } from 'node:url';
 import runtime from './sim-runtime.js';
 import stubs from '../js/sim/sim-stubs.js';
-import { readSource, readGameplaySource } from './render-test-kit.mjs';
+import { readUiSource, readSource, readGameplaySource } from './render-test-kit.mjs';
 
 const here = path.dirname(fileURLToPath(import.meta.url));
 const require = createRequire(import.meta.url);
@@ -131,7 +131,7 @@ console.log('source guards');
 const gameplay = readGameplaySource();
 const army = readSource('world/army.js');
 const survivalSource = readSource('runs/survival.js');
-const ui = readSource('ui/ui.js');
+const ui = readUiSource();
 const indexHtml = readSource('../index.html');
 ok(/if \(!survivalRun\) \{\n\s+if \(crimeCd > 0\) crimeCd--;\n\s+else if \(wantedHeat > 0\) \{ wantedHeat = Math\.max\(0, wantedHeat - TUNING\.heatDecay\)/.test(gameplay), 'heat decay is skipped during a survival run');
 ok(gameplay.includes("Math.ceil(wanted * nP * TUNING.copsPerStar) * survivalFactor('copMul'))"), 'foot cop count scales with copMul');
@@ -158,7 +158,7 @@ ok(/start\(\) \{\s+startSurvivalRun\(\);\s+startSurvivalHud\(\);/.test(survivalR
 const endSurvivalRunBody = gameplay.slice(gameplay.indexOf('function endSurvivalRun(kind)'), gameplay.indexOf('\n}', gameplay.indexOf('function endSurvivalRun(kind)')));
 ok(endSurvivalRunBody.includes("endGame('down');") && !endSurvivalRunBody.includes('finishRun('), 'endSurvivalRun stops the match through endGame, which then finishes the run');
 const scriptIndex = name => indexHtml.indexOf('<script src="js/' + name + '"></script>');
-ok(['runs/run.js', 'ui/result-screen.js', 'race/race.js'].every(name => scriptIndex(name) > 0 && scriptIndex(name) < scriptIndex('runs/survival-run.js')) && scriptIndex('runs/survival-run.js') < scriptIndex('ui/ui.js'), 'index.html loads survival-run.js after the run layer and before ui.js');
+ok(['runs/run.js', 'ui/result-screen.js', 'race/race.js'].every(name => scriptIndex(name) > 0 && scriptIndex(name) < scriptIndex('runs/survival-run.js')) && scriptIndex('runs/survival-run.js') < scriptIndex('ui/ui-hud.js'), 'index.html loads survival-run.js after the run layer and before ui-*.js');
 ok(survivalRunSource.split('\n').length <= 181 && !/^\s*\/\//m.test(survivalRunSource), 'survival-run.js stays within 180 lines with no comments');
 console.log(`\n${pass} passed, ${fail} failed`);
 if (fail) process.exit(1);

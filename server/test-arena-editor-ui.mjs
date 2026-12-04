@@ -2,6 +2,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import vm from 'node:vm';
 import { fileURLToPath } from 'node:url';
+import { readUiSource } from './render-test-kit.mjs';
 
 const rootDir = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const readRoot = name => fs.readFileSync(path.join(rootDir, name), 'utf8').replace(/\r\n/g, '\n');
@@ -260,17 +261,17 @@ console.log('publishing');
 console.log('index.html and sources');
 {
   const html = readRoot('index.html');
-  const uiSource = readRoot('js/ui/ui.js');
+  const uiSource = readUiSource();
   const mpMarkup = html.slice(html.indexOf('<div id="mpPanel"'), html.indexOf('<div id="publicPanel"'));
   const at = id => mpMarkup.indexOf('id="' + id + '"');
   ok(at('mpHostBtn') > 0 && at('mpHostBtn') < at('mpArenaEditBtn') && at('mpArenaEditBtn') < at('mpJoinCode'), '#mpArenaEditBtn sits between #mpHostBtn and #mpJoinCode');
   ok(/PANELS = \[[^\]]*'arenaEditorPanel'/.test(uiSource) && /<div id="arenaEditorPanel" class="menu-screen hidden">/.test(html), 'arenaEditorPanel is a menu screen in PANELS');
   const scripts = [...html.matchAll(/<script src="js\/([\w/-]+\.js)"><\/script>/g)].map(match => match[1]);
-  const stated = ['ui/ui.js', 'arena/arena-editor-state.js', 'arena/arena-editor-errors.js', 'arena/arena-editor-hit.js', 'arena/arena-preview.js', 'arena/arena-publish.js', 'arena/arena-editor-draw.js'];
-  const statedInPlace = stated.every((name, index) => scripts[scripts.indexOf('ui/ui.js') + index] === name);
+  const stated = ['ui/ui-startup.js', 'arena/arena-editor-state.js', 'arena/arena-editor-errors.js', 'arena/arena-editor-hit.js', 'arena/arena-preview.js', 'arena/arena-publish.js', 'arena/arena-editor-draw.js'];
+  const statedInPlace = stated.every((name, index) => scripts[scripts.indexOf('ui/ui-startup.js') + index] === name);
   const helpers = ['arena/arena-editor-session.js', 'arena/arena-editor-input.js', 'arena/arena-editor-controls.js'];
   ok(statedInPlace && helpers.every(name => scripts.indexOf(name) > scripts.indexOf('arena/arena-editor-draw.js') && scripts.indexOf(name) < scripts.indexOf('arena/arena-editor-ui.js')),
-    'the new script tags come after js/ui/ui.js in the stated order');
+    'the new script tags come after js/ui/ui-startup.js in the stated order');
   const panelMarkup = html.slice(html.indexOf('<div id="arenaEditorPanel"'), html.indexOf('<div id="settingsPanel"'));
   ok(new RegExp('id="arenaEditorName"[^>]*maxlength="32"').test(panelMarkup) && /const ARENA_NAME_MAX = 32;/.test(readRoot('js/arena/arena-def.js')), 'name input maxlength matches ARENA_NAME_MAX');
   ok(['arenaEditorCanvas', 'arenaEditorErrors', 'arenaEditorPublish', 'arenaEditorUndo', 'arenaEditorZoomIn', 'arenaEditorZoomOut', 'arenaEditorReseed',

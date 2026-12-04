@@ -1,5 +1,5 @@
 import vm from 'node:vm';
-import { readSource, readGameplaySource } from './render-test-kit.mjs';
+import { readUiSource, readSource, readGameplaySource } from './render-test-kit.mjs';
 import runtime from './sim-runtime.js';
 
 let pass = 0, fail = 0;
@@ -110,7 +110,7 @@ const daynightSource = readSource('world/daynight.js');
 ok(/const NIGHT_FULL_FRAME = DAY_NIGHT_KEYFRAMES\.find\(keyframe => keyframe\.light === 1\)\.frame;/.test(daynightSource), 'NIGHT_FULL_FRAME is derived from the keyframes');
 ok(daynightSource.includes('TUNING.forceNight'), 'drawDayNight reads TUNING.forceNight');
 
-const ui = readSource('ui/ui.js');
+const ui = readUiSource();
 const i18nSource = readSource('core/i18n.js');
 const occurrences = (text, needle) => text.split(needle).length - 1;
 ok(/function showMenu\(\) \{[\s\S]*?resetMutators\(\);[\s\S]*?\n\}/.test(ui), 'showMenu resets the mutators');
@@ -122,7 +122,7 @@ ok(ui.includes("onClick('spFreeBtn', () => openSpPanel(store.get('mutatorsPick',
 ok(/activeMutatorIds\.length > 0 && !netActive\(\)/.test(ui), 'badges are hidden when empty or in multiplayer');
 ok(ui.includes("badges.title = t('hud.mutators');"), 'the badge row is labelled with hud.mutators');
 ok(daynightSource.includes('TUNING.forceNight && !netActive()'), 'forced night is ignored in multiplayer');
-const endGameBody = ui.slice(ui.indexOf('function endGame('), ui.indexOf('// ---- Starting a match'));
+const endGameBody = ui.slice(ui.indexOf('function endGame('), ui.indexOf('function startMatch('));
 const resultScreenSource = readSource('ui/result-screen.js');
 const freePlayResultBody = resultScreenSource.slice(resultScreenSource.indexOf('function showFreePlayResult('));
 ok(endGameBody.includes('if (!netActive()) { showFreePlayResult(reason, rank);') && endGameBody.indexOf('finishRun(reason); return;') < endGameBody.indexOf('showFreePlayResult('), 'free play, and only free play, ends on the results screen');
@@ -131,7 +131,7 @@ ok(resultScreenSource.includes("chip.textContent = t('mut.' + id);") && !resultS
 ok(!indexHtml.includes('goMutators') && !ui.includes('goMutators'), '#goMutators is gone from #gameOver');
 const resultPanelBlock = indexHtml.slice(indexHtml.indexOf('<div id="runResultPanel"'), indexHtml.indexOf('<div id="runResultButtons"'));
 ok(/id="runResultMutators" class="r-muts hidden">\s*<small data-i18n="hud.mutators">[^<]*<\/small>\s*<div id="runResultMutatorChips"/.test(resultPanelBlock), 'index.html has the labelled mutator list inside #runResultPanel');
-ok(ui.indexOf('function updateMutatorBadges()') > ui.indexOf('function startMatch(') && ui.indexOf('function updateMutatorBadges()') < ui.indexOf('// ---- Single-player: creation panel'), 'mutator UI helpers sit next to startMatch, above the single-player banner');
+ok(ui.indexOf('function updateMutatorBadges()') > ui.indexOf('function startMatch(') && ui.indexOf('function updateMutatorBadges()') < ui.indexOf('const MUTATOR_ICON_NAMES'), 'mutator UI helpers sit next to startMatch, above the single-player banner');
 const i18nKeys = ['hud.mutators', 'mut.title', 'mut.countNone', 'mut.countOne', 'mut.count', ...mutatorIds.flatMap(id => ['mut.' + id, 'mut.' + id + 'Desc'])];
 ok(i18nKeys.every(key => occurrences(i18nSource, `'${key}':`) === 2), 'every mutator i18n key exists in both catalogs');
 ok(!/mutatorOfWeek|utcWeekIndex|MS_PER_WEEK|MS_MONDAY_OFFSET/.test(mutatorsSource + ui), 'the weekly mutator code is gone');
