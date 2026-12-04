@@ -59,6 +59,11 @@ const launch = evaluate(context, `(() => {
 })()`);
 ok(launch.intent.code === 'PSHIFT' && launch.intent.mins === 5 && launch.intent.violence === true && launch.intent.name === 'Ada', 'spIntent carries code, mins, violence and name');
 ok(launch.intent.runConfig.job === 'taxi' && launch.hash === 'room=PSHIFT' && launch.reloads === 1, 'runConfig travels in the intent, hash set, page reloaded');
+const unarmedIntent = evaluate(context, `(() => {
+  launchRun({ mode: 'shift', job: 'taxi', minutes: 5, roomCode: 'PSHIFT', violence: false });
+  return store.data.spIntent;
+})()`);
+ok(unarmedIntent.violence === false, 'launchRun with violence: false stores spIntent.violence === false');
 
 console.log('3) startRun and the run log');
 context = makeContext();
