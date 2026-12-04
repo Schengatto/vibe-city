@@ -1,0 +1,46 @@
+'use strict';
+
+module.exports = { newRoom, createRoom };
+
+const { HOST_MODE, MAX_ROOMS, MAX_PLAYERS_CAP } = require('./server-config');
+const { clamp, now, log, sendRaw } = require('./server-util');
+const { startSim } = require('./room-sim');
+const { rooms } = require('./room-state');
+const { normalizedPlayerName } = require('./player-fields');
+const { startHostWatch } = require('./host-election');
+const { scheduleEnd, liveRooms, scheduleReaper, destroyRoom } = require('./room-lifecycle');
+const { addPlayer } = require('./room-join');
+
+const ROOM_TITLE_MAX_LENGTH = 24;
+function sanitizeRoomTitle(rawTitle, fallbackName) {
+  const title = String(rawTitle || '').replace(/[\u0000-\u001f\u007f-\u009f\u202a-\u202e\u2066-\u2069]/g, '').trim().slice(0, ROOM_TITLE_MAX_LENGTH).trim();
+  return title || fallbackName;
+}
+function newRoom(code, settings) {
+  return {
+    code, startAt: now(), idSeq: 0, players: new Map(), endTimer: null, ended: false,
+    hostId: null, hostLink: null, hostLinkBound: false, hostBindStartedAt: 0, hostLastFrameAt: 0, hostState: null, resigned: new Set(), hostWatchTimer: null,
+    hostRttMs: null, hostPingSentAt: null, alwaysOn: false, idle: false, retiredTokens: null,
+    ...settings,
+  };
+}
+function createRoom(ws, m) {
+  const code = String(m.code || '').toUpperCase();
+  const existing = rooms.get(code);
+  if (existing && existing.alwaysOn) { sendRaw(ws, { t: 'no', r: 'exists' }); return; }
+  if (existing && !existing.ended && existing.players.size > 0) { sendRaw(ws, { t: 'no', r: 'exists' }); return; }
+  if (existing) destroyRoom(existing);
+  const isPublic = m.public === true;
+  const room = newRoom(code, {
+    pass: isPublic ? '' : String(m.pass || ''), title: sanitizeRoomTitle(m.title, normalizedPlayerName(m)), public: isPublic, max: clamp(+m.max || 4, 2, MAX_PLAYERS_CAP),
+    minutes: Math.max(0, +m.minutes || 0), police: typeof m.police === 'boolean' ? m.police : true, dayNight: typeof m.dayNight === 'boolean' ? m.dayNight : true,
+  });
+  rooms.set(code, room);
+  scheduleEnd(room);
+  scheduleReaper(room);
+  if (HOST_MODE) startHostWatch(room);
+  else startSim(room);
+  log('room created', code, 'by', String(m.name || '?'),
+      `(${room.minutes}min, max ${room.max}, sim ${room.sim ? 'on' : 'off'}, ${liveRooms()}/${MAX_ROOMS} vive)`);
+  addPlayer(ws, room, m);
+}
