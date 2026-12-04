@@ -1,18 +1,25 @@
-const CHALLENGE_LINK_RULE_KEYS = { shift: 'ch.rulesShift', daily: 'ch.rulesDaily', weekly: 'ch.rulesWeekly' };
 const CHALLENGE_LINK_CARD_FIELDS = { who: 'challengeLinkWho', what: 'challengeLinkWhat', rules: 'challengeLinkRules', practiceNote: 'challengeLinkPractice' };
+const CHALLENGE_LINK_RULE_SEPARATOR = ' · ';
 
 function challengeLinkJobLabel(job) {
   return ((CHALLENGE_JOB_GLYPHS[job] || '') + ' ' + t('shift.job.' + job)).trim();
 }
 
+function challengeLinkShiftCity(roomCode) {
+  const sizeKey = typeof publicGameSizeKey === 'function' ? publicGameSizeKey(roomCode) : '';
+  return sizeKey ? t('ch.citySize', { size: t(sizeKey).toLowerCase() }) : '';
+}
+
 function challengeLinkShiftDetails(link) {
   const params = link.describe.params;
+  const rules = t('ch.rulesShift', {
+    minutes: params.minutes,
+    city: challengeLinkShiftCity(link.runConfig.roomCode),
+    violence: t(params.violence ? 'sum.violenceOn' : 'sum.violenceOff'),
+  });
   return {
     what: t(link.describe.titleKey, { job: challengeLinkJobLabel(params.job) }),
-    rules: t(CHALLENGE_LINK_RULE_KEYS.shift, {
-      minutes: params.minutes,
-      violence: t(params.violence ? 'sum.violenceOn' : 'sum.violenceOff'),
-    }),
+    rules: rules.split(CHALLENGE_LINK_RULE_SEPARATOR).filter(Boolean).join(CHALLENGE_LINK_RULE_SEPARATOR),
   };
 }
 
@@ -20,7 +27,9 @@ function challengeLinkDefinitionDetails(link) {
   const definition = challengeById(link.describe.params.challengeId);
   return {
     what: t(link.describe.titleKey, { job: challengeLinkJobLabel(definition.job), period: challengePeriodLabel(definition) }),
-    rules: t(CHALLENGE_LINK_RULE_KEYS[link.mode], { minutes: definition.minutes, mutators: challengeMutatorsText(definition) }),
+    rules: t('ch.rulesChallenge', {
+      minutes: definition.minutes, city: t('chal.city.' + link.mode), mutators: challengeMutatorsText(definition),
+    }),
   };
 }
 
@@ -37,7 +46,7 @@ function challengeLinkCardText(link) {
 function challengeLinkRunConfig(link) {
   if (link.mode === 'shift') return Object.assign({}, link.runConfig, { violence: link.payload.k === 1 });
   const config = Object.assign({}, link.runConfig);
-  if (link.practice) config.practice = true;
+  if (currentChallengeIds(Date.now())[link.mode] !== config.challengeId) config.practice = true;
   return config;
 }
 

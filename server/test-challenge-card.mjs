@@ -24,6 +24,7 @@ function loadCard() {
   vm.runInContext(`${extractTopLevel(runSource, 'RUN_THOUSANDS_SEPARATORS')}\n${extractTopLevel(runSource, 'formatRunScore')}`, context);
   vm.runInContext(readSource('challenges/challenge-cards.js'), context);
   vm.runInContext(extractTopLevel(readSource('challenges/challenge-panel.js'), 'challengeRunConfig'), context);
+  vm.runInContext(extractTopLevel(readSource('ui/public-games.js'), 'publicGameSizeKey'), context);
   vm.runInContext(`
     var pendingChallengeLink = null;
     var playerName = '';
@@ -51,27 +52,37 @@ const setLang = lang => vm.runInContext(`LANG = '${lang}'`, context);
 const decodeInto = (name, payload) => vm.runInContext(`${name} = decodeChallengeLink(${JSON.stringify(b64url(payload))}, ${NOW_MS}).link`, context);
 const cardText = name => evaluate(`challengeLinkCardText(${name})`);
 
-vm.runInContext('var shiftOn, shiftOff, dailyNow, dailyEnded;', context);
+const weeklyNowId = evaluate(`currentChallengeIds(${NOW_MS}).weekly`);
+vm.runInContext('var shiftOn, shiftOff, dailyNow, dailyEnded, weeklyNow;', context);
 decodeInto('shiftOn', { v: 1, m: 'shift', j: 'pizza', r: 'K7XR2D', k: 1, s: 4320, p: 'Enrico' });
-decodeInto('shiftOff', { v: 1, m: 'shift', j: 'taxi', r: 'K7XR2D', k: 0, s: 999, p: 'Ada' });
+decodeInto('shiftOff', { v: 1, m: 'shift', j: 'taxi', r: 'GABCDE', k: 0, s: 999, p: 'Ada' });
 decodeInto('dailyNow', { v: 1, m: 'daily', c: 'daily:2026-12-04', s: 4320, p: 'Enrico' });
 decodeInto('dailyEnded', { v: 1, m: 'daily', c: 'daily:2026-12-01', s: 4320, p: 'Enrico' });
-ok(evaluate('[shiftOn, shiftOff, dailyNow, dailyEnded].every(Boolean)'), 'all four fixture links decode');
+decodeInto('weeklyNow', { v: 1, m: 'weekly', c: weeklyNowId, s: 12000, p: 'Enrico' });
+ok(evaluate('[shiftOn, shiftOff, dailyNow, dailyEnded, weeklyNow].every(Boolean)'), 'all five fixture links decode');
+vm.runInContext(`var realChallengeIds = currentChallengeIds; var acceptNowMs = ${NOW_MS}; currentChallengeIds = () => realChallengeIds(acceptNowMs);`, context);
 
 console.log('Card text (en)');
 setLang('en');
 const shiftText = cardText('shiftOn');
 ok(shiftText.who === 'Enrico challenges you', `who names the sender (${shiftText.who})`);
 ok(shiftText.what === 'Beat 4,320 in a 🍕 Pizza shift', `what shows score with separators, glyph and job (${shiftText.what})`);
-ok(shiftText.rules === '5 min · with weapons', `shift rules show minutes and violence on (${shiftText.rules})`);
+ok(shiftText.rules === '5 min · small city · with weapons', `shift rules show minutes, city size of the room and violence on (${shiftText.rules})`);
 ok(shiftText.practiceNote === '', 'shift has no practice note');
 const shiftOffText = cardText('shiftOff');
-ok(shiftOffText.rules === '5 min · no weapons' && shiftOffText.what === 'Beat 999 in a 🚕 Taxi shift', `violence off and small score (${shiftOffText.rules} / ${shiftOffText.what})`);
+ok(shiftOffText.rules === '5 min · large city · no weapons' && shiftOffText.what === 'Beat 999 in a 🚕 Taxi shift', `G room is a large city, violence off, small score (${shiftOffText.rules} / ${shiftOffText.what})`);
+vm.runInContext('var savedSizeKey = publicGameSizeKey; publicGameSizeKey = undefined;', context);
+ok(cardText('shiftOn').rules === '5 min · with weapons', 'no size helper: the city part is dropped, never "undefined"');
+vm.runInContext('publicGameSizeKey = savedSizeKey;', context);
 const dailyText = cardText('dailyNow');
 const dailyJob = evaluate('challengeLinkJobLabel(challengeById("daily:2026-12-04").job)');
 ok(dailyText.what.startsWith('Beat 4,320 in the ' + dailyJob + ' daily challenge of '), `current daily what names job and period (${dailyText.what})`);
-ok(/^\d+ min · small city · Mutators?: .+/.test(dailyText.rules), `daily rules show minutes, city and mutators (${dailyText.rules})`);
+ok(/^\d+ min · Small city · Mutators?: .+/.test(dailyText.rules), `daily rules show minutes, city and mutators (${dailyText.rules})`);
 ok(dailyText.practiceNote === '', 'current daily has no practice note');
+const weeklyText = cardText('weeklyNow');
+const weeklyJob = evaluate(`challengeLinkJobLabel(challengeById(${JSON.stringify(weeklyNowId)}).job)`);
+ok(weeklyText.what === `Beat 12,000 in the ${weeklyJob} weekly challenge, Week ${Number(weeklyNowId.slice(-2))}`, `current weekly what names job and week (${weeklyText.what})`);
+ok(/^\d+ min · Medium city · Mutators?: .+/.test(weeklyText.rules) && weeklyText.practiceNote === '', `weekly rules show the medium city, no practice note (${weeklyText.rules})`);
 const endedText = cardText('dailyEnded');
 ok(endedText.practiceNote === 'This challenge has ended: practice only, not ranked', 'ended daily shows the practice note');
 ok(!Object.values(endedText).some(value => /[<>]/.test(value)), 'card strings carry no markup');
@@ -80,6 +91,7 @@ console.log('Card text (it)');
 setLang('it');
 const shiftTextIt = cardText('shiftOn');
 ok(shiftTextIt.who === 'Enrico ti sfida' && shiftTextIt.what === 'Batti 4.320 in una partita 🍕 Pizza contro il tempo', `italian card (${shiftTextIt.who} / ${shiftTextIt.what})`);
+ok(shiftTextIt.rules === '5 min · città piccola · con armi', `italian shift rules (${shiftTextIt.rules})`);
 ok(cardText('dailyEnded').practiceNote.length > 0, 'italian practice note present');
 setLang('en');
 
@@ -97,6 +109,12 @@ ok(Object.keys(challengeShape).every(key => JSON.stringify(dailyConfig[key]) ===
 const endedConfig = evaluate('challengeLinkRunConfig(dailyEnded)');
 ok(endedConfig.practice === true && endedConfig.target.from === 'Enrico', 'ended daily config is practice and keeps the target');
 ok(evaluate('dailyEnded.practice === true && !("practice" in dailyEnded.runConfig)'), 'the decoded link is not mutated');
+const weeklyConfig = evaluate('challengeLinkRunConfig(weeklyNow)');
+ok(weeklyConfig.mode === 'weekly' && weeklyConfig.challengeId === weeklyNowId && !('practice' in weeklyConfig) && weeklyConfig.target.score === 12000, 'current weekly config is ranked and keeps the target');
+vm.runInContext(`acceptNowMs = ${NOW_MS} + 2 * 86400000`, context);
+const lateDailyConfig = evaluate('challengeLinkRunConfig(dailyNow)');
+ok(evaluate('dailyNow.practice') === false && lateDailyConfig.practice === true, 'a daily that ended between boot and Accept launches as practice');
+vm.runInContext(`acceptNowMs = ${NOW_MS}`, context);
 
 console.log('Routing and actions');
 const resetCalls = () => vm.runInContext('calls = []', context);
