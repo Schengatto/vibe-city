@@ -3,8 +3,7 @@ const CHALLENGE_SHARE_LABEL_KEYS = { share: 'shift.share', sendBack: 'ch.sendBac
 
 function hasChallengeShareMutators(config) {
   const mutators = config && config.mutators;
-  if (!mutators) return false;
-  return Array.isArray(mutators) ? mutators.length > 0 : Object.keys(mutators).length > 0;
+  return Array.isArray(mutators) && mutators.length > 0;
 }
 
 function isShareableChallengeScore(score) {
