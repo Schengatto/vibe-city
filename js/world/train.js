@@ -1,5 +1,5 @@
 // VIBE CITY · js/world/train.js — ring railway and looping train.
-// The track is a closed loop inside the outer ring road (railPointAt in city.js): it
+// The track is a closed loop inside the outer ring road (railPointAt in city-rail.js): it
 // depends only on the room code, like all generation, so host, guests and the
 // authoritative server see the same line. One train runs around it without stopping:
 // traffic stops at the level crossings while it is near (except patrol cars mid-chase),

@@ -41,7 +41,7 @@ File coinvolti:
 Spostare la **simulazione** sul server: un'unica città autoritativa, i client
 mandano input e disegnano gli snapshot (con prediction sul proprio player). È ciò
 che elimina davvero il **disallineamento** e i **veicoli invisibili**. La sim
-(`city.js`, `entities.js`, `gameplay-*.js`, `army.js`, `missions.js`) è già quasi
+(`city-*.js`, `entities.js`, `gameplay-*.js`, `army.js`, `missions.js`) è già quasi
 headless: quasi nessuna dipendenza dai global del browser. Vedi la roadmap in fondo.
 
 ## Fase 3 — Host giocatore
@@ -381,7 +381,7 @@ Test: `node server/test-leaderboard.mjs` (nella catena di `npm test` in `server/
 ## Roadmap Fase 2 (server autoritativo)
 
 1. **Isolare la simulazione headless.** Estrarre da `core.js` gli util puri
-   (RNG seedato, `clamp`, `dist`, `angDiff`) e far girare `city.js` +
+   (RNG seedato, `clamp`, `dist`, `angDiff`) e far girare `city-*.js` +
    `entities.js` + gli `update*` di `gameplay-*.js`/`army.js`/`missions.js` in Node
    senza `canvas`/DOM/audio, stubbando le funzioni di presentazione (`sfx.*`,
    `spawnMuzzle/Blood/…`, `update*` della HUD) con no-op o eventi.

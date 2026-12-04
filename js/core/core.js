@@ -23,7 +23,7 @@ const clamp = (v, a, b) => v < a ? a : (v > b ? b : v);
 
 // ---------- Seedable RNG: the city is generated from the room code ----------
 // In multiplayer everyone must see the SAME city, so rnd/rndi draw from a
-// generator seeded with the room code (ROOM_CODE): generation in city.js (roads,
+// generator seeded with the room code (ROOM_CODE): generation in the city-* files (roads,
 // landmarks, military base) is then identical for host and guests. The code comes
 // from the invite link (#room=XXXXXX) or is minted here.
 function hashStr(s) {
@@ -50,7 +50,7 @@ const ROOM_FROM_URL = (() => {
 })();
 const ROOM_CODE = ROOM_FROM_URL || (() => {
   const A = 'ABCDEFGHJKMNPQRSTUVWXYZ23456789';        // no ambiguous glyphs (0/O, 1/I/L)
-  // The 1st letter encodes map size (P/M/G, see city.js). Anonymous rooms
+  // The 1st letter encodes map size (P/M/G, see city-layout.js). Anonymous rooms
   // (single-player, no host) skip those letters so they stay Small.
   const A1 = A.replace(/[PMG]/g, '');
   let c = A1[Math.floor(Math.random() * A1.length)];
@@ -64,8 +64,8 @@ const fxRandom = makeRandomStream(hashStr(ROOM_CODE + ':FX'));
 // ---------- Violence filter: needed BEFORE the city is generated ----------
 // With violence off (SINGLE-PLAYER only) the city is peaceful and has NO military
 // zone: no barracks, no tanks, ordinary blocks where the base would be (see
-// pickArmyIsland in city.js). The choice must therefore be read BEFORE generating,
-// and city.js already runs at load time — so we pull it from localStorage, where the
+// pickArmyIsland in city-army-island.js). The choice must therefore be read BEFORE generating,
+// and the city-* files already run at load time — so we pull it from localStorage, where the
 // new-game panel just wrote it alongside the map code (spIntent in ui-sp-setup.js), or from
 // the save, which remembers its own game's filter (save.js). Comparing against the
 // URL code is essential: in MULTIPLAYER violence is always on, so guests and host

@@ -3,6 +3,7 @@ import path from 'node:path';
 import vm from 'node:vm';
 import { fileURLToPath } from 'node:url';
 import { loadCity } from './arena-test-kit.mjs';
+import { readCitySource } from './render-test-kit.mjs';
 
 const rootDir = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const readSource = name => fs.readFileSync(path.join(rootDir, name), 'utf8');
@@ -144,19 +145,19 @@ const bundleRun = loadCity('PLAT01').run;
 ok(bundleRun('typeof arenaStaticErrors') === 'function' && bundleRun('typeof decodeArenaGlobal') === 'function', 'bundle exposes the arena codec');
 ok(bundleRun('LM_DEFS.length') === 7 && bundleRun('MAP_DIMS.G.join()') === '368,368', 'LM_DEFS and MAP_DIMS live in the bundle');
 ok(bundleRun('MAP_W') === 184, 'room-code city still sized from MAP_DIMS');
-const cityLines = readSource('js/world/city.js');
-ok(!/const MAP_DIMS\b|const LM_DEFS\b/.test(cityLines), 'city.js no longer declares MAP_DIMS or LM_DEFS');
+const cityLines = readCitySource();
+ok(!/const MAP_DIMS\b|const LM_DEFS\b/.test(cityLines), 'the city-* files do not declare MAP_DIMS or LM_DEFS');
 const arenaSource = readSource('js/arena/arena-def.js') + readSource('js/arena/arena-rules.js');
 ok(!/\b(random|hashStr|ROOM_CODE)\b/.test(arenaSource), 'arena codec files reference no city globals');
 const indexHtml = readSource('index.html');
 const scriptIndex = name => indexHtml.indexOf(`<script src="js/${name}"></script>`);
-const arenaLoadOrder = ['arena/arena-def.js', 'arena/arena-rules.js', 'arena/arena-city.js', 'arena/arena-check.js', 'world/city.js'];
+const arenaLoadOrder = ['arena/arena-def.js', 'arena/arena-rules.js', 'arena/arena-city.js', 'arena/arena-check.js', 'world/city-layout.js'];
 const scriptTags = arenaLoadOrder.map(name => `  <script src="js/${name}"></script>`).join('\n');
-ok(indexHtml.replace(/\r\n/g, '\n').includes(scriptTags) && scriptIndex('core/i18n.js') < scriptIndex('arena/arena-def.js'), 'index.html loads the arena files in order right before city.js');
+ok(indexHtml.replace(/\r\n/g, '\n').includes(scriptTags) && scriptIndex('core/i18n.js') < scriptIndex('arena/arena-def.js'), 'index.html loads the arena files in order right before city-layout.js');
 const filesLine = /\['core\/dmath\.js'[^\]]*\]/;
 const listedOrder = ["'core/i18n.js'", ...arenaLoadOrder.map(name => `'${name}'`)].join(', ');
 for (const file of ['server/sim-runtime.js', 'js/sim-worker.js']) {
-  ok(readSource(file).match(filesLine)[0].includes(listedOrder), file + ' lists the arena files in order between i18n.js and city.js');
+  ok(readSource(file).match(filesLine)[0].includes(listedOrder), file + ' lists the arena files in order between i18n.js and city-layout.js');
 }
 
 console.log(`\n${pass} passed, ${fail} failed`);
