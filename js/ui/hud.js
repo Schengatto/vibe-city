@@ -4,7 +4,7 @@ const CAR_BUTTON_HIDE_DELAY_MS = 300;
 function nearestEnterableCar(carList, x, y, radius) {
   let nearest = null, nearestDistance = radius;
   for (const car of carList) {
-    if (car.driver) continue;
+    if (car.driver && car.driver !== 'net') continue;
     const distance = dist(car.x, car.y, x, y);
     if (distance < nearestDistance) { nearestDistance = distance; nearest = car; }
   }

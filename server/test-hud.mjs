@@ -73,6 +73,10 @@ const carAt = (x, extra = {}) => ({ x, y: 0, driver: null, ...extra });
   const taken = carAt(10, { driver: 'npc' });
   ok(hud.nearestEnterableCar([taken, far], 0, 0, 52) === far, 'driven car is skipped for the next free one');
   ok(hud.nearestEnterableCar([], 0, 0, 52) === null, 'empty list gives null');
+  const networkedWorldCar = carAt(10, { driver: 'net' });
+  ok(hud.nearestEnterableCar([networkedWorldCar, far], 0, 0, 52) === networkedWorldCar, 'multiplayer world car (driver net) is enterable');
+  const ownCar = carAt(10, { driver: 'player' });
+  ok(hud.nearestEnterableCar([ownCar, far], 0, 0, 52) === far, 'the car the player already drives is skipped');
 }
 
 ok(hud.isEmergencyVehicle({ wasPolice: true }) === true, 'former police car is emergency');
