@@ -28,7 +28,7 @@ function challengeLinkDefinitionDetails(link) {
   return {
     what: t(link.describe.titleKey, { job: challengeLinkJobLabel(definition.job), period: challengePeriodLabel(definition) }),
     rules: t('ch.rulesChallenge', {
-      minutes: definition.minutes, city: t('chal.city.' + link.mode), mutators: challengeMutatorsText(definition),
+      minutes: definition.minutes, city: t('chal.city.' + link.mode).toLowerCase(), mutators: challengeMutatorsText(definition),
     }),
   };
 }
