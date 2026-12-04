@@ -61,6 +61,7 @@ function renderRunMutators(mutatorIds) {
 
 function runResultNote(result) {
   if (!result.complete) return t('result.quitNote');
+  if (runConfig.challengeId) return '';
   return hasRunMutators() ? t('result.mutatorsNote') : '';
 }
 

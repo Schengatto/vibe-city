@@ -1,4 +1,3 @@
-// VIBE CITY · js/core/storage-move.js — storage prefix migration and legacy-host handoff.
 const STORAGE_PREFIX = 'vibeCity.';
 const LEGACY_STORAGE_PREFIX = 'libreCity.';
 const LEGACY_HOST = 'libre-city.schengatto.com';
@@ -71,6 +70,7 @@ const IMPORT_VALIDATORS = {
   [STORAGE_PREFIX + 'careerXp']: isImportedCareerXp,
   [STORAGE_PREFIX + 'achievements']: value => typeof achSanitizeImport === 'function' && achSanitizeImport(value) !== null,
   [STORAGE_PREFIX + 'survivalBest']: isValidSurvivalBest,
+  [STORAGE_PREFIX + 'dailyBests']: value => typeof isImportedDailyBests === 'function' && isImportedDailyBests(value),
 };
 
 function validatedImportText(key, text) {
