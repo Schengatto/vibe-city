@@ -490,6 +490,15 @@
   #challengePanel .chal-play:disabled { filter:grayscale(1); opacity:.5; cursor:not-allowed; }
   #challengePanel .chal-note { display:flex; align-items:center; gap:12px; font-size:14px; color:var(--menu-text-2); }
   #challengePanel .chal-note button { text-decoration:underline; color:var(--menu-gold); }
+  #challengeLinkPanel { position:relative; margin-top:24px; display:flex; flex-direction:column; gap:16px;
+    width:min(560px,100%); min-width:0; padding:24px; }
+  #challengeLinkPanel .chal-card { display:grid; gap:8px; padding:16px; border-radius:var(--menu-r-card); border:1px solid var(--menu-line);
+    background:var(--menu-ink-900); overflow-wrap:anywhere; }
+  #challengeLinkPanel .chal-kind { font-weight:500; font-size:15px; color:var(--menu-gold); }
+  #challengeLinkPanel .chal-rules { font-weight:500; font-size:17px; }
+  #challengeLinkPanel .chal-muts { font-size:14px; color:var(--menu-text-2); }
+  #challengeLinkPanel .chal-link-actions { display:flex; gap:12px; flex-wrap:wrap; margin-top:8px; }
+  #challengeLinkPanel .chal-link-actions button { flex:1; min-width:140px; }
   #survPanel { position:relative; margin-top:24px; display:flex; flex-direction:column; gap:20px;
     width:min(560px,100%); min-width:0; padding:24px; }
   #survPanel .surv-rules { display:grid; gap:8px; padding:16px; border-radius:var(--menu-r-card); border:1px solid var(--menu-line);
@@ -1658,6 +1667,23 @@
       <div id="challengeList" class="chal-list"></div>
     </div>
 
+    <div id="challengeLinkPanel" class="menu-screen hidden">
+      <header class="scr-head">
+        <button id="challengeLinkBack" class="back-arrow" data-i18n-aria="common.back" aria-label="Indietro"><svg class="ico" aria-hidden="true"><use href="#ph-arrow-left"></use></svg></button>
+        <h2 data-i18n="ch.cardTitle">⚔️ Sfida</h2>
+      </header>
+      <div class="chal-card">
+        <p id="challengeLinkWho" class="chal-kind"></p>
+        <p id="challengeLinkWhat" class="chal-rules"></p>
+        <p id="challengeLinkRules" class="chal-muts"></p>
+        <p id="challengeLinkPractice" class="chal-muts hidden"></p>
+        <div class="chal-link-actions">
+          <button id="challengeLinkAccept" type="button" class="btn-gold" data-i18n="ch.accept">Accetta</button>
+          <button id="challengeLinkNotNow" type="button" class="btn-ghost" data-i18n="ch.notNow">Non ora</button>
+        </div>
+      </div>
+    </div>
+
     <div id="shiftPanel" class="menu-screen hidden">
       <header class="scr-head">
         <button id="shiftBack" class="back-arrow" data-i18n-aria="common.back" aria-label="Indietro"><svg class="ico" aria-hidden="true"><use href="#ph-arrow-left"></use></svg></button>
@@ -2252,6 +2278,7 @@
   <script src="js/ui/rank.js"></script>
   <script src="js/missions/career.js"></script>
   <script src="js/challenges/challenge-link.js"></script>
+  <script src="js/challenges/challenge-link-card.js"></script>
   <script src="js/challenges/challenge-run.js"></script>
   <script src="js/ui/boards-ui.js"></script>
   <script src="js/challenges/challenge-panel.js"></script>

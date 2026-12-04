@@ -55,6 +55,7 @@ else if (_joinIntent && _joinIntent.auto && ROOM_FROM_URL === _joinIntent.code &
     startMatch();
   });
 }
+else if (pendingChallengeLink) routeToChallengeLink();
 else if (ROOM_FROM_URL) showJoinPanel();
 else if (playerName) showMenu();
 else { showPanel('namePanel'); if (nameInput) nameInput.focus(); }

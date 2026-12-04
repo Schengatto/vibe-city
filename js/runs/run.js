@@ -25,7 +25,7 @@ function startRunRecording() {
 }
 
 function launchRun(config) {
-  store.set('spIntent', { code: config.roomCode, mins: config.minutes || 0, violence: true, name: playerName, runConfig: config });
+  store.set('spIntent', { code: config.roomCode, mins: config.minutes || 0, violence: config.violence !== false, name: playerName, runConfig: config });
   location.hash = 'room=' + config.roomCode;
   location.reload();
 }
