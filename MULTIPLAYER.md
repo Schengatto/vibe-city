@@ -31,7 +31,8 @@ File coinvolti:
 
 | File | Ruolo |
 |------|-------|
-| `server/index.js` | Server WebSocket: stanze, relay, orologio, riaggancio |
+| `server/index.js` | Avvio del server: ordine di caricamento dei moduli, `listen`, spegnimento |
+| `server/room-*.js`, `server/host-*.js`, `server/socket-servers.js`, `server/http-server.js` | Server WebSocket: stanze, coda, relay, host mode, orologio, riaggancio |
 | `server/test.mjs` | Smoke test del protocollo (`npm test` in `server/`) |
 | `js/net-*.js` | Client: crea/entra, ghost, PvP, ladder, riaggancio automatico |
 | `index.html` | `<meta name="vc-server">` con l'URL del server |

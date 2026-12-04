@@ -136,10 +136,10 @@ ok(Object.getPrototypeOf(decodedHostile) === Object.prototype && !Object.prototy
 const nestedHostile = snapshotDecode(snapshotEncode(JSON.parse('{"a":[{"__proto__":{"polluted":2},"b":1}]}')));
 ok(nestedHostile.a[0].b === 1 && ({}).polluted === undefined && nestedHostile.a[0].polluted === undefined, 'nested __proto__ is discarded too');
 
-const serverHeaderSource = fs.readFileSync(path.join(JS_DIR, '..', 'server', 'index.js'), 'utf8').match(/^const SNAPSHOT_CODEC_HEADER = \[(0x[0-9A-Fa-f]+), (0x[0-9A-Fa-f]+)\];$/m);
+const serverHeaderSource = fs.readFileSync(path.join(JS_DIR, '..', 'server', 'server-config.js'), 'utf8').match(/^const SNAPSHOT_CODEC_HEADER = \[(0x[0-9A-Fa-f]+), (0x[0-9A-Fa-f]+)\];$/m);
 const encodedHeader = snapshotEncode({ t: 'w' });
 ok(!!serverHeaderSource && Number(serverHeaderSource[1]) === encodedHeader[0] && Number(serverHeaderSource[2]) === encodedHeader[1],
-  'the relay header in server/index.js equals the codec magic and version');
+  'the relay header in server/server-config.js equals the codec magic and version');
 
 console.log(`\n${pass} passed, ${fail} failed`);
 process.exit(fail ? 1 : 0);

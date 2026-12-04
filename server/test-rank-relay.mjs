@@ -15,7 +15,7 @@ const DISCONNECT_SETTLE_MS = 300;
 let pass = 0, fail = 0;
 const ok = (cond, msg) => { if (cond) { pass++; console.log('  OK ', msg); } else { fail++; console.log('  XX FAIL:', msg); } };
 
-const serverSource = read('server/index.js');
+const serverSource = `${read('server/server-config.js')}\n${read('server/player-fields.js')}`;
 const serverContext = vm.createContext({});
 vm.runInContext([
   extractTopLevel(serverSource, 'RANK_LEVEL_MAX'),

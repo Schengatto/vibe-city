@@ -524,9 +524,9 @@ try {
   closeAll([busyHost.ws, busyLink, pausedReader.ws]);
 
   console.log('stall check skips a lone player');
-  check(/room\.players\.size > 1 && hostStalled\(room\)/.test(fs.readFileSync(path.join(import.meta.dirname, 'index.js'), 'utf8')),
+  check(/room\.players\.size > 1 && hostStalled\(room\)/.test(fs.readFileSync(path.join(import.meta.dirname, 'host-election.js'), 'utf8')),
     'the stall check runs pickHost only with more than one player');
-  const serverSource = fs.readFileSync(path.join(import.meta.dirname, 'index.js'), 'utf8');
+  const serverSource = fs.readFileSync(path.join(import.meta.dirname, 'host-link.js'), 'utf8');
   const hostLinkMessageStart = serverSource.indexOf('function onHostLinkMessage(');
   const hostLinkMessageSource = serverSource.slice(hostLinkMessageStart, serverSource.indexOf('\nfunction ', hostLinkMessageStart + 1));
   const snapshotLineEnd = hostLinkMessageSource.indexOf('\n', hostLinkMessageSource.indexOf('if (isSnapshot)'));
