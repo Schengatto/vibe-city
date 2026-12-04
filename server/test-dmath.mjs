@@ -125,7 +125,7 @@ const source = fs.readFileSync(path.join(import.meta.dirname, '..', 'js', 'core/
 const mathMembers = new Set([...source.matchAll(/Math\.(\w+)/g)].map(match => match[1]));
 ok([...mathMembers].every(member => ['sqrt', 'floor', 'abs', 'PI'].includes(member)), `dmath.js uses only exact Math members (${[...mathMembers].join(', ')})`);
 const html = fs.readFileSync(path.join(import.meta.dirname, '..', 'index.html'), 'utf8');
-ok(/<script src="js\/dmath\.js"><\/script>\s*<script src="js\/core\.js"><\/script>/.test(html), 'index.html loads dmath.js right before core.js');
+ok(/<script src="js\/core\/dmath\.js"><\/script>\s*<script src="js\/core\/core\.js"><\/script>/.test(html), 'index.html loads dmath.js right before core.js');
 
 console.log(`\n${pass} passed, ${fail} failed`);
 if (fail) process.exit(1);

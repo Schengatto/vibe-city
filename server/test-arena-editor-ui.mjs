@@ -265,7 +265,7 @@ console.log('index.html and sources');
   const at = id => mpMarkup.indexOf('id="' + id + '"');
   ok(at('mpHostBtn') > 0 && at('mpHostBtn') < at('mpArenaEditBtn') && at('mpArenaEditBtn') < at('mpJoinCode'), '#mpArenaEditBtn sits between #mpHostBtn and #mpJoinCode');
   ok(/PANELS = \[[^\]]*'arenaEditorPanel'/.test(uiSource) && /<div id="arenaEditorPanel" class="menu-screen hidden">/.test(html), 'arenaEditorPanel is a menu screen in PANELS');
-  const scripts = [...html.matchAll(/<script src="js\/([\w-]+\.js)"><\/script>/g)].map(match => match[1]);
+  const scripts = [...html.matchAll(/<script src="js\/([\w/-]+\.js)"><\/script>/g)].map(match => match[1]);
   const stated = ['ui/ui.js', 'arena/arena-editor-state.js', 'arena/arena-editor-errors.js', 'arena/arena-editor-hit.js', 'arena/arena-preview.js', 'arena/arena-publish.js', 'arena/arena-editor-draw.js'];
   const statedInPlace = stated.every((name, index) => scripts[scripts.indexOf('ui/ui.js') + index] === name);
   const helpers = ['arena/arena-editor-session.js', 'arena/arena-editor-input.js', 'arena/arena-editor-controls.js'];

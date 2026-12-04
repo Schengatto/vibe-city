@@ -153,7 +153,7 @@ const scriptIndex = name => indexHtml.indexOf(`<script src="js/${name}"></script
 const arenaLoadOrder = ['arena/arena-def.js', 'arena/arena-rules.js', 'arena/arena-city.js', 'arena/arena-check.js', 'world/city.js'];
 const scriptTags = arenaLoadOrder.map(name => `  <script src="js/${name}"></script>`).join('\n');
 ok(indexHtml.replace(/\r\n/g, '\n').includes(scriptTags) && scriptIndex('core/i18n.js') < scriptIndex('arena/arena-def.js'), 'index.html loads the arena files in order right before city.js');
-const filesLine = /\['dmath\.js'[^\]]*\]/;
+const filesLine = /\['core\/dmath\.js'[^\]]*\]/;
 const listedOrder = ["'core/i18n.js'", ...arenaLoadOrder.map(name => `'${name}'`)].join(', ');
 for (const file of ['server/sim-runtime.js', 'js/sim-worker.js']) {
   ok(readSource(file).match(filesLine)[0].includes(listedOrder), file + ' lists the arena files in order between i18n.js and city.js');

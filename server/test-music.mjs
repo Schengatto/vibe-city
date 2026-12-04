@@ -146,7 +146,7 @@ console.log('4) wiring');
 {
   const html = fs.readFileSync(path.join(ROOT, 'index.html'), 'utf8');
   const ui = readSource('ui/ui.js');
-  const scripts = [...html.matchAll(/<script src="js\/([a-z-]+\.js)"><\/script>/g)].map(m => m[1]);
+  const scripts = [...html.matchAll(/<script src="js\/([a-z/-]+\.js)"><\/script>/g)].map(m => m[1]);
   ok(scripts.indexOf('audio/music.js') > scripts.indexOf('audio/audio.js') && scripts.indexOf('audio/music.js') < scripts.indexOf('ui/ui.js'), 'music.js loads after audio.js and before ui.js');
   const startScreen = html.slice(html.indexOf('<div id="start">'), html.indexOf('<div id="credits"'));
   ok(startScreen.includes('id="musicBtn"'), 'music button lives on the start screen');

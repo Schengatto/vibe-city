@@ -53,7 +53,7 @@ ok(/function ladderTimerScale\([^)]*\) \{\n  return TUNING\.jobTimerScale \*/.te
 const scriptOrder = file => indexHtml.indexOf(`<script src="js/${file}">`);
 ok(scriptOrder('runs/mutators.js') > scriptOrder('core/core.js') && scriptOrder('runs/mutators.js') < scriptOrder('core/i18n.js'), 'index.html loads mutators.js right after core.js');
 ok(runtime.SIM_FILES.indexOf('runs/mutators.js') === runtime.SIM_FILES.indexOf('core/core.js') + 1, 'SIM_FILES lists mutators.js right after core.js');
-ok(/SIM_SCRIPT_FILES = \['dmath\.js', 'core\.js', 'mutators\.js'/.test(readSource('sim-worker.js')), 'sim-worker.js imports mutators.js right after core.js');
+ok(/SIM_SCRIPT_FILES = \['core\/dmath\.js', 'core\/core\.js', 'runs\/mutators\.js'/.test(readSource('sim-worker.js')), 'sim-worker.js imports mutators.js right after core.js');
 
 const mutatorIds = evaluate('MUTATOR_IDS');
 ok(JSON.stringify(mutatorIds) === JSON.stringify(['night', 'traffic2x', 'copsAggro', 'glassCars', 'tightClock', 'crowds']), 'MUTATOR_IDS lists the six mutators');

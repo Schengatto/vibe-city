@@ -317,7 +317,7 @@ const importValidatorsSource = fs.readFileSync(path.join(JS_DIR, 'core/import-va
 const indexHtml = fs.readFileSync(path.join(JS_DIR, '..', 'index.html'), 'utf8');
 ok(importValidatorsSource.includes('function isValidSurvivalBest(') && !storageMoveSource.includes('function isImportedShiftBest('), 'validators live in import-validators.js, not storage-move.js');
 ok(storageMoveSource.includes("[STORAGE_PREFIX + 'survivalBest']: isValidSurvivalBest,"), 'IMPORT_VALIDATORS lists survivalBest');
-ok(/<script src="js\/import-validators\.js"><\/script>\r?\n\s*<script src="js\/storage-move\.js"><\/script>/.test(indexHtml), 'index.html loads import-validators.js right before storage-move.js');
+ok(/<script src="js\/core\/import-validators\.js"><\/script>\r?\n\s*<script src="js\/core\/storage-move\.js"><\/script>/.test(indexHtml), 'index.html loads import-validators.js right before storage-move.js');
 ok(storageMoveSource.split('\n').length <= 181 && importValidatorsSource.split('\n').length <= 181, 'storage-move.js and import-validators.js stay within 180 lines');
 
 console.log('auto-boot');

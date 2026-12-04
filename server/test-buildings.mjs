@@ -120,7 +120,7 @@ ok(Array.isArray(tinyProps) && tinyProps.length === 0, 'planRoofProps su tetto 1
 const declarationPattern = /^(?:function|const|let|var|class)\s+([A-Za-z_$][\w$]*)/gm;
 const declaredIn = new Map();
 const indexHtml = fs.readFileSync(path.join(import.meta.dirname, '..', 'index.html'), 'utf8');
-const browserScripts = [...indexHtml.matchAll(/<script src="js\/([\w-]+\.js)">/g)].map(match => match[1]);
+const browserScripts = [...indexHtml.matchAll(/<script src="js\/([\w/-]+\.js)">/g)].map(match => match[1]);
 for (const file of browserScripts) {
   for (const match of readSource(file).matchAll(declarationPattern)) {
     if (!declaredIn.has(match[1])) declaredIn.set(match[1], []);

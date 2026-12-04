@@ -4,8 +4,8 @@ import runtime from './sim-runtime.js';
 import { readNetSource, readSource, extractTopLevel } from './render-test-kit.mjs';
 const { createRoomSim, JS_DIR } = runtime;
 const require = createRequire(import.meta.url);
-const { snapshotEncode, snapshotDecode } = require(JS_DIR + '/snapshot-codec.js');
-const { snapshotDeltaEncode, snapshotDeltaSplitEvents } = require(JS_DIR + '/snapshot-delta.js');
+const { snapshotEncode, snapshotDecode } = require(JS_DIR + '/net/snapshot-codec.js');
+const { snapshotDeltaEncode, snapshotDeltaSplitEvents } = require(JS_DIR + '/net/snapshot-delta.js');
 
 let pass = 0, fail = 0;
 const ok = (cond, msg) => { if (cond) { pass++; console.log('  OK ', msg); } else { fail++; console.log('  XX FAIL:', msg); } };
