@@ -106,7 +106,7 @@ ok(run(`toastElement.style.top`) === '8px', 'empty band and no #toast keep the c
 console.log('wiring');
 const html = fs.readFileSync(path.join(JS_DIR, '..', 'index.html'), 'utf8');
 const scriptAt = file => html.indexOf(`<script src="js/${file}"></script>`);
-ok(scriptAt('achievements/achievements-toast.js') > scriptAt('achievements/achievements-run.js') && scriptAt('achievements/achievements-toast.js') < scriptAt('ui/ui.js'), 'achievements-toast.js loads after the glue and before ui.js');
+ok(scriptAt('achievements/achievements-toast.js') > scriptAt('achievements/achievements-run.js') && scriptAt('achievements/achievements-toast.js') < scriptAt('ui/ui-hud.js'), 'achievements-toast.js loads after the glue and before ui-*.js');
 ok(/<div id="achToast"[^>]*>\s*<div class="ach-toast-head" data-i18n="ach\.toast">/.test(html), '#achToast card markup with the ach.toast header');
 const toastCss = html.slice(html.indexOf('#achToast {'), html.indexOf('}', html.indexOf('#achToast {')));
 ok(toastCss.includes('pointer-events:none') && /transform \.2s/.test(toastCss), 'card does not block input and slides in over 200 ms');

@@ -1,7 +1,7 @@
 import fs from 'node:fs';
 import vm from 'node:vm';
 import assert from 'node:assert/strict';
-import { readNetSource, readSource, readRenderSource, readGameplaySource } from './render-test-kit.mjs';
+import { readUiSource, readNetSource, readSource, readRenderSource, readGameplaySource } from './render-test-kit.mjs';
 
 let pass = 0, fail = 0;
 const ok = (cond, msg) => { if (cond) { pass++; console.log('  OK ', msg); } else { fail++; console.log('  XX FAIL:', msg); } };
@@ -45,7 +45,7 @@ const gameplay = readGameplaySource();
 const updateBody = gameplay.slice(gameplay.search(/^function update\(\) \{/m));
 ok(updateBody.indexOf('matchElapsedFrames++') > 0 && updateBody.indexOf('matchElapsedFrames++') < updateBody.indexOf('gameMinutes > 0'), 'update increments matchElapsedFrames before the timed branch');
 
-const ui = readSource('ui/ui.js');
+const ui = readUiSource();
 const startMatchBody = ui.slice(ui.search(/^function startMatch\(/m));
 const freshMatchBranch = startMatchBody.slice(startMatchBody.indexOf('if (!resume) {'), startMatchBody.indexOf('\n  }\n'));
 ok(startMatchBody.indexOf('if (!resume) {') > 0 && /matchElapsedFrames = 0;/.test(freshMatchBranch), 'startMatch resets matchElapsedFrames only in the fresh-match branch');
@@ -293,8 +293,8 @@ const hasRotatedBlit = recording => {
   const sourceDirectory = new URL('../js/', import.meta.url);
   ok(fs.readdirSync(sourceDirectory, { recursive: true }).filter(file => file.endsWith('.js')).every(file => !/store\.(get|set)\('dayNight'/.test(fs.readFileSync(new URL(file, sourceDirectory), 'utf8'))), 'no code reads or writes the dayNight store key');
 
-  const ui = readSource('ui/ui.js');
-  const spGoBody = ui.slice(ui.indexOf("onClick('spGo'"), ui.indexOf('// ---- Panel navigation'));
+  const ui = readUiSource();
+  const spGoBody = ui.slice(ui.indexOf("onClick('spGo'"), ui.indexOf('function onClick('));
   ok(spGoBody.includes("$('#spDayNight')") && /store\.set\('spIntent', \{[^}]*\bdayNight\b/.test(spGoBody), 'spGo stores the day/night pick in spIntent');
   const spIntentBranch = ui.slice(ui.indexOf('if (_spIntent && ROOM_FROM_URL'));
   const applyIndex = spIntentBranch.indexOf('dayNightOn = _spIntent.dayNight !== false;');

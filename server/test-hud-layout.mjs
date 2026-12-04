@@ -1,12 +1,12 @@
 import vm from 'node:vm';
-import { readSource, readRenderSource } from './render-test-kit.mjs';
+import { readUiSource, readSource, readRenderSource } from './render-test-kit.mjs';
 
 let pass = 0, fail = 0;
 const ok = (cond, msg) => { if (cond) { pass++; console.log('  OK ', msg); } else { fail++; console.log('  XX FAIL:', msg); } };
 
 const html = readSource('../index.html');
 const renderSource = readRenderSource();
-const uiSource = readSource('ui/ui.js');
+const uiSource = readUiSource();
 const raceSource = readSource('race/race-hud.js');
 const inputSource = readSource('ui/input.js');
 const i18nSource = readSource('core/i18n.js');
@@ -64,7 +64,7 @@ const context = {
 };
 vm.createContext(context);
 const band = vm.runInContext(
-  uiSource.slice(uiSource.indexOf('const missionLineEl'), uiSource.indexOf('// ---- Pause')) +
+  uiSource.slice(uiSource.indexOf('const missionLineEl'), uiSource.indexOf('function togglePause(')) +
   '\n({ setMissionLine, hudBandBottom });',
   context
 );

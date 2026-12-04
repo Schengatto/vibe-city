@@ -1,7 +1,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import vm from 'node:vm';
-import { readSource } from './render-test-kit.mjs';
+import { readUiSource, readSource } from './render-test-kit.mjs';
 
 let pass = 0, fail = 0;
 const ok = (cond, msg) => { if (cond) { pass++; console.log('  OK ', msg); } else { fail++; console.log('  XX FAIL:', msg); } };
@@ -47,7 +47,7 @@ console.log('5) rooms url');
 ok(helpers.publicRoomsUrl('wss://vibecity.example/') === 'https://vibecity.example/rooms', 'wss with trailing slash');
 ok(helpers.publicRoomsUrl('ws://localhost:8787') === 'http://localhost:8787/rooms', 'ws with port');
 
-const uiSource = readSource('ui/ui.js');
+const uiSource = readUiSource();
 const indexHtml = fs.readFileSync(path.join(import.meta.dirname, '..', 'index.html'), 'utf8');
 const functionSource = name => {
   const start = uiSource.indexOf(`function ${name}(`);

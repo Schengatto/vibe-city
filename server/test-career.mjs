@@ -2,6 +2,7 @@ import vm from 'node:vm';
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { readUiSource } from './render-test-kit.mjs';
 
 const here = path.dirname(fileURLToPath(import.meta.url));
 const root = path.resolve(here, '..');
@@ -115,12 +116,12 @@ ok(run(`awardMatchXp(${validMatch})`).gained === run(`xpForMatch(${validMatch})`
 console.log('8) code guards');
 const indexHtml = read('index.html');
 const careerTag = indexHtml.indexOf('<script src="js/missions/career.js"></script>');
-ok(careerTag > indexHtml.indexOf('<script src="js/ui/rank.js"></script>') && careerTag < indexHtml.indexOf('<script src="js/ui/ui.js"></script>'), 'index.html loads career.js after rank.js and before ui.js');
+ok(careerTag > indexHtml.indexOf('<script src="js/ui/rank.js"></script>') && careerTag < indexHtml.indexOf('<script src="js/ui/ui-hud.js"></script>'), 'index.html loads career.js after rank.js and before ui-*.js');
 ok(!read('server/sim-runtime.js').includes('missions/career.js'), 'sim-runtime.js does not bundle career.js');
 ok(!read('js/sim-worker.js').includes('missions/career.js'), 'sim-worker.js does not load career.js');
-const ui = read('js/ui/ui.js');
-const endGameBody = ui.slice(ui.indexOf('function endGame('), ui.indexOf('// ---- Starting a match'));
-ok(endGameBody.includes('awardMatchXp({ reason, playedFrames: matchElapsedFrames, place: my, players: rows.length, kills: net.kills })'), 'ui.js endGame awards match xp in multiplayer');
+const ui = readUiSource();
+const endGameBody = ui.slice(ui.indexOf('function endGame('), ui.indexOf('function startMatch('));
+ok(endGameBody.includes('awardMatchXp({ reason, playedFrames: matchElapsedFrames, place: my, players: rows.length, kills: net.kills })'), 'ui-*.js endGame awards match xp in multiplayer');
 
 console.log(`\n${pass} passed, ${fail} failed`);
 process.exit(fail ? 1 : 0);

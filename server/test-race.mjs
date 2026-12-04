@@ -1,7 +1,7 @@
 import vm from 'node:vm';
 import fs from 'node:fs';
 import path from 'node:path';
-import { readSource, readRenderSource, readGameplaySource, extractTopLevel } from './render-test-kit.mjs';
+import { readUiSource, readSource, readRenderSource, readGameplaySource, extractTopLevel } from './render-test-kit.mjs';
 
 const RACE_SCRIPTS = ['race/race-store.js', 'race/race-ghosts.js', 'race/race-world.js', 'race/race-hud.js', 'race/race.js', 'race/race-panel.js'];
 let pass = 0, fail = 0;
@@ -190,7 +190,7 @@ ok(!i18nSource.includes("'race.city."), 'no race.city.* key remains');
 ok(positionKeys.every(key => i18nSource.split(`'${key}':`).length === 3) && !i18nSource.includes("'race.rival."), 'race.position, race.stat.position and race.ghost.rank exist in it and en; no rival name is left');
 const html = readSource('../index.html');
 ok(html.indexOf('js/race/race-track.js') < html.indexOf('js/race/race.js') && html.indexOf('js/runs/run.js') < html.indexOf('js/race/race.js')
-  && html.indexOf('js/missions/shift.js') < html.indexOf('js/race/race.js') && html.indexOf('js/race/race.js') < html.indexOf('js/ui/ui.js'), 'index.html loads race.js after race-track, run and shift, before ui');
+  && html.indexOf('js/missions/shift.js') < html.indexOf('js/race/race.js') && html.indexOf('js/race/race.js') < html.indexOf('js/ui/ui-hud.js'), 'index.html loads race.js after race-track, run and shift, before ui');
 ok(html.includes('<script src="js/race/ghost.js"></script>') && html.indexOf('js/race/ghost.js') < html.indexOf('js/race/race.js'), 'index.html loads ghost.js before race.js');
 ok(html.indexOf('js/race/race-track.js') < html.indexOf('js/core/storage-move.js'),'index.html loads race-track.js before storage-move.js so imported race bests validate against the catalogue');
 ok(!html.includes('id="raceCities"') && html.includes('.raceDetail'), 'no city tabs; the race detail line has its muted style');
@@ -200,7 +200,7 @@ ok(i18nSource.split("'race.rankWorld':").length === 3 && !i18nSource.includes("'
 const simRuntime = fs.readFileSync(path.join(import.meta.dirname, 'sim-runtime.js'), 'utf8');
 ok(RACE_SCRIPTS.every(file => !simRuntime.includes(`'${file}'`)), 'the race scripts stay out of SIM_FILES');
 ok(RACE_SCRIPTS.every((file, index) => html.indexOf(`js/${file}`) > html.indexOf('js/race/ghost.js') && (index === 0 || html.indexOf(`js/${file}`) > html.indexOf(`js/${RACE_SCRIPTS[index - 1]}`))) && !html.includes('race-rival'), 'index.html loads the race scripts in order after ghost.js and no rival script');
-const uiSource = readSource('ui/ui.js');
+const uiSource = readUiSource();
 ok(uiSource.includes("'racePanel'") && uiSource.includes("$('#raceBtn'); if (raceButton) raceButton.classList.toggle('hidden', netActive());"), 'racePanel in PANELS and the race button hidden while online');
 ok(RACE_SCRIPTS.every(file => !/\/\/|\/\*/.test(readSource(file).replace(/'[^']*'/g, ''))), 'the race scripts have no comments');
 ok(RACE_SCRIPTS.every(file => readSource(file).split('\n').length <= 181), 'each race script stays within 180 lines');

@@ -159,7 +159,7 @@ console.log('index.html guards');
   const spriteOpening = html.indexOf('<svg id="iconSprite"');
   ok(spriteOpening > startOpening && html.slice(startOpening + 16, spriteOpening).trim() === '', 'sprite is the first child of #start');
   const kitTag = html.indexOf('<script src="js/ui/menu-kit.js">');
-  ok(kitTag > 0 && kitTag < html.indexOf('<script src="js/missions/shift.js">') && kitTag < html.indexOf('<script src="js/ui/ui.js">'), 'menu-kit.js loads before shift.js and ui.js');
+  ok(kitTag > 0 && kitTag < html.indexOf('<script src="js/missions/shift.js">') && kitTag < html.indexOf('<script src="js/ui/ui-hud.js">'), 'menu-kit.js loads before shift.js and ui-*.js');
   const startRuleStart = html.indexOf('\n  #start {');
   const startRule = html.slice(startRuleStart, html.indexOf('}', startRuleStart));
   ok(startRule.includes('justify-content:safe center'), '#start centres with safe center');

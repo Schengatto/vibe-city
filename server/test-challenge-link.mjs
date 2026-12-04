@@ -202,8 +202,8 @@ ok(!/^\s*\/\/|\/\*/m.test(linkSource), 'challenge-link.js has no code comments')
 const html = readSource('../index.html');
 const scriptIndex = file => html.indexOf(`<script src="js/${file}"></script>`);
 ok(scriptIndex('challenges/challenge-link.js') > scriptIndex('missions/shift.js') && scriptIndex('missions/shift.js') > scriptIndex('challenges/challenge-def.js')
-  && scriptIndex('challenges/challenge-def.js') > scriptIndex('core/storage-move.js') && scriptIndex('challenges/challenge-link.js') < scriptIndex('ui/ui.js'),
-  'index.html loads challenge-link.js after storage-move.js, challenge-def.js and shift.js, before ui.js');
+  && scriptIndex('challenges/challenge-def.js') > scriptIndex('core/storage-move.js') && scriptIndex('challenges/challenge-link.js') < scriptIndex('ui/ui-hud.js'),
+  'index.html loads challenge-link.js after storage-move.js, challenge-def.js and shift.js, before ui-*.js');
 
 console.log(`\n${pass} passed, ${fail} failed`);
 process.exit(fail ? 1 : 0);

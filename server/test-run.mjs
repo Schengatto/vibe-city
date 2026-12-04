@@ -2,6 +2,7 @@ import vm from 'node:vm';
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { readUiSource } from './render-test-kit.mjs';
 
 const jsDir = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..', 'js');
 const read = file => fs.readFileSync(path.join(jsDir, file), 'utf8');
@@ -349,7 +350,7 @@ ok(freePlay.reloads === 2, 'Menu reloads to the menu');
 ok(!read('runs/run.js').includes('showRunFallbackResult') && !read('runs/run.js').includes('#gameOver'), 'the game over fallback is gone');
 
 console.log('6) wiring guards');
-const ui = read('ui/ui.js');
+const ui = readUiSource();
 const endGameBody = ui.slice(ui.indexOf('function endGame('), ui.indexOf('function startMatch('));
 ok(endGameBody.indexOf('if (runConfig) { finishRun(reason); return; }') > 0
   && endGameBody.indexOf('if (runConfig) { finishRun(reason); return; }') < endGameBody.indexOf('saveScore()'), 'endGame leaves through finishRun before saveScore when runConfig is set');
@@ -360,8 +361,8 @@ ok(/if \(runConfig\) startRun\(\);/.test(ui), 'startMatch starts the run');
 ok(ui.includes("ps.classList.toggle('hidden', netActive() || !!runConfig)") && ui.includes("t(runConfig ? (runConfig.mode === 'race' ? 'race.quit' : 'shift.quit') : 'pause.quit')"), 'pause hides Save and relabels Quit in a run');
 ok(read('core/save.js').includes('function canSave() { return started && !netActive() && !runConfig && !survivalRun; }'), 'canSave is false in a run');
 const html = read('../index.html');
-ok(html.indexOf('js/missions/job-score.js') < html.indexOf('js/runs/run.js') && html.indexOf('js/runs/run.js') < html.indexOf('js/ui/ui.js'), 'index.html loads run.js after job-score.js and before ui.js');
-ok(html.indexOf('js/runs/run.js') < html.indexOf('js/ui/result-screen.js') && html.indexOf('js/ui/result-screen.js') < html.indexOf('js/ui/ui.js'), 'index.html loads result-screen.js between run.js and ui.js');
+ok(html.indexOf('js/missions/job-score.js') < html.indexOf('js/runs/run.js') && html.indexOf('js/runs/run.js') < html.indexOf('js/ui/ui-hud.js'), 'index.html loads run.js after job-score.js and before ui-*.js');
+ok(html.indexOf('js/runs/run.js') < html.indexOf('js/ui/result-screen.js') && html.indexOf('js/ui/result-screen.js') < html.indexOf('js/ui/ui-hud.js'), 'index.html loads result-screen.js between run.js and ui-*.js');
 ok(!/innerHTML/.test(read('ui/result-screen.js')) && !/[\u{1F300}-\u{1FAFF}☀-➿]/u.test(read('ui/result-screen.js')), 'result screen builds nodes without innerHTML or emoji');
 
 console.log('7) survival mode');

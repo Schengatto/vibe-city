@@ -10,6 +10,8 @@ const RENDER_FILES = [...fs.readFileSync(path.join(JS_DIR, '..', 'index.html'), 
 export const readRenderSource = () => RENDER_FILES.map(readSource).join('\n');
 const NET_FILES = [...fs.readFileSync(path.join(JS_DIR, '..', 'index.html'), 'utf8').matchAll(/<script src="js\/(net\/net-[^"]+\.js)"><\/script>/g)].map(match => match[1]);
 export const readNetSource = () => NET_FILES.map(readSource).join('\n');
+const UI_FILES = [...fs.readFileSync(path.join(JS_DIR, '..', 'index.html'), 'utf8').matchAll(/<script src="js\/(ui\/ui-[^"]+\.js)"><\/script>/g)].map(match => match[1]);
+export const readUiSource = () => UI_FILES.map(readSource).join('\n');
 
 export function extractTopLevel(source, name) {
   const start = source.search(new RegExp(`^(function ${name}\\(|const ${name}\\b)`, 'm'));

@@ -1,6 +1,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import vm from 'node:vm';
+import { readUiSource } from './render-test-kit.mjs';
 
 const rootDir = path.join(import.meta.dirname, '..');
 const html = fs.readFileSync(path.join(rootDir, 'index.html'), 'utf8');
@@ -57,7 +58,7 @@ console.log('3) i18n');
 
 console.log('4) singleplayer hub');
 {
-  const uiSource = fs.readFileSync(path.join(rootDir, 'js', 'ui/ui.js'), 'utf8');
+  const uiSource = readUiSource();
   const hubStart = html.indexOf('<div id="spHubPanel"');
   const hubMarkup = html.slice(hubStart, html.indexOf('<!-- Single-player', hubStart));
   ok(hubStart > menuStart && /PANELS = \[[^\]]*'spHubPanel'/.test(uiSource), '#spHubPanel exists after the home and is in PANELS');
@@ -120,7 +121,7 @@ console.log('5) against the clock');
 
 console.log('free play setup');
 {
-  const uiSource = fs.readFileSync(path.join(rootDir, 'js', 'ui/ui.js'), 'utf8');
+  const uiSource = readUiSource();
   const setupStart = html.indexOf('<div id="spPanel"');
   const setupMarkup = html.slice(setupStart, html.indexOf('<div id="shiftPanel"', setupStart));
   ok(setupStart > 0 && /<div id="spPanel" class="menu-screen hidden">/.test(setupMarkup), '#spPanel is a menu screen');
@@ -157,7 +158,7 @@ console.log('free play setup');
 
 console.log('multiplayer hub');
 {
-  const uiSource = fs.readFileSync(path.join(rootDir, 'js', 'ui/ui.js'), 'utf8');
+  const uiSource = readUiSource();
   const kitSource = fs.readFileSync(path.join(rootDir, 'js', 'ui/menu-kit.js'), 'utf8');
   const mpStart = html.indexOf('<div id="mpPanel"');
   const mpMarkup = html.slice(mpStart, html.indexOf('<div id="publicPanel"', mpStart));
@@ -184,7 +185,7 @@ console.log('multiplayer hub');
   const hubFunctionStart = uiSource.indexOf('function joinFromHub()');
   const hubFunctionSource = uiSource.slice(hubFunctionStart, uiSource.indexOf('\n}', hubFunctionStart) + 2);
   ok(hubFunctionStart > 0 && hubFunctionSource.indexOf('showJoinPanel()') > 0 && hubFunctionSource.indexOf('showJoinPanel()') < hubFunctionSource.indexOf("$('#joinGo').onclick()"), 'joinFromHub shows the join panel before it runs the join');
-  ok(!/innerHTML|insertAdjacentHTML/.test(hubFunctionSource) && !/innerHTML|insertAdjacentHTML/.test(uiSource.slice(uiSource.indexOf("const hubCodeInput"), uiSource.indexOf("// Enter in the \"join\" panel"))), 'the invite field never goes through HTML');
+  ok(!/innerHTML|insertAdjacentHTML/.test(hubFunctionSource) && !/innerHTML|insertAdjacentHTML/.test(uiSource.slice(uiSource.indexOf("const hubCodeInput"), uiSource.indexOf("for (const id of ['joinCode'"))), 'the invite field never goes through HTML');
   ok(uiSource.includes("onClick('mpJoinGo', joinFromHub);") && /hubCodeInput\.addEventListener\('keydown', e => \{ if \(e\.key === 'Enter'\) joinFromHub\(\); \}\);/.test(uiSource) && uiSource.includes("hubCodeInput.value = parseInviteCode(pasted) || pasted;"), 'button, Enter and paste are wired');
 
   const runJoinFromHub = typedCode => {
@@ -209,7 +210,7 @@ console.log('multiplayer hub');
 
 console.log('create game');
 {
-  const uiSource = fs.readFileSync(path.join(rootDir, 'js', 'ui/ui.js'), 'utf8');
+  const uiSource = readUiSource();
   const hostStart = html.indexOf('<div id="hostPanel"');
   const hostMarkup = html.slice(hostStart, html.indexOf('<div id="queuePanel"', hostStart));
   const segmentValues = inputId => {

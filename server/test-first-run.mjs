@@ -1,10 +1,11 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import vm from 'node:vm';
+import { readUiSource } from './render-test-kit.mjs';
 
 const rootDir = path.join(import.meta.dirname, '..');
 const html = fs.readFileSync(path.join(rootDir, 'index.html'), 'utf8');
-const uiSource = fs.readFileSync(path.join(rootDir, 'js', 'ui/ui.js'), 'utf8');
+const uiSource = readUiSource();
 const i18nSource = fs.readFileSync(path.join(rootDir, 'js', 'core/i18n.js'), 'utf8');
 const kitSource = fs.readFileSync(path.join(rootDir, 'js', 'ui/menu-kit.js'), 'utf8');
 
@@ -111,7 +112,7 @@ console.log('4) first-run copy');
 
 console.log('5) first-run wiring');
 {
-  ok(!uiSource.includes("showPanel('langPanel')"), 'ui.js never shows langPanel');
+  ok(!uiSource.includes("showPanel('langPanel')"), 'ui-*.js never shows langPanel');
   ok(!/langChosen\(\)/.test(uiSource), 'boot does not branch on langChosen()');
   const bootStart = uiSource.indexOf('const _loadIntent');
   ok(/else \{ showPanel\('namePanel'\)/.test(uiSource.slice(bootStart)), 'boot without a stored name shows namePanel');

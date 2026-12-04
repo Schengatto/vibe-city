@@ -1,5 +1,5 @@
 import vm from 'node:vm';
-import { readNetSource, readSource, extractTopLevel } from './render-test-kit.mjs';
+import { readUiSource, readNetSource, readSource, extractTopLevel } from './render-test-kit.mjs';
 
 let pass = 0, fail = 0;
 const ok = (cond, msg) => { if (cond) { pass++; console.log('  OK ', msg); } else { fail++; console.log('  XX FAIL:', msg); } };
@@ -51,7 +51,7 @@ vm.runInContext(
   'const keys = {};\n' +
   extractTopLevel(readNetSource(), 'ladderEl') + '\n' +
   extractTopLevel(readNetSource(), 'toggleLadder') + '\n' +
-  extractTopLevel(readSource('ui/ui.js'), 'togglePause') + '\n' +
+  extractTopLevel(readUiSource(), 'togglePause') + '\n' +
   keydownHandlerSource(readSource('ui/input.js')) + '\n' +
   'this.gameState = () => ({ paused });',
   context,

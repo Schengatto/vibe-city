@@ -2,6 +2,7 @@ import vm from 'node:vm';
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { readUiSource } from './render-test-kit.mjs';
 
 const rootDir = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const read = file => fs.readFileSync(path.join(rootDir, file), 'utf8');
@@ -40,8 +41,8 @@ vm.runInContext(`
   function setChallengeCountdown(kind, ms) { countdownLog.push({ kind, text: formatChallengeCountdown(ms) }); }
 `, context);
 for (const file of ['js/challenges/challenge-def.js', 'js/challenges/challenge-panel.js']) vm.runInContext(read(file), context, { filename: file });
-const showPanelSource = read('js/ui/ui.js').match(/function showPanel\(id\) \{[\s\S]*?\n\}/)[0];
-vm.runInContext(showPanelSource, context, { filename: 'js/ui/ui.js#showPanel' });
+const showPanelSource = readUiSource().match(/function showPanel\(id\) \{[\s\S]*?\n\}/)[0];
+vm.runInContext(showPanelSource, context, { filename: 'js/ui/ui-menu.js#showPanel' });
 
 const run = source => vm.runInContext(source, context);
 const flush = () => new Promise(resolve => setImmediate(resolve));

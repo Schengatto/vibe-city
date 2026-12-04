@@ -66,7 +66,7 @@ const fxRandom = makeRandomStream(hashStr(ROOM_CODE + ':FX'));
 // zone: no barracks, no tanks, ordinary blocks where the base would be (see
 // pickArmyIsland in city.js). The choice must therefore be read BEFORE generating,
 // and city.js already runs at load time — so we pull it from localStorage, where the
-// new-game panel just wrote it alongside the map code (spIntent in ui.js), or from
+// new-game panel just wrote it alongside the map code (spIntent in ui-sp-setup.js), or from
 // the save, which remembers its own game's filter (save.js). Comparing against the
 // URL code is essential: in MULTIPLAYER violence is always on, so guests and host
 // generate the same city even if they have peaceful games saved locally.

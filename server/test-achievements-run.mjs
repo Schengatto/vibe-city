@@ -115,7 +115,7 @@ const html = fs.readFileSync(path.join(JS_DIR, '..', 'index.html'), 'utf8');
 const scriptAt = file => html.indexOf(`<script src="js/${file}"></script>`);
 const glueAt = scriptAt('achievements/achievements-run.js');
 ok(glueAt >= 0 && ['core/game-events.js', 'achievements/achievements.js', 'achievements/achievements-import.js', 'world/entities.js', 'runs/run.js', 'missions/shift.js', 'missions/career.js'].every(file => scriptAt(file) >= 0 && scriptAt(file) < glueAt), 'achievements-run.js loads after its dependencies');
-ok(glueAt < scriptAt('ui/ui.js'), 'achievements-run.js loads before ui.js');
+ok(glueAt < scriptAt('ui/ui-hud.js'), 'achievements-run.js loads before ui-*.js');
 
 console.log(fail === 0 ? `\n✅  ${pass} ok, 0 fail` : `\n❌  ${pass} ok, ${fail} FAIL`);
 process.exit(fail === 0 ? 0 : 1);

@@ -1,10 +1,11 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import vm from 'node:vm';
+import { readUiSource } from './render-test-kit.mjs';
 
 const rootDir = path.join(import.meta.dirname, '..');
 const html = fs.readFileSync(path.join(rootDir, 'index.html'), 'utf8');
-const uiSource = fs.readFileSync(path.join(rootDir, 'js', 'ui/ui.js'), 'utf8');
+const uiSource = readUiSource();
 const kitSource = fs.readFileSync(path.join(rootDir, 'js', 'ui/menu-kit.js'), 'utf8');
 const musicSource = fs.readFileSync(path.join(rootDir, 'js', 'audio/music.js'), 'utf8');
 
