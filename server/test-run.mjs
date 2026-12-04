@@ -188,7 +188,24 @@ const targets = evaluate(makeContext(), `(() => {
   finishRun('time');
   return shown.map(result => result.target);
 })()`);
-ok(targets[0].beaten === true && targets[1] === null, 'beaten when the score is higher; target is null without a target');
+ok(targets[0].beaten === true && targets[0].tie === false && targets[1] === null, 'beaten when the score is higher; target is null without a target');
+
+const tieRun = evaluate(makeContext(), `(() => {
+  t = key => key + '!';
+  runModes.shift = { start() {}, result: (state, outcome) => ({ mode: 'shift', job: 'taxi', score: 100, complete: outcome === 'time' }) };
+  const shown = [];
+  globalThis.showRunResult = result => shown.push(result);
+  for (const outcome of ['time', 'quit']) {
+    gameEvents.enabled = true;
+    runConfig = { mode: 'shift', job: 'taxi', roomCode: 'PSHIFT', target: { score: 100, from: 'daily' } };
+    startRun();
+    finishRun(outcome);
+  }
+  return { equal: shown[0].target, quitEqual: shown[1].target, lines: [runTargetLine(shown[0].target, 'shift'), runTargetLine({ score: 5, from: 'A', beaten: true, tie: false }, 'shift'), runTargetLine({ score: 5, from: 'A', beaten: false, tie: false }, 'shift'), runTargetLine(null, 'shift')] };
+})()`);
+ok(tieRun.equal.tie === true && tieRun.equal.beaten === false, 'an equal score is a tie and not beaten');
+ok(tieRun.quitEqual.tie === true, 'finishRun marks an equal score as a tie for a higher-is-better mode');
+ok(tieRun.lines[0] === 'ch.targetTie!' && tieRun.lines[1] === 'ch.targetBeaten!' && tieRun.lines[2] === 'ch.targetMissed!' && tieRun.lines[3] === '', 'runTargetLine picks tie, beaten, missed and an empty line without a target');
 
 const lowerRuns = evaluate(makeContext(), `(() => {
   const outcomes = { fast: { score: 90000, complete: true }, slow: { score: 110000, complete: true }, dnf: { score: 30000, complete: false } };
@@ -276,10 +293,13 @@ const shownResult = evaluate(makeContext(), `(() => {
   runModes.shift = {};
   showRunResult(complete);
   const noTrack = panelState();
-  runShareHandler = result => calls.push(['share', result.score]);
+  runShareHandler = () => null;
+  showRunResult(complete);
+  const nullHandlerHides = panelState().shareHidden && elements['#runShare'].onclick === null;
+  runShareHandler = result => () => calls.push(['share', result.score]);
   showRunResult(complete);
   elements['#runShare'].onclick();
-  return { newBest, behind, first, quit, withMutators, noTrack, withShare: panelState(), calls, reloads: location.reloads };
+  return { newBest, behind, first, quit, withMutators, noTrack, withShare: panelState(), nullHandlerHides, calls, reloads: location.reloads };
 })()`);
 ok(shownResult.newBest.title === 'shift.done|shift.job.taxi' && shownResult.newBest.titleIcon === 'icon-taxi', 'title: the mode icon and the job-named copy');
 ok(shownResult.newBest.score === '4,210' && shownResult.newBest.unit === 'result.points' && !shownResult.newBest.unitHidden, 'score is a plain localized number with its unit');
@@ -299,7 +319,8 @@ ok(JSON.stringify(shownResult.withMutators.mutators) === '["mut-chip:mut.lowGrav
 ok(shownResult.withMutators.note === 'result.mutatorsNote' && !shownResult.withMutators.noteHidden, 'a finished run with mutators gets the mutators note');
 ok(shownResult.noTrack.trackHidden && shownResult.noTrack.titleIcon === 'flag-checkered' && JSON.stringify(shownResult.noTrack.track) === '[]', 'a mode without track or icon hooks hides the track and uses the flag');
 ok(shownResult.calls[0][0] === 'launch' && shownResult.calls[0][1] === 'taxi' && shownResult.reloads === 1, 'Retry relaunches the run config and Menu reloads');
-ok(shownResult.withShare.shareHidden === false && shownResult.calls[1][0] === 'share' && shownResult.calls[1][1] === 4210, 'Share appears only with a handler and receives the result');
+ok(shownResult.withShare.shareHidden === false && shownResult.calls[1][0] === 'share' && shownResult.calls[1][1] === 4210, 'Share appears when the handler returns an action, and the button runs it');
+ok(shownResult.nullHandlerHides === true, 'a handler returning null hides Share and clears its click');
 
 const targetShown = evaluate(makeContext(), `(() => {
   ${resultScreenSetup}
@@ -309,10 +330,13 @@ const targetShown = evaluate(makeContext(), `(() => {
   showRunResult({ ...base, target: { score: 4500, from: 'Marco', beaten: true } });
   const beaten = panelState();
   showRunResult({ ...base, target: { score: 5000, from: 'Marco', beaten: false } });
-  return { beaten, missed: panelState() };
+  const missed = panelState();
+  showRunResult({ ...base, score: 5000, target: { score: 5000, from: 'Marco', beaten: false, tie: true } });
+  return { beaten, missed, tie: panelState() };
 })()`);
 ok(targetShown.beaten.target === 'ch.targetBeaten|4,500|Marco' && !targetShown.beaten.targetHidden, 'target slot renders t(key, {score, from})');
 ok(targetShown.missed.target === 'ch.targetMissed|5,000|Marco', 'target slot picks the missed key when not beaten');
+ok(targetShown.tie.target === 'ch.targetTie|5,000|Marco', 'target slot picks the tie key when the score is equal');
 
 context = makeContext();
 const unregistered = evaluate(context, `(() => {

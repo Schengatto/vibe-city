@@ -33,8 +33,12 @@ function challengeLinkDefinitionDetails(link) {
   };
 }
 
+function challengeLinkDetails(link) {
+  return link.mode === 'shift' ? challengeLinkShiftDetails(link) : challengeLinkDefinitionDetails(link);
+}
+
 function challengeLinkCardText(link) {
-  const details = link.mode === 'shift' ? challengeLinkShiftDetails(link) : challengeLinkDefinitionDetails(link);
+  const details = challengeLinkDetails(link);
   return {
     who: t('ch.from', { name: link.runConfig.target.from }),
     what: t('ch.beat', { score: formatRunScore(link.runConfig.target.score), what: details.what }),
