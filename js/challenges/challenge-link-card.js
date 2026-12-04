@@ -39,12 +39,25 @@ function challengeLinkCardText(link) {
     who: t('ch.from', { name: link.runConfig.target.from }),
     what: t('ch.beat', { score: formatRunScore(link.runConfig.target.score), what: details.what }),
     rules: details.rules,
-    practiceNote: link.practice ? t('ch.practiceNote') : '',
+    practiceNote: challengeLinkPracticeNote(link),
   };
 }
 
+function isUnarmedShiftLink(link) {
+  return link.mode === 'shift' && link.payload.k !== 1;
+}
+
+function challengeLinkPracticeNote(link) {
+  if (isUnarmedShiftLink(link)) return t('ch.practiceNoteNoViolence');
+  return link.practice ? t('ch.practiceNote') : '';
+}
+
 function challengeLinkRunConfig(link) {
-  if (link.mode === 'shift') return Object.assign({}, link.runConfig, { violence: link.payload.k === 1 });
+  if (link.mode === 'shift') {
+    const shiftConfig = Object.assign({}, link.runConfig, { violence: link.payload.k === 1 });
+    if (isUnarmedShiftLink(link)) shiftConfig.practice = true;
+    return shiftConfig;
+  }
   const config = Object.assign({}, link.runConfig);
   if (currentChallengeIds(Date.now())[link.mode] !== config.challengeId) config.practice = true;
   return config;
