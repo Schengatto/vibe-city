@@ -35,8 +35,17 @@ function challengeLinkDefinitionDetails(link) {
 
 const challengeLinkSurvivalDetails = link => ({ what: t(link.describe.titleKey), rules: t('ch.rulesSurvival') });
 
+function challengeLinkRaceDetails(link) {
+  const { race, roomCode, time } = link.describe.params;
+  return {
+    what: t(link.describe.titleKey, { track: t('race.track.' + race) }),
+    rules: t('ch.rulesRace', { time: t('race.time.' + time), city: t('ch.citySize', { size: t('race.size.' + roomCode[0]) }) }),
+  };
+}
+
 function challengeLinkDetails(link) {
   if (link.mode === 'survival') return challengeLinkSurvivalDetails(link);
+  if (link.mode === 'race') return challengeLinkRaceDetails(link);
   return link.mode === 'shift' ? challengeLinkShiftDetails(link) : challengeLinkDefinitionDetails(link);
 }
 
@@ -66,7 +75,7 @@ function challengeLinkRunConfig(link) {
     return shiftConfig;
   }
   const config = Object.assign({}, link.runConfig);
-  if (link.mode === 'survival') return config;
+  if (link.mode === 'survival' || link.mode === 'race') return config;
   if (currentChallengeIds(Date.now())[link.mode] !== config.challengeId) config.practice = true;
   return config;
 }

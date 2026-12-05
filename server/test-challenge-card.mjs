@@ -24,6 +24,8 @@ function loadCard() {
   vm.runInContext(readSource('challenges/challenge-link.js'), context);
   vm.runInContext(`${extractTopLevel(runSource, 'RUN_THOUSANDS_SEPARATORS')}\n${extractTopLevel(runSource, 'formatRunScore')}`, context);
   vm.runInContext(survivalRunGlobalsSource, context);
+  vm.runInContext(`${extractTopLevel(readSource('race/race.js'), 'formatRaceTime')}\nrunModes.race = { lowerIsBetter: true, formatScore: formatRaceTime };`, context);
+  for (const file of ['race/race-track.js', 'race/race-link.js']) vm.runInContext(readSource(file), context, { filename: file });
   vm.runInContext(readSource('challenges/challenge-cards.js'), context);
   vm.runInContext(extractTopLevel(readSource('challenges/challenge-panel.js'), 'challengeRunConfig'), context);
   vm.runInContext(extractTopLevel(readSource('ui/public-games.js'), 'publicGameSizeKey'), context);
@@ -55,8 +57,9 @@ const decodeInto = (name, payload) => vm.runInContext(`${name} = decodeChallenge
 const cardText = name => evaluate(`challengeLinkCardText(${name})`);
 
 const weeklyNowId = evaluate(`currentChallengeIds(${NOW_MS}).weekly`);
-vm.runInContext('var shiftOn, shiftOff, dailyNow, dailyEnded, weeklyNow, survivalLink;', context);
+vm.runInContext('var shiftOn, shiftOff, dailyNow, dailyEnded, weeklyNow, survivalLink, raceLink;', context);
 decodeInto('survivalLink', { v: 1, m: 'survival', s: 252000, p: 'Enrico' });
+decodeInto('raceLink', { v: 1, m: 'race', r: 'GRNG72', s: 83456, p: 'Enrico' });
 decodeInto('shiftOn', { v: 1, m: 'shift', j: 'pizza', r: 'K7XR2D', k: 1, s: 4320, p: 'Enrico' });
 decodeInto('shiftOff', { v: 1, m: 'shift', j: 'taxi', r: 'GABCDE', k: 0, s: 999, p: 'Ada' });
 decodeInto('dailyNow', { v: 1, m: 'daily', c: 'daily:2026-12-04', s: 4320, p: 'Enrico' });
@@ -93,6 +96,9 @@ ok(!Object.values(endedText).some(value => /[<>]/.test(value)), 'card strings ca
 const survivalText = cardText('survivalLink');
 ok(survivalText.who === 'Enrico challenges you' && survivalText.what === 'Beat 4:12 in Survival', `survival what shows the target as time survived (${survivalText.what})`);
 ok(survivalText.rules === 'Five stars · one life · small city' && survivalText.practiceNote === '', `survival rules, no practice note (${survivalText.rules})`);
+const raceText = cardText('raceLink');
+ok(raceText.who === 'Enrico challenges you' && raceText.what === 'Beat 1:23.45 on the Ring road race', `race what names the track and shows the target as a race time (${raceText.what})`);
+ok(raceText.rules === 'Night · large city · lowest time wins' && raceText.practiceNote === '', `race rules show the time of day, no practice note (${raceText.rules})`);
 
 console.log('Card text (it)');
 setLang('it');
@@ -103,6 +109,8 @@ ok(cardText('dailyEnded').practiceNote.length > 0, 'italian practice note presen
 ok(/^\d+ min · città piccola · /.test(cardText('dailyNow').rules), 'italian daily city is lower case like the shift city');
 const survivalTextIt = cardText('survivalLink');
 ok(survivalTextIt.what === 'Batti 4:12 in Sopravvivenza' && survivalTextIt.rules === 'Cinque stelle · una sola vita · città piccola', `italian survival card (${survivalTextIt.what} / ${survivalTextIt.rules})`);
+const raceTextIt = cardText('raceLink');
+ok(raceTextIt.what === 'Batti 1:23.45 nella gara Circonvallazione' && raceTextIt.rules === 'Notte · città grande · vince il tempo più basso', `italian race card (${raceTextIt.what} / ${raceTextIt.rules})`);
 setLang('en');
 
 console.log('Run config');
@@ -126,6 +134,9 @@ const survivalConfig = evaluate('challengeLinkRunConfig(survivalLink)');
 ok(survivalConfig.mode === 'survival' && /^P/.test(survivalConfig.roomCode) && JSON.stringify(survivalConfig.mutators) === '[]' && !('practice' in survivalConfig),
   'survival config is a ranked P city without mutators');
 ok(survivalConfig.target.score === 252000 && survivalConfig.target.from === 'Enrico', 'survival config keeps the time target');
+const raceConfig = evaluate('challengeLinkRunConfig(raceLink)');
+ok(JSON.stringify(raceConfig) === JSON.stringify({ mode: 'race', roomCode: 'GRNG72', race: 2, ghost: 'pb', mutators: [], target: { score: 83456, from: 'Enrico' } }),
+  `race config launches the linked race as is, ranked, with the time target (${JSON.stringify(raceConfig)})`);
 vm.runInContext(`acceptNowMs = ${NOW_MS} + 2 * 86400000`, context);
 const lateDailyConfig = evaluate('challengeLinkRunConfig(dailyNow)');
 ok(evaluate('dailyNow.practice') === false && lateDailyConfig.practice === true, 'a daily that ended between boot and Accept launches as practice');
