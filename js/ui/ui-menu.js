@@ -19,14 +19,17 @@ function showPanel(id) {
   if (id !== 'challengePanel') closeChallengePanel();
 }
 function showMenu() {
+  const lastPlayDay = loadCareerRecord().lastDay;
   careerPlayFlush();
   const nm = $('#menuName'); if (nm) nm.textContent = playerName;
   updateHiScore();
   resetMutators();
   renderMenuRank();
   renderCareerDot();
+  renderTodayStrip();
   renderChallengeButton();
   showPanel('menuPanel');
+  showWelcomeBack(lastPlayDay);
 }
 function renderSpShiftTally() {
   const tally = $('#spShiftTally'); if (!tally) return;
