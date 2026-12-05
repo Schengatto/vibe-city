@@ -40,11 +40,7 @@ else if (_hostIntentHere) {
   showPanel('invitePanel');
   fillHostedRoomPanels(_hostIntent);
   netStartHost(_hostIntent.pass, _hostIntent.maxP, _hostIntent.police !== false, err => {
-    if (err) {
-      showPanel('hostPanel');
-      const st = $('#hostStatus'); if (st) st.textContent = netErrText(err);
-      return;
-    }
+    if (err) { arenaPickerHostFailed(err); return; }
     showPanel('invitePanel');
     netRefreshBadge();
   }, { title: _hostIntent.title, isPublic: _hostIntent.isPublic === true, dayNight: _hostIntent.dayNight !== false });

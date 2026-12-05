@@ -25,7 +25,7 @@ function createSegment() {
   return { attributes: {}, setAttribute(name, value) { this.attributes[name] = value; } };
 }
 
-function createHostPage({ apiBase = 'https://api.test', listAnswer = () => ({ ok: true, json: async () => listPayload }), fetchResult = { ok: true }, bootState = { state: 'none', id: null } } = {}) {
+function createHostPage({ apiBase = 'https://api.test', listAnswer = () => ({ ok: true, json: async () => listPayload }), fetchResult = { ok: true }, bootState = { state: 'none', id: null }, duringFetch = () => {} } = {}) {
   const calls = { listFetches: [], arenaFetches: [], reloads: [], pageReloads: 0, panels: [], segments: [], hostClicks: 0 };
   const storage = {};
   const sizeSegment = createSegment();
@@ -33,6 +33,7 @@ function createHostPage({ apiBase = 'https://api.test', listAnswer = () => ({ ok
     hostVisibility: { value: 'public' }, hostPass: { value: '' }, hostTitle: { value: 'Roma' }, hostMax: { value: '4' },
     hostDuration: { value: '10' }, hostSize: { value: 'P' }, hostPolice: { value: 'on' }, hostDayNight: { value: 'on' },
     hostStatus: { textContent: '' }, hostGo: { disabled: false },
+    hostPanel: { hidden: false, classList: { contains: name => name === 'hidden' && elements.hostPanel.hidden } },
     hostArena: { value: '', options: [], replaceChildren(...options) { this.options = options; }, addEventListener(type, listener) { this.listeners = { [type]: listener }; } },
     hostSizeField: { dim: false, classList: { toggle: (name, on) => { elements.hostSizeField[name] = on; } }, querySelector: () => sizeSegment },
     mpHostBtn: { onclick: () => { calls.hostClicks++; calls.panels.push('hostPanel'); elements.hostStatus.textContent = ''; } },
@@ -49,7 +50,7 @@ function createHostPage({ apiBase = 'https://api.test', listAnswer = () => ({ ok
     store: { set: (key, value) => { storage[key] = value; } },
     setSegmentValue: (inputId, value) => { calls.segments.push(value); elements[inputId].value = value; },
     showPanel: id => { calls.panels.push(id); },
-    arenaRoomFetch: async id => { calls.arenaFetches.push(id); return fetchResult; },
+    arenaRoomFetch: async id => { calls.arenaFetches.push(id); duringFetch(elements); return fetchResult; },
     arenaRoomReload: (code, arenaId) => { calls.reloads.push({ code, arenaId }); },
     location: { reload: () => { calls.pageReloads++; } },
   });
@@ -116,6 +117,19 @@ for (const error of ['noarena', 'arenabad']) {
   ok(failing.elements.hostStatus.textContent === 'net.err.' + error && !('hostIntent' in failing.storage) && failing.calls.reloads.length === 0 && failing.elements.hostGo.disabled === false, error + ': the error shows in #hostStatus and the panel stays');
 }
 
+for (const [label, duringFetch] of [
+  ['back pressed', elements => { elements.hostPanel.hidden = true; }],
+  ['picker changed', elements => { elements.hostArena.value = ''; }],
+  ['another arena picked', elements => { elements.hostArena.value = roma.id; }],
+]) {
+  const moved = createHostPage({ duringFetch });
+  await moved.run('arenaPickerOpen()');
+  moved.elements.hostArena.value = milano.id;
+  moved.elements.hostArena.listeners.change();
+  await moved.handlers.hostGo();
+  ok(moved.calls.arenaFetches.join() === milano.id && !('hostIntent' in moved.storage) && moved.calls.reloads.length === 0 && moved.elements.hostStatus.textContent === '', label + ' during the fetch: no hostIntent, no reload');
+}
+
 console.log('5) hostGo without an arena');
 const plain = createHostPage();
 await plain.run('arenaPickerOpen()');
@@ -145,6 +159,7 @@ console.log('7) wiring');
 const startupSource = readSource('ui/ui-startup.js');
 ok(/^const _hostIntentHere = !!_hostIntent && ROOM_FROM_URL === _hostIntent\.code;\nif \(\(ARENA_ROOM_BOOT\.state === 'missing' \|\| ARENA_ROOM_BOOT\.state === 'bad'\) && _hostIntentHere\) arenaPickerResumeHost\(\);\n/m.test(startupSource), 'a pending host intent resolves its arena in the host panel, not the join panel');
 ok(/else if \(_hostIntentHere && \(_hostIntent\.arenaId \|\| null\) !== ACTIVE_ARENA_ID\) arenaRoomReload\(_hostIntent\.code, _hostIntent\.arenaId \|\| null\);\nelse if \(_hostIntentHere\) \{/.test(startupSource), 'a host intent on another arena reloads into it before creating');
+ok(/netStartHost\(_hostIntent\.pass, [^\n]*err => \{\n\s*if \(err\) \{ arenaPickerHostFailed\(err\); return; \}/.test(startupSource), 'a failed host start goes back to a repopulated host panel');
 ok(/onClick\('mpHostBtn'[\s\S]*?arenaPickerOpen\(\);[\s\S]*?\}\);/.test(hostSource), 'opening the host panel loads the arena list');
 const html = readSource('../index.html');
 const hostMarkup = html.slice(html.indexOf('<div id="hostPanel"'), html.indexOf('<div id="queuePanel"'));

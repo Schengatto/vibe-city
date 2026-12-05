@@ -81,9 +81,17 @@ async function arenaPickerFetch(arenaId) {
   return result.ok;
 }
 
+function arenaPickerStillPicked(arenaId) {
+  const panel = $('#hostPanel'), select = $('#hostArena');
+  return !!panel && !panel.classList.contains('hidden') && !!select && select.value === arenaId;
+}
+
 async function arenaPickerHostReady(arena) {
   arenaPickerShowStatus(t('host.creating'));
-  return !arena || arenaPickerFetch(arena.id);
+  if (!arena || !(await arenaPickerFetch(arena.id))) return !arena;
+  if (arenaPickerStillPicked(arena.id)) return true;
+  arenaPickerShowStatus('');
+  return false;
 }
 
 function arenaPickerHostFailed(error) {
