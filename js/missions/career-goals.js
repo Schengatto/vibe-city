@@ -37,7 +37,8 @@ function goalWithCombo(state, multiplier) {
   return reached > state.comboToday ? { ...state, comboToday: reached } : state;
 }
 
-function settleGoals(state, record, dayId) {
+function settleGoals(state, record, clockDayId) {
+  const dayId = state !== null && clockDayId < state.day ? state.day : clockDayId;
   if (state === null || state.day !== dayId) return { state: freshGoalsState(dayId, record), completed: [], bonus: false };
   const goals = drawDailyGoals(dayId);
   const completed = goals.map((goal, index) => index).filter(index => !state.done[index] && goalProgress(goals[index], record, state) >= goals[index].target);

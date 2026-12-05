@@ -185,6 +185,20 @@ clock.now += 86400000;
 emitEvent('job:complete', { job: 'taxi', tip: 0 });
 ok(glueRun('currentGoals().state.day') === '2026-12-06' && glueRun('currentGoals().state.done.some(Boolean)') === false && glueRun('awards').length === 4, 'goals_new_day_resets glue starts a fresh day without pay');
 
+const savedBeforeClockBack = glue.storeData.careerGoals;
+const awardsBeforeClockBack = glueRun('awards').length;
+const goalsBeforeClockBack = glueRun('currentGoals().goals').map(goal => goal.id).join();
+clock.now -= 86400000;
+emitEvent('job:complete', { job: 'taxi', tip: 0 });
+ok(glue.storeData.careerGoals === savedBeforeClockBack && glueRun('currentGoals().state.day') === '2026-12-06', 'goals_clock_back keeps the saved state instead of a fresh one');
+ok(glueRun('currentGoals().goals').map(goal => goal.id).join() === goalsBeforeClockBack, 'goals_clock_back goals still follow the saved day');
+clock.now += 86400000;
+emitEvent('job:complete', { job: 'taxi', tip: 0 });
+ok(glueRun('awards').length === awardsBeforeClockBack, 'goals_clock_back flipping the clock pays nothing twice');
+const backState = call('freshGoalsState', '2026-12-06', emptyRecord());
+const backSettle = call('settleGoals', { ...backState, done: [true, true, true], bonusPaid: true }, emptyRecord(), '2026-12-05');
+ok(backSettle.state.day === '2026-12-06' && backSettle.completed.length === 0 && backSettle.bonus === false && backSettle.state.done.every(Boolean), 'goals_clock_back settleGoals keeps the saved future day and pays nothing');
+
 glue.storeData.careerGoals = '{"v":1,"day":"bad"}';
 ok(glueRun('currentGoals().state.day') === '2026-12-06', 'goals_rejects_corrupt glue falls back to a fresh state');
 

@@ -11,7 +11,7 @@ function loadCareerGoalsState() {
 function ensureCareerGoalsState(record) {
   const dayId = careerDayId(Date.now());
   const saved = loadCareerGoalsState();
-  if (saved !== null && saved.day === dayId) return saved;
+  if (saved !== null && saved.day >= dayId) return saved;
   const fresh = freshGoalsState(dayId, record);
   store.set('careerGoals', fresh);
   return fresh;
