@@ -1221,6 +1221,30 @@
     #arenaEditorPanel .ae-label { display:none; }
     #arenaEditorCanvas { height:clamp(240px, calc(100vh - 560px), 390px); height:clamp(240px, calc(100dvh - 560px), 390px); }
   }
+  #achPanel { position:relative; margin-top:24px; display:flex; flex-direction:column; gap:16px; width:min(560px,100%); min-width:0; padding:24px;
+    max-height:calc(100vh - 120px); max-height:calc(100dvh - 120px); }
+  #achPanel .scr-head .sub { font-family:'JetBrains Mono',monospace; }
+  #achContent { display:grid; gap:20px; min-width:0; overflow-y:auto; overscroll-behavior:contain; padding-right:4px; }
+  #achPanel .ach-section { display:grid; gap:6px; }
+  #achPanel .ach-cat { font-size:12px; letter-spacing:.12em; text-transform:uppercase; color:var(--menu-text-3); padding-bottom:6px; border-bottom:1px solid var(--menu-line); }
+  #achPanel .ach-row { display:grid; grid-template-columns:auto 1fr auto; align-items:center; gap:12px; padding:10px 0; border-bottom:1px solid var(--menu-line); }
+  #achPanel .ach-row.locked { opacity:.5; }
+  #achPanel .ach-star { font-size:18px; color:var(--menu-text-3); }
+  #achPanel .ach-row.done .ach-star { color:var(--menu-gold); }
+  #achPanel .ach-text { display:grid; gap:2px; min-width:0; }
+  #achPanel .ach-name { font-weight:500; color:var(--menu-text); }
+  #achPanel .ach-desc { font-size:13px; color:var(--menu-text-2); }
+  #achPanel .ach-status { display:flex; align-items:center; gap:8px; justify-content:flex-end; white-space:nowrap; font-size:13px; color:var(--menu-text-2); }
+  #achPanel .ach-bar { width:80px; height:8px; border-radius:4px; background:var(--menu-ink-700); overflow:hidden; }
+  #achPanel .ach-bar-fill { display:block; height:100%; background:var(--menu-gold); }
+  #achPanel .ach-count { font-family:'JetBrains Mono',monospace; font-size:12px; color:var(--menu-text-3); }
+  #achPanel .ach-date { color:var(--menu-gold); }
+  @media (max-width:760px) {
+    #achPanel { padding:16px; max-height:calc(100vh - 80px); max-height:calc(100dvh - 80px); }
+    #achPanel .ach-row { grid-template-columns:auto 1fr; }
+    #achPanel .ach-status { grid-column:2; justify-content:flex-start; }
+    #achPanel .ach-bar { width:min(140px, 40vw); }
+  }
 </style>
 </head>
 <body>
@@ -1534,6 +1558,7 @@
         <svg class="ico" aria-hidden="true"><use href="#ph-caret-right"></use></svg>
       </div>
       <div class="minor-row">
+        <button id="achBtn"><svg class="ico" aria-hidden="true"><use href="#ph-medal"></use></svg><span data-i18n="menu.achievements">Obiettivi</span></button>
         <button id="settingsBtn"><svg class="ico" aria-hidden="true"><use href="#ph-gear-six"></use></svg><span data-i18n="menu.settings">Impostazioni</span></button>
         <button id="howtoBtn"><svg class="ico" aria-hidden="true"><use href="#ph-question"></use></svg><span data-i18n="menu.howto">Come si gioca</span></button>
         <button id="installBtn" class="hidden"><svg class="ico" aria-hidden="true"><use href="#ph-download-simple"></use></svg><span data-i18n="menu.install">Installa l'app</span></button>
@@ -2081,6 +2106,15 @@
       <div id="boardContent"></div>
     </div>
 
+    <div id="achPanel" class="menu-screen hidden">
+      <header class="scr-head">
+        <button id="achBack" class="back-arrow" data-i18n-aria="common.back" aria-label="Indietro"><svg class="ico" aria-hidden="true"><use href="#ph-arrow-left"></use></svg></button>
+        <h2 data-i18n="ach.title">Obiettivi</h2>
+        <span id="achCounter" class="sub"></span>
+      </header>
+      <div id="achContent"></div>
+    </div>
+
     <!-- How to play -->
     <div id="howtoPanel" class="menu-screen hidden">
       <div class="howto-head">
@@ -2298,6 +2332,8 @@
   <script src="js/ui/ui-match.js"></script>
   <script src="js/ui/ui-sp-setup.js"></script>
   <script src="js/ui/ui-settings.js"></script>
+  <script src="js/achievements/achievements-panel.js"></script>
+  <script src="js/achievements/achievements-panel-view.js"></script>
   <script src="js/ui/ui-public-games.js"></script>
   <script src="js/ui/ui-host.js"></script>
   <script src="js/ui/ui-join.js"></script>
