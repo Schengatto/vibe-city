@@ -39,6 +39,7 @@ function togglePause() {
 
 function endGame(reason) {
   if (!started) return;
+  statsTrack('run_end');
   started = false; paused = false;
   careerPlayFlush();
   resetActionDock();
@@ -75,6 +76,7 @@ function startMatch(resume) {
   $('#start').style.display = 'none';
   stopMenuMusic();
   started = true;
+  statsTrack('match_start');
   careerPlayBegin();
   gameEvents.enabled = !netActive();
   if (netActive()) resetMutators();

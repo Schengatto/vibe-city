@@ -4,6 +4,7 @@ function confirmName() {
   const validation = validatePlayerName(input ? input.value : '');
   if (!validation.ok) { showNameError('nameInput', 'nameError', validation.errorKey); if (input) input.focus(); return; }
   const isFirstRun = !playerName;
+  statsTrack('name_set');
   storePlayerName(validation.name);
   if (routeToChallengeLink()) return;
   if (isFirstRun) startFirstRunMatch(); else showMenu();

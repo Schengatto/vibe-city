@@ -711,6 +711,12 @@ const STR = {
     'set.pendingLang': 'lingua',
     'set.pendingAudio': 'audio',
     'set.pendingMusic': 'musica',
+    'set.pendingStats': 'conteggi anonimi',
+    'set.stats': 'Conteggi anonimi',
+    'set.statsOn': 'Attivi',
+    'set.statsOff': 'Spenti',
+    'set.statsHint': 'Conteggi di gioco anonimi, nessun dato personale.',
+    'set.statsDnt': 'Spenti: il browser chiede di non essere tracciato',
     'set.save': 'Salva',
     'music.toggle': 'Musica del menu: accendi o spegni',
 
@@ -760,6 +766,7 @@ const STR = {
     'howto.t6': 'Tasto pausa', 'howto.t6v': 'menu pausa: missioni e classifica',
     'howto.t7': 'Tasto emoji', 'howto.t7v': 'emoji (multiplayer)',
     'howto.volume': 'Alza il volume: motori, spari e sirene fanno metà del gioco.',
+    'howto.privacy': 'Conteggi di gioco anonimi, nessun dato personale.',
 
     // ---- Weapons ----
     'weapon.fists': 'Pugni',
@@ -1791,6 +1798,12 @@ const STR = {
     'set.pendingLang': 'language',
     'set.pendingAudio': 'audio',
     'set.pendingMusic': 'music',
+    'set.pendingStats': 'anonymous counts',
+    'set.stats': 'Anonymous play counts',
+    'set.statsOn': 'On',
+    'set.statsOff': 'Off',
+    'set.statsHint': 'Anonymous play counts, no personal data.',
+    'set.statsDnt': 'Off: your browser asks not to be tracked',
     'set.save': 'Save',
     'music.toggle': 'Menu music: turn on or off',
 
@@ -1852,6 +1865,7 @@ const STR = {
     'howto.t6': 'Pause button', 'howto.t6v': 'pause menu: missions and scoreboard',
     'howto.t7': 'Emoji button', 'howto.t7v': 'emoji (multiplayer)',
     'howto.volume': 'Turn the volume up: engines, gunshots and sirens are half the game.',
+    'howto.privacy': 'Anonymous play counts, no personal data.',
 
     'weapon.fists': 'Fists',
     'weapon.pistol': 'Pistol',

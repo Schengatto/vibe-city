@@ -1,9 +1,19 @@
 function savedSettings() {
-  return { name: playerName, lang: LANG, audio: audioOn ? 'on' : 'off', music: musicOn ? 'on' : 'off' };
+  return { name: playerName, lang: LANG, audio: audioOn ? 'on' : 'off', music: musicOn ? 'on' : 'off', stats: statsSendingOn() ? 'on' : 'off' };
 }
 function settingsDraft() {
   const field = id => { const input = $('#' + id); return input ? input.value : ''; };
-  return { name: field('setName'), lang: field('setLang'), audio: field('setAudio'), music: field('setMusic') };
+  return { name: field('setName'), lang: field('setLang'), audio: field('setAudio'), music: field('setMusic'), stats: field('setStats') };
+}
+function refreshStatsField() {
+  const statsField = $('#setStatsField');
+  if (!statsField) return;
+  const trackingBlocked = navigator.doNotTrack === '1';
+  statsField.classList.toggle('dim', trackingBlocked);
+  statsField.querySelector('.seg').setAttribute('aria-disabled', String(trackingBlocked));
+  const statsHint = $('#setStatsHint');
+  statsHint.setAttribute('data-i18n', trackingBlocked ? 'set.statsDnt' : 'set.statsHint');
+  statsHint.textContent = t(statsHint.getAttribute('data-i18n'));
 }
 function refreshSettingsForm() {
   const draft = settingsDraft();
@@ -20,6 +30,7 @@ function refreshSettingsForm() {
     musicHint.setAttribute('data-i18n', audioOff ? 'set.musicMuted' : 'set.musicHint');
     musicHint.textContent = t(musicHint.getAttribute('data-i18n'));
   }
+  refreshStatsField();
   const summary = $('#settingsSummary');
   if (!summary) return;
   const pendingKeys = pendingSettingsKeys(savedSettings(), draft);
@@ -33,7 +44,7 @@ function refreshSettingsForm() {
   });
   summary.replaceChildren(...parts);
 }
-for (const id of ['setLang', 'setAudio', 'setMusic']) { const input = $('#' + id); if (input) input.addEventListener('change', refreshSettingsForm); }
+for (const id of ['setLang', 'setAudio', 'setMusic', 'setStats']) { const input = $('#' + id); if (input) input.addEventListener('change', refreshSettingsForm); }
 { const settingsNameInput = $('#setName'); if (settingsNameInput) settingsNameInput.addEventListener('input', refreshSettingsForm); }
 bindNameField('setName', 'setNameCount', 'setNameError');
 onClick('settingsBtn', () => {
@@ -44,6 +55,7 @@ onClick('settingsBtn', () => {
   setSegmentValue('setLang', settings.lang);
   setSegmentValue('setAudio', settings.audio);
   setSegmentValue('setMusic', settings.music);
+  setSegmentValue('setStats', settings.stats);
   refreshSettingsForm();
   showPanel('settingsPanel');
 });
@@ -57,6 +69,7 @@ onClick('settingsSave', () => {
   audioOn = draft.audio === 'on'; store.set('audio', audioOn);
   applyAudioSetting();
   if ((draft.music === 'on') !== musicOn) toggleMenuMusic();
+  if (navigator.doNotTrack !== '1') store.set('statsOff', draft.stats === 'off');
   showMenu();
 });
 onClick('settingsBack', showMenu);

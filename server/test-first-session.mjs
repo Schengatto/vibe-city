@@ -42,14 +42,15 @@ function confirmNameRun({ storedName, challengePending }) {
     var routeToChallengeLink = () => ${challengePending};
     var startFirstRunMatch = () => calls.push('firstRun');
     var showMenu = () => calls.push('menu');
+    var statsTrack = event => calls.push(event);
   `);
   run(extractTopLevel(readSource('ui/ui-name.js'), 'confirmName'));
   run('confirmName()');
   return run('calls.join()');
 }
-ok(confirmNameRun({ storedName: '', challengePending: false }) === 'firstRun', 'first run without challenge link starts the match');
-ok(confirmNameRun({ storedName: 'Bob', challengePending: false }) === 'menu', 'returning player goes to the menu');
-ok(confirmNameRun({ storedName: '', challengePending: true }) === '', 'pending challenge link wins on first run');
+ok(confirmNameRun({ storedName: '', challengePending: false }) === 'name_set,firstRun', 'first run without challenge link counts name_set and starts the match');
+ok(confirmNameRun({ storedName: 'Bob', challengePending: false }) === 'name_set,menu', 'returning player counts name_set and goes to the menu');
+ok(confirmNameRun({ storedName: '', challengePending: true }) === 'name_set', 'pending challenge link wins on first run after counting name_set');
 
 console.log('first hints');
 const elements = () => ({ '#firstHint': { hidden: true }, '#firstHintText': { textContent: '' }, '#firstHintClose': {} });
