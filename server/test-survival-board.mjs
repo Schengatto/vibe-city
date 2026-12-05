@@ -2,10 +2,10 @@ import vm from 'node:vm';
 import fs from 'node:fs';
 import path from 'node:path';
 import { readSource, extractTopLevel } from './render-test-kit.mjs';
+import { settle, answerByPath, okAnswers, startCalls, makeRunClientContext } from './run-client-test-kit.mjs';
 
 let pass = 0, fail = 0;
 const ok = (cond, msg) => { if (cond) { pass++; console.log('  OK ', msg); } else { fail++; console.log('  XX FAIL:', msg); } };
-const settle = () => new Promise(resolve => setTimeout(resolve, 20));
 
 function makeElement(tagName, root) {
   const element = {
@@ -146,6 +146,23 @@ const scriptIndex = file => html.indexOf(`<script src="js/${file}"></script>`);
 ok(scriptIndex('runs/survival-board.js') > scriptIndex('ui/boards-ui.js') && scriptIndex('ui/boards-ui.js') > 0, 'index.html loads survival-board.js after boards-ui.js');
 ok(!survivalBoardSource.includes('innerHTML'), 'survival-board.js never uses innerHTML');
 ok(survivalBoardSource.split('\n').length <= 180, 'survival-board.js stays under 180 lines');
+
+console.log('6) run client: survival token and submit hand-off');
+const SURVIVAL_CONFIG = { mode: 'survival', roomCode: 'PSURV1', mutators: [] };
+const client = makeRunClientContext(answerByPath(okAnswers));
+const runInClient = source => vm.runInContext(source, client.context);
+const rankedRequest = config => JSON.stringify(runInClient(`rankedRunRequest(${JSON.stringify(config)})`));
+ok(rankedRequest(SURVIVAL_CONFIG) === JSON.stringify(SURVIVAL_CONFIG), 'survival request carries roomCode and empty mutators only');
+ok(rankedRequest({ ...SURVIVAL_CONFIG, mutators: ['fog'] }) === 'null', 'survival with mutators asks no token');
+client.context.configForTest = SURVIVAL_CONFIG;
+runInClient("var survivalSubmits = []; var submitSurvivalRun = session => survivalSubmits.push(session); gameEvents.enabled = true; runConfig = configForTest; gameEvents.emit('run:start', {});");
+await settle();
+runInClient("gameEvents.emit('run:end', { mode: 'survival', score: 30000, complete: true });");
+ok(startCalls(client.calls).length === 1 && runInClient('survivalSubmits.length === 1 && !!survivalSubmits[0].tokenRequest'), 'a finished survival asks a token and hands the session to submitSurvivalRun');
+runInClient("gameEvents.emit('run:start', {}); gameEvents.emit('run:end', { mode: 'survival', score: 30000, complete: false });");
+ok(runInClient('survivalSubmits.length') === 1, 'an incomplete survival is never submitted');
+runInClient("showRunBoardStatus('ranked', { boards: [{ id: 'survival:all', rank: 4, improved: true }], job: null })");
+ok(client.element.textContent === 'board.status.label  surv.rankAll:4,shift.job.null   board.newBest', `survival result shows the all-time survival rank (${client.element.textContent})`);
 
 console.log(`\n${pass} ok, ${fail} failed`);
 process.exit(fail ? 1 : 0);

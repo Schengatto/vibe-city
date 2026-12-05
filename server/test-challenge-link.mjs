@@ -46,7 +46,7 @@ ok(/^[A-Za-z0-9_-]+$/.test(shiftLink) && shiftLink.length < 140, `shift link is 
 ok(codec.encode({ ...shiftRun, violence: false, from: '  Enrico ' }) === encodeJson(shiftPayload({ k: 0 })), 'violence off encodes k:0 and the name is trimmed');
 const dailyLink = codec.encode({ mode: 'daily', challengeId: 'daily:2026-12-04', score: 4320, from: 'Enrico' });
 ok(dailyLink === encodeJson({ v: 1, m: 'daily', c: 'daily:2026-12-04', s: 4320, p: 'Enrico' }), 'daily run encodes to {"v":1,"m":"daily","c":...,"s","p"}');
-ok(codec.encode({ ...shiftRun, mode: 'arena' }) === null, 'unregistered mode encodes to null');
+ok(codec.encode({ ...shiftRun, mode: 'notAMode' }) === null, 'unregistered mode encodes to null');
 const survivalLink = codec.encode({ mode: 'survival', roomCode: 'PK3X9Q', score: 252000, from: 'Enrico' });
 ok(survivalLink === encodeJson({ v: 1, m: 'survival', s: 252000, p: 'Enrico' }), 'survival run encodes to {"v":1,"m":"survival","s","p"} only');
 ok(codec.url('abc_-') === 'https://vibecity.schengatto.com/#ch=abc_-', 'challengeLinkUrl uses CANONICAL_ORIGIN, not the current origin');
@@ -118,7 +118,7 @@ rejects(encodeJson(shiftPayload({ constructor: 'x' })), 'keys', 'constructor key
 ok(vm.runInContext('({}).polluted', vm.createContext({})) === undefined, 'no prototype pollution');
 rejects(encodeJson(shiftPayload({ v: 2 })), 'version', 'v: 2');
 rejects(encodeJson(shiftPayload({ v: '1' })), 'version', 'v: "1"');
-rejects(encodeJson(shiftPayload({ m: 'arena' })), 'mode', 'unknown mode');
+rejects(encodeJson(shiftPayload({ m: 'notAMode' })), 'mode', 'unknown mode');
 rejects(encodeJson(shiftPayload({ m: '__proto__' })), 'mode', '__proto__ mode');
 rejects(encodeJson(shiftPayload({ m: 'toString' })), 'mode', 'toString mode');
 rejects(encodeJson(shiftPayload({ m: ['shift'] })), 'mode', 'array mode');
@@ -195,10 +195,10 @@ ok(threw === 0, `2,000 random and mutated payloads never throw (accepted ${accep
 console.log('Registry');
 let duplicateError = null;
 try { codec.register('shift', { keys: ['j'], validate: () => true, toRunConfig: () => ({}), describe: () => ({}) }); } catch (error) { duplicateError = error; }
-ok(duplicateError !== null, 'duplicate registration throws');
+ok(/already registered: shift$/.test(duplicateError?.message), 'duplicate registration throws naming the mode');
 let unknownKeyError = null;
-try { codec.register('arena', { keys: ['w'], validate: () => true, toRunConfig: () => ({}), describe: () => ({}) }); } catch (error) { unknownKeyError = error; }
-ok(unknownKeyError !== null && !codec.hasMode('arena'), 'registration with a key that has no run field throws');
+try { codec.register('notAMode', { keys: ['w'], validate: () => true, toRunConfig: () => ({}), describe: () => ({}) }); } catch (error) { unknownKeyError = error; }
+ok(/run field: w$/.test(unknownKeyError?.message) && !codec.hasMode('notAMode'), 'registration with a key that has no run field throws naming the key');
 codec.register('throwing', { keys: ['j'], validate: () => { throw new Error('boom'); }, toRunConfig: () => ({}), describe: () => ({}) });
 ok(codec.decode(encodeJson({ v: 1, m: 'throwing', j: 'x', s: 1, p: 'Ann' })).ok === false, 'a throwing mode validator still yields {ok:false}');
 const withoutDef = loadCodec({ withChallengeDef: false });

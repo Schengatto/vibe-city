@@ -59,8 +59,12 @@ function validateSurvival({ run, log, now }) {
   };
 }
 
-function checkSurvivalStart({ roomCode, mutators, job, challengeId, race }) {
-  if (!SURVIVAL_ROOM_PATTERN.test(roomCode) || job != null || challengeId != null || race != null) return { ok: false, error: 'bad_request' };
+const hasForeignStartFields = ({ job, challengeId, race }) => job != null || challengeId != null || race != null;
+
+function checkSurvivalStart(body) {
+  const { roomCode, mutators } = body;
+  if (!SURVIVAL_ROOM_PATTERN.test(roomCode)) return { ok: false, error: 'bad_request' };
+  if (hasForeignStartFields(body)) return { ok: false, error: 'bad_request' };
   return hasMutators(mutators) ? { ok: false, error: 'mutators_not_allowed' } : { ok: true };
 }
 
