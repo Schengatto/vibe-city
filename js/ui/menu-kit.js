@@ -117,7 +117,7 @@ function joinErrorKey(errCode, passwordTyped) {
   return JOIN_ERROR_KEYS[errCode] || null;
 }
 
-const SETTINGS_PENDING_KEYS = { name: 'set.pendingName', lang: 'set.pendingLang', audio: 'set.pendingAudio', music: 'set.pendingMusic' };
+const SETTINGS_PENDING_KEYS = { name: 'set.pendingName', lang: 'set.pendingLang', audio: 'set.pendingAudio', music: 'set.pendingMusic', stats: 'set.pendingStats' };
 
 function pendingSettingsKeys(saved, draft) {
   const changed = {
@@ -125,6 +125,7 @@ function pendingSettingsKeys(saved, draft) {
     lang: saved.lang !== draft.lang,
     audio: saved.audio !== draft.audio,
     music: saved.music !== draft.music,
+    stats: saved.stats !== draft.stats,
   };
   return Object.keys(SETTINGS_PENDING_KEYS).filter(field => changed[field]).map(field => SETTINGS_PENDING_KEYS[field]);
 }

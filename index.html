@@ -2172,6 +2172,15 @@
             <input type="hidden" id="setMusic" value="on">
             <p id="setMusicHint" class="hint" data-i18n="set.musicHint">La cambi anche dal tasto in alto a destra</p>
           </div>
+          <div id="setStatsField" class="field">
+            <span class="lbl" data-i18n="set.stats">Conteggi anonimi</span>
+            <div class="seg" data-input="setStats">
+              <button type="button" data-value="on" aria-pressed="true" data-i18n="set.statsOn">Attivi</button>
+              <button type="button" data-value="off" aria-pressed="false" data-i18n="set.statsOff">Spenti</button>
+            </div>
+            <input type="hidden" id="setStats" value="on">
+            <p id="setStatsHint" class="hint" data-i18n="set.statsHint">Conteggi di gioco anonimi, nessun dato personale.</p>
+          </div>
         </div>
       </div>
       <footer class="setup-foot">
@@ -2266,6 +2275,7 @@
           </div>
         </div>
         <p class="tip"><svg class="ico" aria-hidden="true"><use href="#ph-speaker-high"></use></svg><span data-i18n="howto.volume">Alza il volume: motori, spari e sirene fanno metà del gioco.</span></p>
+        <p class="tip"><svg class="ico" aria-hidden="true"><use href="#ph-lock-simple"></use></svg><span data-i18n="howto.privacy">Conteggi di gioco anonimi, nessun dato personale.</span></p>
       </section>
     </div><!-- /howtoPanel -->
 
@@ -2397,6 +2407,7 @@
   <script src="js/ui/result-screen.js"></script>
   <script src="js/runs/run-log.js"></script>
   <script src="js/runs/run-client.js"></script>
+  <script src="js/core/stats-beacon.js"></script>
   <script src="js/ui/menu-kit.js"></script>
   <script src="js/missions/shift.js"></script>
   <script src="js/missions/shift-panel.js"></script>
@@ -2464,6 +2475,7 @@
   <script src="js/arena/arena-editor-input.js"></script>
   <script src="js/arena/arena-editor-controls.js"></script>
   <script src="js/arena/arena-editor-ui.js"></script>
+  <script src="js/ui/stats-hooks.js"></script>
 
   <!-- PWA: service worker (offline + installation) and the "Install the app" button -->
   <script>

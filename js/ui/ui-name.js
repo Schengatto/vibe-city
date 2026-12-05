@@ -3,6 +3,7 @@ function confirmName() {
   const input = $('#nameInput');
   const validation = validatePlayerName(input ? input.value : '');
   if (!validation.ok) { showNameError('nameInput', 'nameError', validation.errorKey); if (input) input.focus(); return; }
+  statsTrack('name_set');
   storePlayerName(validation.name);
   if (!routeToChallengeLink()) showMenu();
 }
