@@ -19,7 +19,11 @@ function renderRacePanel() {
   RACE_CATALOGUE.forEach(({ code }, index) => list.appendChild(createRaceTrackRow(index, raceBestEntry(raceId(code, index)))));
 }
 
+function launchRaceTrack(trackIndex, ghost) {
+  launchRun({ mode: 'race', roomCode: RACE_CATALOGUE[trackIndex].code, race: trackIndex, ghost, mutators: [] });
+}
+
 function launchSelectedRace() {
   const ghost = document.querySelector('input[name="raceGhost"]:checked');
-  launchRun({ mode: 'race', roomCode: RACE_CATALOGUE[racePickTrack].code, race: racePickTrack, ghost: ghost ? ghost.value : 'none', mutators: [] });
+  launchRaceTrack(racePickTrack, ghost ? ghost.value : 'none');
 }

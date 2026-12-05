@@ -181,7 +181,8 @@ const gameplaySource = readGameplaySource();
 ok(!gameplaySource.includes("'racer'") && !readRenderSource().includes("'racer'"), 'no AI racer special case is left in gameplay or render');
 ok(startBody.includes("makeRaceGhosts(config.ghost === 'pb' ? raceGhostRuns(id) : [], car)") && !startBody.includes('cars.push(...'), 'race start races against the stored ghosts only, no AI cars');
 const positionKeys = ['race.position', 'race.stat.position', 'race.ghost.rank'];
-ok(extractTopLevel(readSource('race/race-panel.js'), 'launchSelectedRace').includes('RACE_CATALOGUE[racePickTrack].code'), 'the picker launches the room code of the selected catalogue race');
+ok(extractTopLevel(readSource('race/race-panel.js'), 'launchSelectedRace').includes('launchRaceTrack(racePickTrack, ')
+  && extractTopLevel(readSource('race/race-panel.js'), 'launchRaceTrack').includes('RACE_CATALOGUE[trackIndex].code'), 'the picker launches the room code of the selected catalogue race');
 ok(extractTopLevel(readSource('world/daynight.js'), 'drawDayNight').includes('raceAmbientFrame'), 'drawDayNight honours the race ambient frame');
 const i18nSource = readSource('core/i18n.js');
 const raceLabelKeys = ['race.time.day', 'race.time.sunset', 'race.time.night', 'race.size.P', 'race.size.M', 'race.size.G'];

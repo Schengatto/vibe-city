@@ -10,7 +10,7 @@ const linkSource = readSource('challenges/challenge-link.js');
 const shiftGlobalsSource = `${extractTopLevel(readSource('missions/shift.js'), 'SHIFT_JOBS')}\n${extractTopLevel(readSource('missions/job-score.js'), 'SHIFT_MINUTES')}`;
 const survivalGlobalsSource = `${extractTopLevel(readSource('ui/ui-host.js'), 'makeSizedRoomCode')}\n${extractTopLevel(readSource('runs/survival-run.js'), 'survivalRunConfig')}`;
 
-function loadCodec({ withChallengeDef }) {
+function loadCodec({ withChallengeDef, withRace = false }) {
   const context = vm.createContext({ TextEncoder, TextDecoder, btoa, atob, Uint8Array });
   vm.runInContext(readSource('core/import-validators.js'), context, { filename: 'core/import-validators.js' });
   vm.runInContext(readSource('core/storage-move.js'), context, { filename: 'core/storage-move.js' });
@@ -18,6 +18,7 @@ function loadCodec({ withChallengeDef }) {
   vm.runInContext(survivalGlobalsSource, context, { filename: 'survival-globals.js' });
   if (withChallengeDef) vm.runInContext(readSource('challenges/challenge-def.js'), context, { filename: 'challenges/challenge-def.js' });
   vm.runInContext(linkSource, context, { filename: 'challenges/challenge-link.js' });
+  if (withRace) for (const file of ['race/race-track.js', 'race/race-link.js']) vm.runInContext(readSource(file), context, { filename: file });
   const call = (name, ...args) => { context.__args = args; return vm.runInContext(`${name}(...__args)`, context); };
   return {
     encode: run => call('encodeChallengeLink', run),
@@ -205,6 +206,28 @@ const withoutDef = loadCodec({ withChallengeDef: false });
 ok(withoutDef.hasMode('shift') && !withoutDef.hasMode('daily') && !withoutDef.hasMode('weekly'), 'without challenge-def.js only shift is registered');
 ok(withoutDef.decode(dailyLink).reason === 'mode', 'without challenge-def.js a daily link is rejected');
 ok(codec.hasMode('daily') && codec.hasMode('weekly'), 'with challenge-def.js daily and weekly are registered');
+
+console.log('Race links');
+const raceCodec = loadCodec({ withChallengeDef: true, withRace: true });
+const raceRun = { mode: 'race', roomCode: 'GRNG72', score: 83456, from: 'Enrico' };
+const raceLink = raceCodec.encode(raceRun);
+ok(raceLink === encodeJson({ v: 1, m: 'race', r: 'GRNG72', s: 83456, p: 'Enrico' }), 'race run encodes to {"v":1,"m":"race","r":...,"s":ms,"p"}');
+const raceDecoded = raceCodec.decode(raceLink);
+ok(raceDecoded.ok === true && raceDecoded.link.mode === 'race', 'race link round-trips');
+ok(JSON.stringify(raceDecoded.link.runConfig) === JSON.stringify({ mode: 'race', roomCode: 'GRNG72', race: 2, ghost: 'pb', mutators: [], target: { score: 83456, from: 'Enrico' } }),
+  `race link runs the catalogue race of the code with the personal ghosts (${JSON.stringify(raceDecoded.link.runConfig)})`);
+ok(raceDecoded.link.practice === false, 'a race link is never practice');
+ok(raceDecoded.link.describe.titleKey === 'ch.what.race' && JSON.stringify(raceDecoded.link.describe.params) === JSON.stringify({ race: 2, roomCode: 'GRNG72', time: 'night' }), 'race describe names the track and its time of day');
+ok(raceCodec.decode(encodeJson({ v: 1, m: 'race', r: 'MBRDG9', s: 1, p: 'Ann' })).link.runConfig.race === 3, 'the last catalogue code maps to race 3');
+const raceRejects = (payload, reason, msg) => {
+  const result = raceCodec.decode(encodeJson(payload));
+  ok(result.ok === false && result.reason === reason, `${msg} rejected as ${reason} (got ${JSON.stringify(result)})`);
+};
+raceRejects({ v: 1, m: 'race', r: 'K7XR2D', s: 83456, p: 'Enrico' }, 'race', 'race link with a code outside the catalogue');
+raceRejects({ v: 1, m: 'race', r: 7, s: 83456, p: 'Enrico' }, 'race', 'race link with a numeric code');
+raceRejects({ v: 1, m: 'race', r: 'GRNG72', j: 'taxi', s: 83456, p: 'Enrico' }, 'keys', 'race link with a job key');
+raceRejects({ v: 1, m: 'race', s: 83456, p: 'Enrico' }, 'keys', 'race link without a code');
+ok(codec.decode(raceLink).reason === 'mode', 'without race-link.js a race link is rejected');
 
 console.log('compareWithTarget');
 ok(codec.compare(4321, { score: 4320 }) === 'beaten', 'higher score beats the target');
