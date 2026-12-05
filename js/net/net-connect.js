@@ -1,4 +1,4 @@
-const NET_SHIRTS = ['#e0533a', '#3a72d2', '#37a05a', '#c9a227', '#8a3ad2', '#e06a2a', '#2ab0b0', '#d94a90'];
+const NET_SHIRTS = ['#e0533a', '#3a72d2', '#37a05a', '#c9a227', '#8a3ad2', '#e06a2a', '#2ab0b0', '#d94a90', '#8bc34a', '#f4f1e6', '#a0522d', '#7a1f2b'];
 
 const net = {
   mode: null,

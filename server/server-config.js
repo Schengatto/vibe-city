@@ -45,7 +45,7 @@ const TYPICAL_MATCH_MS = 10 * 60_000;
 const SIM_HZ = 60;
 const SNAP_EVERY = 2;
 const MAX_PLAYERS_CAP = 8;
-const SHIRTS = 8;
+const SHIRTS = 12;
 const RANK_LEVEL_MAX = 23;
 const MAX_PAYLOAD = 64 * 1024;
 

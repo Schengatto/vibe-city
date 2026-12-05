@@ -154,6 +154,11 @@
   #achToast .ach-toast-head { font-size:11px; font-weight:bold; letter-spacing:.12em; color:#ffd23a; }
   #achToast .ach-toast-name { margin-top:3px; font-size:17px; font-weight:bold; }
   #achToast .ach-toast-desc { margin-top:2px; font-size:13px; opacity:.85; }
+  #careerToast { position:absolute; top:92px; left:50%; z-index:46; transform:translate(-50%,-10px); opacity:0;
+    transition:opacity .2s ease-out, transform .2s ease-out; pointer-events:none; width:max-content;
+    max-width:calc(100vw - 24px); padding:8px 18px; border-radius:20px; font-size:14px; font-weight:bold;
+    text-align:center; background:rgba(12,14,20,.9); border:1px solid #6fe39a; text-shadow:0 1px 2px #000; }
+  #careerToast.show { opacity:1; transform:translate(-50%,0); }
 
   /* ---- "Update the client" banner (the server is on a newer build) ---- */
   #updateBanner { position:fixed; top:0; left:0; right:0; z-index:60;
@@ -1307,6 +1312,7 @@
     <div class="ach-toast-name"></div>
     <div class="ach-toast-desc"></div>
   </div>
+  <div id="careerToast" role="status" aria-live="polite"></div>
   <div id="emoteHint"></div><div id="emoteBar"></div>
 
   <div id="bigMsg" class="hidden">
@@ -2322,6 +2328,14 @@
   <script src="js/runs/survival-run.js"></script>
   <script src="js/ui/rank.js"></script>
   <script src="js/missions/career.js"></script>
+  <script src="js/missions/career-rewards.js"></script>
+  <script src="js/missions/career-record.js"></script>
+  <script src="js/missions/career-record-run.js"></script>
+  <script src="js/missions/career-goals-pool.js"></script>
+  <script src="js/missions/career-goals.js"></script>
+  <script src="js/ui/career-toast.js"></script>
+  <script src="js/missions/career-streak.js"></script>
+  <script src="js/missions/career-goals-run.js"></script>
   <script src="js/challenges/challenge-link.js"></script>
   <script src="js/challenges/challenge-link-card.js"></script>
   <script src="js/race/race-link.js"></script>
@@ -2334,6 +2348,7 @@
   <script src="js/challenges/challenge-cards.js"></script>
   <script src="js/achievements/achievements-run.js"></script>
   <script src="js/achievements/achievements-toast.js"></script>
+  <script src="js/missions/career-look.js"></script>
   <script src="js/ui/ui-hud.js"></script>
   <script src="js/ui/ui-menu.js"></script>
   <script src="js/ui/ui-match.js"></script>

@@ -67,7 +67,7 @@ const IMPORT_VALIDATORS = {
   [STORAGE_PREFIX + 'shiftBests']: isImportedShiftBests,
   [STORAGE_PREFIX + 'raceBests']: isImportedRaceBests,
   [STORAGE_PREFIX + 'mutatorsPick']: isImportedMutatorsPick,
-  [STORAGE_PREFIX + 'careerXp']: isImportedCareerXp,
+  ...Object.fromEntries(Object.entries(IMPORT_CAREER_VALIDATORS).map(([name, check]) => [STORAGE_PREFIX + name, check])),
   [STORAGE_PREFIX + 'achievements']: value => typeof achSanitizeImport === 'function' && achSanitizeImport(value) !== null,
   [STORAGE_PREFIX + 'survivalBest']: isValidSurvivalBest,
   [STORAGE_PREFIX + 'dailyBests']: value => typeof isImportedDailyBests === 'function' && isImportedDailyBests(value),
@@ -156,8 +156,7 @@ function bootStorageMove(storage, locationLike, historyLike) {
     try {
       const encodedImport = parseHashParams(locationLike.hash).get(IMPORT_FRAGMENT_KEY);
       if (encodedImport !== null) {
-        const entries = decodeStorageImport(encodedImport);
-        if (entries) importStorage(storage, entries);
+        importStorage(storage, decodeStorageImport(encodedImport) || {});
         const carriedParts = carriedHashParts(locationLike.hash);
         historyLike.replaceState(null, '', locationLike.pathname + locationLike.search + (carriedParts.length ? `#${carriedParts.join('&')}` : ''));
       }

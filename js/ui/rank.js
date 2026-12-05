@@ -5,6 +5,8 @@ const RUN_XP_BASE = { shift: 25, daily: 50, weekly: 100, survival: 25, race: 25 
 const MEDAL_XP = { gold: 60, silver: 35, bronze: 15 };
 const NEW_BEST_XP = 20;
 const ACHIEVEMENT_XP = 40;
+const GOAL_XP = { easy: 40, medium: 60, hard: 90 };
+const GOALS_BONUS_XP = 60;
 const MATCH_MIN_FRAMES = 3600;
 const MATCH_PLACE_BONUS = { 1: 20, 2: 10, 3: 5 };
 const MATCH_KILLS_CAP = 15;
@@ -73,6 +75,6 @@ function xpForMatch(match) {
 }
 
 if (typeof module !== 'undefined') module.exports = {
-  RANK_TIERS, RANK_LEVEL_MAX, ROMAN, RUN_XP_BASE, MEDAL_XP, NEW_BEST_XP, ACHIEVEMENT_XP, MATCH_MIN_FRAMES,
+  RANK_TIERS, RANK_LEVEL_MAX, ROMAN, RUN_XP_BASE, MEDAL_XP, NEW_BEST_XP, ACHIEVEMENT_XP, GOAL_XP, GOALS_BONUS_XP, MATCH_MIN_FRAMES,
   xpForLevel, levelForXp, rankInfo, xpForEvent, xpForMatch,
 };
