@@ -8,12 +8,14 @@ const DAY_MS = 86400000;
 const NOW_MS = Date.UTC(2026, 11, 4, 12);
 const linkSource = readSource('challenges/challenge-link.js');
 const shiftGlobalsSource = `${extractTopLevel(readSource('missions/shift.js'), 'SHIFT_JOBS')}\n${extractTopLevel(readSource('missions/job-score.js'), 'SHIFT_MINUTES')}`;
+const survivalGlobalsSource = `${extractTopLevel(readSource('ui/ui-host.js'), 'makeSizedRoomCode')}\n${extractTopLevel(readSource('runs/survival-run.js'), 'survivalRunConfig')}`;
 
 function loadCodec({ withChallengeDef }) {
   const context = vm.createContext({ TextEncoder, TextDecoder, btoa, atob, Uint8Array });
   vm.runInContext(readSource('core/import-validators.js'), context, { filename: 'core/import-validators.js' });
   vm.runInContext(readSource('core/storage-move.js'), context, { filename: 'core/storage-move.js' });
   vm.runInContext(shiftGlobalsSource, context, { filename: 'shift-globals.js' });
+  vm.runInContext(survivalGlobalsSource, context, { filename: 'survival-globals.js' });
   if (withChallengeDef) vm.runInContext(readSource('challenges/challenge-def.js'), context, { filename: 'challenges/challenge-def.js' });
   vm.runInContext(linkSource, context, { filename: 'challenges/challenge-link.js' });
   const call = (name, ...args) => { context.__args = args; return vm.runInContext(`${name}(...__args)`, context); };
@@ -44,7 +46,9 @@ ok(/^[A-Za-z0-9_-]+$/.test(shiftLink) && shiftLink.length < 140, `shift link is 
 ok(codec.encode({ ...shiftRun, violence: false, from: '  Enrico ' }) === encodeJson(shiftPayload({ k: 0 })), 'violence off encodes k:0 and the name is trimmed');
 const dailyLink = codec.encode({ mode: 'daily', challengeId: 'daily:2026-12-04', score: 4320, from: 'Enrico' });
 ok(dailyLink === encodeJson({ v: 1, m: 'daily', c: 'daily:2026-12-04', s: 4320, p: 'Enrico' }), 'daily run encodes to {"v":1,"m":"daily","c":...,"s","p"}');
-ok(codec.encode({ ...shiftRun, mode: 'survival' }) === null, 'unregistered mode encodes to null');
+ok(codec.encode({ ...shiftRun, mode: 'notAMode' }) === null, 'unregistered mode encodes to null');
+const survivalLink = codec.encode({ mode: 'survival', roomCode: 'PK3X9Q', score: 252000, from: 'Enrico' });
+ok(survivalLink === encodeJson({ v: 1, m: 'survival', s: 252000, p: 'Enrico' }), 'survival run encodes to {"v":1,"m":"survival","s","p"} only');
 ok(codec.url('abc_-') === 'https://vibecity.schengatto.com/#ch=abc_-', 'challengeLinkUrl uses CANONICAL_ORIGIN, not the current origin');
 
 console.log('Round-trips');
@@ -56,6 +60,17 @@ ok(JSON.stringify(shiftDecoded.link.payload) === JSON.stringify(shiftPayload({})
 ok(shiftDecoded.link.describe.titleKey === 'ch.what.shift' && shiftDecoded.link.describe.params.job === 'pizza'
   && shiftDecoded.link.describe.params.violence === true && shiftDecoded.link.describe.params.roomCode === 'K7XR2D', 'shift describe gives the card key and params');
 ok(codec.decode(encodeJson(shiftPayload({ k: 0, s: 0 }))).link.describe.params.violence === false, 'violence off and score 0 decode');
+
+const survivalDecoded = codec.decode(survivalLink);
+const survivalConfig = survivalDecoded.link.runConfig;
+ok(survivalDecoded.ok === true && survivalDecoded.link.mode === 'survival' && survivalDecoded.link.practice === false, 'survival link decodes, ranked');
+ok(survivalConfig.mode === 'survival' && /^P[A-Z0-9]{5}$/.test(survivalConfig.roomCode) && JSON.stringify(survivalConfig.mutators) === '[]',
+  `survival toRunConfig gives a fresh P city without mutators (${survivalConfig.roomCode})`);
+ok(survivalConfig.target.score === 252000 && survivalConfig.target.from === 'Enrico', 'survival target is the ms survived from the s key');
+ok(survivalDecoded.link.describe.titleKey === 'ch.what.survival', 'survival describe gives the card key');
+rejects(encodeJson({ v: 1, m: 'survival', r: 'PK3X9Q', s: 252000, p: 'Enrico' }), 'keys', 'survival link with a room key');
+rejects(encodeJson({ v: 1, m: 'survival', j: 'taxi', s: 252000, p: 'Enrico' }), 'keys', 'survival link with a job key');
+rejects(encodeJson({ v: 1, m: 'survival', s: -1, p: 'Enrico' }), 'score', 'negative survival target');
 
 const currentDaily = codec.decode(dailyLink);
 ok(currentDaily.ok === true && currentDaily.link.practice === false, 'current daily link decodes as ranked');
@@ -103,7 +118,7 @@ rejects(encodeJson(shiftPayload({ constructor: 'x' })), 'keys', 'constructor key
 ok(vm.runInContext('({}).polluted', vm.createContext({})) === undefined, 'no prototype pollution');
 rejects(encodeJson(shiftPayload({ v: 2 })), 'version', 'v: 2');
 rejects(encodeJson(shiftPayload({ v: '1' })), 'version', 'v: "1"');
-rejects(encodeJson(shiftPayload({ m: 'survival' })), 'mode', 'unknown mode');
+rejects(encodeJson(shiftPayload({ m: 'notAMode' })), 'mode', 'unknown mode');
 rejects(encodeJson(shiftPayload({ m: '__proto__' })), 'mode', '__proto__ mode');
 rejects(encodeJson(shiftPayload({ m: 'toString' })), 'mode', 'toString mode');
 rejects(encodeJson(shiftPayload({ m: ['shift'] })), 'mode', 'array mode');
@@ -180,10 +195,10 @@ ok(threw === 0, `2,000 random and mutated payloads never throw (accepted ${accep
 console.log('Registry');
 let duplicateError = null;
 try { codec.register('shift', { keys: ['j'], validate: () => true, toRunConfig: () => ({}), describe: () => ({}) }); } catch (error) { duplicateError = error; }
-ok(duplicateError !== null, 'duplicate registration throws');
+ok(/already registered: shift$/.test(duplicateError?.message), 'duplicate registration throws naming the mode');
 let unknownKeyError = null;
-try { codec.register('survival', { keys: ['w'], validate: () => true, toRunConfig: () => ({}), describe: () => ({}) }); } catch (error) { unknownKeyError = error; }
-ok(unknownKeyError !== null && !codec.hasMode('survival'), 'registration with a key that has no run field throws');
+try { codec.register('notAMode', { keys: ['w'], validate: () => true, toRunConfig: () => ({}), describe: () => ({}) }); } catch (error) { unknownKeyError = error; }
+ok(/run field: w$/.test(unknownKeyError?.message) && !codec.hasMode('notAMode'), 'registration with a key that has no run field throws naming the key');
 codec.register('throwing', { keys: ['j'], validate: () => { throw new Error('boom'); }, toRunConfig: () => ({}), describe: () => ({}) });
 ok(codec.decode(encodeJson({ v: 1, m: 'throwing', j: 'x', s: 1, p: 'Ann' })).ok === false, 'a throwing mode validator still yields {ok:false}');
 const withoutDef = loadCodec({ withChallengeDef: false });

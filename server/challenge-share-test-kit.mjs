@@ -8,6 +8,16 @@ export const ORIGIN = 'https://vibecity.schengatto.com';
 export const shareSource = readSource('challenges/challenge-share.js');
 export const html = fs.readFileSync(path.join(import.meta.dirname, '..', 'index.html'), 'utf8').replace(/\r\n/g, '\n');
 const runSource = readSource('runs/run.js');
+const survivalRunSource = readSource('runs/survival-run.js');
+export const survivalRunGlobalsSource = [
+  extractTopLevel(readSource('ui/ui-host.js'), 'makeSizedRoomCode'),
+  extractTopLevel(survivalRunSource, 'survivalRunConfig'),
+  extractTopLevel(survivalRunSource, 'formatSurvivalTime'),
+  extractTopLevel(runSource, 'runModes'),
+  extractTopLevel(runSource, 'runModeOf'),
+  extractTopLevel(runSource, 'formatRunValue'),
+  'runModes.survival = { formatScore: formatSurvivalTime };',
+].join('\n');
 
 export function createTestReporter() {
   const counts = { pass: 0, fail: 0 };
@@ -27,6 +37,7 @@ export function loadShare() {
   vm.runInContext(readSource('challenges/challenge-def.js'), context);
   vm.runInContext(readSource('challenges/challenge-link.js'), context);
   vm.runInContext(`${extractTopLevel(runSource, 'RUN_THOUSANDS_SEPARATORS')}\n${extractTopLevel(runSource, 'formatRunScore')}`, context);
+  vm.runInContext(survivalRunGlobalsSource, context);
   vm.runInContext(readSource('challenges/challenge-cards.js'), context);
   vm.runInContext(extractTopLevel(readSource('challenges/challenge-panel.js'), 'challengeRunConfig'), context);
   vm.runInContext(extractTopLevel(readSource('ui/public-games.js'), 'publicGameSizeKey'), context);

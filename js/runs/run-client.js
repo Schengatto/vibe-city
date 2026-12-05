@@ -66,12 +66,14 @@ function rankedRunRequest(config) {
   const mutators = Array.isArray(config.mutators) ? config.mutators : [];
   if (config.mode === 'shift') return mutators.length ? null : { mode: 'shift', job: config.job, roomCode: config.roomCode };
   if (config.mode === 'race') return mutators.length ? null : { mode: 'race', roomCode: config.roomCode, race: config.race, mutators: [] };
+  if (config.mode === 'survival') return mutators.length ? null : { mode: 'survival', roomCode: config.roomCode, mutators: [] };
   if (!CHALLENGE_RANK_KEYS[config.mode] || config.practice || !config.challengeId) return null;
   return { mode: config.mode, job: config.job, roomCode: config.roomCode, challengeId: config.challengeId, mutators: mutators.slice() };
 }
 
 function runBoardRankKey(boardId) {
   if (boardId.startsWith('race:')) return 'race.rankWorld';
+  if (boardId === 'survival:all') return 'surv.rankAll';
   return boardId.endsWith(':all') ? 'board.rankAll' : 'board.rankWeek';
 }
 
@@ -137,6 +139,7 @@ gameEvents.on('run:end', payload => {
   runBoardSession = null;
   if (payload.complete !== true) return;
   if (session && runConfig.mode === 'race') return submitRankedRun(session, raceRunLog(raceState), null);
+  if (session && runConfig.mode === 'survival') return submitSurvivalRun(session);
   if (session) return submitShiftRun(session, encodeShiftLog(runState, payload.frame - runState.startFrame, runConfig), payload.job);
   if (runConfig && runConfig.practice) showRunBoardStatus('practice');
 });

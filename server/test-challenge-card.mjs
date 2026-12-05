@@ -2,6 +2,7 @@ import vm from 'node:vm';
 import fs from 'node:fs';
 import path from 'node:path';
 import { readSource, readUiSource, extractTopLevel } from './render-test-kit.mjs';
+import { survivalRunGlobalsSource } from './challenge-share-test-kit.mjs';
 
 let pass = 0, fail = 0;
 const ok = (cond, msg) => { if (cond) { pass++; console.log('  OK ', msg); } else { fail++; console.log('  XX FAIL:', msg); } };
@@ -22,6 +23,7 @@ function loadCard() {
   vm.runInContext(readSource('challenges/challenge-def.js'), context);
   vm.runInContext(readSource('challenges/challenge-link.js'), context);
   vm.runInContext(`${extractTopLevel(runSource, 'RUN_THOUSANDS_SEPARATORS')}\n${extractTopLevel(runSource, 'formatRunScore')}`, context);
+  vm.runInContext(survivalRunGlobalsSource, context);
   vm.runInContext(readSource('challenges/challenge-cards.js'), context);
   vm.runInContext(extractTopLevel(readSource('challenges/challenge-panel.js'), 'challengeRunConfig'), context);
   vm.runInContext(extractTopLevel(readSource('ui/public-games.js'), 'publicGameSizeKey'), context);
@@ -53,7 +55,8 @@ const decodeInto = (name, payload) => vm.runInContext(`${name} = decodeChallenge
 const cardText = name => evaluate(`challengeLinkCardText(${name})`);
 
 const weeklyNowId = evaluate(`currentChallengeIds(${NOW_MS}).weekly`);
-vm.runInContext('var shiftOn, shiftOff, dailyNow, dailyEnded, weeklyNow;', context);
+vm.runInContext('var shiftOn, shiftOff, dailyNow, dailyEnded, weeklyNow, survivalLink;', context);
+decodeInto('survivalLink', { v: 1, m: 'survival', s: 252000, p: 'Enrico' });
 decodeInto('shiftOn', { v: 1, m: 'shift', j: 'pizza', r: 'K7XR2D', k: 1, s: 4320, p: 'Enrico' });
 decodeInto('shiftOff', { v: 1, m: 'shift', j: 'taxi', r: 'GABCDE', k: 0, s: 999, p: 'Ada' });
 decodeInto('dailyNow', { v: 1, m: 'daily', c: 'daily:2026-12-04', s: 4320, p: 'Enrico' });
@@ -87,6 +90,9 @@ ok(/^\d+ min · medium city · Mutators?: .+/.test(weeklyText.rules) && weeklyTe
 const endedText = cardText('dailyEnded');
 ok(endedText.practiceNote === 'This challenge has ended: practice only, not ranked', 'ended daily shows the practice note');
 ok(!Object.values(endedText).some(value => /[<>]/.test(value)), 'card strings carry no markup');
+const survivalText = cardText('survivalLink');
+ok(survivalText.who === 'Enrico challenges you' && survivalText.what === 'Beat 4:12 in Survival', `survival what shows the target as time survived (${survivalText.what})`);
+ok(survivalText.rules === 'Five stars · one life · small city' && survivalText.practiceNote === '', `survival rules, no practice note (${survivalText.rules})`);
 
 console.log('Card text (it)');
 setLang('it');
@@ -95,6 +101,8 @@ ok(shiftTextIt.who === 'Enrico ti sfida' && shiftTextIt.what === 'Batti 4.320 in
 ok(shiftTextIt.rules === '5 min · città piccola · con armi', `italian shift rules (${shiftTextIt.rules})`);
 ok(cardText('dailyEnded').practiceNote.length > 0, 'italian practice note present');
 ok(/^\d+ min · città piccola · /.test(cardText('dailyNow').rules), 'italian daily city is lower case like the shift city');
+const survivalTextIt = cardText('survivalLink');
+ok(survivalTextIt.what === 'Batti 4:12 in Sopravvivenza' && survivalTextIt.rules === 'Cinque stelle · una sola vita · città piccola', `italian survival card (${survivalTextIt.what} / ${survivalTextIt.rules})`);
 setLang('en');
 
 console.log('Run config');
@@ -114,6 +122,10 @@ ok(endedConfig.practice === true && endedConfig.target.from === 'Enrico', 'ended
 ok(evaluate('dailyEnded.practice === true && !("practice" in dailyEnded.runConfig)'), 'the decoded link is not mutated');
 const weeklyConfig = evaluate('challengeLinkRunConfig(weeklyNow)');
 ok(weeklyConfig.mode === 'weekly' && weeklyConfig.challengeId === weeklyNowId && !('practice' in weeklyConfig) && weeklyConfig.target.score === 12000, 'current weekly config is ranked and keeps the target');
+const survivalConfig = evaluate('challengeLinkRunConfig(survivalLink)');
+ok(survivalConfig.mode === 'survival' && /^P/.test(survivalConfig.roomCode) && JSON.stringify(survivalConfig.mutators) === '[]' && !('practice' in survivalConfig),
+  'survival config is a ranked P city without mutators');
+ok(survivalConfig.target.score === 252000 && survivalConfig.target.from === 'Enrico', 'survival config keeps the time target');
 vm.runInContext(`acceptNowMs = ${NOW_MS} + 2 * 86400000`, context);
 const lateDailyConfig = evaluate('challengeLinkRunConfig(dailyNow)');
 ok(evaluate('dailyNow.practice') === false && lateDailyConfig.practice === true, 'a daily that ended between boot and Accept launches as practice');

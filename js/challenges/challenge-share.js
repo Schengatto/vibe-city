@@ -34,7 +34,7 @@ function buildResultChallengeShare(result, config, sender) {
   return {
     url: challengeLinkUrl(encoded),
     title: t('ch.shareTitle'),
-    text: t('ch.shareText', { name: sender.name, score: formatRunScore(score), what: challengeLinkDetails(decoded.link).what }),
+    text: t('ch.shareText', { name: sender.name, score: formatRunValue(result.mode, score), what: challengeLinkDetails(decoded.link).what }),
   };
 }
 
