@@ -1251,6 +1251,52 @@
     #achPanel .ach-status { grid-column:2; justify-content:flex-start; }
     #achPanel .ach-bar { width:min(140px, 40vw); }
   }
+  #menuRank { position:relative; cursor:pointer; }
+  #menuRank:hover { border-color:var(--menu-line-strong); }
+  #menuRank.has-dot::after { content:''; position:absolute; top:10px; right:10px; width:10px; height:10px; border-radius:50%;
+    background:var(--menu-gold); box-shadow:0 0 0 2px var(--menu-ink-850); }
+  #careerPanel { position:relative; margin-top:24px; display:flex; flex-direction:column; gap:16px; width:min(560px,100%); min-width:0; padding:24px;
+    max-height:calc(100vh - 120px); max-height:calc(100dvh - 120px); }
+  #careerContent { display:grid; gap:20px; min-width:0; overflow-y:auto; overscroll-behavior:contain; padding-right:4px; }
+  #careerPanel .cp-head { display:grid; gap:10px; }
+  #careerPanel .cp-head-line { display:flex; align-items:center; justify-content:space-between; gap:10px; flex-wrap:wrap; }
+  #careerPanel .cp-xp { font-family:'JetBrains Mono',monospace; font-size:13px; color:var(--menu-text-2); }
+  #careerPanel .cp-bar { height:6px; border-radius:3px; background:var(--menu-ink-700); overflow:hidden; }
+  #careerPanel .cp-bar-fill { display:block; height:100%; background:linear-gradient(90deg, var(--menu-gold), var(--menu-gold-hi)); }
+  #careerPanel .cp-streak { color:var(--menu-text-2); font-size:14px; }
+  #careerPanel .cp-section { display:grid; gap:8px; min-width:0; }
+  #careerPanel .cp-cat { display:flex; align-items:baseline; justify-content:space-between; gap:12px; padding-bottom:6px; border-bottom:1px solid var(--menu-line); }
+  #careerPanel .cp-cat-title { font-size:12px; font-weight:400; letter-spacing:.12em; text-transform:uppercase; color:var(--menu-text-3); }
+  #careerPanel .cp-reset { font-family:'JetBrains Mono',monospace; font-size:12px; color:var(--menu-text-3); }
+  #careerPanel .cp-goals { list-style:none; margin:0; padding:0; display:grid; gap:2px; }
+  #careerPanel .cp-goal { display:grid; grid-template-columns:22px 1fr auto auto; align-items:center; gap:10px; min-height:36px; color:var(--menu-text-2); }
+  #careerPanel .cp-goal.done { color:var(--menu-text); }
+  #careerPanel .cp-goal-mark { display:inline-grid; place-items:center; width:20px; height:20px; border:1px solid var(--menu-line-strong); border-radius:6px; font-size:13px; color:var(--menu-gold); }
+  #careerPanel .cp-goal-count, #careerPanel .cp-goal-xp { font-family:'JetBrains Mono',monospace; font-size:12px; color:var(--menu-text-3); }
+  #careerPanel .cp-goal.done .cp-goal-xp { color:var(--menu-gold); }
+  #careerPanel .cp-bonus { font-size:13px; color:var(--menu-text-3); padding-left:32px; }
+  #careerPanel .cp-bonus.done { color:var(--menu-gold); }
+  #careerPanel .cp-stats { display:grid; grid-template-columns:repeat(4, minmax(0,1fr)); gap:8px; }
+  #careerPanel .cp-stat { display:grid; gap:2px; padding:8px 10px; border:1px solid var(--menu-line); border-radius:10px; background:var(--menu-ink-850); min-width:0; }
+  #careerPanel .cp-stat-value { font-family:'JetBrains Mono',monospace; font-size:15px; color:var(--menu-text); }
+  #careerPanel .cp-stat-label { font-size:11px; color:var(--menu-text-3); overflow-wrap:anywhere; }
+  #careerPanel .cp-row { display:flex; align-items:center; justify-content:space-between; gap:12px; min-width:0; }
+  #careerPanel .cp-row-label { color:var(--menu-text-2); font-size:14px; }
+  #careerPanel .cp-link { min-height:44px; padding:0 14px; border:1px solid var(--menu-line-strong); border-radius:var(--menu-r-ctl); color:var(--menu-gold); }
+  #careerPanel .cp-link:hover { background:var(--menu-ink-800); }
+  #careerPanel .cp-swatches { display:flex; flex-wrap:wrap; gap:8px; justify-content:flex-end; }
+  #careerPanel .cp-swatch { width:44px; height:44px; border-radius:50%; border:2px solid var(--menu-line-strong); }
+  #careerPanel .cp-swatch.locked { opacity:.35; cursor:not-allowed; }
+  #careerPanel .cp-swatch.selected { border-color:var(--menu-gold); box-shadow:0 0 0 2px var(--menu-ink-900), 0 0 0 4px var(--menu-gold); }
+  #careerPanel .cp-title-select { min-height:44px; min-width:0; max-width:60%; padding:0 10px; border:1px solid var(--menu-line-strong); border-radius:var(--menu-r-ctl);
+    background:var(--menu-ink-850); color:var(--menu-text); font:inherit; }
+  @media (max-width:760px) {
+    #careerPanel { padding:16px; max-height:calc(100vh - 80px); max-height:calc(100dvh - 80px); }
+    #careerPanel .cp-stats { grid-template-columns:repeat(2, minmax(0,1fr)); }
+    #careerPanel .cp-row-shirts { flex-direction:column; align-items:flex-start; }
+    #careerPanel .cp-swatches { justify-content:flex-start; }
+    #careerPanel .cp-title-select { max-width:55%; }
+  }
 </style>
 </head>
 <body>
@@ -1539,7 +1585,7 @@
     <!-- Main menu -->
     <div id="menuPanel" class="menu-screen hidden">
       <div class="who"><span data-i18n-html="menu.playingAs">Giochi come <b id="menuName"></b></span><button id="renameBtn" type="button" class="who-edit" data-i18n-aria="menu.rename" aria-label="Cambia nome"><svg class="ico" aria-hidden="true"><use href="#ph-pencil-simple"></use></svg></button></div>
-      <div id="menuRank">
+      <div id="menuRank" role="button" tabindex="0" data-i18n-aria="career.open" aria-label="Apri la schermata Carriera">
         <div class="mr-label" data-i18n="rank.title">Grado in carriera</div>
         <div class="mr-body"><span id="menuRankBadge"></span><span id="menuRankXp"></span></div>
         <div id="menuRankBar"><div id="menuRankFill"></div></div>
@@ -2126,6 +2172,14 @@
       <div id="achContent"></div>
     </div>
 
+    <div id="careerPanel" class="menu-screen hidden">
+      <header class="scr-head">
+        <button id="careerBack" class="back-arrow" data-i18n-aria="common.back" aria-label="Indietro"><svg class="ico" aria-hidden="true"><use href="#ph-arrow-left"></use></svg></button>
+        <h2 data-i18n="career.heading">Carriera</h2>
+      </header>
+      <div id="careerContent"></div>
+    </div>
+
     <!-- How to play -->
     <div id="howtoPanel" class="menu-screen hidden">
       <div class="howto-head">
@@ -2356,6 +2410,11 @@
   <script src="js/ui/ui-settings.js"></script>
   <script src="js/achievements/achievements-panel.js"></script>
   <script src="js/achievements/achievements-panel-view.js"></script>
+  <script src="js/ui/career-panel-model.js"></script>
+  <script src="js/ui/career-panel-dot.js"></script>
+  <script src="js/ui/career-panel-view.js"></script>
+  <script src="js/ui/career-panel-wardrobe.js"></script>
+  <script src="js/ui/career-panel.js"></script>
   <script src="js/ui/ui-public-games.js"></script>
   <script src="js/ui/ui-host.js"></script>
   <script src="js/ui/ui-join.js"></script>

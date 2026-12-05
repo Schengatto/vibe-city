@@ -12,7 +12,7 @@ const careerToastQueue = {
   },
   showNext() {
     const text = this.pending.shift();
-    const element = $('#careerToast');
+    const element = document.getElementById('careerToast');
     this.busy = text !== undefined && element !== null;
     if (!this.busy) return;
     element.textContent = text;
