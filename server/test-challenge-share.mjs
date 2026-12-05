@@ -19,7 +19,10 @@ ok(dailyShare !== null && decodePayload(dailyShare.url).c === dailyId, 'daily ke
 const weeklyShare = buildShare({ mode: 'weekly', complete: true, score: 900 }, { ...dailyConfig, mode: 'weekly', challengeId: weeklyId }, {});
 ok(weeklyShare !== null && decodePayload(weeklyShare.url).c === weeklyId, 'weekly keeps the challenge id');
 ok(buildShare({ mode: 'race', complete: true, score: 90 }, shiftConfig, {}) === null, 'race is not shareable');
-ok(buildShare({ mode: 'survival', complete: true, score: 90 }, shiftConfig, {}) === null, 'survival is not shareable');
+const survivalShare = buildShare({ mode: 'survival', complete: true, score: 252000 }, { mode: 'survival', roomCode: 'PK3X9Q', mutators: [] }, {});
+ok(survivalShare !== null && JSON.stringify(decodePayload(survivalShare.url)) === JSON.stringify({ v: 1, m: 'survival', s: 252000, p: 'Ada' }), 'survival shares only the time survived');
+ok(survivalShare.text === 'Ada challenges you: beat 4:12 in Survival', `survival share text formats the time (${survivalShare.text})`);
+ok(buildShare({ mode: 'survival', complete: false, score: 252000 }, { mode: 'survival', roomCode: 'PK3X9Q', mutators: [] }, {}) === null, 'a quit survival is not shareable');
 ok(buildShare({ ...shiftResult, complete: false }, shiftConfig, {}) === null, 'an incomplete run is not shareable');
 ok(buildShare(shiftResult, { ...shiftConfig, mutators: ['rain'] }, {}) === null, 'a shift with mutators is not shareable');
 ok(buildShare(shiftResult, shiftConfig, { name: '' }) === null, 'empty name is rejected');

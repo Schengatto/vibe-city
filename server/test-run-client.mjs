@@ -75,7 +75,7 @@ harness = makeContext(answerByPath(okAnswers));
 await playShift(harness, { mutators: ['lowGravity'] });
 ok(harness.calls.length === 0, 'shift with mutators asks no token and submits nothing');
 harness = makeContext(answerByPath(okAnswers));
-await playShift(harness, { mode: 'survival' });
+await playShift(harness, { mode: 'arena' });
 ok(harness.calls.length === 0, 'other modes ask no token');
 
 console.log('2) submit only on complete === true');
@@ -256,6 +256,21 @@ ok(harness.element.textContent === 'board.status.label  race.rankWorld:2,shift.j
 harness = makeRaceContext(answerByPath(okAnswers));
 await playRace(harness, '{ splits: [], recording: [] }');
 ok(submitCalls(harness.calls).length === 0 && harness.element.textContent === 'board.status.label  board.status.tooLong', 'a race without splits submits nothing');
+
+console.log('10b) survival runs: token without mutators, submit delegated to the survival board');
+const SURVIVAL_CONFIG = { mode: 'survival', roomCode: 'PSURV1', mutators: [] };
+ok(rankedRequest(SURVIVAL_CONFIG) === JSON.stringify({ mode: 'survival', roomCode: 'PSURV1', mutators: [] }), 'survival request carries roomCode and empty mutators only');
+ok(rankedRequest({ ...SURVIVAL_CONFIG, mutators: ['fog'] }) === 'null', 'survival with mutators asks no token');
+const survivalHarness = makeContext(answerByPath(okAnswers));
+survivalHarness.context.configForTest = SURVIVAL_CONFIG;
+vm.runInContext("var survivalSubmits = []; var submitSurvivalRun = session => survivalSubmits.push(session); gameEvents.enabled = true; runConfig = configForTest; gameEvents.emit('run:start', {});", survivalHarness.context);
+await settle();
+vm.runInContext("gameEvents.emit('run:end', { mode: 'survival', score: 30000, complete: true });", survivalHarness.context);
+ok(startCalls(survivalHarness.calls).length === 1 && vm.runInContext('survivalSubmits.length === 1 && !!survivalSubmits[0].tokenRequest', survivalHarness.context), 'a finished survival asks a token and hands the session to submitSurvivalRun');
+vm.runInContext("gameEvents.emit('run:start', {}); gameEvents.emit('run:end', { mode: 'survival', score: 30000, complete: false });", survivalHarness.context);
+ok(vm.runInContext('survivalSubmits.length', survivalHarness.context) === 1, 'an incomplete survival is never submitted');
+vm.runInContext("showRunBoardStatus('ranked', { boards: [{ id: 'survival:all', rank: 4, improved: true }], job: null })", survivalHarness.context);
+ok(survivalHarness.element.textContent === 'board.status.label  surv.rankAll:4,shift.job.null   board.newBest', `survival result shows the all-time survival rank (${survivalHarness.element.textContent})`);
 
 console.log('11) world ghosts fetch');
 const worldEntry = (name, x) => ({ name, ms: 20000, splits: [300, 640], ghost: vm.runInContext(`ghostEncode(${JSON.stringify(raceSamples(3).map(sample => ({ ...sample, x: sample.x + x })))})`, harness.context) });

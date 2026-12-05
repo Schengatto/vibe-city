@@ -33,7 +33,10 @@ function challengeLinkDefinitionDetails(link) {
   };
 }
 
+const challengeLinkSurvivalDetails = link => ({ what: t(link.describe.titleKey), rules: t('ch.rulesSurvival') });
+
 function challengeLinkDetails(link) {
+  if (link.mode === 'survival') return challengeLinkSurvivalDetails(link);
   return link.mode === 'shift' ? challengeLinkShiftDetails(link) : challengeLinkDefinitionDetails(link);
 }
 
@@ -41,7 +44,7 @@ function challengeLinkCardText(link) {
   const details = challengeLinkDetails(link);
   return {
     who: t('ch.from', { name: link.runConfig.target.from }),
-    what: t('ch.beat', { score: formatRunScore(link.runConfig.target.score), what: details.what }),
+    what: t('ch.beat', { score: formatRunValue(link.mode, link.runConfig.target.score), what: details.what }),
     rules: details.rules,
     practiceNote: challengeLinkPracticeNote(link),
   };
@@ -63,6 +66,7 @@ function challengeLinkRunConfig(link) {
     return shiftConfig;
   }
   const config = Object.assign({}, link.runConfig);
+  if (link.mode === 'survival') return config;
   if (currentChallengeIds(Date.now())[link.mode] !== config.challengeId) config.practice = true;
   return config;
 }

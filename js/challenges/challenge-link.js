@@ -108,6 +108,13 @@ registerChallengeLinkMode('shift', {
   }),
 });
 
+registerChallengeLinkMode('survival', {
+  keys: [],
+  validate: () => true,
+  toRunConfig: () => ({ runConfig: survivalRunConfig(), practice: false }),
+  describe: () => ({ titleKey: 'ch.what.survival', params: {} }),
+});
+
 function isLinkableChallengeId(kind, challengeId, nowMs) {
   if (typeof challengeId !== 'string') return false;
   const parsed = parseChallengeId(challengeId);
