@@ -3,6 +3,7 @@
 const crypto = require('node:crypto');
 const fs = require('node:fs');
 const path = require('node:path');
+const { findEvictableId } = require('./arena-eviction');
 
 const FILE = process.env.ARENAS_FILE || path.join(__dirname, 'data', 'arenas.json');
 const SAVE_DEBOUNCE_MS = 5_000;
@@ -54,15 +55,22 @@ function list(limit) {
     .sort((left, right) => right.created - left.created)
     .slice(0, clampLimit(limit));
 }
-function capacityError(ownerKey) {
-  if (arenas.size >= MAX_ARENAS) return 'store_full';
+function capacityError(ownerKey, now) {
+  if (arenas.size >= MAX_ARENAS && findEvictableId(arenas, now) === null) return 'store_full';
   if (countOwnedBy(ownerKey) >= MAX_ARENAS_PER_OWNER) return 'owner_full';
   return null;
 }
+function evictOldestStale(now) {
+  const id = findEvictableId(arenas, now);
+  if (id === null) return;
+  log('evicted', id, 'created', new Date(arenas.get(id).created).toISOString());
+  arenas.delete(id);
+}
 function publish({ id, json, name, size, ownerKey, now }) {
   if (arenas.has(id)) return { ok: false, error: 'exists' };
-  const error = capacityError(ownerKey);
+  const error = capacityError(ownerKey, now);
   if (error) return { ok: false, error };
+  if (arenas.size >= MAX_ARENAS) evictOldestStale(now);
   const token = crypto.randomBytes(24).toString('base64url');
   arenas.set(id, { json, name, size, plays: 0, created: now, tokenHash: hashToken(token), ownerKey });
   scheduleSave();
@@ -73,6 +81,11 @@ function remove(id, token) {
   if (!stored) return 'not_found';
   if (!tokenMatches(token, stored.tokenHash)) return 'bad_token';
   arenas.delete(id);
+  scheduleSave();
+  return 'deleted';
+}
+function removeAsOperator(id) {
+  if (!arenas.delete(id)) return 'not_found';
   scheduleSave();
   return 'deleted';
 }
@@ -137,6 +150,6 @@ function _reset() {
 load();
 
 module.exports = {
-  lookup, list, capacityError, publish, remove, flush, save, _reset,
+  lookup, list, capacityError, publish, remove, removeAsOperator, flush, save, _reset,
   FILE, MAX_ARENAS, MAX_ARENAS_PER_OWNER,
 };

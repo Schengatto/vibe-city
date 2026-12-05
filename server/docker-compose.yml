@@ -21,6 +21,7 @@ services:
       LEADERBOARD_FILE: /app/data/leaderboard.json   # classifica condivisa (sul volume: sopravvive ai deploy)
       TRUST_PROXY: "1"
       RUNS_SECRET: ${RUNS_SECRET:-}
+      ARENA_ADMIN_TOKEN: ${ARENA_ADMIN_TOKEN:-}
     volumes:
       - ./public:/app/public:ro
       # Dati di runtime del server. In SCRITTURA e FUORI dall'immagine: il container viene

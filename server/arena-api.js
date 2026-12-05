@@ -2,6 +2,7 @@
 
 const arenaStore = require('./arenas');
 const { validateArenaText, checkArenaCity } = require('./arena-validate');
+const { isAdminToken } = require('./arena-admin');
 const { registerApiRoute } = require('./http-api');
 const {
   hashIp, rateLimitKey, chargeGlobalBucket, ownerPublishWait, chargeOwnerPublish, IPV6_OWNER_PREFIX_GROUPS,
@@ -58,7 +59,7 @@ async function publishArena(req, res, { body, ip, now }) {
   const existing = answerForExistingId(id, json);
   if (existing) return existing;
   const ownerKey = arenaOwnerKey(ip);
-  const capacityError = arenaStore.capacityError(ownerKey);
+  const capacityError = arenaStore.capacityError(ownerKey, now);
   if (capacityError) return { ok: false, error: capacityError };
   const retryAfter = ownerPublishWait(ownerKey, now);
   if (retryAfter) return { ok: false, error: 'rate_limited', retryAfter };
@@ -73,10 +74,17 @@ async function publishArena(req, res, { body, ip, now }) {
   return { ok: true, id, token: published.token };
 }
 
+function deleteAsOperator(id) {
+  if (arenaStore.removeAsOperator(id) !== 'deleted') return NOT_FOUND;
+  log('operator delete', id);
+  return { ok: true };
+}
+
 function deleteArena(req, res, { params }) {
   if (!ARENA_ID_PATTERN.test(params.id)) return BAD_REQUEST;
   const bearer = BEARER_PATTERN.exec(String(req.headers.authorization || ''));
   if (!bearer) return BAD_TOKEN;
+  if (isAdminToken(bearer[1])) return deleteAsOperator(params.id);
   const result = arenaStore.remove(params.id, bearer[1]);
   if (result !== 'deleted') return REMOVE_FAILURES[result];
   log('delete', params.id);
