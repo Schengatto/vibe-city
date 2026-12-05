@@ -9,6 +9,7 @@ const ok = (cond, msg) => { if (cond) { pass++; console.log('  OK ', msg); } els
 
 const context = vm.createContext({ TextEncoder, TextDecoder, URLSearchParams, btoa, atob, Uint8Array, JSON, Object, Array, String, Math });
 vm.runInContext(fs.readFileSync(path.join(JS_DIR, 'race/race-track.js'), 'utf8'), context, { filename: 'race/race-track.js' });
+vm.runInContext(fs.readFileSync(path.join(JS_DIR, 'missions/career-record.js'), 'utf8'), context, { filename: 'missions/career-record.js' });
 vm.runInContext(fs.readFileSync(path.join(JS_DIR, 'core/import-validators.js'), 'utf8'), context, { filename: 'core/import-validators.js' });
 vm.runInContext(fs.readFileSync(path.join(JS_DIR, 'core/storage-move.js'), 'utf8'), context, { filename: 'core/storage-move.js' });
 vm.runInContext(fs.readFileSync(path.join(JS_DIR, 'challenges/challenge-def.js'), 'utf8'), context, { filename: 'challenges/challenge-def.js' });
@@ -138,6 +139,12 @@ ok(decodeCareerXp({ v: 1, xp: 1.5 }) === undefined, 'fractional careerXp dropped
 ok(decodeCareerXp({ v: 1, xp: 10000001 }) === undefined, 'careerXp over the cap dropped');
 ok(decodeCareerXp({ v: 1 }) === undefined, 'careerXp without xp dropped');
 ok(decodeCareerXp([]) === undefined && decodeCareerXp('x') === undefined, 'careerXp that is not a plain object dropped');
+
+const decodeCareerStats = value => decodeEntries({ 'vibeCity.careerStats': JSON.stringify(value) })['vibeCity.careerStats'];
+ok(decodeCareerStats({ v: 1, jobsDone: 3, runs: { race: 2 } }) !== undefined, 'careerStats valid record imported');
+ok(JSON.parse(decodeCareerStats({ v: 1, jobsDone: 3, extra: 'x' })).extra === undefined, 'careerStats unknown fields stripped on import');
+ok(decodeCareerStats({ v: 1, jobsDone: -1 }) === undefined, 'careerStats with a negative counter dropped');
+ok(decodeCareerStats({ v: 2 }) === undefined && decodeCareerStats([]) === undefined, 'careerStats with a bad version or shape dropped');
 const validSurvivalBest = { ms: 251000, score: 2960, wave: 5, kills: { cop: 6, soldier: 2 }, at: 1764000000000 };
 const decodeSurvivalBest = value => decodeEntries({ 'vibeCity.survivalBest': JSON.stringify(value) })['vibeCity.survivalBest'];
 ok(decodeSurvivalBest(validSurvivalBest) === JSON.stringify(validSurvivalBest), 'valid survivalBest imported');
