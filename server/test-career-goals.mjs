@@ -133,7 +133,7 @@ const corruptCases = [
 ];
 ok(corruptCases.every(value => call('sanitizeCareerGoals', value) === null), 'goals_rejects_corrupt every malformed state returns null without throwing');
 
-const GLUE_FILES = ['challenges/challenge-def.js', 'ui/rank.js', 'missions/career-record.js', 'missions/career-record-run.js', 'missions/career-goals-pool.js', 'missions/career-goals.js', 'missions/career-goals-run.js'];
+const GLUE_FILES = ['challenges/challenge-def.js', 'ui/rank.js', 'missions/career-record.js', 'missions/career-record-run.js', 'missions/career-goals-pool.js', 'missions/career-goals.js', 'missions/career-streak.js', 'missions/career-goals-run.js'];
 const GLUE_SETUP = `
   var storeData = {};
   var store = {
@@ -202,6 +202,27 @@ ok(backSettle.state.day === '2026-12-06' && backSettle.completed.length === 0 &&
 glue.storeData.careerGoals = '{"v":1,"day":"bad"}';
 ok(glueRun('currentGoals().state.day') === '2026-12-06', 'goals_rejects_corrupt glue falls back to a fresh state');
 
+clock.now = Date.UTC(2026, 11, 5, 10);
+const streakGlue = buildContext(GLUE_FILES, GLUE_SETUP);
+const streakGlueRun = expression => plain(vm.runInContext(expression, streakGlue));
+const richRecord = call('emptyCareerRecord');
+for (const field of Object.keys(richRecord)) {
+  if (field === 'v') continue;
+  if (typeof richRecord[field] === 'number') richRecord[field] = 50;
+  else if (richRecord[field] !== null && typeof richRecord[field] === 'object') for (const key of Object.keys(richRecord[field])) richRecord[field][key] = 50;
+}
+const streakGoalsState = { ...call('freshGoalsState', '2026-12-05', emptyRecord()), comboToday: 100 };
+streakGlue.storeData.careerStats = JSON.stringify(richRecord);
+streakGlue.storeData.careerGoals = JSON.stringify(streakGoalsState);
+streakGlue.storeData.careerStreak = JSON.stringify({ v: 1, current: 6, best: 6, shields: 0, lastDay: '2026-12-04' });
+streakGlue.__payload = { job: 'taxi', tip: 0 };
+vm.runInContext("gameEvents.emit('job:complete', __payload)", streakGlue);
+ok(streakGlueRun('awards').join() === '60,90,135,90', 'goals_streak_multiplier XP follows the advanced streak: +50% at day 7 on goals and bonus');
+ok(JSON.parse(streakGlue.storeData.careerStreak).current === 7 && JSON.parse(streakGlue.storeData.careerStreak).shields === 1, 'goals_streak_multiplier streak saved once with the earned shield');
+ok(streakGlueRun('toasts').length === 5 && streakGlueRun('toasts')[0] === 'streak.shield{"n":7}', 'goals_streak_multiplier one streak toast before the goal toasts');
+vm.runInContext("gameEvents.emit('job:complete', __payload)", streakGlue);
+ok(streakGlueRun('awards').length === 4 && JSON.parse(streakGlue.storeData.careerStreak).current === 7, 'goals_streak_multiplier later play the same day does not advance the streak again');
+
 const toastContext = buildContext(['ui/career-toast.js'], `
   var shown = [];
   var element = { textContent: '', classList: { add() { shown.push(element.textContent); }, remove() { shown.push('hidden'); } } };
@@ -226,7 +247,7 @@ try { vm.runInContext("careerToastQueue.push('x')", noElement); } catch { missin
 ok(!missingThrew && noElement.timers.length === 0, 'toast queue tolerates a missing element');
 
 const indexHtml = fs.readFileSync(path.join(JS_DIR, '..', 'index.html'), 'utf8');
-ok(/career-record-run\.js[^\n]*\n\s*<script src="js\/missions\/career-goals-pool\.js"><\/script>\s*<script src="js\/missions\/career-goals\.js"><\/script>\s*<script src="js\/ui\/career-toast\.js"><\/script>\s*<script src="js\/missions\/career-goals-run\.js"><\/script>/.test(indexHtml), 'index.html loads the goal scripts in dependency order');
+ok(/career-record-run\.js[^\n]*\n\s*<script src="js\/missions\/career-goals-pool\.js"><\/script>\s*<script src="js\/missions\/career-goals\.js"><\/script>\s*<script src="js\/ui\/career-toast\.js"><\/script>\s*<script src="js\/missions\/career-streak\.js"><\/script>\s*<script src="js\/missions\/career-goals-run\.js"><\/script>/.test(indexHtml), 'index.html loads the goal scripts in dependency order');
 ok(indexHtml.includes('id="careerToast"') && indexHtml.includes('#careerToast.show'), 'index.html has the career toast element and CSS');
 const { REPLAY_FILES } = (await import('node:module')).createRequire(import.meta.url)('./replay-runtime.js');
 ok(REPLAY_FILES.length > 0 && !REPLAY_FILES.some(file => /career/i.test(file)), 'headless replay bundle does not include career files');

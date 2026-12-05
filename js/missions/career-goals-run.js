@@ -1,7 +1,21 @@
 const careerGoalListeners = [];
 
-function goalStreakCurrent() {
-  return 1;
+function loadCareerStreak() {
+  return sanitizeStreak(store.get('careerStreak', null)) || emptyStreak();
+}
+
+function streakToastText(outcome) {
+  const key = outcome.shieldEarned ? 'streak.shield' : 'streak.up';
+  return t(key, { n: outcome.streak.current });
+}
+
+function settleCareerStreak() {
+  const before = loadCareerStreak();
+  const outcome = advanceStreak(before, careerDayId(Date.now()));
+  if (outcome.streak === before) return before.current;
+  store.set('careerStreak', outcome.streak);
+  if (outcome.streak.current > 1) careerToastQueue.push(streakToastText(outcome));
+  return outcome.streak.current;
 }
 
 function loadCareerGoalsState() {
@@ -27,15 +41,15 @@ function goalToastText(key, goalId, xp) {
   return t(key, { goal, xp });
 }
 
-function payCareerGoal(goal) {
-  const xp = goalXp(goal.tier, goalStreakCurrent());
+function payCareerGoal(goal, streakCurrent) {
+  const xp = goalXp(goal.tier, streakCurrent);
   awardXp(xp);
   recordCareerEvent('goal:done');
   careerToastQueue.push(goalToastText('goal.done', goal.id, xp));
 }
 
-function payCareerGoalsBonus() {
-  const xp = goalBonusXp(goalStreakCurrent());
+function payCareerGoalsBonus(streakCurrent) {
+  const xp = goalBonusXp(streakCurrent);
   awardXp(xp);
   careerToastQueue.push(goalToastText('goal.allDone', null, xp));
 }
@@ -45,8 +59,10 @@ function settleCareerGoals(record) {
   const result = settleGoals(saved, record, careerDayId(Date.now()));
   if (result.state !== saved) store.set('careerGoals', result.state);
   const goals = drawDailyGoals(result.state.day);
-  for (const index of result.completed) payCareerGoal(goals[index]);
-  if (result.bonus) payCareerGoalsBonus();
+  if (!result.completed.length && !result.bonus) return;
+  const streakCurrent = settleCareerStreak();
+  for (const index of result.completed) payCareerGoal(goals[index], streakCurrent);
+  if (result.bonus) payCareerGoalsBonus(streakCurrent);
   if (!result.completed.length) return;
   for (const listener of careerGoalListeners.slice()) {
     try { listener(result.completed); } catch (error) { console.error('career goal listener failed', error); }
