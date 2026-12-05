@@ -67,7 +67,7 @@ vm.runInContext(`
 `, clientContext);
 vm.runInContext(read('js/ui/rank.js'), clientContext, { filename: 'ui/rank.js' });
 vm.runInContext(read('js/missions/career.js'), clientContext, { filename: 'missions/career.js' });
-vm.runInContext(['NET_SHIRTS', 'netRankLevel', 'makeGhost', 'netClientInfo', 'ladderRows', 'ladderRankBadge', 'renderLadder']
+vm.runInContext(['NET_SHIRTS', 'netRankLevel', 'makeGhost', 'netClientInfo', 'ladderRows', 'ladderOwnTitle', 'ladderTitleNode', 'ladderRankBadge', 'renderLadder']
   .map(name => extractTopLevel(netSource, name)).join('\n'), clientContext);
 const client = code => vm.runInContext(code, clientContext);
 
@@ -80,7 +80,7 @@ ok(client(`makeGhost('p2', 'Bob', 1, '<img>').rank`) === 0 && client(`makeGhost(
   'makeGhost sanitises a hostile rank');
 ok(/makeGhost\(pv\.id, pv\.name, pv\.sh\)/.test(netSource) && !/\bg\.rank\s*=/.test(netSource),
   'snapshot ghosts are built without a rank and no snapshot path overwrites ghost rank');
-ok(/makeGhost\(p\.id, p\.name, p\.shirtIdx, p\.rank\)/.test(netSource) && /makeGhost\(m\.id, m\.name, m\.shirtIdx, m\.rank\)/.test(netSource),
+ok(/makeGhost\(p\.id, p\.name, p\.shirtIdx, p\.rank, p\.title\)/.test(netSource) && /makeGhost\(m\.id, m\.name, m\.shirtIdx, m\.rank, m\.title\)/.test(netSource),
   'roster and join ghosts take the received rank');
 
 client(`net.players.set('p2', Object.assign(makeGhost('p2', 'Rival', 1, 5), { stats: { k: 0, d: 0, c: 0, s: 50, b: 0 } }))`);

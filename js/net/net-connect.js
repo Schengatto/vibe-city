@@ -50,9 +50,9 @@ function netServerUrl() {
 function netRankLevel(value) {
   return Number.isInteger(value) ? Math.max(0, Math.min(RANK_LEVEL_MAX, value)) : 0;
 }
-function makeGhost(id, name, shirtIdx, rank = 0) {
+function makeGhost(id, name, shirtIdx, rank = 0, title = null) {
   return {
-    id, name: String(name || 'Ospite').slice(0, 14), rank: netRankLevel(rank),
+    id, name: String(name || 'Ospite').slice(0, 14), rank: netRankLevel(rank), title: typeof title === 'string' ? title : null,
     shirtIdx: shirtIdx || 0, shirt: NET_SHIRTS[(shirtIdx || 0) % NET_SHIRTS.length],
     skin: '#f6c79a', hair: '#3a2410',
     x: player.x, y: player.y, tx: player.x, ty: player.y,
@@ -139,5 +139,7 @@ function netDial(done) {
   open();
 }
 function netClientInfo() {
-  return { dev: usingTouch ? 'touch' : 'desktop', build: window.LC_BUILD || null, rank: currentRankLevel() };
+  const info = { dev: usingTouch ? 'touch' : 'desktop', build: window.LC_BUILD || null, rank: currentRankLevel() };
+  if (typeof currentLook === 'function') info.look = currentLook();
+  return info;
 }
