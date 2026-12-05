@@ -43,8 +43,12 @@ function lookLoadSeen() {
   return valid ? new Set(saved.ids.filter(id => typeof id === 'string')) : null;
 }
 
+function lookTitleLabel(titleName) {
+  return typeof titleName === 'string' && titleName ? t('look.title.' + titleName) : '';
+}
+
 function lookRewardName(reward) {
-  return reward.kind === 'shirt' ? t('look.shirt', { n: reward.index + 1 }) : t('look.title.' + reward.name);
+  return reward.kind === 'shirt' ? t('look.shirt', { n: reward.index + 1 }) : lookTitleLabel(reward.name);
 }
 
 function lookUnlockText(reward) {

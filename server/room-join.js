@@ -7,18 +7,25 @@ const { MAX_ROOMS, SHIRTS } = require('./server-config');
 const { serverBuild } = require('./server-build');
 const { now, log, broadcast, sendRaw } = require('./server-util');
 const { rooms, queue } = require('./room-state');
-const { normalizedBuild, deviceOf, clampRank, playerEntry, normalizedPlayerName } = require('./player-fields');
+const { normalizedBuild, deviceOf, clampRank, clampLook, playerEntry, normalizedPlayerName } = require('./player-fields');
 const { handshakeSimFields, ensureHost } = require('./host-election');
 const { activeCount, roomLeftFrames, roster, liveRooms, startArenaRound } = require('./room-lifecycle');
 const { sendQueued, enqueue, pumpQueue } = require('./room-queue');
 const { createRoom } = require('./room-create');
 const { roomArenaFields, arenaIdField } = require('./room-arena');
 
+function preferredShirtIfFree(room, preferred, exceptId) {
+  if (preferred === null) return null;
+  const taken = [...room.players.values()].some(other => other.id !== exceptId && other.shirtIdx === preferred);
+  return taken ? null : preferred;
+}
 function addPlayer(ws, room, hello) {
   const n = ++room.idSeq;
   const id = 'p' + n;
+  const look = clampLook(hello.look);
+  const shirtIdx = preferredShirtIfFree(room, look.shirt, id) ?? (n - 1) % SHIRTS;
   const p = {
-    id, name: normalizedPlayerName(hello), shirtIdx: (n - 1) % SHIRTS,
+    id, name: normalizedPlayerName(hello), shirtIdx, title: look.title,
     token: crypto.randomUUID(), ws: null, gone: false, dropTimer: null,
     playedMs: 0, activeSince: 0, recorded: false,
     dev: deviceOf(hello), build: normalizedBuild(hello.build), rank: clampRank(hello.rank),
@@ -36,6 +43,13 @@ function addPlayer(ws, room, hello) {
   broadcast(room, { t: 'join', ...playerEntry(p) }, p.id);
   sendRaw(room.hostLink, { t: 'join', ...playerEntry(p) });
   log('join', room.code, p.id, p.name, `(${activeCount(room)}/${room.max})`);
+}
+function refreshLook(room, p, look) {
+  p.title = look.title;
+  const shirtIdx = preferredShirtIfFree(room, look.shirt, p.id);
+  if (shirtIdx === null || shirtIdx === p.shirtIdx) return;
+  p.shirtIdx = shirtIdx;
+  if (room.sim) room.sim.setPlayerShirt(p.id, shirtIdx);
 }
 function bindWs(ws, room, p) {
   p.ws = ws;
@@ -79,6 +93,7 @@ function handleJoin(ws, m) {
       clearTimeout(p.dropTimer); p.dropTimer = null;
       const wasGone = p.gone; p.gone = false;
       p.dev = deviceOf(m); p.build = normalizedBuild(m.build); p.rank = clampRank(m.rank);
+      refreshLook(room, p, clampLook(m.look));
       ensureHost(room);
       bindWs(ws, room, p);
       sendRaw(ws, {

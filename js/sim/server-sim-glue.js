@@ -297,6 +297,7 @@ const STALE_INPUT_WINDOW = 64;
 var __sim = {
   cityView() { return { ...raceGraphFromCity(), tileAt }; },
   addPlayer(name, shirtIdx, id) { const pl = makeSimPlayer(name, shirtIdx); if (id) pl.id = id; players.push(pl); return pl.id; },
+  setPlayerShirt(id, shirtIdx) { const pl = playerById(id); if (pl) pl.shirtIdx = shirtIdx | 0; },
   removePlayer(id) {
     const pl = playerById(id); if (!pl) return;
     if (pl.car) { pl.car.driver = null; pl.car.role = 'parked'; pl.car.edge = null; pl.car = null; }

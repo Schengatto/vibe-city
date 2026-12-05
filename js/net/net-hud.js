@@ -31,11 +31,22 @@ function toggleLadder() {
   if (!ladderEl.classList.contains('hidden')) renderLadder();
 }
 function ladderRows() {
-  const rows = [{ name: playerName, s: net.score, k: net.kills, d: net.deaths, b: net.bounty, me: true, lvl: currentRankLevel() }];
+  const rows = [{ name: playerName, s: net.score, k: net.kills, d: net.deaths, b: net.bounty, me: true, lvl: currentRankLevel(), title: ladderOwnTitle() }];
   for (const g of net.players.values())
-    rows.push({ name: g.name, s: g.stats.s | 0, k: g.stats.k, d: g.stats.d, b: g.stats.b | 0, me: false, lvl: g.rank });
+    rows.push({ name: g.name, s: g.stats.s | 0, k: g.stats.k, d: g.stats.d, b: g.stats.b | 0, me: false, lvl: g.rank, title: g.title });
   rows.sort((a, b) => b.s - a.s || b.k - a.k || a.d - b.d);
   return rows;
+}
+function ladderOwnTitle() {
+  return typeof currentLook === 'function' ? currentLook().title : null;
+}
+function ladderTitleNode(row) {
+  const label = typeof lookTitleLabel === 'function' ? lookTitleLabel(row.title) : '';
+  if (!label) return null;
+  const node = document.createElement('div');
+  node.className = 'ladder-title';
+  node.textContent = label;
+  return node;
 }
 function ladderRankBadge(row) {
   const badge = rankBadgeEl(netRankLevel(row.lvl), { compact: true });
@@ -59,6 +70,8 @@ function renderLadder() {
         tr.appendChild(td);
       }
       tr.children[1].appendChild(ladderRankBadge(r));
+      const titleNode = ladderTitleNode(r);
+      if (titleNode) tr.children[1].appendChild(titleNode);
       body.appendChild(tr);
     });
   }

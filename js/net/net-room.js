@@ -50,7 +50,7 @@ function netOnJoined(m) {
     timeLeft = net.clockLeft;
     matchElapsedFrames = gameMinutes * 60 * 60 - net.clockLeft;
   }
-  for (const p of (m.players || [])) if (!net.players.has(p.id)) net.players.set(p.id, makeGhost(p.id, p.name, p.shirtIdx, p.rank));
+  for (const p of (m.players || [])) if (!net.players.has(p.id)) net.players.set(p.id, makeGhost(p.id, p.name, p.shirtIdx, p.rank, p.title));
   if (!resumed && !net.authoritative) {
     player.x += 26 * m.shirtIdx;
     unstick(player, player.r, player.r);
@@ -90,7 +90,7 @@ function onServerMessage(m) {
   switch (m.t) {
     case 'ok': netOnJoined(m); break;
     case 'join':
-      net.players.set(m.id, makeGhost(m.id, m.name, m.shirtIdx, m.rank));
+      net.players.set(m.id, makeGhost(m.id, m.name, m.shirtIdx, m.rank, m.title));
       toast(t('net.joined', { name: m.name })); sfx.coin(); netRefreshBadge();
       break;
     case 'leave': {
