@@ -6,7 +6,7 @@ const VEHICLE_LOCKED_MODES = [...SHIFT_SCORED_MODES, 'race'];
 const isPatrolShiftRun = () => !!runConfig && SHIFT_SCORED_MODES.includes(runConfig.mode) && runConfig.job === 'patrol';
 const isVehicleLockedRun = () => !!runConfig && VEHICLE_LOCKED_MODES.includes(runConfig.mode) && !isPatrolShiftRun();
 const POLICE_UNIFORM = { shirt: '#20407a', hair: '#1a1a2a', cop: true };
-const playerOutfit = person => isPatrolShiftRun() ? POLICE_UNIFORM : { shirt: person.shirt, hair: person.hair, cop: false };
+const playerOutfit = person => isPatrolShiftRun() ? POLICE_UNIFORM : { shirt: typeof lookShirtColor === 'function' ? lookShirtColor(person) : person.shirt, hair: person.hair, cop: false };
 
 const RUN_LOG_TYPES = ['run:start', 'job:pickup', 'job:start', 'job:complete', 'job:fail', 'wanted:change', 'player:down', 'vehicle:enter', 'vehicle:damage', 'combo:change', 'combo:break', 'run:end'];
 const RUN_LOG_MAX = 600;

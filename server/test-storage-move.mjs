@@ -10,7 +10,7 @@ const ok = (cond, msg) => { if (cond) { pass++; console.log('  OK ', msg); } els
 const context = vm.createContext({ TextEncoder, TextDecoder, URLSearchParams, btoa, atob, Uint8Array, JSON, Object, Array, String, Math });
 vm.runInContext(fs.readFileSync(path.join(JS_DIR, 'race/race-track.js'), 'utf8'), context, { filename: 'race/race-track.js' });
 vm.runInContext(fs.readFileSync(path.join(JS_DIR, 'missions/career-record.js'), 'utf8'), context, { filename: 'missions/career-record.js' });
-for (const careerFile of ['missions/career-goals-pool.js', 'missions/career-goals.js', 'missions/career-streak.js']) vm.runInContext(fs.readFileSync(path.join(JS_DIR, careerFile), 'utf8'), context, { filename: careerFile });
+for (const careerFile of ['missions/career-rewards.js', 'missions/career-goals-pool.js', 'missions/career-goals.js', 'missions/career-streak.js']) vm.runInContext(fs.readFileSync(path.join(JS_DIR, careerFile), 'utf8'), context, { filename: careerFile });
 vm.runInContext(fs.readFileSync(path.join(JS_DIR, 'core/import-validators.js'), 'utf8'), context, { filename: 'core/import-validators.js' });
 vm.runInContext(fs.readFileSync(path.join(JS_DIR, 'core/storage-move.js'), 'utf8'), context, { filename: 'core/storage-move.js' });
 vm.runInContext(fs.readFileSync(path.join(JS_DIR, 'challenges/challenge-def.js'), 'utf8'), context, { filename: 'challenges/challenge-def.js' });
@@ -159,6 +159,16 @@ const decodeCareerStreak = value => decodeEntries({ 'vibeCity.careerStreak': JSO
 ok(decodeCareerStreak(validCareerStreak) === JSON.stringify(validCareerStreak), 'careerStreak valid state imported');
 ok(JSON.parse(decodeCareerStreak({ ...validCareerStreak, extra: 'x' })).extra === undefined, 'careerStreak unknown fields stripped on import');
 ok(decodeCareerStreak({ ...validCareerStreak, shields: 5 }) === undefined && decodeCareerStreak({ ...validCareerStreak, lastDay: 'soon' }) === undefined && decodeCareerStreak({ ...validCareerStreak, best: 2 }) === undefined, 'careerStreak with a corrupt value dropped');
+const validCareerLook = { v: 1, shirt: 5, title: 'jobs' };
+const decodeCareerLook = value => decodeEntries({ 'vibeCity.careerLook': JSON.stringify(value) })['vibeCity.careerLook'];
+ok(decodeCareerLook(validCareerLook) === JSON.stringify(validCareerLook), 'careerLook valid look imported');
+ok(decodeCareerLook({ v: 1, shirt: 0, title: null }) !== undefined, 'careerLook with no title imported');
+ok(JSON.parse(decodeCareerLook({ ...validCareerLook, extra: 'x' })).extra === undefined, 'careerLook unknown fields stripped on import');
+ok(decodeCareerLook({ ...validCareerLook, shirt: 12 }) === undefined && decodeCareerLook({ ...validCareerLook, shirt: -1 }) === undefined && decodeCareerLook({ ...validCareerLook, title: 'hacker' }) === undefined, 'careerLook with an unknown shirt or title dropped');
+ok(decodeCareerLook({ v: 2, shirt: 0, title: null }) === undefined && decodeCareerLook([]) === undefined, 'careerLook with a bad version or type dropped');
+ok(encodeStorageExport({ length: 1, key: () => 'vibeCity.careerLook', getItem: () => JSON.stringify(validCareerLook) }) !== '', 'careerLook is part of the storage export');
+ok(encodeStorageExport({ length: 1, key: () => 'vibeCity.careerSeen', getItem: key => key === 'vibeCity.careerSeen' ? JSON.stringify({ v: 1, ids: ['shirt:1'] }) : null }) === '', 'careerSeen is device-local and never exported');
+ok(decodeEntries({ 'vibeCity.careerSeen': JSON.stringify({ v: 1, ids: [] }) })['vibeCity.careerSeen'] === undefined, 'careerSeen is dropped on import');
 const validSurvivalBest = { ms: 251000, score: 2960, wave: 5, kills: { cop: 6, soldier: 2 }, at: 1764000000000 };
 const decodeSurvivalBest = value => decodeEntries({ 'vibeCity.survivalBest': JSON.stringify(value) })['vibeCity.survivalBest'];
 ok(decodeSurvivalBest(validSurvivalBest) === JSON.stringify(validSurvivalBest), 'valid survivalBest imported');
