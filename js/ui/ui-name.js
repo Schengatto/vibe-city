@@ -3,8 +3,10 @@ function confirmName() {
   const input = $('#nameInput');
   const validation = validatePlayerName(input ? input.value : '');
   if (!validation.ok) { showNameError('nameInput', 'nameError', validation.errorKey); if (input) input.focus(); return; }
+  const isFirstRun = !playerName;
   storePlayerName(validation.name);
-  if (!routeToChallengeLink()) showMenu();
+  if (routeToChallengeLink()) return;
+  if (isFirstRun) startFirstRunMatch(); else showMenu();
 }
 onClick('nameOk', confirmName);
 const nameInput = $('#nameInput');

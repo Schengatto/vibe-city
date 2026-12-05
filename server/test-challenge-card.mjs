@@ -176,7 +176,7 @@ ok(['challengeLinkBack', 'challengeLinkWho', 'challengeLinkWhat', 'challengeLink
 ok(/challenge-link\.js"><\/script>\n\s*<script src="js\/challenges\/challenge-link-card\.js"><\/script>/.test(html), 'card script loads right after the codec');
 const uiSource = readUiSource();
 ok(/const PANELS = \[[^\]]*'challengeLinkPanel'/.test(uiSource), 'PANELS lists the card');
-ok(/storePlayerName\(validation\.name\);\n\s*if \(!routeToChallengeLink\(\)\) showMenu\(\);/.test(uiSource), 'confirmName routes to the card when a link is pending');
+ok(/storePlayerName\(validation\.name\);\n\s*if \(routeToChallengeLink\(\)\) return;\n\s*if \(isFirstRun\) startFirstRunMatch\(\); else showMenu\(\);/.test(uiSource), 'confirmName routes to the card when a link is pending');
 ok(/else if \(pendingChallengeLink\) routeToChallengeLink\(\);\nelse if \(ROOM_FROM_URL\) showJoinPanel\(\);/.test(uiSource), 'boot routes to the card before the room code fallback');
 ok(['challengeLinkAccept', 'challengeLinkNotNow', 'challengeLinkBack'].every(id => uiSource.includes(`onClick('${id}'`)), 'card buttons are wired');
 ok(cardSource.split('\n').length <= 180, 'card file stays under 180 lines');
