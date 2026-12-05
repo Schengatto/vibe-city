@@ -37,15 +37,15 @@ function goalWithCombo(state, multiplier) {
   return reached > state.comboToday ? { ...state, comboToday: reached } : state;
 }
 
-function settleGoals(state, record, clockDayId) {
+function settleGoals(state, record, clockDayId, recordBefore = record) {
   const dayId = state !== null && clockDayId < state.day ? state.day : clockDayId;
-  if (state === null || state.day !== dayId) return { state: freshGoalsState(dayId, record), completed: [], bonus: false };
+  const today = state === null || state.day !== dayId ? freshGoalsState(dayId, recordBefore) : state;
   const goals = drawDailyGoals(dayId);
-  const completed = goals.map((goal, index) => index).filter(index => !state.done[index] && goalProgress(goals[index], record, state) >= goals[index].target);
-  const done = state.done.map((flag, index) => flag || completed.includes(index));
-  const bonus = !state.bonusPaid && done.every(Boolean);
-  if (!completed.length && !bonus) return { state, completed, bonus };
-  return { state: { ...state, done, bonusPaid: state.bonusPaid || bonus }, completed, bonus };
+  const completed = goals.map((goal, index) => index).filter(index => !today.done[index] && goalProgress(goals[index], record, today) >= goals[index].target);
+  const done = today.done.map((flag, index) => flag || completed.includes(index));
+  const bonus = !today.bonusPaid && done.every(Boolean);
+  if (!completed.length && !bonus) return { state: today, completed, bonus };
+  return { state: { ...today, done, bonusPaid: today.bonusPaid || bonus }, completed, bonus };
 }
 
 function goalStreakMultiplier(streakCurrent) {

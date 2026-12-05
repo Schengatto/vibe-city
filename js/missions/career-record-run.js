@@ -11,7 +11,7 @@ function recordCareerEvent(type, payload) {
   if (record === before) return record;
   store.set('careerStats', record);
   for (const listener of careerRecordListeners.slice()) {
-    try { listener(record); } catch (error) { console.error('career record listener failed', error); }
+    try { listener(record, before); } catch (error) { console.error('career record listener failed', error); }
   }
   return record;
 }

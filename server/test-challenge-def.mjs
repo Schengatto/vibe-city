@@ -153,7 +153,7 @@ ok(vm.runInContext('challengeById("weekly:2026-W50").job', challengeContext) ===
 ok(!/\b(window|document|localStorage|location|navigator)\b/.test(moduleSource), 'the module reads no browser globals');
 const indexHtml = readSource('../index.html');
 const scriptIndex = name => indexHtml.indexOf(`<script src="js/${name}"></script>`);
-ok(scriptIndex('challenges/challenge-def.js') > scriptIndex('missions/job-score.js') && scriptIndex('challenges/challenge-def.js') < scriptIndex('runs/run.js') && scriptIndex('runs/run.js') < scriptIndex('ui/ui-hud.js'), 'index.html loads challenge-def.js after job-score.js and before run.js and ui-*.js');
+ok(scriptIndex('challenges/challenge-def.js') > 0 && scriptIndex('challenges/challenge-def.js') < scriptIndex('challenges/challenge-results.js') && scriptIndex('challenges/challenge-results.js') < scriptIndex('core/storage-move.js') && scriptIndex('runs/run.js') < scriptIndex('ui/ui-hud.js'), 'index.html loads challenge-def.js and challenge-results.js before storage-move.js, so imported daily bests validate at boot');
 
 console.log(`\n${pass} passed, ${fail} failed`);
 process.exit(fail ? 1 : 0);

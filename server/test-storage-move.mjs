@@ -8,13 +8,9 @@ let pass = 0, fail = 0;
 const ok = (cond, msg) => { if (cond) { pass++; console.log('  OK ', msg); } else { fail++; console.log('  XX FAIL:', msg); } };
 
 const context = vm.createContext({ TextEncoder, TextDecoder, URLSearchParams, btoa, atob, Uint8Array, JSON, Object, Array, String, Math });
-vm.runInContext(fs.readFileSync(path.join(JS_DIR, 'race/race-track.js'), 'utf8'), context, { filename: 'race/race-track.js' });
-vm.runInContext(fs.readFileSync(path.join(JS_DIR, 'missions/career-record.js'), 'utf8'), context, { filename: 'missions/career-record.js' });
-for (const careerFile of ['missions/career-rewards.js', 'missions/career-goals-pool.js', 'missions/career-goals.js', 'missions/career-streak.js']) vm.runInContext(fs.readFileSync(path.join(JS_DIR, careerFile), 'utf8'), context, { filename: careerFile });
-vm.runInContext(fs.readFileSync(path.join(JS_DIR, 'core/import-validators.js'), 'utf8'), context, { filename: 'core/import-validators.js' });
-vm.runInContext(fs.readFileSync(path.join(JS_DIR, 'core/storage-move.js'), 'utf8'), context, { filename: 'core/storage-move.js' });
-vm.runInContext(fs.readFileSync(path.join(JS_DIR, 'challenges/challenge-def.js'), 'utf8'), context, { filename: 'challenges/challenge-def.js' });
-vm.runInContext(fs.readFileSync(path.join(JS_DIR, 'challenges/challenge-results.js'), 'utf8'), context, { filename: 'challenges/challenge-results.js' });
+const indexHtml = fs.readFileSync(path.join(JS_DIR, '..', 'index.html'), 'utf8');
+const pageScripts = [...indexHtml.matchAll(/<script src="js\/([^"]+)"><\/script>/g)].map(match => match[1]);
+for (const file of pageScripts.slice(0, pageScripts.indexOf('core/storage-move.js') + 1)) vm.runInContext(fs.readFileSync(path.join(JS_DIR, file), 'utf8'), context, { filename: file });
 const run = source => vm.runInContext(source, context);
 const migrateStoragePrefix = storage => { context.__s = storage; return run('migrateStoragePrefix(__s)'); };
 const encodeStorageExport = storage => { context.__s = storage; return run('encodeStorageExport(__s)'); };
@@ -361,7 +357,6 @@ ok(navigationOrder.join(',') === 'stop,replace', 'legacy host stops loading befo
 console.log('import validators file');
 const storageMoveSource = fs.readFileSync(path.join(JS_DIR, 'core/storage-move.js'), 'utf8');
 const importValidatorsSource = fs.readFileSync(path.join(JS_DIR, 'core/import-validators.js'), 'utf8');
-const indexHtml = fs.readFileSync(path.join(JS_DIR, '..', 'index.html'), 'utf8');
 ok(importValidatorsSource.includes('function isValidSurvivalBest(') && !storageMoveSource.includes('function isImportedShiftBest('), 'validators live in import-validators.js, not storage-move.js');
 ok(storageMoveSource.includes("[STORAGE_PREFIX + 'survivalBest']: isValidSurvivalBest,"), 'IMPORT_VALIDATORS lists survivalBest');
 ok(/<script src="js\/core\/import-validators\.js"><\/script>\r?\n\s*<script src="js\/core\/storage-move\.js"><\/script>/.test(indexHtml), 'index.html loads import-validators.js right before storage-move.js');

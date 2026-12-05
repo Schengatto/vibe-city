@@ -54,9 +54,9 @@ function payCareerGoalsBonus(streakCurrent) {
   careerToastQueue.push(goalToastText('goal.allDone', null, xp));
 }
 
-function settleCareerGoals(record) {
+function settleCareerGoals(record, recordBefore = record) {
   const saved = loadCareerGoalsState();
-  const result = settleGoals(saved, record, careerDayId(Date.now()));
+  const result = settleGoals(saved, record, careerDayId(Date.now()), recordBefore);
   if (result.state !== saved) store.set('careerGoals', result.state);
   const goals = drawDailyGoals(result.state.day);
   if (!result.completed.length && !result.bonus) return;

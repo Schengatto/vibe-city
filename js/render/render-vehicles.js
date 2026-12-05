@@ -19,7 +19,7 @@ function drawBike(c) {
     ctx.beginPath(); ctx.moveTo(-hw + 3.5, 3); ctx.lineTo(-hw + 9.5, 3); ctx.lineTo(-hw + 6.5, -3.5); ctx.closePath(); ctx.fill();
   }
   if (c.driver === 'player' || c.role === 'traffic' || c.role === 'police') {
-    ctx.fillStyle = c.driver === 'player' ? player.shirt : c.riderShirt; ctx.beginPath(); ctx.arc(-3, 0, 5.5, 0, TAU); ctx.fill();
+    ctx.fillStyle = c.driver === 'player' ? playerOutfit(player).shirt : c.riderShirt; ctx.beginPath(); ctx.arc(-3, 0, 5.5, 0, TAU); ctx.fill();
     ctx.fillStyle = c.helmet; ctx.beginPath(); ctx.arc(0.5, 0, 4.2, 0, TAU); ctx.fill();
     ctx.fillStyle = 'rgba(150,210,255,.85)'; ctx.fillRect(3, -2.5, 2.5, 5);
   }
@@ -142,7 +142,7 @@ function drawSpiderCockpit(c, hw, hh) {
   if (c.role === 'parked' && c.driver !== 'player') return;
   if (!(c.driver || c.role === 'traffic' || c.role === 'police')) return;
   const seatY = -hh + 6;
-  ctx.fillStyle = c.driver === 'player' ? player.shirt : (c.riderShirt || '#3a72d2');
+  ctx.fillStyle = c.driver === 'player' ? playerOutfit(player).shirt : (c.riderShirt || '#3a72d2');
   ctx.beginPath(); ctx.ellipse(-3, seatY, 3.5, 4.5, 0, 0, TAU); ctx.fill();
   ctx.fillStyle = c.helmet || '#2a2a2e';
   ctx.beginPath(); ctx.arc(-1, seatY, 2.6, 0, TAU); ctx.fill();
