@@ -226,8 +226,9 @@ ok(streakGlueRun('awards').length === 4 && JSON.parse(streakGlue.storeData.caree
 const toastContext = buildContext(['ui/career-toast.js'], `
   var shown = [];
   var element = { textContent: '', classList: { add() { shown.push(element.textContent); }, remove() { shown.push('hidden'); } } };
-  var $ = selector => selector === '#careerToast' ? element : null;
+  var document = { getElementById: id => id === 'careerToast' ? element : null };
 `);
+ok(!('$' in toastContext), 'toast queue runs without the ui-hud $ helper, which loads after career-look.js');
 const toastRun = expression => plain(vm.runInContext(expression, toastContext));
 vm.runInContext("careerToastQueue.push('one'); careerToastQueue.push('two'); careerToastQueue.push('');", toastContext);
 ok(JSON.stringify(toastRun('shown')) === '["one"]' && toastContext.timers.length === 1 && toastContext.timers[0].ms === 2500, 'toast queue shows one toast at a time for about 2.5 s');
@@ -241,7 +242,7 @@ ok(toastRun('careerToastQueue.busy') === false && toastRun('careerToastQueue.pen
 vm.runInContext("careerToastQueue.push('three')", toastContext);
 ok(toastRun('shown').pop() === 'three', 'toast queue restarts after going idle');
 
-const noElement = buildContext(['ui/career-toast.js'], 'var $ = () => null;');
+const noElement = buildContext(['ui/career-toast.js'], 'var document = { getElementById: () => null };');
 let missingThrew = false;
 try { vm.runInContext("careerToastQueue.push('x')", noElement); } catch { missingThrew = true; }
 ok(!missingThrew && noElement.timers.length === 0, 'toast queue tolerates a missing element');

@@ -49,7 +49,7 @@ export function createHarness({ lang = 'en', now = Date.UTC(2026, 11, 5, 10), st
   elements.careerPanel.classList.add('hidden');
   const sandbox = {
     Object, Array, Math, Number, JSON, String, Boolean, Set, Date: ClockDate, console,
-    document: { createElement: makeNode },
+    document: { createElement: makeNode, getElementById: id => elements[id] || null },
     $: selector => elements[selector.slice(1)] || null,
     localStorage: { getItem: () => JSON.stringify(lang), setItem() {} },
     navigator: { language: lang },
