@@ -936,6 +936,11 @@ const STR = {
 
     // ---- Match ----
     'game.welcome': 'Benvenuto a Vibe City, {name}! 🏙️  {hint}{mp}',
+    'firstHint.car': 'Ruba un\'auto: avvicinati e premi E',
+    'firstHint.carTouch': 'Ruba un\'auto: avvicinati e tocca il tasto auto',
+    'firstHint.job': 'Scegli un lavoro a un segnalino',
+    'firstHint.finish': 'Completa il lavoro',
+    'firstHint.close': 'Chiudi i suggerimenti',
     'game.welcomeBack': 'Bentornato a Vibe City, {name}! 🏙️ Partita ripresa.',
     'game.hintTouch': 'Avvicinati a un\'auto e tocca 🚗',
     'game.hintKb': 'Ruba un\'auto con E',
@@ -2015,6 +2020,11 @@ const STR = {
     'respawn.dead': '🏥 Patched up by the hospital',
 
     'game.welcome': 'Welcome to Vibe City, {name}! 🏙️  {hint}{mp}',
+    'firstHint.car': 'Steal a car: walk up to one and press E',
+    'firstHint.carTouch': 'Steal a car: walk up to one and tap the car button',
+    'firstHint.job': 'Pick a job at a marker',
+    'firstHint.finish': 'Finish the job',
+    'firstHint.close': 'Close the hints',
     'game.welcomeBack': 'Welcome back to Vibe City, {name}! 🏙️ Game resumed.',
     'game.hintTouch': 'Walk up to a car and tap 🚗',
     'game.hintKb': 'Steal a car with E',

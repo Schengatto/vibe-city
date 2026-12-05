@@ -43,6 +43,7 @@ function endGame(reason) {
   started = false; paused = false;
   careerPlayFlush();
   resetActionDock();
+  firstHintsHide();
   engineGain(0);
   const p = $('#pause'); if (p) p.classList.add('hidden');
   const bm = $('#bigMsg'); if (bm) bm.classList.add('hidden');
@@ -94,8 +95,9 @@ function startMatch(resume) {
   updateStars(); updateHealth(); updateCash(); updateScore(); updateWeapon(); updateTimer(); updateMutatorBadges();
   const hi = t(usingTouch ? 'game.hintTouch' : 'game.hintKb');
   const mp = netActive() ? t(usingTouch ? 'game.mpLadderTouch' : 'game.mpLadderKb') : '';
-  toast(resume ? t('game.welcomeBack', { name: playerName })
-               : t('game.welcome', { name: playerName, hint: hi, mp }));
+  const welcome = resume ? t('game.welcomeBack', { name: playerName })
+                         : t('game.welcome', { name: playerName, hint: hi, mp });
+  if (resume || !firstHintsBegin()) toast(welcome);
   _loopLast = 0; _loopAcc = 0;
   loop();
 }
