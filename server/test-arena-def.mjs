@@ -139,6 +139,10 @@ bare.value = 42;
 ok(call('decodeArenaGlobal(value)') === null, 'non-string is null');
 bare.value = parsed.json;
 ok(JSON.stringify(call('decodeArenaGlobal(value)')) === parsed.json, 'valid json returns the def');
+bare.value = JSON.stringify(withField('name', 'zero​width'));
+ok(call('decodeArenaGlobal(value)')?.name === 'zero​width' && codesOf(bare.value).includes('bad-name'), 'decode skips the name check that the store still runs');
+bare.value = JSON.stringify(withField('name', 5));
+ok(call('decodeArenaGlobal(value)') === null && call('arenaDecodeError(value).message').includes('without a name'), 'a non-text name still does not decode');
 
 console.log('bundle and load order');
 const bundleRun = loadCity('PLAT01').run;
@@ -152,8 +156,9 @@ ok(!/\b(random|hashStr|ROOM_CODE)\b/.test(arenaSource), 'arena codec files refer
 const indexHtml = readSource('index.html');
 const scriptIndex = name => indexHtml.indexOf(`<script src="js/${name}"></script>`);
 const arenaLoadOrder = ['arena/arena-def.js', 'arena/arena-rules.js', 'arena/arena-city.js', 'arena/arena-check.js', 'world/city-layout.js'];
-const scriptTags = arenaLoadOrder.map(name => `  <script src="js/${name}"></script>`).join('\n');
-ok(indexHtml.replace(/\r\n/g, '\n').includes(scriptTags) && scriptIndex('core/i18n.js') < scriptIndex('arena/arena-def.js'), 'index.html loads the arena files in order right before city-layout.js');
+const pageLoadOrder = [...arenaLoadOrder.slice(0, -1), 'arena/arena-boot.js', 'world/city-layout.js'];
+const scriptTags = pageLoadOrder.map(name => `  <script src="js/${name}"></script>`).join('\n');
+ok(indexHtml.replace(/\r\n/g, '\n').includes(scriptTags) && scriptIndex('core/i18n.js') < scriptIndex('arena/arena-def.js'), 'index.html loads the arena files and arena-boot.js in order right before city-layout.js');
 const filesLine = /\['core\/dmath\.js'[^\]]*\]/;
 const listedOrder = ["'core/i18n.js'", ...arenaLoadOrder.map(name => `'${name}'`)].join(', ');
 for (const file of ['server/sim-runtime.js', 'js/sim-worker.js']) {

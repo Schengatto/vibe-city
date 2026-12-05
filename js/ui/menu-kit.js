@@ -58,6 +58,11 @@ function parseInviteCode(text) {
   return INVITE_CODE_PATTERN.test(code) ? code : null;
 }
 
+function parseInviteArena(text) {
+  const arenaMatch = /[#&]arena=([0-9a-z]{12})(?![^&#\s])/.exec(text);
+  return arenaMatch ? arenaMatch[1] : null;
+}
+
 const PLAYER_NAME_MAX = 14;
 
 function validatePlayerName(raw) {

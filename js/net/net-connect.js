@@ -74,6 +74,7 @@ function netStartHost(pass, maxPlayers, police, done, options) {
                  max: net.maxPlayers, minutes: gameMinutes, police,
                  dayNight: !(options && options.dayNight === false),
                  title: (options && options.title) || '', public: !!(options && options.isPublic) };
+  if (ACTIVE_ARENA_ID) net.hello.arenaId = ACTIVE_ARENA_ID;
   netDial(done);
 }
 function netJoin(code, pass, done) {
@@ -116,6 +117,7 @@ function netDial(done) {
       let m; try { m = JSON.parse(ev.data); } catch (e) { return; }
       if (!m || typeof m !== 'object' || netForgedSnapshotFrame(ev.data, m)) return;
       if (!settled) {
+        if (m.t === 'ok' && arenaRoomMismatch(m)) { settled = true; clearTimeout(timer); netQueueEnd(); arenaRoomRedirect(m); return; }
         if (m.t === 'ok') { settled = true; clearTimeout(timer); netQueueEnd(); netOnJoined(m); netWakeLock(); done(null); return; }
         if (m.t === 'no') { settled = true; clearTimeout(timer); netQueueEnd(); netShutdown(); done(m.r); return; }
         if (m.t === 'queued') { clearTimeout(timer); netOnQueued(m); return; }

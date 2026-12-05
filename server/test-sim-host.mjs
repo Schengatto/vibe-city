@@ -25,7 +25,7 @@ function createHostHarness() {
   const sentToServer = [];
   const snapshots = [];
   const context = vm.createContext({
-    URL, Worker: FakeWorker, ROOM_CODE: 'ABCD',
+    URL, Worker: FakeWorker, ROOM_CODE: 'ABCD', ACTIVE_ARENA_ID: null,
     net: { url: 'ws://localhost:8787', myId: 'p1', token: 'tok-1' },
     document: { querySelector: selector => selector === 'meta[name="lc-sim-worker"]' ? { content: 'js/sim-worker.js' } : null },
     netSend: message => sentToServer.push(message),

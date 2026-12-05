@@ -48,6 +48,7 @@ onClick('mpHostBtn', () => {
   const titleInput = $('#hostTitle');
   if (titleInput && !titleInput.value.trim() && playerName) titleInput.value = t('host.titleDefault', { name: playerName });
   for (const inputId of HOST_INPUT_IDS) syncSegmentedControl(inputId);
+  arenaPickerOpen();
   renderHostHints();
   renderHostSummary();
   syncHostPassField();
@@ -55,7 +56,7 @@ onClick('mpHostBtn', () => {
 });
 onClick('hostBack', () => showPanel('mpPanel'));
 onClick('joinBack', () => showPanel('mpPanel'));
-const NET_ERRS = ['offline', 'noserver', 'pass', 'full', 'notfound', 'exists', 'badcode', 'timeout', 'qfull'];
+const NET_ERRS = ['offline', 'noserver', 'pass', 'full', 'notfound', 'exists', 'badcode', 'timeout', 'qfull', 'noarena', 'arenabad'];
 function netErrText(err) {
   return NET_ERRS.includes(err) ? t('net.err.' + err) : t('net.err.other', { err });
 }
@@ -66,22 +67,21 @@ function makeSizedRoomCode(sizeChar) {
   for (let i = 0; i < 5; i++) tail += A[Math.floor(Math.random() * A.length)];
   return (/[PMG]/.test(sizeChar) ? sizeChar : 'P') + tail;
 }
-onClick('hostGo', () => {
-  const st = $('#hostStatus');
+onClick('hostGo', async () => {
+  const arena = arenaPickerSelected();
   const isPublic = !!$('#hostVisibility') && $('#hostVisibility').value === 'public';
   const pass = !isPublic && $('#hostPass') ? $('#hostPass').value : '';
   const typedTitle = $('#hostTitle') ? $('#hostTitle').value.trim() : '';
   const title = typedTitle || t('host.titleDefault', { name: playerName });
   const maxP = $('#hostMax') ? +$('#hostMax').value : 4;
   const mins = $('#hostDuration') ? +$('#hostDuration').value : 10;
-  const size = $('#hostSize') ? $('#hostSize').value : 'P';
+  const size = arena ? arena.size : $('#hostSize') ? $('#hostSize').value : 'P';
   const police = $('#hostPolice') ? $('#hostPolice').value !== 'off' : true;
   const dayNight = $('#hostDayNight') ? $('#hostDayNight').value !== 'off' : true;
   const code = makeSizedRoomCode(size);
-  store.set('hostIntent', { code, pass, maxP, mins, police, dayNight, title, isPublic, name: playerName });
-  if (st) st.textContent = t('host.creating');
-  location.hash = 'room=' + code;
-  location.reload();
+  if (!(await arenaPickerHostReady(arena))) return;
+  store.set('hostIntent', { code, pass, maxP, mins, police, dayNight, title, isPublic, name: playerName, ...(arena ? { arenaId: arena.id } : {}) });
+  arenaRoomReload(code, arena ? arena.id : null);
 });
 function fmtWait(ms) {
   if (ms < 15_000) return t('queue.etaNow');

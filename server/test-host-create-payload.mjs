@@ -5,8 +5,12 @@ let pass = 0, fail = 0;
 const ok = (cond, msg) => { if (cond) { pass++; console.log('  OK ', msg); } else { fail++; console.log('  XX FAIL:', msg); } };
 
 function startHost(...args) {
+  return startHostOnArena(null, ...args);
+}
+
+function startHostOnArena(activeArenaId, ...args) {
   const context = {
-    net: {}, player: {}, NET_SHIRTS: ['red'], ROOM_CODE: 'PABCDE', playerName: 'Ann', gameMinutes: 10,
+    net: {}, player: {}, NET_SHIRTS: ['red'], ROOM_CODE: 'PABCDE', playerName: 'Ann', gameMinutes: 10, ACTIVE_ARENA_ID: activeArenaId,
     document: { body: { classList: { add() {} } } },
     clamp: (value, low, high) => Math.min(high, Math.max(low, value)),
     netServerUrl: () => 'ws://localhost',
@@ -36,6 +40,12 @@ net = startHost('', 4, true, () => {}, { title: 'Roma', isPublic: true, dayNight
 ok(net.hello.dayNight === false, 'day/night off sent');
 net = startHost('', 4, true, () => {}, { title: 'Roma', isPublic: true, dayNight: true });
 ok(net.hello.dayNight === true, 'day/night on sent');
+
+console.log('5) arena');
+net = startHost('', 4, true, () => {}, { title: 'Roma', isPublic: true });
+ok(!('arenaId' in net.hello), 'no arena: the create hello carries no arenaId field');
+net = startHostOnArena('abc123def456', '', 4, true, () => {}, { title: 'Roma', isPublic: true });
+ok(net.hello.arenaId === 'abc123def456', 'active arena: the create hello carries its arenaId');
 
 console.log(`\n${fail ? '❌' : '✅'}  ${pass} ok, ${fail} fail`);
 process.exit(fail ? 1 : 0);

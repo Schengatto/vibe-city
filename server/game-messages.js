@@ -5,7 +5,7 @@ const { now, log, broadcast, sendRaw, acceptEmote, pongFor } = require('./server
 const { playedMs, recordPlayer } = require('./room-scores');
 const { hostModeActive, electHost, migrateHostIfPossible } = require('./host-election');
 const { forwardInputToHost, forwardHostPing, relayRtcSignal } = require('./host-relay');
-const { destroyRoom } = require('./room-lifecycle');
+const { activeCount, destroyRoom } = require('./room-lifecycle');
 const { pumpQueue } = require('./room-queue');
 
 function onGameMessage(ws, m) {
@@ -42,27 +42,37 @@ function onGameMessage(ws, m) {
     case 'hping':
       forwardHostPing(room, p, m);
       break;
+    case 'leave':
+      if (p.ws !== ws || activeCount(room) <= 1) break;
+      markGone(p);
+      removePlayer(room, p);
+      break;
   }
 }
 
+function markGone(p) {
+  p.gone = true;
+  p.playedMs = playedMs(p); p.activeSince = 0;
+}
+function removePlayer(room, p) {
+  clearTimeout(p.dropTimer); p.dropTimer = null;
+  recordPlayer(room, p);
+  room.players.delete(p.id);
+  if (room.sim) room.sim.removePlayer(p.id);
+  broadcast(room, { t: 'leave', id: p.id });
+  sendRaw(room.hostLink, { t: 'leave', id: p.id });
+  log('leave', room.code, p.id, p.name);
+  if (room.players.size === 0) { const live = !room.ended; destroyRoom(room); if (live) pumpQueue(); }
+  else if (room.hostId === p.id && hostModeActive(room)) electHost(room, p.id);
+}
 function onDisconnect(ws) {
   const room = ws._room;
   const p = room && room.players.get(ws._pid);
   if (!p || p.ws !== ws) return;
   if (p.gone) return;
-  p.gone = true;
-  p.playedMs = playedMs(p); p.activeSince = 0;
+  markGone(p);
   if (room.hostId === p.id) migrateHostIfPossible(room);
-  p.dropTimer = setTimeout(() => {
-    recordPlayer(room, p);
-    room.players.delete(p.id);
-    if (room.sim) room.sim.removePlayer(p.id);
-    broadcast(room, { t: 'leave', id: p.id });
-    sendRaw(room.hostLink, { t: 'leave', id: p.id });
-    log('leave', room.code, p.id, p.name);
-    if (room.players.size === 0) { const live = !room.ended; destroyRoom(room); if (live) pumpQueue(); }
-    else if (room.hostId === p.id && hostModeActive(room)) electHost(room, p.id);
-  }, GRACE_MS);
+  p.dropTimer = setTimeout(() => removePlayer(room, p), GRACE_MS);
 }
 
 module.exports = { onGameMessage, onDisconnect };

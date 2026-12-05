@@ -5,6 +5,7 @@ const { now } = require('./server-util');
 const { rooms } = require('./room-state');
 const { publicHostRttMs } = require('./host-link');
 const { activeCount, roomFreeAt } = require('./room-lifecycle');
+const { arenaIdField } = require('./room-arena');
 
 const PUBLIC_ROOM_MIN_LEFT_MS = 60_000;
 function publicRoomList() {
@@ -19,7 +20,7 @@ function publicRoomList() {
     listed.push({
       code: room.code, title: room.title, players, max: room.max,
       leftSec: room.minutes ? Math.round(leftMs / 1000) : null,
-      hostRttMs: publicHostRttMs(room),
+      hostRttMs: publicHostRttMs(room), ...arenaIdField(room),
     });
   }
   const leftRank = room => room.leftSec === null ? Infinity : room.leftSec;

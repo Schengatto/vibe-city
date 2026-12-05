@@ -57,7 +57,7 @@ function startServer(port, simMode, label) {
     cwd: import.meta.dirname,
     env: {
       ...process.env, PORT: String(port), HOST: '127.0.0.1', STATIC_DIR: '',
-      LC_BUILD: BUILD, SIM_MODE: simMode, GRACE_MS: String(GRACE_MS), HOST_BIND_MS: String(HOST_BIND_MS),
+      LC_BUILD: BUILD, SIM_MODE: simMode, GRACE_MS: String(GRACE_MS), MIN_ROOM_MINUTES: '0', HOST_BIND_MS: String(HOST_BIND_MS),
       LEADERBOARD_FILE: path.join(LEADERBOARD_DIR, `${label}.json`),
       LEADERBOARD_QUALIFY_MS: '200', LEADERBOARD_MIN_SESSION_MS: '50',
       LEADERBOARD_MAX_PPM: String(TEST_MAX_PPM), LEADERBOARD_MAX_KILLS_PER_MINUTE: String(TEST_MAX_KILLS_PER_MINUTE),
@@ -703,6 +703,16 @@ try {
   const resignElection = await waitFor(() => findType(nextHost.ws, 'host'));
   check(resignElection && resignElection.id === nextHost.id, 'resign elects the other eligible player');
   closeAll([quittingHost.ws, nextHost.ws]);
+
+  console.log('leave by the host elects another and frees the seat');
+  const leavingHost = await createRoom('LEAV01', 'Lena');
+  const remainingGuest = await joinRoom('LEAV01', 'Gus', 'touch');
+  send(leavingHost.ws, { t: 'leave' });
+  const leaveElection = await waitFor(() => findType(remainingGuest.ws, 'host'));
+  check(leaveElection && leaveElection.id === remainingGuest.id, 'leave by the host elects the remaining player');
+  const hostSeatFreed = await waitFor(() => findMessage(remainingGuest.ws, message => message.t === 'leave' && message.id === leavingHost.id));
+  check(hostSeatFreed, 'the remaining player gets leave for the host seat before the grace');
+  closeAll([leavingHost.ws, remainingGuest.ws]);
 
   console.log('resign from a non-host is ignored');
   const stayingHost = await createRoom('RESG02', 'Hank');

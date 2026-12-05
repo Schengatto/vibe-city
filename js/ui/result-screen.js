@@ -84,7 +84,7 @@ function showRunResult(result) {
   const shareAction = typeof runShareHandler === 'function' ? runShareHandler(result) : null;
   $('#runShare').classList.toggle('hidden', !shareAction);
   $('#runShare').onclick = shareAction;
-  $('#runMenu').onclick = () => location.reload();
+  $('#runMenu').onclick = arenaRoomBackToMenu;
   panel.classList.remove('hidden');
 }
 
@@ -105,8 +105,7 @@ function renderFreePlayNeighbours(rank) {
 
 function replayFreePlay() {
   store.set('spIntent', { code: ROOM_CODE, mins: gameMinutes, violence: violenceOn, dayNight: dayNightOn, name: playerName, mutators: activeMutatorIds.slice() });
-  location.hash = 'room=' + ROOM_CODE;
-  location.reload();
+  arenaRoomReload(ROOM_CODE, ACTIVE_ARENA_ID);
 }
 
 function showFreePlayResult(reason, rank) {
@@ -120,6 +119,6 @@ function showFreePlayResult(reason, rank) {
   renderFreePlayNeighbours(rank);
   renderRunMutators(activeMutatorIds);
   $('#runRetry').onclick = replayFreePlay;
-  $('#runMenu').onclick = () => location.reload();
+  $('#runMenu').onclick = arenaRoomBackToMenu;
   panel.classList.remove('hidden');
 }

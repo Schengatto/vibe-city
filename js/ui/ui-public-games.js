@@ -125,11 +125,15 @@ function renderPublicGames() {
     });
   }
 }
+function publicGameArenaId(code) {
+  const room = publicGamesList.find(entry => entry.code === code);
+  return (room && room.arenaId) || null;
+}
 function joinPublicGame(code) {
   if (publicGamesJoining || !PUBLIC_ROOM_CODE_PATTERN.test(code)) return;
   publicGamesJoining = true;
   if (code !== ROOM_CODE) {
-    reloadIntoPublicRoom(code);
+    arenaRoomRejoin(code, '', publicGameArenaId(code));
     return;
   }
   stopPublicGamesPolling();

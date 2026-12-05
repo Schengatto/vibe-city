@@ -2,6 +2,7 @@ function setJoinPasswordShown(shown) {
   const passField = $('#joinPassField'); if (passField) passField.classList.toggle('hidden', !shown);
   const passToggle = $('#joinPassToggle'); if (passToggle) passToggle.classList.toggle('hidden', shown);
 }
+let joinInvite = { code: null, arenaId: null };
 function revealJoinPassword() {
   setJoinPasswordShown(true);
   const passInput = $('#joinPass'); if (passInput) passInput.focus();
@@ -41,10 +42,10 @@ onClick('joinGo', () => {
   if (!name) { const n = $('#joinName'); if (n) { n.focus(); n.placeholder = t('name.required'); } return; }
   if (!/^[A-Z0-9]{4,12}$/.test(code)) { showJoinStatus(t('join.badCode'), true, 'joinCode'); return; }
   playerName = name; store.set('name', playerName);
-  if (code !== ROOM_CODE) {
+  const inviteArenaId = joinInvite.code === code ? joinInvite.arenaId : null;
+  if (code !== ROOM_CODE || (inviteArenaId && inviteArenaId !== ACTIVE_ARENA_ID)) {
     store.set('joinIntent', { code, pass });
-    location.hash = 'room=' + code;
-    location.reload();
+    arenaRoomReload(code, inviteArenaId);
     return;
   }
   store.set('joinIntent', null);
@@ -63,6 +64,8 @@ function joinFromHub() {
     $('#joinStatus').textContent = t('join.badCode');
     return;
   }
+  const linkArenaId = parseInviteArena(rawCode);
+  if (linkArenaId) joinInvite = { code, arenaId: linkArenaId };
   $('#joinCode').value = code;
   $('#joinGo').onclick();
 }
@@ -74,6 +77,7 @@ onClick('mpJoinGo', joinFromHub);
     hubCodeInput.addEventListener('paste', e => {
       e.preventDefault();
       const pasted = e.clipboardData.getData('text');
+      joinInvite = { code: parseInviteCode(pasted), arenaId: parseInviteArena(pasted) };
       hubCodeInput.value = parseInviteCode(pasted) || pasted;
     });
   }

@@ -12,6 +12,7 @@ const { handshakeSimFields, ensureHost } = require('./host-election');
 const { activeCount, roomLeftFrames, roster, liveRooms, startArenaRound } = require('./room-lifecycle');
 const { sendQueued, enqueue, pumpQueue } = require('./room-queue');
 const { createRoom } = require('./room-create');
+const { roomArenaFields, arenaIdField } = require('./room-arena');
 
 function addPlayer(ws, room, hello) {
   const n = ++room.idSeq;
@@ -30,7 +31,7 @@ function addPlayer(ws, room, hello) {
   sendRaw(ws, {
     t: 'ok', id: p.id, shirtIdx: p.shirtIdx, minutes: room.minutes, police: room.police, dayNight: room.dayNight,
     left: roomLeftFrames(room), players: roster(room, p.id), token: p.token, ...handshakeSimFields(room),
-    build: serverBuild(),
+    build: serverBuild(), ...arenaIdField(room),
   });
   broadcast(room, { t: 'join', ...playerEntry(p) }, p.id);
   sendRaw(room.hostLink, { t: 'join', ...playerEntry(p) });
@@ -61,6 +62,7 @@ function handleCreate(ws, m) {
   const existing = rooms.get(code);
   if (existing && existing.alwaysOn) { sendRaw(ws, { t: 'no', r: 'exists' }); return; }
   if (existing && !existing.ended && existing.players.size > 0) { sendRaw(ws, { t: 'no', r: 'exists' }); return; }
+  if (!roomArenaFields(m)) { sendRaw(ws, { t: 'no', r: 'noarena' }); return; }
   if (liveRooms() >= MAX_ROOMS) { enqueue(ws, { ...m, code }); return; }
   createRoom(ws, m);
 }
@@ -82,7 +84,7 @@ function handleJoin(ws, m) {
       sendRaw(ws, {
         t: 'ok', id: p.id, shirtIdx: p.shirtIdx, minutes: room.minutes, police: room.police, dayNight: room.dayNight,
         left: roomLeftFrames(room), players: roster(room, p.id), token: p.token, resumed: true, ...handshakeSimFields(room),
-        build: serverBuild(),
+        build: serverBuild(), ...arenaIdField(room),
       });
       if (wasGone) broadcast(room, { t: 'join', ...playerEntry(p) }, p.id);
       log('resume', room.code, p.id, p.name);

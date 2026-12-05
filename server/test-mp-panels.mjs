@@ -46,7 +46,7 @@ const cancelHandler = /onClick\('inviteCancel', (\w+)\)/.exec(uiSource);
 ok(backHandler && cancelHandler && backHandler[1] === cancelHandler[1], 'the back arrow and the cancel button share one handler');
 ok(/netShutdown\(\);\s*showMenu\(\);/.test(functionBody(uiSource, cancelHandler ? cancelHandler[1] : 'none')), 'cancelling shuts the room down and goes back to the menu');
 ok(uiSource.includes("copyInvite($('#inviteCopy span'))") && uiSource.includes("shareInvite($('#inviteShare span'))"), 'the copied feedback replaces the label, not the icon');
-ok(netSource.includes("'#room=' + ROOM_CODE"), 'the invite link keeps the room in the hash');
+ok(netSource.includes("'#' + arenaRoomHash(ROOM_CODE, ACTIVE_ARENA_ID)"), 'the invite link keeps the room and its arena in the hash');
 
 console.log('3) seats follow the lobby count');
 const badgeBody = functionBody(netSource, 'netRefreshBadge');

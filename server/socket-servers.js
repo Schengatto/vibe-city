@@ -13,6 +13,7 @@ const { removeFromQueue, onQueueDisconnect } = require('./room-queue');
 const { handleCreate, handleJoin } = require('./room-join');
 const { onGameMessage, onDisconnect } = require('./game-messages');
 const { server } = require('./http-server');
+const { clientIp } = require('./http-api');
 
 const perMessageDeflate = {
   threshold: 256,
@@ -55,8 +56,9 @@ hostLinkWss.on('connection', ws => {
   ws.on('error', () => onHostLinkClose(ws));
 });
 
-wss.on('connection', ws => {
+wss.on('connection', (ws, req) => {
   ws.isAlive = true;
+  ws._ip = clientIp(req);
   ws.on('pong', () => { ws.isAlive = true; });
   ws.on('message', data => {
     let m;

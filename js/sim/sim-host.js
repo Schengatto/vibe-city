@@ -1,9 +1,17 @@
 const SIM_HOST_LINK_PATH = '/hostlink';
 
 let simHostWorker = null;
+let simHostBlobUrl = null;
 
 function simHostWorkerUrl() {
   return document.querySelector('meta[name="lc-sim-worker"]').content;
+}
+
+function simHostSpawnWorker() {
+  if (!ACTIVE_ARENA_ID) return new Worker(simHostWorkerUrl(), { name: ROOM_CODE });
+  const source = arenaPreviewWorkerSource(ACTIVE_ARENA, arenaPreviewWorkerUrl());
+  simHostBlobUrl = URL.createObjectURL(new Blob([source], { type: 'text/javascript' }));
+  return new Worker(simHostBlobUrl, { name: ROOM_CODE });
 }
 
 function simHostLinkUrl() {
@@ -20,7 +28,7 @@ function simHostStart() {
   let worker, startMessage;
   try {
     startMessage = { type: 'start', code: ROOM_CODE, hostId: net.myId, url: simHostLinkUrl(), token: net.token };
-    worker = new Worker(simHostWorkerUrl(), { name: ROOM_CODE });
+    worker = simHostSpawnWorker();
   } catch {
     simHostResign();
     return;
@@ -48,6 +56,7 @@ function simHostForwardGuestInput(id, input) {
 
 function simHostStop() {
   rtcHostCloseAll();
+  if (simHostBlobUrl) { URL.revokeObjectURL(simHostBlobUrl); simHostBlobUrl = null; }
   const worker = simHostWorker;
   if (!worker) return;
   simHostWorker = null;

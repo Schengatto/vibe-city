@@ -11,7 +11,10 @@ if (parseHashParams(location.hash).has(CHALLENGE_FRAGMENT_KEY)) {
   if (decodedChallengeLink && decodedChallengeLink.ok) pendingChallengeLink = decodedChallengeLink.link;
   else toast(t('ch.invalid'));
 }
-if (_spIntent && ROOM_FROM_URL === _spIntent.code) {
+const _hostIntentHere = !!_hostIntent && ROOM_FROM_URL === _hostIntent.code;
+if ((ARENA_ROOM_BOOT.state === 'missing' || ARENA_ROOM_BOOT.state === 'bad') && _hostIntentHere) arenaPickerResumeHost();
+else if (ARENA_ROOM_BOOT.state === 'missing' || ARENA_ROOM_BOOT.state === 'bad') arenaRoomBoot();
+else if (_spIntent && ROOM_FROM_URL === _spIntent.code) {
   store.set('spIntent', null);
   history.replaceState(null, '', location.pathname + location.search);
   if (_spIntent.name) { playerName = _spIntent.name; store.set('name', playerName); }
@@ -29,18 +32,15 @@ else if (_loadIntent && _save && _save.code && ROOM_FROM_URL === _save.code) {
   if (applySave(_save)) startMatch(true);
   else showMenu();
 }
-else if (_hostIntent && ROOM_FROM_URL === _hostIntent.code) {
+else if (_hostIntentHere && (_hostIntent.arenaId || null) !== ACTIVE_ARENA_ID) arenaRoomReload(_hostIntent.code, _hostIntent.arenaId || null);
+else if (_hostIntentHere) {
   store.set('hostIntent', null);
   if (_hostIntent.name) { playerName = _hostIntent.name; store.set('name', playerName); }
   gameMinutes = _hostIntent.mins;
   showPanel('invitePanel');
   fillHostedRoomPanels(_hostIntent);
   netStartHost(_hostIntent.pass, _hostIntent.maxP, _hostIntent.police !== false, err => {
-    if (err) {
-      showPanel('hostPanel');
-      const st = $('#hostStatus'); if (st) st.textContent = netErrText(err);
-      return;
-    }
+    if (err) { arenaPickerHostFailed(err); return; }
     showPanel('invitePanel');
     netRefreshBadge();
   }, { title: _hostIntent.title, isPublic: _hostIntent.isPublic === true, dayNight: _hostIntent.dayNight !== false });
@@ -50,7 +50,7 @@ else if (_joinIntent && _joinIntent.auto && ROOM_FROM_URL === _joinIntent.code &
   store.set('joinIntent', null);
   showJoinPanel();
   showJoinStatus(t('join.connecting'), false, 'joinCode');
-  netJoin(_joinIntent.code, '', err => {
+  netJoin(_joinIntent.code, _joinIntent.pass || '', err => {
     if (err) { reportJoinError(err); return; }
     startMatch();
   });

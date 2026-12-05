@@ -5,7 +5,7 @@ const { validateArenaText, checkArenaCity } = require('./arena-validate');
 const { isAdminToken } = require('./arena-admin');
 const { registerApiRoute } = require('./http-api');
 const {
-  hashIp, rateLimitKey, chargeGlobalBucket, ownerPublishWait, chargeOwnerPublish, IPV6_OWNER_PREFIX_GROUPS,
+  arenaOwnerKey, chargeGlobalBucket, ownerPublishWait, chargeOwnerPublish,
 } = require('./rate-limit');
 
 const ARENA_ID_PATTERN = /^[0-9a-z]{12}$/;
@@ -19,10 +19,6 @@ const REMOVE_FAILURES = { not_found: NOT_FOUND, bad_token: BAD_TOKEN };
 const ownersWithPendingCheck = new Set();
 
 const log = (...parts) => console.log(new Date().toISOString(), '[api]', ...parts);
-
-function arenaOwnerKey(ip) {
-  return hashIp(rateLimitKey(ip, IPV6_OWNER_PREFIX_GROUPS));
-}
 
 function validateBody(body) {
   try { return validateArenaText(JSON.stringify(body)); } catch { return BAD_REQUEST; }

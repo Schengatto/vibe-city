@@ -106,7 +106,7 @@ const WSURL = `ws://127.0.0.1:${PORT}`;
 const HTTPURL = `http://127.0.0.1:${PORT}`;
 const SRV_ENV = {
   ...process.env, PORT: String(PORT), LEADERBOARD_FILE: SRV_FILE, SIM_MODE: 'server',
-  LEADERBOARD_QUALIFY_MS: '200', LEADERBOARD_MIN_SESSION_MS: '50',
+  LEADERBOARD_QUALIFY_MS: '200', LEADERBOARD_MIN_SESSION_MS: '50', MIN_ROOM_MINUTES: '0',
 };
 
 function startServer() {

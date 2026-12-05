@@ -88,19 +88,20 @@ ok(digestOf('ROOMA1', JSON.stringify(reordered, null, 2)) === editedDigest, 'reo
 const large = loadArena('PROOM1', arenaDef({ size: 'G' })).run;
 ok(large('MAP_W') === 368 && large('MAP_H') === 368, 'arena size G gives a 368x368 map');
 
-const roomDigest = cityDigest(roomOnly.run);
 const oversized = arenaDef({}, { roads: Array.from({ length: 3000 }, () => [1, 2, 1]) });
-const fallbacks = {
-  'malformed JSON': '{',
-  'text over the parse cap': 'x'.repeat(16384 * 8 + 1),
-  'definition over 16 KB': JSON.stringify(oversized),
-  'unknown version': JSON.stringify(arenaDef({ v: 2 })),
+const undecodable = {
+  'malformed JSON': ['{', 'without a name'],
+  'text over the parse cap': ['x'.repeat(16384 * 8 + 1), 'without a name'],
+  'definition over 16 KB': [JSON.stringify(oversized), '"Test arena"'],
+  'unknown version': [JSON.stringify(arenaDef({ v: 2 })), '"Test arena"'],
 };
-for (const [label, text] of Object.entries(fallbacks)) {
-  let city = null;
-  try { city = loadCity('PFALL1', text); } catch (error) { console.log('   ', error.message); }
-  ok(!!city && city.run('ACTIVE_ARENA') === null && cityDigest(city.run) === roomDigest, label + ' falls back to the room-code city');
+for (const [label, [text, declaredName]] of Object.entries(undecodable)) {
+  let message = null;
+  try { loadCity('PFALL1', text); } catch (error) { message = String(error.message); }
+  ok(!!message && message.includes(`Arena ${declaredName}`) && message.includes('does not decode'), label + ' throws instead of falling back (' + message + ')');
 }
+const badNameCity = loadArena('PFALL1', arenaDef({ name: 'zero​width' }));
+ok(badNameCity.run('ACTIVE_ARENA.seed') === 'S33D01', 'generation does not run the store name check');
 
 console.log(`\n${pass} passed, ${fail} failed`);
 process.exit(fail ? 1 : 0);
