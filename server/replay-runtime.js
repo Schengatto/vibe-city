@@ -97,6 +97,7 @@ function replayRun(header, records, options = {}) {
   const boot = header && header.boot;
   const shapeError = replayBootError(boot);
   if (shapeError) return { ok: false, reason: 'replay_shape', detail: shapeError };
+  if (!Number.isInteger(header.frames) || header.frames < 1) return { ok: false, reason: 'replay_shape', detail: 'frames' };
   const tickCap = options.tickCap ?? replayTickCap(boot);
   if (header.frames > tickCap) return budgetFailure('frames_over_cap');
   const limits = { frames: header.frames, startedAt, budgetMs: options.budgetMs || REPLAY_BUDGET_MS, checkpointEvery: options.checkpointEvery || REPLAY_CHECKPOINT_EVERY };

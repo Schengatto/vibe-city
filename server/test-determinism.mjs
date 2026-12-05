@@ -93,6 +93,8 @@ let thrown = null;
 try { createReplaySim(header(bootWith({ job: 'chef' }))); } catch (error) { thrown = error; }
 ok(thrown && thrown.reason === 'replay_shape' && thrown.detail === 'job', 'createReplaySim throws replay_shape for a bad boot');
 ok(same(replayRun({ ...header(TAXI_BOOT), frames: 5 * 3600 + 601 }, []), { ok: false, reason: 'replay_budget', detail: 'frames_over_cap' }), 'frames past minutes*3600+600 are refused before booting');
+const badFrames = [undefined, 0].map(frames => replayRun({ ...header(TAXI_BOOT), frames }, []));
+ok(badFrames.every(result => same(result, { ok: false, reason: 'replay_shape', detail: 'frames' })), 'undefined and 0 header frames are refused as replay_shape:frames');
 const taxiRun = replayRun(taxi.header, taxi.records);
 ok(taxiRun.ok && taxiRun.ticks === taxi.header.frames && same(taxiRun.hashes, taxi.hashes) && taxiRun.score === taxi.expect.score, 'replayRun stops at header.frames with the client hashes and score');
 const CUT_FRAMES = 1500;

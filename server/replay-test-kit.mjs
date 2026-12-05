@@ -78,7 +78,6 @@ export function runClientScript(boot, script, frames) {
   return cutRecording(client.read, maxMultiplier);
 }
 
-
 export function replayPrefix(boot, records, frames, betweenTicks = NOOP) {
   const context = createReplayContext(boot);
   context.__replay.boot(boot);
