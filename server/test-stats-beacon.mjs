@@ -17,21 +17,25 @@ const NEXT_DAY = NOW + 86_400_000;
 const PAGE_ORIGIN = 'https://vibecity.example';
 const UUID = '123e4567-e89b-42d3-a456-426614174000';
 
-function makeWorld({ apiBase = PAGE_ORIGIN, origin = PAGE_ORIGIN, uuid = true } = {}) {
+function makeWorld({ apiBase = PAGE_ORIGIN, origin = PAGE_ORIGIN, uuid = true, blockedStorage = false, beaconThrows = false, fetchBehavior = 'resolve' } = {}) {
   const storage = new Map();
   const beacons = [];
   const fetches = [];
-  const navigator = { doNotTrack: null, sendBeacon: (url, blob) => { beacons.push({ url, blob }); return true; } };
+  const navigator = { doNotTrack: null, sendBeacon: (url, blob) => { if (beaconThrows) throw new Error('beacon blocked'); beacons.push({ url, blob }); return true; } };
   const context = vm.createContext({
     URL, Blob, JSON, Date,
     navigator,
     location: { origin },
-    store: { get: (key, fallback) => storage.has(key) ? storage.get(key) : fallback, set: (key, value) => storage.set(key, value) },
+    store: { get: (key, fallback) => storage.has(key) ? storage.get(key) : fallback, set: (key, value) => { if (!blockedStorage) storage.set(key, value); } },
     careerDayId: ms => new Date(ms).toISOString().slice(0, 10),
     runApiBase: () => apiBase,
     LANG: 'it',
     isTouchDevice: true,
-    fetch: (url, options) => { fetches.push({ url, options }); return Promise.resolve(); },
+    fetch: (url, options) => {
+      fetches.push({ url, options });
+      if (fetchBehavior === 'throw') throw new Error('fetch blocked');
+      return fetchBehavior === 'reject' ? Promise.reject(new Error('offline')) : Promise.resolve();
+    },
   });
   if (uuid) context.crypto = { randomUUID: () => UUID };
   vm.runInContext(readSource('core/stats-beacon.js'), context);
@@ -91,6 +95,49 @@ const functionBody = (source, name) => {
   const [call] = world.fetches;
   ok(call && call.url === 'http://localhost:8787/stats/event', 'cross-origin posts to the api base');
   ok(call.options.keepalive === true && call.options.method === 'POST' && call.options.headers['content-type'] === 'application/json', 'cross-origin fetch is keepalive JSON');
+}
+
+{
+  const world = makeWorld({ blockedStorage: true });
+  ok(world.context.statsInstall(NOW) === null, 'an install id that cannot be stored is not used');
+  ok(world.context.statsTrack('match_start', NOW) === false && world.context.statsTrack('match_start', NOW) === false, 'blocked storage never sends');
+  ok(world.beacons.length === 0 && world.fetches.length === 0, 'blocked storage makes no network call');
+  ok(world.storage.size === 0, 'blocked storage keeps nothing');
+}
+
+{
+  const world = makeWorld();
+  world.storage.set('statsInstall', { id: UUID, day0: '2026-12-05' });
+  const ignoringSentWrites = new Map(world.storage);
+  world.context.store = { get: (key, fallback) => key === 'statsSent' ? fallback : ignoringSentWrites.get(key) ?? fallback, set() {} };
+  ok(world.context.statsTrack('run_end', NOW) === false && world.beacons.length === 0, 'a send that cannot be recorded is not made');
+}
+
+{
+  const world = makeWorld({ beaconThrows: true });
+  let thrown = false;
+  let result;
+  try { result = world.context.statsTrack('visit', NOW); } catch { thrown = true; }
+  ok(!thrown && result === false, 'a throwing sendBeacon is swallowed');
+}
+
+{
+  const world = makeWorld({ apiBase: 'http://localhost:8787', origin: 'http://localhost:8080', fetchBehavior: 'throw' });
+  let thrown = false;
+  let result;
+  try { result = world.context.statsTrack('visit', NOW); } catch { thrown = true; }
+  ok(!thrown && result === false, 'a synchronously throwing fetch is swallowed');
+}
+
+{
+  const unhandled = [];
+  const onUnhandled = reason => unhandled.push(reason);
+  process.on('unhandledRejection', onUnhandled);
+  const world = makeWorld({ apiBase: 'http://localhost:8787', origin: 'http://localhost:8080', fetchBehavior: 'reject' });
+  ok(world.context.statsTrack('visit', NOW) === true, 'a rejecting fetch still counts as handed to the network');
+  await new Promise(resolve => setTimeout(resolve, 20));
+  process.off('unhandledRejection', onUnhandled);
+  ok(unhandled.length === 0, 'a rejecting fetch leaves no unhandled rejection');
 }
 
 {

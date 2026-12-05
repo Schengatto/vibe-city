@@ -10,7 +10,7 @@ function statsInstall(nowMs) {
   if (typeof crypto === 'undefined' || typeof crypto.randomUUID !== 'function') return null;
   const created = { id: crypto.randomUUID(), day0: careerDayId(nowMs) };
   store.set('statsInstall', created);
-  return created;
+  return store.get('statsInstall', null) ? created : null;
 }
 
 function statsPost(url, json) {
@@ -33,13 +33,15 @@ function statsTrack(event, nowMs = Date.now()) {
   if (!install) return false;
   const sent = statsSentToday(careerDayId(nowMs));
   if (sent.events.includes(event)) return false;
+  sent.events.push(event);
+  store.set('statsSent', sent);
+  const persisted = store.get('statsSent', null);
+  if (!persisted || !persisted.events.includes(event)) return false;
   const payload = { id: install.id, day0: install.day0, event, lang: LANG, touch: isTouchDevice };
   try {
     statsPost(base + '/stats/event', JSON.stringify(payload));
   } catch {
     return false;
   }
-  sent.events.push(event);
-  store.set('statsSent', sent);
   return true;
 }
