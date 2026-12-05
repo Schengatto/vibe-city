@@ -12,9 +12,8 @@ function arenaRoomReadCache() {
 }
 
 function arenaRoomCheckCache(id, cached) {
-  if (!cached || cached.id !== id) return { state: 'missing', id, json: null };
-  const result = parseArenaJson(cached.json, arenaGenerationErrors);
-  return result.ok && result.id === id ? { state: 'ready', id, json: result.json } : { state: 'bad', id, json: null };
+  const result = cached && cached.id === id ? parseArenaJson(cached.json, arenaGenerationErrors) : null;
+  return result && result.ok && result.id === id ? { state: 'ready', id, json: result.json } : { state: 'missing', id, json: null };
 }
 
 function arenaRoomBootState(hash, readCache) {

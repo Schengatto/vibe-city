@@ -54,6 +54,9 @@ function rateLimitKey(ip, prefixGroups = IPV6_PREFIX_GROUPS) {
   return [...headGroups, ...Array(missingGroups).fill('0'), ...tailGroups]
     .slice(0, prefixGroups).map(group => (Number.parseInt(group, 16) || 0).toString(16)).join(':');
 }
+function arenaOwnerKey(ip) {
+  return hashIp(rateLimitKey(ip, IPV6_OWNER_PREFIX_GROUPS));
+}
 function bucketsOfIp(address, now) {
   const ip = rateLimitKey(address);
   const tracked = trackedIps.get(ip) || { seenAt: now, buckets: {} };
@@ -108,6 +111,6 @@ function resetRateLimits() {
 }
 
 module.exports = {
-  hashIp, rateLimitKey, IPV6_OWNER_PREFIX_GROUPS, retryAfterSeconds, chargeGlobalBucket, ownerPublishWait, chargeOwnerPublish, pruneIdleBuckets, resetRateLimits,
+  hashIp, rateLimitKey, arenaOwnerKey, IPV6_OWNER_PREFIX_GROUPS, retryAfterSeconds, chargeGlobalBucket, ownerPublishWait, chargeOwnerPublish, pruneIdleBuckets, resetRateLimits,
   MINUTE_MS, MAX_TRACKED_IPS, BUCKET_RATES, GLOBAL_BUCKET_RATES, OWNER_PUBLISH_RATE,
 };

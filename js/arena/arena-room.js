@@ -16,8 +16,14 @@ function arenaRoomMismatch(message) {
   return (message.arenaId || null) !== ACTIVE_ARENA_ID;
 }
 
+function arenaRoomBackToMenu() {
+  location.hash = hashWithout(location.hash, ARENA_ROOM_HASH_KEY);
+  location.reload();
+}
+
 function arenaRoomRedirect(message) {
   const code = net.hello.code, pass = net.pass;
+  netSend({ t: 'leave' });
   netShutdown();
   arenaRoomRejoin(code, pass, message.arenaId || null);
 }
@@ -46,8 +52,8 @@ async function arenaRoomFetch(id) {
   const json = arenaRoomVerify(id, body);
   if (!json) return { ok: false, error: 'arenabad' };
   store.set(ARENA_ROOM_CACHE_KEY, { id, json });
-  const cached = arenaRoomReadCache();
-  return cached && cached.id === id ? { ok: true, id, json } : { ok: false, error: 'noarena' };
+  const stored = arenaRoomCheckCache(id, arenaRoomReadCache());
+  return stored.state === 'ready' ? { ok: true, id, json } : { ok: false, error: 'noarena' };
 }
 
 function arenaRoomBoot() {

@@ -84,7 +84,7 @@ function showRunResult(result) {
   const shareAction = typeof runShareHandler === 'function' ? runShareHandler(result) : null;
   $('#runShare').classList.toggle('hidden', !shareAction);
   $('#runShare').onclick = shareAction;
-  $('#runMenu').onclick = () => location.reload();
+  $('#runMenu').onclick = arenaRoomBackToMenu;
   panel.classList.remove('hidden');
 }
 
@@ -119,6 +119,6 @@ function showFreePlayResult(reason, rank) {
   renderFreePlayNeighbours(rank);
   renderRunMutators(activeMutatorIds);
   $('#runRetry').onclick = replayFreePlay;
-  $('#runMenu').onclick = () => location.reload();
+  $('#runMenu').onclick = arenaRoomBackToMenu;
   panel.classList.remove('hidden');
 }

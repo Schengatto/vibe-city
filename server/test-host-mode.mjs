@@ -57,7 +57,7 @@ function startServer(port, simMode, label) {
     cwd: import.meta.dirname,
     env: {
       ...process.env, PORT: String(port), HOST: '127.0.0.1', STATIC_DIR: '',
-      LC_BUILD: BUILD, SIM_MODE: simMode, GRACE_MS: String(GRACE_MS), HOST_BIND_MS: String(HOST_BIND_MS),
+      LC_BUILD: BUILD, SIM_MODE: simMode, GRACE_MS: String(GRACE_MS), MIN_ROOM_MINUTES: '0', HOST_BIND_MS: String(HOST_BIND_MS),
       LEADERBOARD_FILE: path.join(LEADERBOARD_DIR, `${label}.json`),
       LEADERBOARD_QUALIFY_MS: '200', LEADERBOARD_MIN_SESSION_MS: '50',
       LEADERBOARD_MAX_PPM: String(TEST_MAX_PPM), LEADERBOARD_MAX_KILLS_PER_MINUTE: String(TEST_MAX_KILLS_PER_MINUTE),

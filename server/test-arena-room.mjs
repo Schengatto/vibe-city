@@ -6,6 +6,7 @@ import { createRequire } from 'node:module';
 
 const require = createRequire(import.meta.url);
 const { loadPureScript } = require('./pure-scripts.js');
+const { WebSocket: HeaderWebSocket } = require('ws');
 
 const PORT = Number(process.env.TEST_PORT) || 8804;
 const CONNECT_TIMEOUT_MS = 60_000;
@@ -29,7 +30,7 @@ fs.writeFileSync(ARENAS_FILE, JSON.stringify({
 
 const srv = spawn('node', ['index.js'], {
   cwd: import.meta.dirname,
-  env: { ...process.env, PORT: String(PORT), SIM_MODE: 'server', PUBLIC_ARENA: 'off', ARENAS_FILE },
+  env: { ...process.env, PORT: String(PORT), SIM_MODE: 'server', PUBLIC_ARENA: 'off', ARENAS_FILE, TRUST_PROXY: '1' },
   stdio: ['ignore', 'ignore', 'pipe'],
 });
 srv.stderr.on('data', d => process.stdout.write('  [srv:err] ' + d));
@@ -56,18 +57,19 @@ async function waitFor(readValue) {
   }
 }
 
-function openOnce() {
+function openOnce(ip) {
   return new Promise((res, rej) => {
-    const ws = new WebSocket(`ws://127.0.0.1:${PORT}`);
+    const url = `ws://127.0.0.1:${PORT}`;
+    const ws = ip ? new HeaderWebSocket(url, { headers: { 'x-real-ip': ip } }) : new WebSocket(url);
     ws.inbox = [];
-    ws.addEventListener('message', e => ws.inbox.push(JSON.parse(e.data)));
+    ws.addEventListener('message', e => ws.inbox.push(JSON.parse(String(e.data))));
     ws.addEventListener('open', () => res(ws));
     ws.addEventListener('error', rej);
   });
 }
 const clients = [];
-async function exchange(hello) {
-  const ws = await withConnectRetry(openOnce);
+async function exchange(hello, ip) {
+  const ws = await withConnectRetry(() => openOnce(ip));
   clients.push(ws);
   ws.send(JSON.stringify(hello));
   return waitFor(() => ws.inbox.find(m => m.t === 'ok' || m.t === 'no' || m.t === 'end'));
@@ -107,6 +109,32 @@ try {
   const missing = await exchange({ t: 'join', code: 'NOAR01', name: 'Bob' });
   ok(missing?.t === 'no' && missing.r === 'notfound', 'a refused create leaves no room behind');
   ok(await arenaPlays() === 1, 'refused creates record no play');
+
+  console.log('\n4) one play per arena, owner and day');
+  const sameOwner = await exchange(createHello({ code: 'ARNA02', arenaId: arena.id }));
+  ok(sameOwner?.t === 'ok' && await arenaPlays() === 1, 'a second room from the same address records no new play');
+  const otherOwner = await exchange(createHello({ code: 'ARNA03', arenaId: arena.id }), '203.0.113.9');
+  ok(otherOwner?.t === 'ok' && await arenaPlays() === 2, 'a room from another address records one more play');
+  const otherOwnerAgain = await exchange(createHello({ code: 'ARNA04', arenaId: arena.id }), '203.0.113.9');
+  ok(otherOwnerAgain?.t === 'ok' && await arenaPlays() === 2, 'that address counts once a day');
+
+  console.log('\n5) fractional minutes floor to one');
+  const tiny = await exchange(createHello({ code: 'TINY01', minutes: 1e-9 }));
+  const tinySocket = clients[clients.length - 1];
+  ok(tiny?.t === 'ok' && tiny.minutes === 1, `minutes 1e-9 becomes 1 (${tiny?.minutes})`);
+  await wait(300);
+  ok(!tinySocket.inbox.some(m => m.t === 'end'), 'the room has not ended 300 ms later');
+  const untimed = await exchange(createHello({ code: 'UNTIM1', minutes: 0 }));
+  ok(untimed?.t === 'ok' && untimed.minutes === 0, 'minutes 0 keeps the room without a time limit');
+
+  console.log('\n6) leave frees the seat at once');
+  const hostSocket = clients[0];
+  const typer = await exchange({ t: 'join', code: 'ARNA01', name: 'Typer' });
+  clients[clients.length - 1].send(JSON.stringify({ t: 'leave' }));
+  const leaveSeen = await waitFor(() => hostSocket.inbox.find(m => m.t === 'leave' && m.id === typer?.id));
+  ok(typer?.t === 'ok' && !!leaveSeen, 'the host gets leave for the seat before the grace period');
+  const rejoined = await exchange({ t: 'join', code: 'ARNA01', name: 'Typer' });
+  ok(rejoined?.t === 'ok' && !rejoined.players.some(entry => entry.id === typer?.id), 'the next join sees no ghost of the left seat');
 } finally {
   for (const ws of clients) try { ws.close(); } catch {}
   srv.kill();

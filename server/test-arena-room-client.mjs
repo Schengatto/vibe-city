@@ -4,19 +4,21 @@ import { readSource, extractTopLevel } from './render-test-kit.mjs';
 let pass = 0, fail = 0;
 const ok = (cond, msg) => { if (cond) { pass++; console.log('  OK ', msg); } else { fail++; console.log('  XX FAIL:', msg); } };
 
-const arenaCodecSource = [readSource('arena/arena-def.js'), readSource('arena/arena-rules.js'), extractTopLevel(readSource('core/storage-move.js'), 'parseHashParams'), ''].join('\n');
+const arenaCodecSource = [readSource('arena/arena-def.js'), readSource('arena/arena-rules.js'), extractTopLevel(readSource('core/storage-move.js'), 'parseHashParams'), extractTopLevel(readSource('core/storage-move.js'), 'hashWithout'), ''].join('\n');
 const settle = () => new Promise(resolve => setTimeout(resolve, 0));
 const bootSource = readSource('arena/arena-boot.js');
 const arenaDef = { v: 1, name: 'Room arena', size: 'P', seed: 'ROOM01', edits: { roads: [], blocks: [], landmarks: [] } };
 const reference = vm.createContext({});
 vm.runInContext(arenaCodecSource, reference);
 const { json: arenaJson, id: arenaIdValue } = vm.runInContext('parseArenaJson(' + JSON.stringify(JSON.stringify(arenaDef)) + ')', reference);
+const otherArenaDef = { ...arenaDef, seed: 'ROOM02' };
+const { json: otherArenaJson } = vm.runInContext('parseArenaJson(' + JSON.stringify(JSON.stringify(otherArenaDef)) + ')', reference);
 const otherId = arenaIdValue.split('').reverse().join('') === arenaIdValue ? '000000000000' : arenaIdValue.split('').reverse().join('');
 
 function createPage(hash, storedEntries = {}, extra = {}) {
   const storage = new Map(Object.entries(storedEntries));
   const reads = [];
-  const calls = { reloads: 0, shutdowns: 0, fetches: [], panels: 0, errors: [], statuses: [] };
+  const calls = { reloads: 0, shutdowns: 0, fetches: [], panels: 0, errors: [], statuses: [], sent: [] };
   const location = { hash, reload: () => { calls.reloads++; } };
   const context = vm.createContext({
     location, calls, URLSearchParams,
@@ -30,6 +32,7 @@ function createPage(hash, storedEntries = {}, extra = {}) {
     t: key => key,
     net: { hello: { code: 'PABCDE' }, pass: 'pw' },
     netShutdown: () => { calls.shutdowns++; },
+    netSend: message => { calls.sent.push({ ...message, shutdownsBefore: calls.shutdowns }); },
     ...extra,
   });
   vm.runInContext(arenaCodecSource + bootSource + '\n' + readSource('arena/arena-room.js'), context);
@@ -46,9 +49,9 @@ const missing = createPage('#room=PABCDE&arena=' + arenaIdValue, cacheEntry(othe
 ok(missing.run('ARENA_ROOM_BOOT.state') === 'missing' && missing.run('ACTIVE_ARENA_ID') === null && !('ARENA_JSON' in missing.context), 'cache holds another arena: state missing, nothing set');
 ok(createPage('#room=PABCDE&arena=' + arenaIdValue).run('ARENA_ROOM_BOOT.state') === 'missing', 'empty cache: state missing');
 const forged = createPage('#room=PABCDE&arena=' + otherId, cacheEntry(otherId, arenaJson));
-ok(forged.run('ARENA_ROOM_BOOT.state') === 'bad' && !('ARENA_JSON' in forged.context), 'cached json whose hash differs from the id: state bad');
+ok(forged.run('ARENA_ROOM_BOOT.state') === 'missing' && !('ARENA_JSON' in forged.context), 'cached json whose hash differs from the id: state missing, so it is fetched again');
 const corrupted = createPage('#room=PABCDE&arena=' + arenaIdValue, cacheEntry(arenaIdValue, '{"v":1'));
-ok(corrupted.run('ARENA_ROOM_BOOT.state') === 'bad' && corrupted.run('ACTIVE_ARENA_ID') === null, 'cached json that does not decode: state bad');
+ok(corrupted.run('ARENA_ROOM_BOOT.state') === 'missing' && corrupted.run('ACTIVE_ARENA_ID') === null, 'cached json that does not decode: state missing');
 ok(createPage('#room=PABCDE&arena=NOT-AN-ID').run('ARENA_ROOM_BOOT.state') === 'bad', 'malformed arena param: state bad');
 ok(createPage('#room=PABCDE&arena=' + arenaIdValue, { 'vibeCity.arenaRoomCache': '{oops' }).run('ARENA_ROOM_BOOT.state') === 'missing', 'unreadable cache entry counts as missing');
 
@@ -93,9 +96,23 @@ const lostBoot = createPage('#room=PABCDE&arena=' + arenaIdValue, {}, { fetch: r
 lostBoot.run('arenaRoomBoot()');
 await settle();
 ok(lostBoot.calls.errors.join() === 'noarena' && lostBoot.calls.reloads === 0, 'fetch failure: join panel with noarena, no reload');
-const badBoot = createPage('#room=PABCDE&arena=' + arenaIdValue, cacheEntry(arenaIdValue, '{"v":1'));
+const staleBoot = createPage('#room=PABCDE&arena=' + arenaIdValue, cacheEntry(arenaIdValue, otherArenaJson));
+staleBoot.run('arenaRoomBoot()');
+await settle();
+ok(staleBoot.calls.fetches.length === 1 && staleBoot.calls.reloads === 1 && JSON.parse(staleBoot.storage.get('vibeCity.arenaRoomCache')).json === arenaJson, 'wrong json cached for the id: one fetch replaces it, then one reload');
+ok(createPage('#room=PABCDE&arena=' + arenaIdValue, Object.fromEntries(staleBoot.storage)).run('ARENA_ROOM_BOOT.state') === 'ready', 'the reloaded page boots ready on the refetched copy');
+const staleAgain = createPage('#room=PABCDE&arena=' + arenaIdValue, cacheEntry(arenaIdValue, otherArenaJson), { fetch: respond(200, { ok: true, id: arenaIdValue, arena: otherArenaDef }) });
+staleAgain.run('arenaRoomBoot()');
+await settle();
+ok(staleAgain.calls.errors.join() === 'arenabad' && staleAgain.calls.reloads === 0, 'fresh copy that also fails verification: arenabad, no reload');
+const unstable = createPage('#room=PABCDE&arena=' + arenaIdValue);
+unstable.context.store = { set: (key, value) => unstable.storage.set('vibeCity.' + key, JSON.stringify({ ...value, json: otherArenaJson })) };
+unstable.run('arenaRoomBoot()');
+await settle();
+ok(unstable.calls.errors.join() === 'noarena' && unstable.calls.reloads === 0, 'cached copy that does not verify after the write: noarena instead of a reload loop');
+const badBoot = createPage('#room=PABCDE&arena=NOT-AN-ID');
 badBoot.run('arenaRoomBoot()');
-ok(badBoot.calls.errors.join() === 'arenabad' && badBoot.calls.fetches.length === 0 && badBoot.calls.reloads === 0, 'bad: join panel with arenabad, no fetch, no reload');
+ok(badBoot.calls.errors.join() === 'arenabad' && badBoot.calls.fetches.length === 0 && badBoot.calls.reloads === 0, 'malformed id: join panel with arenabad, no fetch, no reload');
 
 console.log('5) ok mismatch self-heal');
 ok(plain.run("arenaRoomMismatch({ t: 'ok' })") === false, 'no arena on either side: join');
@@ -104,9 +121,18 @@ ok(ready.run(`arenaRoomMismatch({ t: 'ok', arenaId: '${arenaIdValue}' })`) === f
 ok(ready.run("arenaRoomMismatch({ t: 'ok' })") === true, 'page has an arena the room lacks: mismatch');
 plain.run(`arenaRoomRedirect({ t: 'ok', arenaId: '${arenaIdValue}' })`);
 ok(plain.calls.shutdowns === 1 && plain.location.hash === 'room=PABCDE&arena=' + arenaIdValue && plain.calls.reloads === 1, 'redirect shuts down and reloads into the room with its arena');
+ok(JSON.stringify(plain.calls.sent) === JSON.stringify([{ t: 'leave', shutdownsBefore: 0 }]), 'redirect leaves the room before it closes the socket');
 ok(plain.storage.get('vibeCity.joinIntent') === JSON.stringify({ code: 'PABCDE', pass: 'pw', auto: true }), 'redirect stores an auto join intent that keeps the password');
 ready.run("arenaRoomRedirect({ t: 'ok' })");
 ok(ready.location.hash === 'room=PABCDE', 'room without an arena: reload drops the arena param');
+const menuPage = createPage('#room=PABCDE&arena=' + arenaIdValue, cacheEntry(arenaIdValue, arenaJson));
+menuPage.run('arenaRoomBackToMenu()');
+ok(menuPage.location.hash === '#room=PABCDE' && menuPage.calls.reloads === 1, 'back to menu drops the arena param and keeps the room');
+const resultSource = readSource('ui/result-screen.js');
+ok((resultSource.match(/\$\('#runMenu'\)\.onclick = arenaRoomBackToMenu;/g) || []).length === 2 && !resultSource.includes("$('#runMenu').onclick = () => location.reload()"), 'both result screens go back to the menu without the arena');
+const joinSource = readSource('ui/ui-join.js');
+ok(/const inviteArenaId = joinInvite\.code === code \? joinInvite\.arenaId : null;\n\s*if \(code !== ROOM_CODE \|\| \(inviteArenaId && inviteArenaId !== ACTIVE_ARENA_ID\)\) \{\n\s*store\.set\('joinIntent', \{ code, pass \}\);\n\s*arenaRoomReload\(code, inviteArenaId\);/.test(joinSource), 'join reloads into the pasted invite arena');
+ok(joinSource.includes("joinInvite = { code: parseInviteCode(pasted), arenaId: parseInviteArena(pasted) };"), 'paste remembers the invite arena');
 
 console.log('6) wiring');
 const netSource = readSource('net/net-connect.js');
