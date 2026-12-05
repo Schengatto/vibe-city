@@ -146,6 +146,13 @@
     opacity:0; transition:opacity .3s; pointer-events:none; border:1px solid #ffd23a55;
     width:max-content; max-width:calc(100vw - 24px); white-space:normal; text-align:center; }
   #toast.show { opacity:1; }
+  .first-hint { position:absolute; top:100px; left:50%; transform:translateX(-50%); z-index:29;
+    display:flex; align-items:center; gap:10px; padding:8px 8px 8px 16px; border-radius:22px;
+    background:rgba(0,0,0,.8); border:1px solid #ffd23a55; font-size:14px; font-weight:bold;
+    width:max-content; max-width:calc(100vw - 24px); pointer-events:none; }
+  .first-hint[hidden] { display:none; }
+  .first-hint button { pointer-events:auto; flex:none; width:28px; height:28px; border-radius:50%; border:0;
+    background:#ffffff22; color:inherit; font-size:18px; line-height:1; cursor:pointer; }
   #achToast { position:absolute; top:120px; left:50%; z-index:47; transform:translate(-50%,-14px); opacity:0;
     transition:opacity .2s ease-out, transform .2s ease-out, top .2s; pointer-events:none;
     width:max-content; min-width:240px; max-width:calc(100vw - 24px); padding:10px 18px; border-radius:12px;
@@ -1370,6 +1377,7 @@
   </div>
 
   <div id="toast"></div>
+  <div id="firstHint" class="first-hint" role="status" hidden><span id="firstHintText"></span><button id="firstHintClose" type="button" data-i18n-aria="firstHint.close">×</button></div>
   <div id="achToast" role="status" aria-live="polite">
     <div class="ach-toast-head" data-i18n="ach.toast">★ OBIETTIVO SBLOCCATO</div>
     <div class="ach-toast-name"></div>
@@ -2432,6 +2440,8 @@
   <script src="js/ui/ui-hud.js"></script>
   <script src="js/ui/ui-menu.js"></script>
   <script src="js/ui/ui-match.js"></script>
+  <script src="js/ui/first-run.js"></script>
+  <script src="js/ui/first-hints.js"></script>
   <script src="js/ui/ui-sp-setup.js"></script>
   <script src="js/ui/menu-more.js"></script>
   <script src="js/ui/ui-settings.js"></script>
