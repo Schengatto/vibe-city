@@ -186,6 +186,7 @@ written into the page as `<meta name="vc-server">`; it can also be overridden at
 | `LEADERBOARD_FILE` | `server/data/leaderboard.json` | Where the leaderboard is stored |
 | `LEADERBOARD_QUALIFY_MS` | `180000` | Play time required to be ranked |
 | `LEADERBOARD_MAX` | `500` | Entries kept before pruning |
+| `ARENA_ADMIN_TOKEN` | *(unset)* | At least 32 chars: lets the operator delete any arena with `DELETE /arenas/:id` and `Authorization: Bearer <token>`; unset or shorter disables it |
 
 Endpoints: `GET /health` and `GET /leaderboard?limit=N`.
 
