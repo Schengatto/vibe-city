@@ -878,6 +878,8 @@ const STR = {
     'net.err.badcode': 'Codice stanza non valido',
     'net.err.timeout': 'Nessuna risposta dal server — riprova tra poco',
     'net.err.qfull': 'Anche la sala d\'attesa è piena — riprova tra qualche minuto',
+    'net.err.noarena': 'Arena non disponibile — potrebbe essere stata rimossa o il server non risponde',
+    'net.err.arenabad': 'I dati dell\'arena sono danneggiati: impossibile giocarla',
     'net.err.other': 'Errore di rete: {err}',
 
     // ---- PvP ----
@@ -1864,6 +1866,8 @@ const STR = {
     'net.err.badcode': 'Invalid room code',
     'net.err.timeout': 'No answer from the server — try again shortly',
     'net.err.qfull': 'The waiting room is full too — try again in a few minutes',
+    'net.err.noarena': 'Arena not available — it may have been removed, or the server is not answering',
+    'net.err.arenabad': 'The arena data is damaged: it cannot be played',
     'net.err.other': 'Network error: {err}',
 
     'pvp.killed': '💀 You took {name} down!',

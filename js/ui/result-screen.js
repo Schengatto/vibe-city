@@ -105,8 +105,7 @@ function renderFreePlayNeighbours(rank) {
 
 function replayFreePlay() {
   store.set('spIntent', { code: ROOM_CODE, mins: gameMinutes, violence: violenceOn, dayNight: dayNightOn, name: playerName, mutators: activeMutatorIds.slice() });
-  location.hash = 'room=' + ROOM_CODE;
-  location.reload();
+  arenaRoomReload(ROOM_CODE, ACTIVE_ARENA_ID);
 }
 
 function showFreePlayResult(reason, rank) {

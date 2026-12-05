@@ -55,7 +55,7 @@ onClick('mpHostBtn', () => {
 });
 onClick('hostBack', () => showPanel('mpPanel'));
 onClick('joinBack', () => showPanel('mpPanel'));
-const NET_ERRS = ['offline', 'noserver', 'pass', 'full', 'notfound', 'exists', 'badcode', 'timeout', 'qfull'];
+const NET_ERRS = ['offline', 'noserver', 'pass', 'full', 'notfound', 'exists', 'badcode', 'timeout', 'qfull', 'noarena', 'arenabad'];
 function netErrText(err) {
   return NET_ERRS.includes(err) ? t('net.err.' + err) : t('net.err.other', { err });
 }

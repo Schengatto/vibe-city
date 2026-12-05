@@ -70,7 +70,7 @@ ok(/signal: typeof AbortSignal\.timeout === 'function' \? AbortSignal\.timeout\(
 ok(/if \(!playerName\) \{[^}]*joinName[^}]*focus\(\);\s*return;/.test(functionSource('joinPublicGame')), 'same-city join without a name asks for it instead of joining');
 ok(/Number\.isInteger\(room\.leftSec\)/.test(functionSource('isRenderablePublicRoom')), 'only integer leftSec reaches formatTimeLeft');
 ok(/_joinIntent\.auto && ROOM_FROM_URL === _joinIntent\.code && playerName/.test(uiSource), 'auto-join boot branch is guarded by code and player name');
-ok(/reloadIntoPublicRoom\(code\)/.test(functionSource('joinPublicGame')), 'joining another city reloads into it through the shared helper');
+ok(/arenaRoomRejoin\(code, '', publicGameArenaId\(code\)\)/.test(functionSource('joinPublicGame')), 'joining another city reloads into it, arena included, through the shared helper');
 ok(/store\.set\('joinIntent', \{ code, pass: '', auto: true \}\)/.test(readSource('arena/public-arena.js')), 'the shared helper stores an auto joinIntent');
 const pingCellSource = functionSource('setPublicGamePing');
 ok(pingCellSource.length > 0 && !/innerHTML|insertAdjacentHTML/.test(pingCellSource), 'ping cell never uses innerHTML');

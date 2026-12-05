@@ -88,7 +88,7 @@ function netRefreshBadge() {
     renderInviteSeats();
   }
 }
-function inviteLink() { return location.href.split('#')[0] + '#room=' + ROOM_CODE; }
+function inviteLink() { return location.href.split('#')[0] + '#' + arenaRoomHash(ROOM_CODE, ACTIVE_ARENA_ID); }
 function shareInvite(btn) {
   const url = inviteLink();
   if (navigator.share) {
