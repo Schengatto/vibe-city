@@ -7,6 +7,7 @@ const simFrame = { dirs: 0, fire: 0, aimQ: 0, drive: [0, 0] };
 const simActionQueue = [];
 let simAimWasRead = false;
 let inputRecorder = null;
+let simFrameFeed = null;
 
 const quantizeAngle = angle => Math.round(angle * SIM_ANGLE_SCALE);
 const simActor = () => player.car || player;
@@ -132,11 +133,17 @@ function runQueuedSimActions() {
   }
 }
 
+function recordSimHashCheckpoint() {
+  if (!inputRecorder || inputRecorder.tick === 0 || inputRecorder.tick % REPLAY_HASH_EVERY !== 0) return;
+  inputRecorder.hashes.push(simStateHash());
+}
+
 function captureSimInput() {
+  recordSimHashCheckpoint();
   applyTouchInput();
   flushAimRecord();
   simAimWasRead = false;
-  freezeSimFrame();
+  (simFrameFeed || freezeSimFrame)();
   applySimFrame();
   recordSimFrame();
   runQueuedSimActions();
@@ -146,14 +153,15 @@ function captureSimInput() {
 function startInputRecording({ view, touch }) {
   const touchFlag = touch ? 1 : 0;
   const last = { [REPLAY_KIND.dirs]: '0', [REPLAY_KIND.fire]: '0', [REPLAY_KIND.aim]: '0', [REPLAY_KIND.drive]: '0,0', [REPLAY_KIND.view]: String(view), [REPLAY_KIND.touch]: String(touchFlag) };
-  inputRecorder = { tick: 0, records: [], last, view: view.slice(), touch: touchFlag };
+  inputRecorder = { tick: 0, records: [], hashes: [], last, view: view.slice(), touch: touchFlag };
   simAimWasRead = false;
 }
 
 function stopInputRecording() {
   if (!inputRecorder) return null;
   flushAimRecord();
-  const recording = { records: inputRecorder.records, ticks: inputRecorder.tick, view: inputRecorder.view, touch: inputRecorder.touch };
+  const hashes = [...inputRecorder.hashes, simStateHash()];
+  const recording = { records: inputRecorder.records, ticks: inputRecorder.tick, view: inputRecorder.view, touch: inputRecorder.touch, hashes };
   inputRecorder = null;
   return recording;
 }

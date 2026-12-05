@@ -29,12 +29,13 @@ const context = {
   weaponKey: index => actionLog.push(`weapon${index}`),
 };
 vm.createContext(context);
-for (const file of ['ui/input.js', 'race/replay-codec.js', 'sim/sim-input.js']) vm.runInContext(readSource(file), context, { filename: file });
+for (const file of ['ui/input.js', 'race/replay-codec.js', 'race/replay-pack.js', 'sim/sim-input.js']) vm.runInContext(readSource(file), context, { filename: file });
 Object.assign(context, {
   toggleCar: () => actionLog.push('car'),
   hornOrSiren: () => actionLog.push('horn'),
   toggleMissions: () => actionLog.push('jobs'),
 });
+vm.runInContext('var simStateHash = () => inputRecorder.tick;', context);
 
 const read = expression => vm.runInContext(expression, context);
 const REPLAY_KIND = read('REPLAY_KIND');
@@ -109,6 +110,18 @@ ok(recording.ticks === 11 && same(recording.view, [800, 600]) && recording.touch
 const decoded = read('decodeInputs')(read('encodeInputs')(recording.records));
 ok(decoded.ok && same(decoded.records, recording.records), 'the recorded stream round trips through the codec');
 ok(read('stopInputRecording()') === null, 'a second stop returns null');
+ok(same(recording.hashes, [11]), 'a short recording ends with one hash taken at the last tick');
+
+console.log('5b) state hash checkpoints');
+const recordTicks = ticks => {
+  read('startInputRecording({ view: [800, 600], touch: false })');
+  for (let tick = 0; tick < ticks; tick++) capture();
+  return read('stopInputRecording()');
+};
+for (const [ticks, expected] of [[1201, [600, 1200, 1201]], [1200, [600, 1200]], [599, [599]]]) {
+  const hashes = recordTicks(ticks).hashes;
+  ok(same(hashes, expected) && hashes.length === Math.ceil(ticks / 600), `${ticks} ticks give hashes at ${expected.join(', ')}`);
+}
 
 console.log('6) multiplayer stays live');
 networked = true;

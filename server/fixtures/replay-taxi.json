@@ -1,0 +1,37 @@
+{
+  "replay": {
+    "v": 1,
+    "build": "fixture-libre116",
+    "frames": 3600,
+    "boot": {
+      "roomCode": "TAXI01",
+      "peace": false,
+      "minutes": 5,
+      "police": true,
+      "mutators": [],
+      "mode": "shift",
+      "job": "taxi",
+      "challengeId": null,
+      "rules": 4,
+      "view": [
+        1280,
+        720
+      ],
+      "touch": 0
+    },
+    "inputs": "tZOxSsRAEIb3m-zkdjdyRThOvMIrxEIb0VosFETESiz1BWwEKwsLKx_AF_I1fBtlJokGDkQ4TPExGWb_mfyTVW1UpShFKgQkJPIMWmpFoWZEWcn8wgXsWMyzMw_6U0pDimRIkDMcW9yzQjfAGxEJ2BOqEXWFE2d2ChEkkiMFE1yLsrbCv-rM3MDG3ouSKrdUBmO7uMDcjb12NoP5Bc5VWk_uUzfEiGYrMFMfnfNR8V79kj7iq-ty5rxwbtoxUcIb5ANYevZEy-VPqW7ZwOrrDdEXlUarw87ndm3nFnDkTW-dU1TgwfveOD-78a-cp85IXvamBel_oW6mbr4EMiHca7WtVUF37QtN6x3lyaM75yHa_vlufN-lLw",
+    "hashes": [
+      1741645504,
+      836547546,
+      4221843654,
+      3094648818,
+      2772609572,
+      3175849982
+    ]
+  },
+  "expect": {
+    "score": 309,
+    "jobsDone": 2,
+    "maxMultiplier": 2
+  }
+}

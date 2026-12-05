@@ -1,0 +1,39 @@
+{
+  "replay": {
+    "v": 1,
+    "build": "fixture-libre116",
+    "frames": 3600,
+    "boot": {
+      "roomCode": "HDBGPA",
+      "peace": false,
+      "minutes": 5,
+      "police": true,
+      "mutators": [
+        "night"
+      ],
+      "mode": "daily",
+      "job": "taxi",
+      "challengeId": "daily:2026-12-03",
+      "rules": 4,
+      "view": [
+        1280,
+        720
+      ],
+      "touch": 0
+    },
+    "inputs": "vZS7TsNAEEV9xjub3Q0PS0EJKUDh8QEooqakQEL0dEhQ09OQlhK-gw_ic9BMbOJIaUKR5mhs79y5s55d1aGqFKVIjYBUiZzgmAxcOgOxIdSohWiGQ4t5dU6I2uWO7E2kR-nicadgOVQuVS3j5IxIQJv19I1SW33dKmvkDQ6hJguce_sPzj3bBOv9maK2uLAL8qYyoYTdVSzAOzHsrpy1eRsX6Sfc-0RdOYXSkCBnePFfMEOlHR5j3eNykEI7SCsGH7PlmoFTkET1BfnIamd6nMJcy0K82oiy78Wf_PECrX06IEhrIbjeqrL2GHujPWidilpVrl1w7hST5cN1-XYnDIkROaH63Ojyz-vYV6P1qdY3HjfEYkeNvLZJK581PKKzbY5Ipfzj5M3sCrGeppQDUjB7iY4ZztzwnfMX",
+    "hashes": [
+      283304528,
+      1048851691,
+      3728898210,
+      3401095158,
+      416122186,
+      2550650016
+    ]
+  },
+  "expect": {
+    "score": 365,
+    "jobsDone": 2,
+    "maxMultiplier": 1
+  }
+}
