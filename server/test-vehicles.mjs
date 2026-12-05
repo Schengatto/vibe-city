@@ -161,7 +161,7 @@ const RENDER_DECLARATIONS = ['shade', 'roundRect', 'bodyPaint', 'drawTyres', 'dr
 function loadCarRenderer() {
   const recorder = createRecordingContext();
   const context = vm.createContext({
-    ctx: recorder.context, camX: 0, camY: 0, frame: 0, player: { shirt: '#123456' }, Math,
+    ctx: recorder.context, camX: 0, camY: 0, frame: 0, player: { shirt: '#123456' }, playerOutfit: person => ({ shirt: person.shirt }), Math,
     t: key => key, playerSirenOn: () => false, drawVehicleShadow: () => {}, drawCarFlames: () => {}, drawBike: () => {}, drawTank: () => {},
   });
   const cabinNames = ['drawSaloonCabin', 'drawVanCabin', 'drawBusCabin', 'drawLorryCabin', 'drawSpiderCockpit'];
