@@ -1,0 +1,114 @@
+'use strict';
+
+const fs = require('node:fs');
+const path = require('node:path');
+const vm = require('node:vm');
+const zlib = require('node:zlib');
+const { performance } = require('node:perf_hooks');
+const { SIM_FILES } = require('./sim-runtime');
+const { replayBootError, replayTickCap } = require('./replay-boot');
+const { loadPureScript } = require('./pure-scripts');
+
+const { unpackReplay } = loadPureScript('race/replay-pack.js', ['unpackReplay']);
+
+const REPLAY_DIRS = [path.resolve(__dirname, 'sim'), path.resolve(__dirname, '..', 'js')];
+const REPLAY_JS_DIR = REPLAY_DIRS.find(dir => fs.existsSync(path.join(dir, 'sim/replay-glue.js')));
+const REPLAY_SKIPPED_SIM_FILES = ['net/snapshot-codec.js', 'net/snapshot-delta.js', 'sim/server-sim-glue.js'];
+const REPLAY_INPUT_FILES = ['ui/hud.js', 'ui/input.js', 'race/replay-codec.js', 'race/replay-pack.js', 'sim/sim-input.js'];
+const REPLAY_RUN_FILES = ['missions/job-score.js', 'runs/combo.js', 'challenges/challenge-def.js', 'challenges/challenge-results.js', 'runs/run.js', 'missions/shift.js', 'runs/combo-run.js', 'challenges/challenge-run.js'];
+const REPLAY_GLUE_FILE = 'sim/replay-glue.js';
+const REPLAY_BUDGET_MS = 20000;
+const REPLAY_CHECKPOINT_EVERY = 600;
+const REPLAY_VIEW_SIZE = 900;
+const NO_RECORDS = Object.freeze([]);
+const NOOP = () => {};
+const REPLAY_TIMERS = { setTimeout: () => 0, clearTimeout: NOOP, setInterval: () => 0, clearInterval: NOOP };
+const REPLAY_UI_STUBS = { toggleWeaponPicker: NOOP, toggleEmoteBar: NOOP, updateScore: NOOP };
+
+function replayFileList() {
+  const simFiles = SIM_FILES.filter(file => !REPLAY_SKIPPED_SIM_FILES.includes(file));
+  const afterEntities = simFiles.indexOf('world/entities.js') + 1;
+  return [...simFiles.slice(0, afterEntities), ...REPLAY_INPUT_FILES, ...simFiles.slice(afterEntities), ...REPLAY_RUN_FILES, REPLAY_GLUE_FILE];
+}
+
+const REPLAY_FILES = replayFileList();
+let replayScript = null;
+
+function replayBundleSource() {
+  if (!REPLAY_JS_DIR) throw new Error('replay-runtime: sim sources not found in ' + REPLAY_DIRS.join(' | '));
+  return REPLAY_FILES.map(file => fs.readFileSync(path.join(REPLAY_JS_DIR, file), 'utf8')).join('\n;\n');
+}
+
+function compiledReplayScript() {
+  if (!replayScript) replayScript = new vm.Script(replayBundleSource(), { filename: 'replay-bundle.js' });
+  return replayScript;
+}
+
+function replayLocalStorage(boot) {
+  const spIntent = JSON.stringify({ code: boot.roomCode, violence: !boot.peace });
+  return { getItem: key => key === 'vibeCity.spIntent' ? spIntent : null, setItem: NOOP, removeItem: NOOP };
+}
+
+function createReplayContext(boot, contextOverrides = {}) {
+  const { makeSimStubs } = require(path.join(REPLAY_JS_DIR, 'sim/sim-stubs.js'));
+  const context = makeSimStubs(boot.roomCode, REPLAY_VIEW_SIZE, REPLAY_TIMERS);
+  Object.assign(context, REPLAY_UI_STUBS, { localStorage: replayLocalStorage(boot) }, contextOverrides);
+  vm.createContext(context);
+  compiledReplayScript().runInContext(context, { timeout: 5000 });
+  return context;
+}
+
+function replayShapeError(detail) {
+  return Object.assign(new Error('replay_shape: ' + detail), { reason: 'replay_shape', detail });
+}
+
+function createReplaySim(header, { contextOverrides } = {}) {
+  const boot = header && header.boot;
+  const shapeError = replayBootError(boot);
+  if (shapeError) throw replayShapeError(shapeError);
+  const context = createReplayContext(boot, contextOverrides);
+  context.__replay.boot(boot);
+  return context.__replay;
+}
+
+function recordsByTick(records) {
+  const grouped = new Map();
+  for (const record of records) {
+    if (!grouped.has(record.t)) grouped.set(record.t, []);
+    grouped.get(record.t).push(record);
+  }
+  return grouped;
+}
+
+const budgetFailure = detail => ({ ok: false, reason: 'replay_budget', detail });
+
+function runReplayTicks(sim, records, limits) {
+  const grouped = recordsByTick(records);
+  for (let tick = 0; !sim.ended(); tick++) {
+    if (tick >= limits.tickCap) return budgetFailure('tick_cap');
+    if (tick % limits.checkpointEvery === 0 && performance.now() - limits.startedAt > limits.budgetMs) return budgetFailure('wall_budget');
+    sim.tick(grouped.get(tick) || NO_RECORDS);
+  }
+  const result = sim.result();
+  return { ok: true, hashes: result.hashes, score: result.score, runEnd: result.runEnd, ticks: result.ticks, ms: performance.now() - limits.startedAt };
+}
+
+function replayRun(header, records, options = {}) {
+  const startedAt = performance.now();
+  const boot = header && header.boot;
+  const shapeError = replayBootError(boot);
+  if (shapeError) return { ok: false, reason: 'replay_shape', detail: shapeError };
+  const tickCap = options.tickCap || replayTickCap(boot);
+  if (header.frames > tickCap) return budgetFailure('frames_over_cap');
+  const limits = { tickCap, startedAt, budgetMs: options.budgetMs || REPLAY_BUDGET_MS, checkpointEvery: options.checkpointEvery || REPLAY_CHECKPOINT_EVERY };
+  try {
+    return runReplayTicks(createReplaySim(header), records, limits);
+  } catch (error) {
+    return { ok: false, reason: 'replay_error', detail: String(error && error.message) };
+  }
+}
+
+const replayInflateRaw = (bytes, maxBytes) => zlib.inflateRawSync(bytes, { maxOutputLength: maxBytes });
+const unpackReplayPayload = replay => unpackReplay(replay, { inflateRaw: replayInflateRaw });
+
+module.exports = { createReplaySim, createReplayContext, replayRun, replayBundleSource, unpackReplayPayload, REPLAY_FILES, REPLAY_BUDGET_MS, REPLAY_JS_DIR };

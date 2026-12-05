@@ -1,6 +1,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { createRequire } from 'node:module';
+import { startReplayCheck, replayInBrowser } from './check-engines-replay.mjs';
 
 const require = createRequire(import.meta.url);
 const { chromium, firefox, webkit } = require(process.env.PLAYWRIGHT_CORE || 'playwright-core');
@@ -22,6 +23,7 @@ function browserBits(cases) {
 }
 
 let failures = 0;
+const replayCheck = await startReplayCheck('replay-taxi');
 for (const [engineName, engine] of Object.entries({ chromium, firefox, webkit })) {
   let browser = null;
   try {
@@ -33,6 +35,9 @@ for (const [engineName, engine] of Object.entries({ chromium, firefox, webkit })
     const mismatches = goldenCases.filter((goldenCase, index) => engineBits[index] !== goldenCase[2] || engineBits[index] !== nodeBits[index]);
     if (mismatches.length) failures++;
     console.log(`${engineName}: ${mismatches.length ? `FAIL ${JSON.stringify(mismatches)}` : `PASS (${goldenCases.length} cases)`}`);
+    const replayVerdict = await replayInBrowser(browser, replayCheck);
+    if (!replayVerdict.startsWith('PASS')) failures++;
+    console.log(`${engineName} replay: ${replayVerdict}`);
   } catch (error) {
     failures++;
     console.log(`${engineName}: FAIL ${error.message.split('\n')[0]}`);
@@ -40,4 +45,5 @@ for (const [engineName, engine] of Object.entries({ chromium, firefox, webkit })
     if (browser) await browser.close();
   }
 }
+replayCheck.close();
 if (failures) process.exit(1);
