@@ -22,6 +22,11 @@ for (const lang of ['it', 'en']) {
   if (missing.length) console.log(`   missing in ${lang}:`, missing);
   ok(!missing.length, `every catalogue id has ach.<id>.name and ach.<id>.desc in STR.${lang}`);
   ok(isText(catalog['ach.toast']), `ach.toast in STR.${lang}`);
+  const panelKeys = ['menu.achievements', 'ach.title', 'ach.progress', 'ach.unlocked', ...['jobs', 'skill', 'medals', 'chaos', 'combo'].map(cat => `ach.cat.${cat}`)];
+  const missingPanelKeys = panelKeys.filter(key => !isText(catalog[key]));
+  ok(!missingPanelKeys.length, `achievements panel keys in STR.${lang}` + (missingPanelKeys.length ? ': ' + missingPanelKeys.join(', ') : ''));
+  ok(catalog['ach.progress'].includes('{n}') && catalog['ach.progress'].includes('{total}'), `ach.progress takes n and total in STR.${lang}`);
+  ok(catalog['ach.unlocked'].includes('{date}'), `ach.unlocked takes date in STR.${lang}`);
   const orphans = Object.keys(catalog).filter(key => /^ach\.[^.]+\.(name|desc)$/.test(key) && !catalogueIds.includes(key.split('.')[1]));
   ok(!orphans.length, `no ach.<id> texts for ids outside the catalogue in STR.${lang}` + (orphans.length ? ': ' + orphans.join(', ') : ''));
 }
