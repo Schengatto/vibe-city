@@ -67,8 +67,15 @@ const operatorUnknown = await request('DELETE', '/arenas/zzzzzzzzzzzz', { header
 ok(operatorUnknown.status === 404 && operatorUnknown.body.error === 'not_found', 'operator delete of an unknown id answers 404 not_found');
 const operatorBadId = await request('DELETE', '/arenas/NOPE', { headers: operatorBearer });
 ok(operatorBadId.status === 400 && operatorBadId.body.error === 'bad_request', 'operator delete of a malformed id answers 400');
+const capturedLines = [];
+const originalLog = console.log;
+console.log = (...parts) => capturedLines.push(parts.join(' '));
 const operatorDeleted = await request('DELETE', `/arenas/${operatorTarget.id}`, { headers: operatorBearer });
+console.log = originalLog;
 ok(operatorDeleted.status === 200 && operatorDeleted.body.ok === true, 'operator token deletes an arena it does not own');
+ok(capturedLines.some(line => line.includes('operator delete') && line.includes(operatorTarget.id)), 'operator delete is logged with the arena id');
+arenaStore.flush();
+ok(!(operatorTarget.id in JSON.parse(fs.readFileSync(process.env.ARENAS_FILE, 'utf8')).arenas), 'operator delete is persisted');
 ok((await request('GET', `/arenas/${operatorTarget.id}`)).status === 404, 'operator deleted arena is gone');
 ok((await request('DELETE', `/arenas/${operatorTarget.id}`, { headers: operatorBearer })).status === 404, 'second operator delete answers 404');
 const ownerStillWorks = await publish(arenaDef('Owner path', 'OWN001'));

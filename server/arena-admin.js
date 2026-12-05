@@ -3,14 +3,16 @@
 const crypto = require('node:crypto');
 
 const MIN_ADMIN_TOKEN_LENGTH = 32;
+const WHITESPACE = /\s/;
 
 const log = (...parts) => console.log(new Date().toISOString(), '[arena-admin]', ...parts);
 
 function digestOf(token) { return crypto.createHash('sha256').update(token).digest(); }
 
 function resolveAdminDigest(configured) {
-  if (typeof configured === 'string' && configured.length >= MIN_ADMIN_TOKEN_LENGTH) return digestOf(configured);
-  log('ARENA_ADMIN_TOKEN missing or shorter than 32 chars: operator delete disabled');
+  const usable = typeof configured === 'string' && configured.length >= MIN_ADMIN_TOKEN_LENGTH && !WHITESPACE.test(configured);
+  if (usable) return digestOf(configured);
+  log('ARENA_ADMIN_TOKEN missing, shorter than 32 chars or containing whitespace: operator delete disabled');
   return null;
 }
 

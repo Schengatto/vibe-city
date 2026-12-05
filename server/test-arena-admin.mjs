@@ -28,6 +28,15 @@ console.log('# operator token helper');
   console.log = original;
   ok(admin.isAdminToken('x'.repeat(admin.MIN_ADMIN_TOKEN_LENGTH - 1)) === false, 'token shorter than 32 chars disables the path');
   ok(warned.some(line => line.includes('ARENA_ADMIN_TOKEN')), 'a disabled path logs a warning');
+  const whitespaceTokens = [`${adminToken}\r`, `${adminToken}\n`, ` ${adminToken}`, `${adminToken.slice(0, 10)} ${adminToken.slice(10)}`];
+  for (const whitespaceToken of whitespaceTokens) {
+    const whitespaceWarned = [];
+    console.log = (...parts) => whitespaceWarned.push(parts.join(' '));
+    admin._setAdminToken(whitespaceToken);
+    console.log = original;
+    ok(admin.isAdminToken(whitespaceToken) === false && admin.isAdminToken(adminToken) === false, `configured token with whitespace ${JSON.stringify(whitespaceToken.slice(-2))} disables the path`);
+    ok(whitespaceWarned.some(line => line.includes('ARENA_ADMIN_TOKEN')), 'a whitespace token logs the warning');
+  }
   silently(() => admin._setAdminToken('x'.repeat(admin.MIN_ADMIN_TOKEN_LENGTH)));
   ok(admin.isAdminToken('x'.repeat(admin.MIN_ADMIN_TOKEN_LENGTH)) === true, 'token of exactly 32 chars is accepted');
   const crypto = require('node:crypto');
