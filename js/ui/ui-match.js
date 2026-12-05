@@ -84,6 +84,7 @@ function startMatch(resume) {
     if (netActive() && net.clockLeft != null && gameMinutes > 0) matchElapsedFrames = gameMinutes * 60 * 60 - net.clockLeft;
     player.score = 0;
   }
+  if (!netActive()) snapshotWhatNextGoals();
   resetSurvivalRun();
   if (runConfig) startRun();
   const peace = peaceMode();
