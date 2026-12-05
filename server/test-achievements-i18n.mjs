@@ -27,7 +27,7 @@ for (const lang of ['it', 'en']) {
   ok(!missingPanelKeys.length, `achievements panel keys in STR.${lang}` + (missingPanelKeys.length ? ': ' + missingPanelKeys.join(', ') : ''));
   ok(catalog['ach.progress'].includes('{n}') && catalog['ach.progress'].includes('{total}'), `ach.progress takes n and total in STR.${lang}`);
   ok(catalog['ach.unlocked'].includes('{date}'), `ach.unlocked takes date in STR.${lang}`);
-  const orphans =Object.keys(catalog).filter(key => /^ach\.[^.]+\.(name|desc)$/.test(key) && !catalogueIds.includes(key.split('.')[1]));
+  const orphans = Object.keys(catalog).filter(key => /^ach\.[^.]+\.(name|desc)$/.test(key) && !catalogueIds.includes(key.split('.')[1]));
   ok(!orphans.length, `no ach.<id> texts for ids outside the catalogue in STR.${lang}` + (orphans.length ? ': ' + orphans.join(', ') : ''));
 }
 const names = lang => catalogueIds.map(id => STR[lang][`ach.${id}.name`]);

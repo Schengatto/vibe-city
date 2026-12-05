@@ -65,6 +65,9 @@ ok(rowOf(mixed, 'allRounder').value === 3 && rowOf(mixed, 'allRounder').goal ===
 ok(Math.abs(rowOf(mixed, 'allRounder').bar - 0.6) < 1e-9, 'set bar is members over goal');
 ok(rowOf(mixed, 'allRounder').done === false && rowOf(mixed, 'allRounder').date === null, 'incomplete set is not done');
 ok(model({ ...emptyProgress(), counters: { pizza25: 999 } }).sections[0].rows.find(row => row.id === 'pizza25').bar === 1, 'bar is clamped to 1');
+const outOfRange = model({ ...emptyProgress(), counters: { pizza25: -3, taxi25: 30 } });
+ok(rowOf(outOfRange, 'pizza25').value === 0 && rowOf(outOfRange, 'pizza25').bar === 0, 'negative counter displays as 0');
+ok(rowOf(outOfRange, 'taxi25').value === 25 && rowOf(outOfRange, 'taxi25').bar === 1, 'counter above goal displays as goal');
 ok(mixed.sections[0].rows[0].id === 'firstShift', 'rows keep catalogue order inside a section');
 
 console.log('unknown and corrupt data');
@@ -98,6 +101,9 @@ ok(statusOf(pizzaRow).children.some(node => node.className === 'ach-count' && no
 const barNode = statusOf(pizzaRow).children.find(node => node.className === 'ach-bar');
 ok(barNode && barNode.children[0].style.width === '52%', 'counter bar fill width follows the fraction');
 ok(!statusOf(firstRow).children.some(node => node.className === 'ach-bar'), 'flag row has no bar');
+vm.runInContext("achProgress = { v: 1, unlocked: { firstShift: 'bad' }, counters: {}, sets: {} }; achRenderPanel();", context);
+const badDateRow = byId.achContent.children[0].children[1];
+ok(badDateRow.className === 'ach-row done' && !badDateRow.children[2].children.some(node => node.className === 'ach-date'), 'invalid stored date renders no empty date span');
 vm.runInContext('achProgress = null; achRenderPanel();', context);
 ok(byId.achContent.children.length === 4 && byId.achCounter.textContent.includes('"n":0'), 'render survives a null progress');
 

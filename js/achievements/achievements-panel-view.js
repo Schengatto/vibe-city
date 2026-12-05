@@ -26,8 +26,10 @@ function achPanelStatusNode(row) {
   const status = achPanelNode('div', 'ach-status');
   if (row.bar !== null) status.append(achPanelBarNode(row), achPanelNode('span', 'ach-count', row.value + '/' + row.goal));
   if (!row.done) return status;
-  const date = achPanelNode('span', 'ach-date', achPanelDateText(row.date));
-  date.title = t('ach.unlocked', { date: achPanelDateText(row.date) });
+  const dateText = achPanelDateText(row.date);
+  if (!dateText) return status;
+  const date = achPanelNode('span', 'ach-date', dateText);
+  date.title = t('ach.unlocked', { date: dateText });
   status.append(date);
   return status;
 }

@@ -22,7 +22,8 @@ function achPanelBar(row, value) {
 
 function achPanelRow(progress, row) {
   const state = achProgressOf(progress, row.id);
-  return { id: row.id, done: state.done, date: state.date, value: state.value, goal: state.goal, bar: achPanelBar(row, state.value) };
+  const value = Math.min(row.goal, Math.max(0, state.value));
+  return { id: row.id, done: state.done, date: state.date, value, goal: state.goal, bar: achPanelBar(row, value) };
 }
 
 function achPanelSection(progress, cat) {
