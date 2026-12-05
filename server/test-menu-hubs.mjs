@@ -18,7 +18,14 @@ const inOrder = (source, needles) => needles.every((needle, position) => indexIn
 console.log('1) home layout');
 {
   ok(menuStart > 0, '#menuPanel exists');
-  ok(inOrder(menuMarkup, ['id="menuName"', 'id="playBtn"', 'id="mpBtn"', 'class="fame-row"', 'class="minor-row"']), 'playing-as line, Singleplayer, Multiplayer, fame row, minor row in order');
+  ok(inOrder(menuMarkup, ['id="menuName"', 'id="menuRank"', 'id="todayStrip"', 'id="playBtn"', 'id="challengeBtn"', 'id="mpBtn"', 'id="moreBtn"', 'id="menuMore"']), 'playing-as line, rank, today strip, Singleplayer, daily challenge, Multiplayer, More button and More group in order');
+  const moreGroup = menuMarkup.slice(menuMarkup.indexOf('id="menuMore"'));
+  ok(inOrder(moreGroup, ['id="boardBtn"', 'id="achBtn"', 'id="settingsBtn"', 'id="howtoBtn"', 'id="installBtn"']), 'More group holds leaderboard, achievements, settings, how to play, install in order');
+  const topLevel = menuMarkup.slice(0, menuMarkup.indexOf('id="menuMore"'));
+  ok(['boardBtn', 'achBtn', 'settingsBtn', 'howtoBtn', 'installBtn'].every(id => !topLevel.includes(`id="${id}"`)), 'the five secondary buttons are not on the top level');
+  ok(/<div id="menuMore" class="hidden">/.test(menuMarkup), 'More group is hidden by default');
+  ok(/<button id="moreBtn" type="button" aria-expanded="false" aria-controls="menuMore">/.test(menuMarkup), 'More button is a real button with aria-expanded false and aria-controls menuMore');
+  ok(i18nSource.includes(`'menu.more': 'Altro'`) && i18nSource.includes(`'menu.more': 'More'`), 'More label per language');
   ok(['mutatorWeek', 'loadBtn', 'shiftBtn', 'raceBtn'].every(id => !menuMarkup.includes(id)), 'home no longer holds the week strip, resume, shifts or races');
   const minorRow = menuMarkup.slice(menuMarkup.indexOf('class="minor-row"'));
   ok(inOrder(minorRow, ['id="settingsBtn"', 'id="howtoBtn"', 'id="installBtn"']), 'minor row holds settings, how to play, install in order');
@@ -82,6 +89,7 @@ console.log('4) singleplayer hub');
   ok(openSpHubBody.indexOf('hasSave()') < openSpHubBody.indexOf("showPanel('spHubPanel')"), 'the save is checked before the hub is shown');
   const showMenuBody = functionBody('showMenu');
   ok(!showMenuBody.includes('hasSave') && !showMenuBody.includes('raceBtn'), 'showMenu no longer touches resume or races');
+  ok(showMenuBody.includes('setMenuMoreOpen(false);') && showMenuBody.indexOf('setMenuMoreOpen(false);') < showMenuBody.indexOf("showPanel('menuPanel')"), 'showMenu collapses More before showing the menu');
   ok(uiSource.includes("onClick('playBtn', openSpHub);") && uiSource.includes("onClick('spHubBack', showMenu);"), 'Singleplayer opens the hub and the hub goes back home');
   ok(uiSource.includes("onClick('spBack', openSpHub);") && uiSource.includes("onClick('shiftBack', openSpHub);") && uiSource.includes("onClick('raceBack', openSpHub);"), 'free play, shifts and races go back to the hub');
   ok(uiSource.includes("onClick('spFreeBtn', () => openSpPanel(store.get('mutatorsPick', [])));"), 'free play card opens the setup with the stored pick');

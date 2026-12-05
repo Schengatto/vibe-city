@@ -28,6 +28,7 @@ function showMenu() {
   renderCareerDot();
   renderTodayStrip();
   renderChallengeButton();
+  setMenuMoreOpen(false);
   showPanel('menuPanel');
   showWelcomeBack(lastPlayDay);
 }

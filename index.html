@@ -372,7 +372,7 @@
   .seg button:hover { color:var(--menu-text); background:var(--menu-ink-800); }
   .seg button[aria-pressed="true"] { background:var(--menu-text); color:var(--menu-ink-900); font-weight:500; }
   @media (prefers-reduced-motion:reduce) {
-    .back-arrow, .seg button, .btn-gold, .btn-ghost, .btn-quiet, .icon-btn, #publicPanel .pubjoin, #nameLangBtn, #menuPanel .who-edit, #renameCancel, #menuPanel .big, #menuPanel .fame-row, #menuPanel .minor-row button, #spHubPanel .hub-card, #mpPanel .hub-card, #shiftPanel .job, #shiftPanel .job-go, #spPanel .maps button, #hostPanel .maps button, #spPanel .mut-card { transition:none !important; }
+    .back-arrow, .seg button, .btn-gold, .btn-ghost, .btn-quiet, .icon-btn, #publicPanel .pubjoin, #nameLangBtn, #menuPanel .who-edit, #renameCancel, #menuPanel .big, #menuPanel .fame-row, #menuPanel #moreBtn, #menuPanel #moreBtn .caret, #menuPanel .minor-row button, #spHubPanel .hub-card, #mpPanel .hub-card, #shiftPanel .job, #shiftPanel .job-go, #spPanel .maps button, #hostPanel .maps button, #spPanel .mut-card { transition:none !important; }
     #start h1, #start .tag, .panel, #namePanel, #menuPanel, #renameSheet .rename-box, .mbtn::before, #ticker span, #scene .palm, #scene .sea::before,
     #pause h2, #goTitle { animation:none !important; } }
   .mbtn { position:relative; font-family:'Bungee','Trebuchet MS',sans-serif; font-weight:normal;
@@ -437,6 +437,13 @@
     transition:background-color .15s var(--menu-ease), color .15s var(--menu-ease); }
   #menuPanel .minor-row button:hover { background:var(--menu-ink-800); color:var(--menu-text); }
   #menuPanel .minor-row .ico { font-size:20px; }
+  #menuPanel #moreBtn { display:flex; align-items:center; justify-content:center; gap:8px; min-height:44px; padding:10px 20px; border-radius:14px;
+    border:1px solid var(--menu-line); font-size:15px; font-weight:500; color:var(--menu-text-2);
+    transition:background-color .15s var(--menu-ease), border-color .15s var(--menu-ease); }
+  #menuPanel #moreBtn:hover { background:var(--menu-ink-800); border-color:var(--menu-line-strong); color:var(--menu-text); }
+  #menuPanel #moreBtn .caret { font-size:14px; transition:transform .15s var(--menu-ease); }
+  #menuPanel #moreBtn[aria-expanded="true"] .caret { transform:rotate(180deg); }
+  #menuPanel #menuMore { display:flex; flex-direction:column; gap:10px; }
   #mpPanel, #spHubPanel { position:relative; margin-top:24px; display:flex; flex-direction:column; gap:20px;
     width:min(560px,100%); min-width:0; padding:24px; }
   #mpPanel .hub-list, #spHubPanel .hub-list { display:grid; gap:8px; }
@@ -1618,16 +1625,19 @@
         <span class="big-s" data-i18n="menu.mpSub">Partite pubbliche, stanze e inviti</span>
         <svg class="ico" aria-hidden="true"><use href="#ph-caret-right"></use></svg>
       </button>
-      <div class="fame-row">
-        <svg class="ico" aria-hidden="true"><use href="#ph-trophy"></use></svg>
-        <button id="boardBtn" data-i18n="menu.board">Hall of Fame</button>
-        <svg class="ico" aria-hidden="true"><use href="#ph-caret-right"></use></svg>
-      </div>
-      <div class="minor-row">
-        <button id="achBtn"><svg class="ico" aria-hidden="true"><use href="#ph-medal"></use></svg><span data-i18n="menu.achievements">Obiettivi</span></button>
-        <button id="settingsBtn"><svg class="ico" aria-hidden="true"><use href="#ph-gear-six"></use></svg><span data-i18n="menu.settings">Impostazioni</span></button>
-        <button id="howtoBtn"><svg class="ico" aria-hidden="true"><use href="#ph-question"></use></svg><span data-i18n="menu.howto">Come si gioca</span></button>
-        <button id="installBtn" class="hidden"><svg class="ico" aria-hidden="true"><use href="#ph-download-simple"></use></svg><span data-i18n="menu.install">Installa l'app</span></button>
+      <button id="moreBtn" type="button" aria-expanded="false" aria-controls="menuMore"><span data-i18n="menu.more">Altro</span><svg class="ico caret" aria-hidden="true"><use href="#ph-caret-down"></use></svg></button>
+      <div id="menuMore" class="hidden">
+        <div class="fame-row">
+          <svg class="ico" aria-hidden="true"><use href="#ph-trophy"></use></svg>
+          <button id="boardBtn" data-i18n="menu.board">Hall of Fame</button>
+          <svg class="ico" aria-hidden="true"><use href="#ph-caret-right"></use></svg>
+        </div>
+        <div class="minor-row">
+          <button id="achBtn"><svg class="ico" aria-hidden="true"><use href="#ph-medal"></use></svg><span data-i18n="menu.achievements">Obiettivi</span></button>
+          <button id="settingsBtn"><svg class="ico" aria-hidden="true"><use href="#ph-gear-six"></use></svg><span data-i18n="menu.settings">Impostazioni</span></button>
+          <button id="howtoBtn"><svg class="ico" aria-hidden="true"><use href="#ph-question"></use></svg><span data-i18n="menu.howto">Come si gioca</span></button>
+          <button id="installBtn" class="hidden"><svg class="ico" aria-hidden="true"><use href="#ph-download-simple"></use></svg><span data-i18n="menu.install">Installa l'app</span></button>
+        </div>
       </div>
     </div>
 
@@ -2420,6 +2430,7 @@
   <script src="js/ui/ui-menu.js"></script>
   <script src="js/ui/ui-match.js"></script>
   <script src="js/ui/ui-sp-setup.js"></script>
+  <script src="js/ui/menu-more.js"></script>
   <script src="js/ui/ui-settings.js"></script>
   <script src="js/achievements/achievements-panel.js"></script>
   <script src="js/achievements/achievements-panel-view.js"></script>
