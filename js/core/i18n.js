@@ -562,6 +562,8 @@ const STR = {
     'host.minutes': 'minuti',
     'host.creating': 'Creazione della stanza…',
     'host.go': 'Crea la stanza',
+    'host.arena': 'Arena',
+    'host.arenaRandom': 'Città casuale',
 
     'queue.title': 'Sala d\'attesa',
     'queue.sub': 'Partite in corso {rooms} su {max}',
@@ -1555,6 +1557,8 @@ const STR = {
     'host.minutes': 'minutes',
     'host.creating': 'Creating the room…',
     'host.go': 'Create the room',
+    'host.arena': 'Arena',
+    'host.arenaRandom': 'Random city',
 
     'queue.title': 'Waiting room',
     'queue.sub': 'Games running {rooms} of {max}',

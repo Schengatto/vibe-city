@@ -114,7 +114,7 @@ ok(/if \(m\.t === 'ok' && arenaRoomMismatch\(m\)\) \{ settled = true; clearTimeo
 ok(/function inviteLink\(\) \{ return location\.href\.split\('#'\)\[0\] \+ '#' \+ arenaRoomHash\(ROOM_CODE, ACTIVE_ARENA_ID\); \}/.test(readSource('net/net-hud.js')), 'invite link keeps the arena');
 ok(/function replayFreePlay\(\) \{[^}]*\}\);\n\s*arenaRoomReload\(ROOM_CODE, ACTIVE_ARENA_ID\);\n\}/.test(readSource('ui/result-screen.js')), 'replay keeps the arena');
 const startupSource = readSource('ui/ui-startup.js');
-ok(/^if \(ARENA_ROOM_BOOT\.state === 'missing' \|\| ARENA_ROOM_BOOT\.state === 'bad'\) arenaRoomBoot\(\);\nelse if \(_spIntent/m.test(startupSource), 'startup resolves the arena before any intent and keeps intents for the next reload');
+ok(/^else if \(ARENA_ROOM_BOOT\.state === 'missing' \|\| ARENA_ROOM_BOOT\.state === 'bad'\) arenaRoomBoot\(\);\nelse if \(_spIntent/m.test(startupSource), 'startup resolves the arena before any intent and keeps intents for the next reload');
 ok(/netJoin\(_joinIntent\.code, _joinIntent\.pass \|\| '', /.test(startupSource), 'auto join uses the stored password');
 const pageHtml = readSource('../index.html');
 ok(pageHtml.indexOf('js/arena/arena-room.js') < pageHtml.indexOf('js/ui/ui-startup.js') && pageHtml.indexOf('js/arena/arena-room.js') > pageHtml.indexOf('js/runs/run-client.js'), 'arena-room.js loads before ui-startup.js');

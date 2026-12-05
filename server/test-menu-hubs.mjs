@@ -220,7 +220,7 @@ console.log('create game');
   ok(hostStart > 0 && /<div id="hostPanel" class="menu-screen hidden">/.test(hostMarkup), '#hostPanel is a menu screen');
   ok(hostMarkup.includes('id="hostBack"') && hostMarkup.includes('class="back-arrow"') && hostMarkup.includes('data-i18n="host.title"'), 'header has the back arrow and the title');
   ok([['hostVisibility', 'public'], ['hostMax', '4'], ['hostPolice', 'on'], ['hostDuration', '10'], ['hostDayNight', 'on'], ['hostSize', 'P']].every(([id, value]) => hostMarkup.includes('<input type="hidden" id="' + id + '" value="' + value + '">')), 'the six value inputs are hidden inputs with their defaults');
-  ok(!/<select/.test(hostMarkup), 'no select is left in the host panel');
+  ok((hostMarkup.match(/<select/g) || []).length === 1 && hostMarkup.includes('<select id="hostArena" class="txt">'), 'the only select in the host panel is the arena picker, styled as a text field');
   ok(segmentValues('hostVisibility') === 'public,private' && segmentValues('hostMax') === '2,3,4,6,8' && segmentValues('hostPolice') === 'on,off' && segmentValues('hostDuration') === '5,10,15' && segmentValues('hostDayNight') === 'on,off' && segmentValues('hostSize') === 'P,M,G', 'segment values per field');
   ok(/<button[^>]*id="hostPassToggle"[\s\S]*?data-i18n="host\.addPass"/.test(hostMarkup) && /id="hostPassField"[^>]*>/.test(hostMarkup) && inOrder(hostMarkup, ['id="hostPassToggle"', 'id="hostPassField"', 'id="hostPass"']), 'password link and field exist, link first');
   ok(!hostMarkup.includes('spMutators') && !hostMarkup.includes('mut-card') && !hostMarkup.includes('mut-grid'), 'no mutators in multiplayer');

@@ -859,8 +859,9 @@
   #spPanel .setup-foot, #hostPanel .setup-foot, #joinPanel .setup-foot, #settingsPanel .setup-foot { display:flex; align-items:center; justify-content:space-between; gap:16px; padding-top:16px; border-top:1px solid var(--menu-line); }
   #spPanel .summary, #hostPanel .summary, #joinPanel .summary, #settingsPanel .summary { color:var(--menu-text-2); font-size:14px; }
   #spPanel .setup-foot .btn-gold, #hostPanel .setup-foot .btn-gold, #joinPanel .setup-foot .btn-gold, #settingsPanel .setup-foot .btn-gold { flex-shrink:0; }
-  #settingsPanel .field.dim .seg { opacity:.45; }
-  #settingsPanel .seg[aria-disabled="true"] button { cursor:not-allowed; }
+  #settingsPanel .field.dim .seg, #hostPanel .field.dim .seg { opacity:.45; }
+  #settingsPanel .seg[aria-disabled="true"] button, #hostPanel .seg[aria-disabled="true"] button { cursor:not-allowed; }
+  #hostPanel select.txt option { background:var(--menu-ink-950); color:var(--menu-text); }
   #settingsPanel .name-hint b { color:var(--menu-text); font-weight:500; }
   :is(#hostPanel, #joinPanel) .txt { box-sizing:border-box; width:100%; height:44px; padding:0 12px; border-radius:var(--menu-r-ctl); border:1px solid var(--menu-line-strong);
     background:var(--menu-ink-950); color:var(--menu-text); font:400 15px 'Rubik','Trebuchet MS',sans-serif; letter-spacing:normal; text-shadow:none; }
@@ -1902,7 +1903,11 @@
             </div>
             <input type="hidden" id="hostDayNight" value="on">
           </div>
-          <div class="field">
+          <label class="field">
+            <span class="lbl" data-i18n="host.arena">Arena</span>
+            <select id="hostArena" class="txt"><option value="" data-i18n="host.arenaRandom">Città casuale</option></select>
+          </label>
+          <div id="hostSizeField" class="field">
             <span class="lbl" data-i18n="sp.size">Mappa</span>
             <div class="seg maps" data-input="hostSize">
               <button type="button" data-value="P" aria-pressed="true"><span class="sq"></span><b data-i18n="common.sizeShortS">Piccola</b><small data-i18n="sp.area1">Area 1×</small></button>
@@ -2341,6 +2346,7 @@
   <script src="js/ui/ui-join.js"></script>
   <script src="js/ui/ui-name.js"></script>
   <script src="js/arena/arena-room.js"></script>
+  <script src="js/arena/arena-picker.js"></script>
   <script src="js/ui/ui-startup.js"></script>
   <script src="js/arena/arena-editor-state.js"></script>
   <script src="js/arena/arena-editor-errors.js"></script>
