@@ -743,6 +743,8 @@
   .result-card .r-rows { margin-top:6px; }
   .result-card .r-rows thead { display:none; }
   .result-card #runResultXp { display:flex; align-items:center; gap:6px; margin-top:12px; font-size:13px; color:var(--menu-text-2); }
+  .result-card #runResultNext { display:flex; flex-wrap:wrap; align-items:center; gap:8px; margin-top:12px; font-size:13px; color:var(--menu-text-2); }
+  .result-card #runResultNextPlay { height:32px; padding:0 12px; font-size:13px; }
   .result-card .r-muts { display:grid; gap:6px; margin-top:16px; }
   .result-card .r-muts small { font-size:12px; color:var(--menu-text-3); }
   .result-card .mut-chips { display:flex; flex-wrap:wrap; gap:8px; }
@@ -1423,6 +1425,7 @@
       <div id="runResultRows" class="r-rows hidden"></div>
       <div id="runResultStats" class="r-stats"></div>
       <div id="runResultXp" class="hidden"></div>
+      <div id="runResultNext" class="hidden"><span id="runResultNextText"></span><button id="runResultNextPlay" class="mbtn hidden" data-i18n="next.play">Gioca</button></div>
       <div id="runResultMutators" class="r-muts hidden">
         <small data-i18n="hud.mutators">Modificatori attivi</small>
         <div id="runResultMutatorChips" class="mut-chips"></div>
@@ -2436,6 +2439,8 @@
   <script src="js/achievements/achievements-panel-view.js"></script>
   <script src="js/ui/career-panel-model.js"></script>
   <script src="js/ui/today-strip-model.js"></script>
+  <script src="js/ui/what-next-model.js"></script>
+  <script src="js/ui/what-next.js"></script>
   <script src="js/ui/career-panel-dot.js"></script>
   <script src="js/ui/career-panel-view.js"></script>
   <script src="js/ui/career-panel-wardrobe.js"></script>

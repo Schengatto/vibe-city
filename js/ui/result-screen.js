@@ -85,6 +85,7 @@ function showRunResult(result) {
   $('#runShare').classList.toggle('hidden', !shareAction);
   $('#runShare').onclick = shareAction;
   $('#runMenu').onclick = arenaRoomBackToMenu;
+  renderWhatNext();
   panel.classList.remove('hidden');
 }
 
@@ -120,5 +121,6 @@ function showFreePlayResult(reason, rank) {
   renderRunMutators(activeMutatorIds);
   $('#runRetry').onclick = replayFreePlay;
   $('#runMenu').onclick = arenaRoomBackToMenu;
+  renderWhatNext();
   panel.classList.remove('hidden');
 }
