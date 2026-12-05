@@ -139,6 +139,10 @@ bare.value = 42;
 ok(call('decodeArenaGlobal(value)') === null, 'non-string is null');
 bare.value = parsed.json;
 ok(JSON.stringify(call('decodeArenaGlobal(value)')) === parsed.json, 'valid json returns the def');
+bare.value = JSON.stringify(withField('name', 'zero​width'));
+ok(call('decodeArenaGlobal(value)')?.name === 'zero​width' && codesOf(bare.value).includes('bad-name'), 'decode skips the name check that the store still runs');
+bare.value = JSON.stringify(withField('name', 5));
+ok(call('decodeArenaGlobal(value)') === null && call('arenaDecodeError(value).message').includes('without a name'), 'a non-text name still does not decode');
 
 console.log('bundle and load order');
 const bundleRun = loadCity('PLAT01').run;

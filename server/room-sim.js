@@ -8,16 +8,16 @@ const PROFILE = !!process.env.SIM_PROFILE;
 const PROFILE_MS = Number(process.env.SIM_PROFILE_MS) || 10_000;
 const prof = { tickN: 0, tickSum: 0, tickMax: 0, genN: 0, genSum: 0, genMax: 0, lagN: 0, lagSum: 0, lagMax: 0 };
 function profAdd(k, ms) { prof[k + 'N']++; prof[k + 'Sum'] += ms; if (ms > prof[k + 'Max']) prof[k + 'Max'] = ms; }
-function makeSim(code) {
-  if (!PROFILE) return createRoomSim(code);
+function makeSim(code, arenaJson) {
+  if (!PROFILE) return createRoomSim(code, { arenaJson });
   const t0 = performance.now();
-  const sim = createRoomSim(code);
+  const sim = createRoomSim(code, { arenaJson });
   profAdd('gen', performance.now() - t0);
   return sim;
 }
 function startSim(room) {
   if (!createRoomSim) return;
-  try { room.sim = makeSim(room.code); }
+  try { room.sim = makeSim(room.code, room.arenaJson); }
   catch (e) { console.error('sim non avviata per', room.code, '—', e.message); room.sim = null; return; }
   room.sim.setPolice(room.police);
   room.simTick = 0;

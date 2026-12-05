@@ -10,6 +10,8 @@ const { normalizedPlayerName } = require('./player-fields');
 const { startHostWatch } = require('./host-election');
 const { scheduleEnd, liveRooms, scheduleReaper, destroyRoom } = require('./room-lifecycle');
 const { addPlayer } = require('./room-join');
+const { roomArenaFields } = require('./room-arena');
+const arenaStore = require('./arenas');
 
 const ROOM_TITLE_MAX_LENGTH = 24;
 function sanitizeRoomTitle(rawTitle, fallbackName) {
@@ -29,12 +31,16 @@ function createRoom(ws, m) {
   const existing = rooms.get(code);
   if (existing && existing.alwaysOn) { sendRaw(ws, { t: 'no', r: 'exists' }); return; }
   if (existing && !existing.ended && existing.players.size > 0) { sendRaw(ws, { t: 'no', r: 'exists' }); return; }
+  const arenaFields = roomArenaFields(m);
+  if (!arenaFields) { sendRaw(ws, { t: 'no', r: 'noarena' }); return; }
   if (existing) destroyRoom(existing);
   const isPublic = m.public === true;
   const room = newRoom(code, {
     pass: isPublic ? '' : String(m.pass || ''), title: sanitizeRoomTitle(m.title, normalizedPlayerName(m)), public: isPublic, max: clamp(+m.max || 4, 2, MAX_PLAYERS_CAP),
     minutes: Math.max(0, +m.minutes || 0), police: typeof m.police === 'boolean' ? m.police : true, dayNight: typeof m.dayNight === 'boolean' ? m.dayNight : true,
+    ...arenaFields,
   });
+  if (room.arenaId) arenaStore.recordPlay(room.arenaId);
   rooms.set(code, room);
   scheduleEnd(room);
   scheduleReaper(room);

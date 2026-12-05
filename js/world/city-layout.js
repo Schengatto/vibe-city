@@ -1,6 +1,7 @@
 const T = 32;
 const PERIOD = 14;
 const ACTIVE_ARENA = decodeArenaGlobal(globalThis.ARENA_JSON);
+if (typeof globalThis.ARENA_JSON === 'string' && !ACTIVE_ARENA) throw arenaDecodeError(globalThis.ARENA_JSON);
 const CITY_CODE = ACTIVE_ARENA ? ACTIVE_ARENA.size + ACTIVE_ARENA.seed : ROOM_CODE;
 if (ACTIVE_ARENA) random.reset(hashStr(CITY_CODE));
 const _mapDims = MAP_DIMS[String(CITY_CODE).charAt(0)] || MAP_DIMS.P;

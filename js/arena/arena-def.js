@@ -63,12 +63,12 @@ function canonicalArenaJson(def) {
   return JSON.stringify({ v: def.v, name: def.name.trim(), size: def.size, seed: def.seed, edits: { roads, blocks, landmarks } });
 }
 
-function parseArenaJson(text) {
+function parseArenaJson(text, staticErrors = arenaStaticErrors) {
   if (typeof text !== 'string') return { ok: false, errors: [{ code: 'bad-json', at: [] }] };
   if (text.length > ARENA_MAX_BYTES * 8) return { ok: false, errors: [{ code: 'too-large', at: [] }] };
   let parsed;
   try { parsed = JSON.parse(text); } catch { return { ok: false, errors: [{ code: 'bad-json', at: [] }] }; }
-  const errors = arenaStaticErrors(parsed);
+  const errors = staticErrors(parsed);
   if (errors.length) return { ok: false, errors };
   const json = canonicalArenaJson(parsed);
   return { ok: true, def: JSON.parse(json), json, id: arenaId(json) };
@@ -76,6 +76,21 @@ function parseArenaJson(text) {
 
 function decodeArenaGlobal(value) {
   if (typeof value !== 'string') return null;
-  const result = parseArenaJson(value);
+  const result = parseArenaJson(value, arenaGenerationErrors);
   return result.ok ? result.def : null;
+}
+
+function arenaDeclaredName(text) {
+  try {
+    const name = JSON.parse(text).name;
+    return typeof name === 'string' ? JSON.stringify(name) : 'without a name';
+  } catch {
+    return 'without a name';
+  }
+}
+
+function arenaDecodeError(text) {
+  const result = parseArenaJson(text, arenaGenerationErrors);
+  const codes = result.ok ? 'none' : result.errors.map(error => error.code).join(', ');
+  return new Error(`Arena ${arenaDeclaredName(text)} in ARENA_JSON does not decode (${codes})`);
 }

@@ -42,10 +42,14 @@ function arenaNameErrors(name) {
   return valid ? [] : [{ code: 'bad-name', at: ['name'] }];
 }
 
-function arenaFieldErrors(def) {
+function arenaNameTypeErrors(name) {
+  return arenaIsText(name) ? [] : [{ code: 'bad-name', at: ['name'] }];
+}
+
+function arenaFieldErrors(def, nameErrors) {
   const errors = [];
   if (def.v !== ARENA_FORMAT_VERSION) errors.push({ code: 'bad-version', at: ['v'] });
-  errors.push(...arenaNameErrors(def.name));
+  errors.push(...nameErrors(def.name));
   if (!arenaHasSize(def)) errors.push({ code: 'bad-size', at: ['size'] });
   if (!arenaIsText(def.seed) || !ARENA_SEED_PATTERN.test(def.seed)) errors.push({ code: 'bad-seed', at: ['seed'] });
   return errors;
@@ -101,10 +105,14 @@ function arenaLandmarkErrors(landmarks, lattice) {
   return errors;
 }
 
-function arenaStaticErrors(def) {
+function arenaGenerationErrors(def) {
+  return arenaStaticErrors(def, arenaNameTypeErrors);
+}
+
+function arenaStaticErrors(def, nameErrors = arenaNameErrors) {
   const shapeErrors = arenaShapeErrors(def);
   if (shapeErrors.length) return shapeErrors;
-  const errors = arenaFieldErrors(def);
+  const errors = arenaFieldErrors(def, nameErrors);
   if (arenaHasSize(def)) {
     const lattice = arenaLattice(def.size);
     errors.push(...arenaRoadErrors(def.edits.roads, lattice), ...arenaBlockErrors(def.edits.blocks, lattice), ...arenaLandmarkErrors(def.edits.landmarks, lattice));

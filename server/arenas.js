@@ -89,6 +89,13 @@ function removeAsOperator(id) {
   scheduleSave();
   return 'deleted';
 }
+function recordPlay(id) {
+  const stored = arenas.get(id);
+  if (!stored) return false;
+  stored.plays++;
+  scheduleSave();
+  return true;
+}
 
 function scheduleSave() {
   dirty = true;
@@ -150,6 +157,6 @@ function _reset() {
 load();
 
 module.exports = {
-  lookup, list, capacityError, publish, remove, removeAsOperator, flush, save, _reset,
-  FILE, MAX_ARENAS, MAX_ARENAS_PER_OWNER,
+  lookup, list, capacityError, publish, remove, removeAsOperator, recordPlay, flush, save, _reset,
+  FILE, MAX_ARENAS, MAX_ARENAS_PER_OWNER, ID_PATTERN,
 };

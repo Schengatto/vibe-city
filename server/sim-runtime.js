@@ -39,6 +39,7 @@ const { makeSimStubs } = require(path.join(JS_DIR, 'sim/sim-stubs.js'));
 function createRoomSim(code, opts = {}) {
   const view = opts.view || 900;                 // fixed simulation radius
   const ctx = makeSimStubs(String(code).toUpperCase(), view, { setTimeout, clearTimeout, setInterval, clearInterval });
+  if (opts.arenaJson !== undefined) ctx.ARENA_JSON = opts.arenaJson;
   vm.createContext(ctx);
   SCRIPT.runInContext(ctx, { timeout: 5000 });   // city gen + seedWorld() run here
   if (!ctx.__sim) throw new Error('sim-runtime: la glue non ha esposto __sim');
