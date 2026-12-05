@@ -71,7 +71,7 @@ function isImportedRaceBests(value) {
 const IMPORT_MUTATORS_PICK_MAX = 6;
 const IMPORT_MUTATOR_ID_MAX_LENGTH = 16;
 
-const IMPORT_SANITIZERS = { scores: value => sanitizeImportedScores(value), achievements: value => achSanitizeImport(value), careerStats: value => sanitizeCareerRecord(value), careerGoals: value => sanitizeCareerGoals(value) };
+const IMPORT_SANITIZERS = { scores: value => sanitizeImportedScores(value), achievements: value => achSanitizeImport(value), careerStats: value => sanitizeCareerRecord(value), careerGoals: value => sanitizeCareerGoals(value), careerStreak: value => sanitizeStreak(value) };
 
 function isImportedCareerStats(value) {
   return typeof sanitizeCareerRecord === 'function' && sanitizeCareerRecord(value) !== null;
@@ -93,7 +93,11 @@ function isImportedCareerXp(value) {
   return isPlainObject(value) && value.v === 1 && isIntegerInRange(value.xp, 0, IMPORT_CAREER_XP_MAX);
 }
 
-const IMPORT_CAREER_VALIDATORS = { careerXp: isImportedCareerXp, careerStats: isImportedCareerStats, careerGoals: isImportedCareerGoals };
+function isImportedCareerStreak(value) {
+  return typeof sanitizeStreak === 'function' && sanitizeStreak(value) !== null;
+}
+
+const IMPORT_CAREER_VALIDATORS = { careerXp: isImportedCareerXp, careerStats: isImportedCareerStats, careerGoals: isImportedCareerGoals, careerStreak: isImportedCareerStreak };
 
 const SURVIVAL_BEST_MS_MAX = 86400000;
 const SURVIVAL_BEST_SCORE_MAX = 100000000;
