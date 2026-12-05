@@ -19,6 +19,7 @@ function showPanel(id) {
   if (id !== 'challengePanel') closeChallengePanel();
 }
 function showMenu() {
+  careerPlayFlush();
   const nm = $('#menuName'); if (nm) nm.textContent = playerName;
   updateHiScore();
   resetMutators();

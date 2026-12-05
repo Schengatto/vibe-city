@@ -71,7 +71,11 @@ function isImportedRaceBests(value) {
 const IMPORT_MUTATORS_PICK_MAX = 6;
 const IMPORT_MUTATOR_ID_MAX_LENGTH = 16;
 
-const IMPORT_SANITIZERS = { scores: value => sanitizeImportedScores(value), achievements: value => achSanitizeImport(value) };
+const IMPORT_SANITIZERS = { scores: value => sanitizeImportedScores(value), achievements: value => achSanitizeImport(value), careerStats: value => sanitizeCareerRecord(value) };
+
+function isImportedCareerStats(value) {
+  return typeof sanitizeCareerRecord === 'function' && sanitizeCareerRecord(value) !== null;
+}
 
 function isImportedMutatorsPick(value) {
   return Array.isArray(value)
