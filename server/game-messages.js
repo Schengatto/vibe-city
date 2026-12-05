@@ -5,7 +5,7 @@ const { now, log, broadcast, sendRaw, acceptEmote, pongFor } = require('./server
 const { playedMs, recordPlayer } = require('./room-scores');
 const { hostModeActive, electHost, migrateHostIfPossible } = require('./host-election');
 const { forwardInputToHost, forwardHostPing, relayRtcSignal } = require('./host-relay');
-const { destroyRoom } = require('./room-lifecycle');
+const { activeCount, destroyRoom } = require('./room-lifecycle');
 const { pumpQueue } = require('./room-queue');
 
 function onGameMessage(ws, m) {
@@ -43,6 +43,7 @@ function onGameMessage(ws, m) {
       forwardHostPing(room, p, m);
       break;
     case 'leave':
+      if (p.ws !== ws || activeCount(room) <= 1) break;
       markGone(p);
       removePlayer(room, p);
       break;

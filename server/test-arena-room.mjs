@@ -126,15 +126,39 @@ try {
   ok(!tinySocket.inbox.some(m => m.t === 'end'), 'the room has not ended 300 ms later');
   const untimed = await exchange(createHello({ code: 'UNTIM1', minutes: 0 }));
   ok(untimed?.t === 'ok' && untimed.minutes === 0, 'minutes 0 keeps the room without a time limit');
+  const huge = await exchange(createHello({ code: 'HUGE01', minutes: 1e9 }));
+  const hugeSocket = clients[clients.length - 1];
+  ok(huge?.t === 'ok' && huge.minutes === 35, `minutes 1e9 is capped at 35 (${huge?.minutes})`);
+  await wait(300);
+  ok(!hugeSocket.inbox.some(m => m.t === 'end'), 'the capped room has not ended 300 ms later');
 
   console.log('\n6) leave frees the seat at once');
   const hostSocket = clients[0];
+  const leaveMessage = JSON.stringify({ t: 'leave' });
   const typer = await exchange({ t: 'join', code: 'ARNA01', name: 'Typer' });
-  clients[clients.length - 1].send(JSON.stringify({ t: 'leave' }));
+  const typerSocket = clients[clients.length - 1];
+  typerSocket.send(leaveMessage);
+  typerSocket.send(leaveMessage);
   const leaveSeen = await waitFor(() => hostSocket.inbox.find(m => m.t === 'leave' && m.id === typer?.id));
   ok(typer?.t === 'ok' && !!leaveSeen, 'the host gets leave for the seat before the grace period');
+  await wait(300);
+  ok(hostSocket.inbox.filter(m => m.t === 'leave' && m.id === typer?.id).length === 1, 'a second leave is ignored');
   const rejoined = await exchange({ t: 'join', code: 'ARNA01', name: 'Typer' });
   ok(rejoined?.t === 'ok' && !rejoined.players.some(entry => entry.id === typer?.id), 'the next join sees no ghost of the left seat');
+
+  console.log('\n7) leave from a stale socket or a lone player keeps the seat');
+  const stale = await exchange({ t: 'join', code: 'ARNA01', name: 'Stale' });
+  const staleSocket = clients[clients.length - 1];
+  const resumedStale = await exchange({ t: 'join', code: 'ARNA01', name: 'Stale', token: stale?.token });
+  staleSocket.send(leaveMessage);
+  await wait(300);
+  ok(resumedStale?.resumed === true && !hostSocket.inbox.some(m => m.t === 'leave' && m.id === stale?.id), 'a leave from the replaced socket keeps the resumed seat');
+  const lone = await exchange(createHello({ code: 'LONE01' }));
+  clients[clients.length - 1].send(leaveMessage);
+  await wait(300);
+  ok(lone?.t === 'ok' && !!await listedRoom('LONE01'), 'a lone creator leave keeps the room listed until the grace');
+  const lateCreate = await exchange(createHello({ code: 'LONE01' }), '203.0.113.20');
+  ok(lateCreate?.t === 'no' && lateCreate.r === 'exists', 'the lone room slot is still held');
 } finally {
   for (const ws of clients) try { ws.close(); } catch {}
   srv.kill();
