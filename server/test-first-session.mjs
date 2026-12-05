@@ -60,6 +60,7 @@ function hintsSession({ hints, touch = false, multiplayer = false }) {
     var t = key => key;
     var usingTouch = ${touch};
     var netActive = () => ${multiplayer};
+    var runConfig = null, survivalRun = null;
     var matchElapsedFrames = 0;
     storage.set('firstHints', ${JSON.stringify(hints)});
   `);
@@ -100,6 +101,13 @@ const online = hintsSession({ hints: { step: 1 }, multiplayer: true });
 ok(online.run('firstHintsBegin()') === false, 'no hints in multiplayer');
 online.emit('job:start');
 ok(online.storeValue('firstHints').step === 1, 'multiplayer events leave the store unchanged');
+for (const activeRun of ["runConfig = { mode: 'survival' }", "survivalRun = { active: true }"]) {
+  const inRun = hintsSession({ hints: { step: 0 } });
+  inRun.run(activeRun);
+  ok(inRun.run('firstHintsBegin()') === false && !inRun.visible(), `no hints shown while a run is active (${activeRun.split(' ')[0]})`);
+  inRun.emit('vehicle:enter');
+  ok(JSON.stringify(inRun.storeValue('firstHints')) === '{"step":0}' && !inRun.visible(), `run events leave the hints untouched (${activeRun.split(' ')[0]})`);
+}
 ok(hintsSession({ hints: { step: 1 } }).run('firstHintsBegin()') === true, 'reload mid-hints resumes');
 const resumed = hintsSession({ hints: { step: 1 } });
 resumed.run('firstHintsBegin()');

@@ -19,13 +19,14 @@ function firstHintsHide() {
   const box = $('#firstHint');
   if (box) box.hidden = true;
 }
+const firstHintsBlocked = () => netActive() || !!runConfig || !!survivalRun || !firstHintsPending();
 function firstHintsBegin() {
-  if (netActive() || !firstHintsPending()) return false;
+  if (firstHintsBlocked()) return false;
   firstHintsRender();
   return true;
 }
 function firstHintsAdvance(reached) {
-  if (netActive() || !firstHintsPending()) return;
+  if (firstHintsBlocked()) return;
   const step = Math.max(firstHintsState().step, reached);
   store.set('firstHints', step >= FIRST_HINT_KEYS.length ? { done: true } : { step });
   firstHintsRender();
