@@ -125,6 +125,7 @@ ok(startMatchBody.includes('if (resume || !firstHintsBegin()) toast('), 'startMa
 ok(endGameBody.includes('firstHintsHide()'), 'endGame hides the hints');
 const hintMarkup = indexHtml.match(/<div id="firstHint"[^>]*>/)[0];
 ok(hintMarkup.includes('role="status"') && !hintMarkup.includes('aria-modal'), 'hint box is a status region, not modal');
+ok(/body\.touch \.first-hint \{[^}]*max-width:calc\(100vw - \d+px\)/.test(indexHtml), 'touch hint stays left of the minimap column');
 ok(indexHtml.indexOf('js/ui/first-run.js') > indexHtml.indexOf('js/ui/ui-match.js') && indexHtml.indexOf('js/ui/first-hints.js') > indexHtml.indexOf('js/ui/first-run.js'), 'scripts load after ui-match in order');
 const italianCopy = readSource('core/i18n.js').split("\n  en: {")[0].split('\n').filter(line => line.includes("'firstHint."));
 ok(italianCopy.length === 5 && italianCopy.every(line => !/turn[oi]/i.test(line)), 'Italian hint copy has five lines without turno/turni');
