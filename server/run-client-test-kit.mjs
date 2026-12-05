@@ -43,6 +43,7 @@ export function makeRunClientContext(fetchHandler) {
     var serverHttpBase = serverUrl => serverUrl.replace(/^ws/, 'http').replace(/\\/+$/, '');
     var t = (key, params) => (params ? key + ':' + Object.values(params).join(',') : key);
     var nowForTest = 1000;
+    var renderWhatNext = () => {};
     Date.now = () => nowForTest;
   `, context);
   for (const file of ['core/game-events.js', 'missions/job-score.js', 'runs/run.js', 'ui/result-screen.js', 'runs/run-log.js', 'challenges/challenge-results.js', 'runs/run-client.js']) vm.runInContext(readJs(file), context, { filename: file });
