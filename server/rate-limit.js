@@ -13,6 +13,8 @@ const BUCKET_RATES = {
   arenas: { perMinute: 60, burst: 20 },
   arenaPublish: { perMinute: 3, burst: 3 },
   arenaDelete: { perMinute: 10, burst: 5 },
+  statsEvent: { perMinute: 30, burst: 12 },
+  statsSummary: { perMinute: 6, burst: 3 },
 };
 const GLOBAL_BUCKET_RATES = { submit: { perMinute: 600, burst: 600 }, arenaPublish: { perMinute: 0.5, burst: 30 } };
 const OWNER_PUBLISH_RATE = { perMinute: 5 / 60, burst: 5 };

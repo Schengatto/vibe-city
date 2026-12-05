@@ -9,6 +9,8 @@ const { buildRaceCities } = require('./race-cities');
 require('./public-arena');
 require('./validators');
 require('./arena-api');
+const stats = require('./stats-store');
+require('./stats-api');
 require('./sim-loader');
 const { PORT, HOST, STATIC_DIR } = require('./server-config');
 require('./server-build');
@@ -31,4 +33,4 @@ for (const sig of ['SIGTERM', 'SIGINT']) {
   process.on(sig, () => shutdown(sig));
 }
 process.on('message', message => { if (message === 'shutdown') shutdown('ipc'); });
-function shutdown(reason) { log('shutdown', reason); leaderboard.flush(); boards.flush(); arenas.flush(); ghostStore.flush(); server.close(); process.exit(0); }
+function shutdown(reason) { log('shutdown', reason); leaderboard.flush(); boards.flush(); arenas.flush(); stats.flush(); ghostStore.flush(); server.close(); process.exit(0); }
