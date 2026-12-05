@@ -84,8 +84,7 @@ const budgetFailure = detail => ({ ok: false, reason: 'replay_budget', detail })
 
 function runReplayTicks(sim, records, limits) {
   const grouped = recordsByTick(records);
-  for (let tick = 0; !sim.ended(); tick++) {
-    if (tick >= limits.tickCap) return budgetFailure('tick_cap');
+  for (let tick = 0; tick < limits.frames && !sim.ended(); tick++) {
     if (tick % limits.checkpointEvery === 0 && performance.now() - limits.startedAt > limits.budgetMs) return budgetFailure('wall_budget');
     sim.tick(grouped.get(tick) || NO_RECORDS);
   }
@@ -98,9 +97,9 @@ function replayRun(header, records, options = {}) {
   const boot = header && header.boot;
   const shapeError = replayBootError(boot);
   if (shapeError) return { ok: false, reason: 'replay_shape', detail: shapeError };
-  const tickCap = options.tickCap || replayTickCap(boot);
+  const tickCap = options.tickCap ?? replayTickCap(boot);
   if (header.frames > tickCap) return budgetFailure('frames_over_cap');
-  const limits = { tickCap, startedAt, budgetMs: options.budgetMs || REPLAY_BUDGET_MS, checkpointEvery: options.checkpointEvery || REPLAY_CHECKPOINT_EVERY };
+  const limits = { frames: header.frames, startedAt, budgetMs: options.budgetMs || REPLAY_BUDGET_MS, checkpointEvery: options.checkpointEvery || REPLAY_CHECKPOINT_EVERY };
   try {
     return runReplayTicks(createReplaySim(header), records, limits);
   } catch (error) {
@@ -111,4 +110,4 @@ function replayRun(header, records, options = {}) {
 const replayInflateRaw = (bytes, maxBytes) => zlib.inflateRawSync(bytes, { maxOutputLength: maxBytes });
 const unpackReplayPayload = replay => unpackReplay(replay, { inflateRaw: replayInflateRaw });
 
-module.exports = { createReplaySim, createReplayContext, replayRun, replayBundleSource, unpackReplayPayload, REPLAY_FILES, REPLAY_BUDGET_MS, REPLAY_JS_DIR };
+module.exports = { createReplaySim, createReplayContext, replayRun, recordsByTick, replayBundleSource, unpackReplayPayload, REPLAY_FILES, REPLAY_BUDGET_MS, REPLAY_JS_DIR };

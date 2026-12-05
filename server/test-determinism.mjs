@@ -93,7 +93,13 @@ let thrown = null;
 try { createReplaySim(header(bootWith({ job: 'chef' }))); } catch (error) { thrown = error; }
 ok(thrown && thrown.reason === 'replay_shape' && thrown.detail === 'job', 'createReplaySim throws replay_shape for a bad boot');
 ok(same(replayRun({ ...header(TAXI_BOOT), frames: 5 * 3600 + 601 }, []), { ok: false, reason: 'replay_budget', detail: 'frames_over_cap' }), 'frames past minutes*3600+600 are refused before booting');
-ok(same(replayRun({ ...header(TAXI_BOOT), frames: 5 }, [], { tickCap: 5 }), { ok: false, reason: 'replay_budget', detail: 'tick_cap' }), 'a run still going at the tick cap stops with replay_budget');
+const taxiRun = replayRun(taxi.header, taxi.records);
+ok(taxiRun.ok && taxiRun.ticks === taxi.header.frames && same(taxiRun.hashes, taxi.hashes) && taxiRun.score === taxi.expect.score, 'replayRun stops at header.frames with the client hashes and score');
+const CUT_FRAMES = 1500;
+const cutRun = replayRun({ ...taxi.header, frames: CUT_FRAMES }, taxi.records.filter(record => record.t < CUT_FRAMES));
+const cutPrefix = replayPrefix(taxi.header.boot, taxi.records, CUT_FRAMES);
+ok(cutRun.ok && cutRun.ticks === CUT_FRAMES && cutRun.hashes.length === Math.ceil(CUT_FRAMES / 600), 'a shorter recording replays only its ticks and yields ceil(frames/600) hashes');
+ok(same(cutRun.hashes, cutPrefix.recording.hashes) && same(cutRun.hashes.slice(0, 2), taxi.hashes.slice(0, 2)), 'the cut replay hashes match the recorded prefix');
 ok(same(replayRun(header(TAXI_BOOT), [], { budgetMs: 1e-6 }), { ok: false, reason: 'replay_budget', detail: 'wall_budget' }), 'a run over the wall budget stops with replay_budget');
 const badRecord = replayRun({ ...header(TAXI_BOOT), frames: 5 }, [{ t: 0, kind: 99, value: 0 }], { tickCap: 5 });
 ok(badRecord.ok === false && badRecord.reason === 'replay_error', 'an exception inside the sim maps to replay_error');

@@ -3,7 +3,7 @@ import vm from 'node:vm';
 import { createRequire } from 'node:module';
 
 const require = createRequire(import.meta.url);
-const { createReplayContext, unpackReplayPayload } = require('./replay-runtime.js');
+const { createReplayContext, recordsByTick, unpackReplayPayload } = require('./replay-runtime.js');
 const { makeSimStubs } = require('../js/sim/sim-stubs.js');
 
 const NOOP = () => {};
@@ -78,17 +78,12 @@ export function runClientScript(boot, script, frames) {
   return cutRecording(client.read, maxMultiplier);
 }
 
-function groupByTick(records) {
-  const grouped = new Map();
-  for (const record of records) grouped.set(record.t, [...(grouped.get(record.t) || []), record]);
-  return grouped;
-}
 
 export function replayPrefix(boot, records, frames, betweenTicks = NOOP) {
   const context = createReplayContext(boot);
   context.__replay.boot(boot);
   const read = expression => vm.runInContext(expression, context);
-  const grouped = groupByTick(records);
+  const grouped = recordsByTick(records);
   let maxMultiplier = 1;
   for (let tick = 0; tick < frames; tick++) {
     context.__replay.tick(grouped.get(tick) || []);

@@ -59,8 +59,13 @@ function tickReplay(records) {
   replayTicks++;
 }
 
+function replayRecording() {
+  if (runState && !runState.replay) runState.replay = stopInputRecording();
+  return runState && runState.replay;
+}
+
 function replayResult() {
-  const recording = runState && runState.replay;
+  const recording = replayRecording();
   return { runEnd: replayRunEnd, score: runState ? runState.score : 0, hashes: recording ? recording.hashes.slice() : [], ticks: replayTicks };
 }
 

@@ -23,7 +23,10 @@ const WORKER_SETUP = `
 const WORKER_DRIVER = `
 (function runReplayWorker() {
   const grouped = new Map();
-  for (const record of REPLAY_RECORDS) grouped.set(record.t, [...(grouped.get(record.t) || []), record]);
+  for (const record of REPLAY_RECORDS) {
+    if (!grouped.has(record.t)) grouped.set(record.t, []);
+    grouped.get(record.t).push(record);
+  }
   __replay.boot(REPLAY_BOOT);
   for (let tick = 0; tick < REPLAY_FRAMES; tick++) __replay.tick(grouped.get(tick) || []);
   const score = runState.score;
