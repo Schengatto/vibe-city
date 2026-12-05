@@ -25,7 +25,7 @@ function createSegment() {
   return { attributes: {}, setAttribute(name, value) { this.attributes[name] = value; } };
 }
 
-function createHostPage({ apiBase = 'https://api.test', listAnswer = () => ({ ok: true, json: async () => listPayload }), fetchResult = { ok: true }, bootState = { state: 'none', id: null }, duringFetch = () => {} } = {}) {
+function createHostPage({ apiBase = 'https://api.test', listAnswer = () => ({ ok: true, json: async () => listPayload }), fetchResult = { ok: true }, bootState = { state: 'none', id: null }, duringFetch = () => {}, enabled = true } = {}) {
   const calls = { listFetches: [], arenaFetches: [], reloads: [], pageReloads: 0, panels: [], segments: [], hostClicks: 0 };
   const storage = {};
   const sizeSegment = createSegment();
@@ -54,7 +54,7 @@ function createHostPage({ apiBase = 'https://api.test', listAnswer = () => ({ ok
     arenaRoomReload: (code, arenaId) => { calls.reloads.push({ code, arenaId }); },
     location: { reload: () => { calls.pageReloads++; } },
   });
-  vm.runInContext(supportSource + '\n' + pickerSource + '\n' + hostGoSource, context);
+  vm.runInContext('const ARENA_EDITOR_ENABLED = ' + enabled + ';\n' + supportSource + '\n' + pickerSource + '\n' + hostGoSource, context);
   return { context, calls, storage, elements, handlers, sizeSegment, run: expression => vm.runInContext(expression, context) };
 }
 
@@ -175,6 +175,33 @@ for (const key of ['host.arena', 'host.arenaRandom']) {
   ok(!/\bturn[oi]\b/i.test(STR.it[key]), key + ' IT text avoids turno/turni');
 }
 ok(STR.en['host.arenaRandom'] === 'Random city' && STR.it['host.arenaRandom'] === 'Città casuale', 'the default option reads Random city / Città casuale');
+
+console.log('9) arena editor feature flag');
+const flagSource = readSource('arena/arena-editor-flag.js');
+ok(/^const ARENA_EDITOR_ENABLED = false;$/m.test(flagSource), 'the arena editor ships disabled');
+const hiddenOnLoad = (source) => {
+  const entryPoints = { mpArenaEditBtn: { hidden: null, classList: { toggle(name, on) { entryPoints.mpArenaEditBtn.hidden = on; } } }, hostArenaField: { hidden: null, classList: { toggle(name, on) { entryPoints.hostArenaField.hidden = on; } } } };
+  vm.runInContext(source, vm.createContext({ $: selector => entryPoints[selector.slice(1)] || null }));
+  return [entryPoints.mpArenaEditBtn.hidden, entryPoints.hostArenaField.hidden];
+};
+ok(hiddenOnLoad(flagSource).join() === 'true,true', 'flag off hides the Arenas card and the host arena field');
+ok(hiddenOnLoad(flagSource.replace('= false;', '= true;')).join() === 'false,false', 'flag on shows both entry points');
+const lonelyPage = vm.createContext({ $: () => null });
+ok(vm.runInContext(flagSource, lonelyPage) === undefined, 'the flag file tolerates a page without the entry points');
+
+const disabledPage = createHostPage({ enabled: false });
+await disabledPage.run('arenaPickerOpen()');
+ok(disabledPage.calls.listFetches.length === 0, 'flag off: arenaPickerOpen does not fetch /arenas');
+disabledPage.elements.hostArena.value = roma.id;
+ok(disabledPage.run('arenaPickerSelected()') === null, 'flag off: arenaPickerSelected returns null');
+await disabledPage.handlers.hostGo();
+const disabledIntent = disabledPage.storage.hostIntent;
+ok(disabledPage.calls.arenaFetches.length === 0 && disabledIntent && !disabledIntent.arenaId && disabledPage.calls.reloads[0].arenaId === null, 'flag off: hostGo creates a room without an arena');
+ok(disabledPage.elements.hostSizeField.dim === false, 'flag off: the size picker stays enabled');
+
+const flagHtmlIndex = html.indexOf('js/arena/arena-editor-flag.js');
+ok(html.includes('id="hostArenaField"') && html.includes('id="mpArenaEditBtn"'), 'index.html keeps the arena card and the host arena field, tagged for the flag');
+ok(flagHtmlIndex > 0 && flagHtmlIndex < html.indexOf('js/arena/arena-picker.js') && flagHtmlIndex < html.indexOf('js/arena/arena-editor-controls.js'), 'the flag file loads before the picker and the editor controls');
 
 console.log(`\n${pass} passed, ${fail} failed`);
 process.exit(fail ? 1 : 0);

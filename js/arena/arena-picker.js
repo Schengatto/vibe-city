@@ -33,7 +33,7 @@ async function arenaPickerDownload() {
 
 async function arenaPickerOpen() {
   const select = $('#hostArena');
-  if (!select) return;
+  if (!select || !ARENA_EDITOR_ENABLED) return;
   arenaPickerArenas = await arenaPickerDownload();
   const selectedId = select.value;
   select.replaceChildren(...arenaPickerOptions(arenaPickerArenas));
@@ -43,7 +43,7 @@ async function arenaPickerOpen() {
 
 function arenaPickerSelected() {
   const select = $('#hostArena');
-  return select ? arenaPickerArenas.find(arena => arena.id === select.value) || null : null;
+  return select && ARENA_EDITOR_ENABLED ? arenaPickerArenas.find(arena => arena.id === select.value) || null : null;
 }
 
 function arenaPickerLockSize(locked) {
