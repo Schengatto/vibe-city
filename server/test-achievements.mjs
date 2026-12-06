@@ -5,7 +5,7 @@ import { createRequire } from 'node:module';
 import { fileURLToPath } from 'node:url';
 
 const here = path.dirname(fileURLToPath(import.meta.url));
-const modulePath = path.resolve(here, '..', 'js', 'achievements/achievements.js');
+const [rulesPath, modulePath] = ['achievements-rules.js', 'achievements.js'].map(file => path.resolve(here, '..', 'js', 'achievements', file));
 const require = createRequire(import.meta.url);
 const { ACH_CATALOGUE, achInitial, achSessionInitial, achEvaluate, achProgressOf, achSeedFromBests } = require(modulePath);
 
@@ -45,13 +45,13 @@ const deepFreeze = value => {
 
 console.log('1) catalogue');
 const ids = ACH_CATALOGUE.map(row => row.id);
-ok(ACH_CATALOGUE.length === 25, `25 rows (${ACH_CATALOGUE.length})`);
-ok(new Set(ids).size === 25, 'ids are unique');
+ok(ACH_CATALOGUE.length === 28, `28 rows (${ACH_CATALOGUE.length})`);
+ok(new Set(ids).size === 28, 'ids are unique');
 ok(ids.every(id => /^[a-zA-Z0-9]{1,32}$/.test(id)), 'ids match ^[a-zA-Z0-9]{1,32}$');
 ok(ACH_CATALOGUE.every(row => ['jobs', 'skill', 'medals', 'chaos', 'combo'].includes(row.cat)), 'every cat is valid');
 ok(ACH_CATALOGUE.every(row => ['flag', 'counter', 'set'].includes(row.kind)), 'every kind is valid');
 ok(ACH_CATALOGUE.every(row => Number.isInteger(row.goal) && row.goal >= 1 && (row.kind !== 'flag' || row.goal === 1)), 'goals are positive integers, flags have goal 1');
-ok(ids.join(',') === 'firstShift,taxi25,pizza25,ambulance25,patrol25,fire25,jobs200,allRounder,cleanTaxi10,photoFinish,speedDemon,onTheRun,bulletproof,backToWork,bronzeAny,silverAny,goldAny,goldAll,personalBest5,tankDriver,garage,slippery,fiveStars,pacifist,heavyMetal', 'catalogue order');
+ok(ids.join(',') === 'firstShift,taxi25,pizza25,ambulance25,patrol25,fire25,jobs200,allRounder,cleanTaxi10,photoFinish,speedDemon,onTheRun,bulletproof,backToWork,bronzeAny,silverAny,goldAny,goldAll,personalBest5,tankDriver,garage,slippery,fiveStars,pacifist,heavyMetal,comboX3,comboX5,comboShift', 'catalogue order');
 const goals = Object.fromEntries(ACH_CATALOGUE.map(row => [row.id, row.goal]));
 ok(goals.taxi25 === 25 && goals.jobs200 === 200 && goals.allRounder === 5 && goals.cleanTaxi10 === 10 && goals.goldAll === 5 && goals.personalBest5 === 5 && goals.garage === 8, 'counter and set goals');
 ok(JSON.stringify(achInitial()) === JSON.stringify({ v: 1, unlocked: {}, counters: {}, sets: {} }), 'achInitial shape');
@@ -251,7 +251,7 @@ ok(JSON.stringify(seededPlus.progress.sets.goldAll) === '["taxi","patrol"]' && s
 
 console.log('24) immutability in strict mode');
 const strictContext = vm.createContext({});
-vm.runInContext(`'use strict';\n${fs.readFileSync(modulePath, 'utf8')}`, strictContext);
+vm.runInContext(`'use strict';\n${fs.readFileSync(rulesPath, 'utf8')}\n${fs.readFileSync(modulePath, 'utf8')}`, strictContext);
 const strictApi = vm.runInContext('({ achInitial, achSessionInitial, achEvaluate, achSeedFromBests, achProgressOf })', strictContext);
 const frozenProgress = deepFreeze({ v: 1, unlocked: { firstShift: 1 }, counters: { taxi25: 24, jobs200: 199, cleanTaxi10: 9, personalBest5: 4 }, sets: { allRounder: ['taxi', 'pizza', 'fire', 'patrol'], garage: ['car'], goldAll: ['taxi', 'pizza', 'fire', 'patrol'] } });
 const frozenSession = deepFreeze({ rideDamaged: false, lastDownFrame: 10, slipperyArmed: true, runKills: 0, runComboBreaks: 0 });
@@ -291,7 +291,7 @@ const html = fs.readFileSync(path.resolve(here, '..', 'index.html'), 'utf8');
 const achievementsAt = html.indexOf('js/achievements/achievements.js');
 ok(achievementsAt >= 0 && achievementsAt < html.indexOf('js/achievements/achievements-import.js') && achievementsAt < html.indexOf('js/core/storage-move.js'), 'index.html loads achievements.js before achievements-import.js and storage-move.js');
 const bareContext = vm.createContext({});
-vm.runInContext(fs.readFileSync(modulePath, 'utf8'), bareContext);
+for (const file of [rulesPath, modulePath]) vm.runInContext(fs.readFileSync(file, 'utf8'), bareContext);
 ok(vm.runInContext('achEvaluate(achInitial(), achSessionInitial(), "vehicle:enter", { vehicleKind: "tank" }, {}, 1).unlocked.join()', bareContext) === 'tankDriver', 'achEvaluate works in vm.createContext({})');
 
 console.log(`\n${pass} passed, ${fail} failed`);

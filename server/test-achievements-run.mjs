@@ -8,7 +8,7 @@ let pass = 0, fail = 0;
 const ok = (cond, msg) => { if (cond) { pass++; console.log('  OK ', msg); } else { fail++; console.log('  XX FAIL:', msg); } };
 
 const read = file => fs.readFileSync(path.join(JS_DIR, file), 'utf8');
-const GLUE_FILES = ['core/game-events.js', 'achievements/achievements.js', 'achievements/achievements-import.js', 'achievements/achievements-run.js'];
+const GLUE_FILES = ['core/game-events.js', 'achievements/achievements-rules.js', 'achievements/achievements.js', 'achievements/achievements-import.js', 'achievements/achievements-run.js'];
 
 const boot = (storeEntries = {}, { busEnabled = false } = {}) => {
   const context = vm.createContext({ console });

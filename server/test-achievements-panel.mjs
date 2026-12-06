@@ -32,7 +32,7 @@ const sandbox = {
   makeIcon: name => ({ ...makeNode('svg'), icon: name }),
 };
 const context = vm.createContext(sandbox);
-for (const file of ['js/achievements/achievements.js', 'js/achievements/achievements-panel.js', 'js/achievements/achievements-medals.js'])
+for (const file of ['js/achievements/achievements-rules.js', 'js/achievements/achievements.js', 'js/achievements/achievements-panel.js', 'js/achievements/achievements-medals.js'])
   vm.runInContext(readSource(file), context, { filename: file });
 vm.runInContext('let achProgress = achInitial();', context);
 vm.runInContext(readSource('js/achievements/achievements-panel-view.js'), context, { filename: 'achievements-panel-view.js' });
@@ -46,8 +46,9 @@ const NOW = 1700000000000;
 console.log('empty progress');
 const empty = model(emptyProgress());
 ok(empty.unlockedCount === 0, 'nothing unlocked');
-ok(empty.total === catalogue.length, 'total is the catalogue length');
-ok(empty.sections.map(section => section.cat).join() === 'jobs,skill,medals,chaos', 'sections follow category order and skip the empty combo');
+ok(empty.total === catalogue.length && empty.total === 28, `total is the catalogue length of 28 (${empty.total})`);
+ok(empty.sections.map(section => section.cat).join() === 'jobs,skill,medals,chaos,combo', 'sections follow category order and include combo');
+ok(empty.sections[4].rows.map(row => row.id).join() === 'comboX3,comboX5,comboShift', 'combo section lists the three combo achievements');
 ok(empty.sections.flatMap(section => section.rows).length === catalogue.length, 'every catalogue row is listed once');
 ok(empty.sections.every(section => section.rows.every(row => row.done === false && row.date === null)), 'no row done or dated');
 
@@ -79,7 +80,7 @@ ok(withUnknown.unlockedCount === 1, 'unknown stored ids are not counted');
 ok(!rowOf(withUnknown, 'ghost'), 'unknown stored ids are not listed');
 for (const garbage of [undefined, null, 'text', 7, [], {}, { v: 1 }, { unlocked: null, counters: 'x', sets: 3 }, { unlocked: [], counters: [], sets: [] }]) {
   const result = model(garbage);
-  ok(result.unlockedCount === 0 && result.total === catalogue.length && result.sections.length === 4, `survives ${JSON.stringify(garbage)}`);
+  ok(result.unlockedCount === 0 && result.total === catalogue.length && result.sections.length === 5, `survives ${JSON.stringify(garbage)}`);
 }
 const badValues = model({ v: 1, unlocked: {}, counters: { pizza25: 'many', taxi25: NaN }, sets: { garage: 'abc', allRounder: { a: 1 } } });
 ok(rowOf(badValues, 'pizza25').value === 0 && rowOf(badValues, 'garage').value === 0 && rowOf(badValues, 'allRounder').value === 0, 'malformed counters and sets read as zero');
@@ -92,7 +93,7 @@ ok(model(frozen).unlockedCount === 1, 'frozen progress is read without mutation'
 console.log('render');
 vm.runInContext('achProgress = { v: 1, unlocked: { firstShift: 1700000000000 }, counters: { pizza25: 13 }, sets: {} }; achRenderPanel();', context);
 ok(byId.achCounter.textContent === `ach.progress:${JSON.stringify({ n: 1, total: catalogue.length })}`, 'header counter uses ach.progress with n and total');
-ok(byId.achContent.children.length === 4, 'one section node per rendered category');
+ok(byId.achContent.children.length === 5, 'one section node per rendered category');
 const jobsSection = byId.achContent.children[0];
 ok(jobsSection.children[0].textContent === 'ach.cat.jobs', 'section starts with its category title');
 const jobsGrid = jobsSection.children[1];
@@ -120,7 +121,7 @@ ok(byId.achDetail.children[2].textContent === 'ach.done', 'invalid stored date f
 medalOf(byId.achContent.children[1], 'photoFinish').listeners.click();
 ok(byId.achDetail.children[2].textContent === 'ach.locked', 'locked flag medal reads as locked');
 vm.runInContext('achProgress = null; achRenderPanel();', context);
-ok(byId.achContent.children.length === 4 && byId.achCounter.textContent.includes('"n":0'), 'render survives a null progress');
+ok(byId.achContent.children.length === 5 && byId.achCounter.textContent.includes('"n":0'), 'render survives a null progress');
 
 console.log('wiring');
 clickHandlers.achBtn();

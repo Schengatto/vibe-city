@@ -9,7 +9,7 @@ const ok = (cond, msg) => { if (cond) { pass++; console.log('  OK ', msg); } els
 
 const read = file => fs.readFileSync(path.join(JS_DIR, file), 'utf8');
 const json = value => JSON.stringify(value);
-const TOAST_FILES = ['core/game-events.js', 'achievements/achievements.js', 'achievements/achievements-import.js', 'achievements/achievements-run.js', 'achievements/achievements-toast.js'];
+const TOAST_FILES = ['core/game-events.js', 'achievements/achievements-rules.js', 'achievements/achievements.js', 'achievements/achievements-import.js', 'achievements/achievements-run.js', 'achievements/achievements-toast.js'];
 
 const boot = (anchorRects = {}) => {
   const context = vm.createContext({ console });

@@ -36,7 +36,7 @@ console.log('1) panel_sections');
   ok(textsOf(harness, 'cp-reset')[0] === 'resets in 14h 00m', 'reset countdown runs to the next UTC midnight');
   const stats = harness.content().findAll('cp-stat').map(cell => cell.textContent);
   ok(stats.length === 8 && stats[0] === '84runs' && stats[1] === '412jobs' && stats[2] === '17gold' && stats[3] === '9online wins' && stats[7] === '2h 03mplay time', 'record row shows runs, jobs, gold, wins and play time');
-  ok(textsOf(harness, 'cp-badges-count')[0] === '0/25 unlocked', 'badges show x/25');
+  ok(textsOf(harness, 'cp-badges-count')[0] === '0/28 unlocked', 'badges show x/28');
   ok(harness.swatches().length === 12, 'wardrobe has 12 shirt swatches');
   ok(harness.content().findAll('cp-title-select').length === 1, 'wardrobe has the title select');
 }

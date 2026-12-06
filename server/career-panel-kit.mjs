@@ -10,7 +10,7 @@ export const plain = value => JSON.parse(JSON.stringify(value));
 const LOAD_ORDER = [
   'core/i18n.js', 'challenges/challenge-def.js', 'ui/rank.js', 'missions/career.js', 'missions/career-rewards.js',
   'missions/career-record.js', 'missions/career-record-run.js', 'missions/career-goals-pool.js', 'missions/career-goals.js',
-  'ui/career-toast.js', 'missions/career-streak.js', 'missions/career-goals-run.js', 'achievements/achievements.js',
+  'ui/career-toast.js', 'missions/career-streak.js', 'missions/career-goals-run.js', 'achievements/achievements-rules.js', 'achievements/achievements.js',
   'achievements/achievements-panel.js', 'missions/career-look.js', 'ui/career-panel-model.js', 'ui/career-panel-dot.js',
   'ui/career-panel-view.js', 'ui/career-panel-wardrobe.js', 'ui/career-panel.js',
 ];
