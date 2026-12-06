@@ -1,6 +1,6 @@
-import { readSource, readCitySource, readRenderSource, extractTopLevel, createRecordingContext } from './render-test-kit.mjs';
+import { readSource, readCitySource, readRenderSource, readGameplaySource, extractTopLevel, createRecordingContext } from './render-test-kit.mjs';
 
-const SOURCES = { core: readSource('core/core.js'), city: readCitySource(), render: readRenderSource() };
+const SOURCES = { core: readSource('core/core.js'), city: readCitySource(), render: readRenderSource(), gameplay: readGameplaySource() };
 const DECLARATIONS = [
   ['core', 'TAU'], ['city', 'T'], ['city', 'hash2'], ['city', 'ROAD'], ['city', 'RES_KIND'], ['city', 'BUILD_CAT'],
   ['render', 'shade'], ['render', 'tracePolygon'], ['render', 'fillPolygon'], ['render', 'roundRect'],
@@ -13,7 +13,8 @@ const DECLARATIONS = [
   ['render', 'drawTreeOnTile'], ['render', 'drawTrees'],
   ['render', 'GLASS_COLOR'], ['render', 'BRAKE_DECELERATION'], ['render', 'drawVehicleShadow'], ['render', 'bodyPaint'],
   ['render', 'drawTyres'], ['render', 'drawGlassGlint'], ['render', 'drawSaloonCabin'], ['render', 'drawVanCabin'],
-  ['render', 'drawCarLights'], ['city', 'solidTile'], ['render', 'clipOutTiles'],
+  ['gameplay', 'DENT_ZONE'], ['gameplay', 'dentLevel'], ['gameplay', 'HEADLAMP_BREAK_LEVEL'], ['gameplay', 'headlampBroken'],
+  ['render', 'HEADLAMP_LIT_COLOR'], ['render', 'HEADLAMP_BROKEN_COLOR'], ['render', 'drawCarLights'], ['city', 'solidTile'], ['render', 'clipOutTiles'],
   ['city', 'MIXED'], ['city', 'walkableTile'], ['render', 'CONTAINER_COLS'], ['render', 'drawDistrictCourtDetail'],
   ['render', 'drawTile'], ['city', 'AWNING_COLS'], ['render', 'drawSandTile'], ['render', 'drawQuayTile'],
   ['render', 'drawPortCrane'], ['render', 'drawContainerStack'], ['render', 'drawBollard'], ['render', 'drawBeachUmbrella'],

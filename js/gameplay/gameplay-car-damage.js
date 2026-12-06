@@ -10,6 +10,11 @@ function dentZone(c, impactAngle) {
 function dentLevel(dents, zone) {
   return (dents >> (2 * zone)) & 3;
 }
+const HEADLAMP_BREAK_LEVEL = 3;
+function headlampBroken(dents, sideZone) {
+  const frontLevel = dentLevel(dents, DENT_ZONE.front);
+  return frontLevel > 0 && frontLevel + dentLevel(dents, sideZone) >= HEADLAMP_BREAK_LEVEL;
+}
 function addDent(c, dmg, impactAngle) {
   if (c.isBike || c.isTank || !Number.isFinite(impactAngle) || !Number.isFinite(dmg)) return;
   const zone = dentZone(c, impactAngle);

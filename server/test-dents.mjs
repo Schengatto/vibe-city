@@ -150,10 +150,10 @@ function loadDentRenderer() {
     t: key => key, playerSirenOn: () => false, drawVehicleShadow: () => {}, drawCarFlames: () => {}, drawBike: () => {}, drawTank: () => {},
   });
   const renderNames = ['shade', 'roundRect', 'bodyPaint', 'drawTyres', 'drawGlassGlint', 'GLASS_COLOR', 'fillPolygon', 'tracePolygon',
-    'drawSaloonCabin', 'drawVanCabin', 'drawBusCabin', 'drawLorryCabin', 'drawSpiderCockpit', 'drawCarLights', 'BRAKE_DECELERATION', 'DENT_NOTCH_POINTS', 'DENT_DEPTH_PER_LEVEL', 'DENT_CORNER_RADIUS', 'dentNotchPoint', 'drawCarDents', 'drawCar'];
+    'drawSaloonCabin', 'drawVanCabin', 'drawBusCabin', 'drawLorryCabin', 'drawSpiderCockpit', 'HEADLAMP_LIT_COLOR', 'HEADLAMP_BROKEN_COLOR', 'drawCarLights', 'BRAKE_DECELERATION', 'DENT_NOTCH_POINTS', 'DENT_DEPTH_PER_LEVEL', 'DENT_CORNER_RADIUS', 'dentNotchPoint', 'drawCarDents', 'drawCar'];
   const declarations = [
     ...['TAU', 'hashStr'].map(name => extractTopLevel(readSource('core/core.js'), name)),
-    ...['DENT_ZONE', 'dentLevel'].map(name => extractTopLevel(gameplaySource, name)),
+    ...['DENT_ZONE', 'dentLevel', 'HEADLAMP_BREAK_LEVEL', 'headlampBroken'].map(name => extractTopLevel(gameplaySource, name)),
     ...renderNames.map(name => extractTopLevel(renderSource, name)),
   ];
   const wrapper = '{ const original = drawCarDents; drawCarDents = function (...args) { dentRuns++; return original(...args); }; }';
@@ -166,6 +166,7 @@ function loadDentRenderer() {
   };
   return {
     dents: (car, hw = 23, hh = 12) => { context.car = car; return record(`drawCarDents(car, ${hw}, ${hh})`); },
+    lights: (car, hw = 23, hh = 12) => { context.car = car; return record(`drawCarLights(car, ${hw}, ${hh})`); },
     drawCar: car => { context.car = car; return record('drawCar(car)'); },
   };
 }
@@ -205,6 +206,16 @@ ok(sharedNotchX(77, 5) === sharedNotchX(1, 5), 'netId wins over id so owner and 
 const flatHalfHeight = HALF_HEIGHT - 6;
 const endNotchPoints = pathPoints(dentRenderer.dents(dentSaloon([[FRONT, 3], [REAR, 3]])).calls);
 ok(endNotchPoints.length > 0 && endNotchPoints.every(([, y]) => Math.abs(y) <= flatHalfHeight + 1e-9), 'front and rear notches stay inside the rounded corners');
+
+const headlampBroken = (zoneLevels, side) => run(`headlampBroken(${dentSaloon(zoneLevels).dents}, ${side})`);
+ok(!headlampBroken([], LEFT) && !headlampBroken([], RIGHT), 'an undamaged car has both headlamps');
+ok(headlampBroken([[FRONT, 3]], LEFT) && headlampBroken([[FRONT, 3]], RIGHT), 'a level 3 front crash breaks both headlamps');
+ok(headlampBroken([[FRONT, 2], [LEFT, 1]], LEFT) && !headlampBroken([[FRONT, 2], [LEFT, 1]], RIGHT), 'front level 2 plus a left dent breaks only the left headlamp');
+ok(!headlampBroken([[FRONT, 2]], LEFT) && !headlampBroken([[FRONT, 1], [RIGHT, 1]], RIGHT), 'light front dents keep the headlamps');
+ok(!headlampBroken([[LEFT, 3], [RIGHT, 3]], LEFT), 'side crashes alone never break a headlamp');
+const headlampFills = zoneLevels => dentRenderer.lights(dentSaloon(zoneLevels)).calls.filter(([name]) => name === 'set:fillStyle').slice(0, 2).map(([, [value]]) => value);
+ok(JSON.stringify(headlampFills([])) === JSON.stringify(['#fff4cc', '#fff4cc']), 'intact headlamps are drawn lit');
+ok(JSON.stringify(headlampFills([[FRONT, 2], [RIGHT, 2]])) === JSON.stringify(['#fff4cc', '#3a3832']), 'a broken right headlamp is drawn dark');
 
 const bodies = {
   bus: { livery: 'bus', w: 88, h: 28 }, lorry: { livery: 'lorry', w: 76, h: 28, cargo: '#e6e2d8' },

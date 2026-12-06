@@ -157,7 +157,8 @@ ok(!extractTopLevel(netSource, 'netApplyRemote').includes('colH: 13'), 'netApply
 
 const renderSource = readRenderSource();
 const RENDER_DECLARATIONS = ['shade', 'roundRect', 'bodyPaint', 'drawTyres', 'drawGlassGlint', 'GLASS_COLOR', 'fillPolygon', 'tracePolygon',
-  'drawSaloonCabin', 'drawVanCabin', 'drawBusCabin', 'drawLorryCabin', 'drawSpiderCockpit', 'drawCarLights', 'BRAKE_DECELERATION', 'DENT_CORNER_RADIUS', 'drawCarDents', 'drawCar'];
+  'drawSaloonCabin', 'drawVanCabin', 'drawBusCabin', 'drawLorryCabin', 'drawSpiderCockpit', 'HEADLAMP_LIT_COLOR', 'HEADLAMP_BROKEN_COLOR', 'drawCarLights', 'BRAKE_DECELERATION', 'DENT_CORNER_RADIUS', 'drawCarDents', 'drawCar'];
+const HEADLAMP_DECLARATIONS = ['DENT_ZONE', 'dentLevel', 'HEADLAMP_BREAK_LEVEL', 'headlampBroken'];
 function loadCarRenderer() {
   const recorder = createRecordingContext();
   const context = vm.createContext({
@@ -165,7 +166,8 @@ function loadCarRenderer() {
     t: key => key, playerSirenOn: () => false, drawVehicleShadow: () => {}, drawCarFlames: () => {}, drawBike: () => {}, drawTank: () => {},
   });
   const cabinNames = ['drawSaloonCabin', 'drawVanCabin', 'drawBusCabin', 'drawLorryCabin', 'drawSpiderCockpit'];
-  const declarations = [extractTopLevel(readSource('core/core.js'), 'TAU'), ...RENDER_DECLARATIONS.map(name => extractTopLevel(renderSource, name))];
+  const declarations = [extractTopLevel(readSource('core/core.js'), 'TAU'), ...HEADLAMP_DECLARATIONS.map(name => extractTopLevel(readGameplaySource(), name)),
+    ...RENDER_DECLARATIONS.map(name => extractTopLevel(renderSource, name))];
   const wrappers = cabinNames.map(name => `{ const original = ${name}; ${name} = function (...args) { cabinsRun.push('${name}'); return original(...args); }; }`);
   vm.runInContext(['var cabinsRun = [];', ...declarations, ...wrappers].join('\n'), context);
   const draw = car => {
