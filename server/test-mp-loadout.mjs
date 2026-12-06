@@ -15,13 +15,31 @@ console.log('1) crates spawn up to the target in multiplayer');
   sim.addPlayer('Alice', 0);
   sim.tick();
   const crates = sim._crates();
-  ok(crates.length === 10, `10 crates after the first tick (${crates.length})`);
+  ok(crates.length === 40, `40 crates on a small map after the first tick (${crates.length})`);
   ok(crates.every(c => c.k === VEST || (Number.isInteger(c.k) && c.k >= 1 && c.k <= 6)), 'every crate holds a weapon 1..6 or the vest');
   crates.length = 0;
-  for (let i = 0; i < 299; i++) sim.tick();
-  ok(crates.length === 0, 'no refill before 5 s');
+  for (let i = 0; i < 119; i++) sim.tick();
+  ok(crates.length === 0, 'no refill before 2 s');
   sim.tick();
-  ok(crates.length === 1, 'one crate refilled after 5 s');
+  ok(crates.length === 1, 'one crate refilled after 2 s');
+}
+
+console.log('1b) driving over a crate opens it');
+{
+  const sim = createRoomSim('CRATES4');
+  const A = sim.addPlayer('Alice', 0);
+  const pa = sim._player(A);
+  sim.tick();
+  const car = sim._cars().find(c => c.role === 'parked');
+  pa.x = car.x; pa.y = car.y;
+  sim.applyInput(A, { b: 4 });
+  sim.tick();
+  sim.applyInput(A, { b: 0 });
+  ok(pa.car === car, 'the player is driving');
+  const crates = freshCrates(sim);
+  crates.push({ x: car.x + 26, y: car.y, k: 3 });
+  sim.tick();
+  ok(pa.owned[3] === true && crates.length === 0, 'a crate within the car reach is opened from the driver seat');
 }
 
 console.log('2) weapon crates');
