@@ -84,5 +84,16 @@ console.log('2) gli eventi PvP dello snapshot sono chiavi + parametri, non testo
   ok(JSON.stringify(evK).indexOf('Hai steso') < 0, 'nessun testo italiano nel payload di rete');
 }
 
+if (fs.existsSync(I18N)) {
+  console.log('3) shop events name the weapon in the reader\'s language');
+  const loadEvText = language => new Function('localStorage', 'navigator', 'document',
+    fs.readFileSync(I18N, 'utf8') + '\n;return evText;')({ getItem: () => null, setItem() {} }, { language }, undefined);
+  const bought = { k: 'shop.bought', p: { weapon: 'pistol', price: 10 } };
+  const englishText = loadEvText('en')(bought);
+  const italianText = loadEvText('it')(bought);
+  ok(!englishText.includes('{name}') && englishText.includes('$10'), `en: name and price filled in (${englishText})`);
+  ok(!italianText.includes('{name}') && italianText !== englishText, `it: translated on the reader side (${italianText})`);
+}
+
 console.log(fail === 0 ? `\n✅  ${pass} ok, 0 fail` : `\n❌  ${pass} ok, ${fail} FAIL`);
 process.exit(fail === 0 ? 0 : 1);

@@ -87,10 +87,13 @@ function dateLocale() { return LANG === 'en' ? 'en-GB' : 'it-IT'; }
 // Text for a match event ({k, p, s}, see pushEvent in js/gameplay/gameplay-score.js): the server sends
 // keys and each client composes the message in ITS OWN language. A bare string (from a
 // server on an older build) passes through unchanged.
+function evParams(params) {
+  return params && params.weapon ? { ...params, name: t('weapon.' + params.weapon) } : params;
+}
 function evText(e) {
   if (typeof e === 'string') return e;
   if (!e || !e.k) return '';
-  return t(e.k, e.p) + (e.s ? ' · ' + t(e.s) : '');
+  return t(e.k, evParams(e.p)) + (e.s ? ' · ' + t(e.s) : '');
 }
 
 const STR = {
