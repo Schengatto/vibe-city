@@ -67,11 +67,16 @@ console.log('5) openProfileHub and the career dot');
 {
   const calls = [];
   const classes = { menuRank: new Set(), profileBtn: new Set() };
-  const element = id => ({ classList: { toggle: (name, on) => (on ? classes[id].add(name) : classes[id].delete(name)) } });
+  const element = id => ({
+    classList: { toggle: (name, on) => (on ? classes[id].add(name) : classes[id].delete(name)) },
+    setAttribute() {},
+    removeAttribute() {},
+  });
   const context = vm.createContext({
     calls,
     dotVisible: true,
     $: selector => (classes[selector.slice(1)] ? element(selector.slice(1)) : null),
+    t: key => key,
     careerDotVisible: () => context.dotVisible,
     careerPanelSeenLoad: () => ({}),
     careerPanelProgress: () => ({}),
@@ -81,6 +86,7 @@ console.log('5) openProfileHub and the career dot');
   });
   vm.runInContext(extractTopLevel(readSource('ui/ui-menu.js'), 'openProfileHub'), context);
   vm.runInContext(extractTopLevel(readSource('ui/career-panel-dot.js'), 'renderCareerDot'), context);
+  vm.runInContext(extractTopLevel(readSource('ui/career-panel-dot.js'), 'careerDotApply'), context);
   vm.runInContext('openProfileHub()', context);
   ok(calls.join() === 'rank,today,show:profileHubPanel', 'renders the rank and the today strip before showing the hub (got ' + calls.join() + ')');
   ok(classes.menuRank.has('has-dot') && classes.profileBtn.has('has-dot'), 'the career dot shows on the rank card and on the Profile entry');
