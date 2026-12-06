@@ -13,9 +13,9 @@ function netWorldBulletsFrom(bul, myId) {
   return worldBullets;
 }
 function netPredictFire() {
-  if (!net.authoritative || downT > 0 || player.car || peaceMode()) return;
+  if (!net.authoritative || downT > 0 || peaceMode()) return;
   const w = WEAPONS[player.weaponIdx];
-  if (!w || w.rocket || w.grenade || player.shootCd > 0) return;
+  if (!w || !riderCanShoot(player.car, w) || w.rocket || w.grenade || player.shootCd > 0) return;
   if (!(w.auto ? mDownL : mClicked)) return;
   player.shootCd = w.cd;
   if (w.melee) { player.punchT = 10; return; }
@@ -122,6 +122,7 @@ function netSendInput() {
   if (net.firePending) { b |= 2; net.firePending = false; }
   if (net.enterEdge) { b |= 4; net.enterEdge = false; }
   if (net.hornEdge) { b |= 8; net.hornEdge = false; }
+  if (net.bikeFallReq) { b |= 16; net.bikeFallReq = false; }
   const cmd = { t: 'i', seq: ++net.inSeq, ax, ay, aim: Math.round(aim * 256) / 256, b,
                 px: Math.round(player.x), py: Math.round(player.y),
                 lg: netLagCompMs(net.stats) };

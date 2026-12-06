@@ -36,7 +36,12 @@ function updateDrive(c) {
   if (Math.abs(c.speed) > 0.25)
     c.angle += steer * (c.isBike ? 0.075 : c.isTank ? 0.045 : 0.06) * Math.sign(c.speed) * clamp(Math.abs(c.speed) / 3, 0.45, 1);
   moveBox(c, dcos(c.angle) * c.speed, dsin(c.angle) * c.speed, c.colH, c.colH);
-  if ((c.hitX || c.hitY) && Math.abs(c.speed) > 2.6) { crashCar(c); c.speed *= 0.28; }
+  if ((c.hitX || c.hitY) && Math.abs(c.speed) > 2.6) {
+    crashCar(c);
+    crashBikeRider(c, Math.abs(c.speed));
+    if (player.car !== c) return;
+    c.speed *= 0.28;
+  }
   applyKnockback(c);
   if (!authClient()) {
     runOver(c, true);
@@ -45,13 +50,42 @@ function updateDrive(c) {
     if (c.isTank) { updateTankGun(c); tankCrush(c); }
   }
   player.x = c.x; player.y = c.y;
-  const rev = c.shiftT > 0 ? 0.1 : (Math.abs(c.speed) < 0.15 && !up ? 0 : rpm);
+  if (c.isBike) updateBikeGun();
+  const rev =c.shiftT > 0 ? 0.1 : (Math.abs(c.speed) < 0.15 && !up ? 0 : rpm);
   engineGain(0.03 + Math.abs(c.speed) * 0.002 + rev * 0.03,
              52 + rev * (c.isBike ? 175 : 125) + Math.abs(c.speed) * 5);
 }
 function crashCar(c) {
   spawnSparks(c.x + dcos(c.angle) * 22, c.y + dsin(c.angle) * 22, 6);
   shake(4, 5); sfx.crash();
+}
+
+const BIKE_GUN_KEYS = ['pistol', 'smg'];
+const BIKE_FALL_SPEED = 5;
+const BIKE_FALL_DAMAGE = 10;
+function riderCanShoot(car, w) { return !car || (!!car.isBike && BIKE_GUN_KEYS.includes(w.k)); }
+function updateBikeGun() {
+  player.aim = datan2(mouseWY() - player.y, mouseWX() - player.x);
+  if (player.shootCd > 0) player.shootCd--;
+  const w = WEAPONS[player.weaponIdx];
+  const triggered = w.auto ? mDownL : mClicked;
+  mClicked = false;
+  if (authClient() || peaceMode() || !triggered || player.shootCd > 0 || !riderCanShoot(player.car, w)) return;
+  pullTrigger(w);
+}
+function crashBikeRider(c, impactSpeed) {
+  if (!c.isBike || c.driver !== 'player' || impactSpeed < BIKE_FALL_SPEED) return;
+  eachActivePlayer(v => { if (v.car === c) asPlayer(v, () => throwRiderOffBike(c)); });
+}
+function throwRiderOffBike(c) {
+  if (authClient()) { net.bikeFallReq = true; return; }
+  const nx = dcos(c.angle + Math.PI / 2), ny = dsin(c.angle + Math.PI / 2);
+  const side = boxHits(c.x + nx * 34, c.y + ny * 34, player.r, player.r) ? -1 : 1;
+  player.x = c.x + nx * 34 * side; player.y = c.y + ny * 34 * side;
+  c.driver = null; c.speed = 0; c.role = 'parked'; c.edge = null; netAbandonCar(c);
+  player.car = null; engineGain(0);
+  player.hurtCd = 0; hurtPlayer(BIKE_FALL_DAMAGE);
+  pushEvent(player, 'veh.bikeFall');
 }
 
 function runOver(c, byPlayer) {

@@ -147,6 +147,7 @@ function tickWorld() {
       if (pl.input.vest)      { pl.input.vest = false;      vestKey(); }
       if (pl.input.enterExit) { pl.input.enterExit = false; simEnterExit(pl); }
       if (pl.input.horn)      { pl.input.horn = false;      simHorn(pl); }
+      if (pl.input.bikeFall)  { pl.input.bikeFall = false;  if (pl.car && pl.car.isBike) throwRiderOffBike(pl.car); }
       if (pl.car) updateDrive(pl.car); else updatePlayerFoot();
       // CLIENT-AUTHORITATIVE: the client decides the position. We overwrite the one the
       // server simulated (the server's movement is discarded; the firing/interactions above
@@ -311,6 +312,7 @@ var __sim = {
     if (cmd.b != null) {
       if (!stale) i.fireHeld = !!(cmd.b & 1);
       if (cmd.b & 2) i.fireEdge = true; if (cmd.b & 4) i.enterExit = true; if (cmd.b & 8) i.horn = true;
+      if (cmd.b & 16) i.bikeFall = true;
     }
     if (cmd.w != null) i.weapon = cmd.w;
     if (cmd.v) i.vest = true;
