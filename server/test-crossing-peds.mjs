@@ -136,11 +136,12 @@ const ISLAND_WALKERS = `(() => {
     }
   }
   const soldierSpot = centreOf(gateStart.tx, gateStart.ty), soldier = makeSoldier(soldierSpot.x, soldierSpot.y);
-  armyAlertT = 100000;
+  const roomPlayers = MP; MP = [player];
+  armyAlertT = 100000; player.armyHostileT = 100000;
   player.x = soldierSpot.x + inward.x * 4 * T; player.y = soldierSpot.y + inward.y * 4 * T;
   let soldierReachedIsland = false;
   for (let step = 0; step < ${SOLDIER_STEPS} && !soldierReachedIsland; step++) { updatePed(soldier); soldierReachedIsland = onIsland(soldier); }
-  armyAlertT = 0;
+  armyAlertT = 0; player.armyHostileT = 0; MP = roomPlayers;
   return { starts: starts.length, calmIslandFrames, panicIslandFrames, insideTested: !!insideStart, insideLeftAt, insideReentered, soldierReachedIsland };
 })()`;
 

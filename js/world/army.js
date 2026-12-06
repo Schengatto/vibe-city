@@ -61,7 +61,7 @@ function explodeRocket(r) {
     gameEvents.emit('kill', { victimKind: victimKindOf(p) });
     // The crime is attributed to whoever fired (the explosion runs in the shared world phase).
     if (p.role === 'cop') asPlayer(r.owner || player, () => commitCrime(1.2, 'crime.bombCop'));
-    else if (p.role === 'soldier') armyAlertT = ARMY_ALERT_T;   // the army does not take it well
+    else if (p.role === 'soldier') markArmyHostile(r.owner || player);
     else if (p.role !== 'robber') asPlayer(r.owner || player, () => commitCrime(0.7, 'crime.bombPed'));
   }
   eachActivePlayer(v => {
@@ -121,7 +121,7 @@ function playerInBase(lm, v) {
   return v.x > lm.x0 * T && v.x < (lm.x1 + 1) * T &&
          v.y > lm.y0 * T && v.y < (lm.y1 + 1) * T;
 }
-function triggerArmyAlert(lm) {
+function triggerArmyAlert(lm, intruder = player) {
   if (armyAlertT === 0) {
     toast(t('army.alarm'));
     flashSiren(); sfx.alarm(null);
@@ -139,17 +139,14 @@ function triggerArmyAlert(lm) {
       if (rp) cars.push(makeArmyCar(rp.x, rp.y));
     }
   }
-  armyAlertT = ARMY_ALERT_T;
+  markArmyHostile(intruder);
 }
 function updateArmy() {
-  // ANY player inside a base sets off the alarm.
-  let intruded = null;
+  coolArmyHostility();
   eachActivePlayer(v => {
-    if (intruded) return;
-    for (const lm of landmarks) if (lm.type === 'army' && playerInBase(lm, v)) { intruded = lm; return; }
+    const lm = v.downT > 0 ? null : baseHoldingPlayer(v);
+    if (lm) triggerArmyAlert(lm, v);
   });
-  if (intruded) triggerArmyAlert(intruded);
-  else if (armyAlertT > 0) armyAlertT--;
   // The base klaxon sounds for as long as the alarm is up.
   const lm = nearestArmyBase();
   if (armyAlertT > 0 && frame % 90 === 0 && lm) { const h = hear(lm.cx, lm.cy, 1100); if (h) sfx.alarm(h); }
@@ -160,8 +157,8 @@ function updateArmy() {
 // Soldier on foot: like a cop, but shoots on sight (no arrests). With no alarm raised,
 // guards patrol the barracks yard.
 function updateSoldier(p) {
-  if (armyAlertT === 0) { updateGuardIdle(p); return; }
-  const tp = nearestPlayer(p.x, p.y);
+  const tp = armyAlertT === 0 ? null : nearestArmyTarget(p.x, p.y);
+  if (!tp) { updateGuardIdle(p); return; }
   const tx = tp.x - p.x, ty = tp.y - p.y, d = dhypot(tx, ty) || 1;
   p.dir = { x: tx / d, y: ty / d }; p.speed = 2.1;
   p.facing = datan2(ty, tx);
@@ -208,7 +205,8 @@ function soldierShoot(p, tp) {
 }
 function updateArmyCar(c) {
   c.lightPhase += 0.2;
-  const tp = nearestPlayer(c.x, c.y);
+  const tp = nearestArmyTarget(c.x, c.y);
+  if (!tp) { c.speed = 0; return; }
   c.angle = steerToward(c.angle, datan2(tp.y - c.y, tp.x - c.x), 0.06);
   const d = dist(c.x, c.y, tp.x, tp.y);
   c.speed = d > 130 ? c.maxSpeed : c.maxSpeed * 0.35;
