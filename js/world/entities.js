@@ -272,25 +272,19 @@ const vehicleColH = (isBike, h) => isBike ? 8 : Math.floor(h / 2) + 1;
 let carSeq = 0;                                   // running id (priority at junctions)
 function makeCar(x, y, role, dir) {
   const isPolice = role === 'police';
-  // Every car has its own character: different mass, pickup and top speed.
-  const mass = isPolice ? 1.2 : rnd(0.85, 1.35);
-  return {
+  return applyVehicleProfile({
     id: carSeq++,
     x, y, angle: dir ? datan2(dir.y, dir.x) : 0, speed: 0,
     w: 46, h: 24, colH: vehicleColH(false, 24), role,               // role: traffic | police | parked
     color: isPolice ? '#f2f4f8' : pick(CAR_COLORS),
     dir: dir || pick(DIRS), turnCd: rndi(20, 60),
-    maxSpeed: isPolice ? 4.6 : rnd(2.1, 3.0),
-    mass,                                         // heavy ones shove harder in collisions
-    accel: (isPolice ? 0.17 : rnd(0.12, 0.18)) / mass,   // ...but pull away more slowly
-    top: isPolice ? 5.8 : rnd(5.6, 6.6) - mass * 1.1,    // top speed ~4.1–5.7
-    gears: isPolice ? 5 : 4, gear: 1, shiftT: 0,  // gearbox: the patrol car has one gear more
+    gear: 1, shiftT: 0,
     health: 100, driver: null, hitX: false, hitY: false, lightPhase: 0,
     kvx: 0, kvy: 0, kox: 0, koy: 0,               // residual shove from collisions (bounce)
     hue: rndi(0, 3),
     // Every car has its own voice: the horn stays the same for the car's whole life.
     hornF: pick([285, 310, 335, 360, 385]) + rndi(-8, 8), hornKind: 'car',
-  };
+  }, isPolice ? 'police' : 'saloon');
 }
 let pedSeq = 0;                                   // running pedestrian id (for network snapshots)
 function makePed(x, y, role) {
@@ -309,13 +303,11 @@ function makePed(x, y, role) {
 }
 
 // Turns a car into a taxi 🚕 (yellow, chequers and a roof sign).
-function makeTaxi(c) { c.isTaxi = true; c.color = pick(['#ffce2e','#ffc31f','#f5b81f']); c.hornF = 400 + rndi(-12, 12); return c; }
+function makeTaxi(c) { c.isTaxi = true; c.color = pick(['#ffce2e','#ffc31f','#f5b81f']); c.hornF = 400 + rndi(-12, 12); return applyVehicleProfile(c, 'taxi'); }
 // Turns a vehicle into a motorbike 🏍️ (narrow frame, nimble through traffic).
 function makeMoto(c) {
   c.isBike = true; c.w = 34; c.h = 12; c.colH = vehicleColH(true, 12);
-  c.maxSpeed = rnd(2.6, 3.4);
-  c.mass = 0.55; c.accel = rnd(0.16, 0.19); c.top = rnd(5.8, 6.4);   // light and quick
-  c.gears = 5;                                                       // short bike gearbox
+  applyVehicleProfile(c, 'moto');
   c.hornKind = 'bike'; c.hornF = 520 + rndi(0, 90);                  // shrill scooter beep
   c.riderShirt = pick(CIV_SHIRTS);
   c.helmet = pick(['#e0e0e8','#d23a3a','#2a2a2e','#3a72d2']);
@@ -324,25 +316,22 @@ function makeMoto(c) {
 function makeBus(c) {
   c.livery = 'bus'; c.w = 88; c.h = 28; c.colH = vehicleColH(false, 28);
   c.color = pick(['#2f7bd6','#d6452f','#2fa36b','#e0a21f']);
-  c.mass = 3.0; c.accel = 0.05; c.top = 4.2; c.maxSpeed = 1.9; c.gears = 5;
   c.hornKind = 'truck'; c.hornF = 150;
-  return c;
+  return applyVehicleProfile(c, 'bus');
 }
 function makeLorry(c) {
   c.livery = 'lorry'; c.w = 76; c.h = 28; c.colH = vehicleColH(false, 28);
   c.color = pick(CAR_COLORS); c.cargo = '#e6e2d8';
-  c.mass = 2.6; c.accel = 0.06; c.top = 4.5; c.maxSpeed = 2.0; c.gears = 5;
   c.hornKind = 'truck'; c.hornF = 175;
-  return c;
+  return applyVehicleProfile(c, 'lorry');
 }
 function makeSpider(c) {
   c.livery = 'spider'; c.w = 42; c.h = 22; c.colH = vehicleColH(false, 22);
   c.color = pick(['#e0201f','#ffcf1f','#1fa0e0','#f2f4f8']);
   c.helmet = pick(['#e0e0e8','#d23a3a','#2a2a2e','#ffd23a']);
   c.riderShirt = pick(CIV_SHIRTS);
-  c.mass = 0.8; c.accel = 0.22; c.top = 7.5; c.maxSpeed = 3.3; c.gears = 5;
   c.hornKind = 'car'; c.hornF = 420;
-  return c;
+  return applyVehicleProfile(c, 'spider');
 }
 function dressTrafficCar(c) {
   const roll = random();
@@ -366,26 +355,23 @@ function makeServiceCar(type, p) {
   const c = type === 'pizzeria' ? makeDeliveryMoto(makeParked(p.x, p.y, p.angle))
                                 : makeParked(p.x, p.y, p.angle);
   c.serviceType = type;
-  if (type === 'police')        { c.wasPolice = true; c.color = '#f2f4f8'; c.mass = 1.2; c.accel = 0.15; c.top = 5.8; c.gears = 5; }
-  else if (type === 'hospital') { c.livery = 'ambulance'; c.color = '#f0f2f6'; c.mass = 1.4; c.accel = 0.13; c.top = 5.5; }
+  if (type === 'police')        { c.wasPolice = true; c.color = '#f2f4f8'; }
+  else if (type === 'hospital') { c.livery = 'ambulance'; c.color = '#f0f2f6'; }
   else if (type === 'fire')     { c.livery = 'fire'; c.color = '#c22822'; c.w = 54; c.h = 26; c.colH = vehicleColH(false, 26);
-                                  c.mass = 2.4; c.accel = 0.07; c.top = 4.2; c.gears = 3;   // a beast
                                   c.hornKind = 'truck'; c.hornF = 165; }         // deep air horn
   else if (type === 'bank')     { c.livery = 'armored'; c.color = '#8a8f9a'; c.w = 50; c.h = 25;
-                                  c.mass = 2.0; c.accel = 0.08; c.top = 4.4; c.gears = 3;
                                   c.hornKind = 'truck'; c.hornF = 200; }
   else if (type === 'market')   { c.livery = 'market'; c.color = '#e8e9ee'; c.w = 50; c.h = 25;
-                                  c.mass = 1.6; c.accel = 0.09; c.top = 4.6; c.gears = 3;
                                   c.hornKind = 'truck'; c.hornF = 225; }
-  else if (type === 'gunshop')  { c.livery = 'gunshop'; c.color = '#3a3f4c'; c.mass = 1.5; c.accel = 0.10; c.top = 4.8;
+  else if (type === 'gunshop')  { c.livery = 'gunshop'; c.color = '#3a3f4c';
                                   c.hornKind = 'truck'; c.hornF = 240; }
   else if (type === 'army')     { c.isTank = true; c.livery = 'tank'; c.color = '#556b3d';
                                   c.w = 56; c.h = 30; c.colH = vehicleColH(false, 30); c.health = 600;   // armoured!
-                                  c.mass = 4.0; c.accel = 0.05; c.top = 3.0; c.gears = 2;   // slow but unstoppable
                                   c.turretA = c.angle; c.gunCd = 0;
                                   c.hornKind = 'truck'; c.hornF = 130; }
-  return c;
+  return SERVICE_PROFILE[type] ? applyVehicleProfile(c, SERVICE_PROFILE[type]) : c;
 }
+const SERVICE_PROFILE = { police: 'police', hospital: 'ambulance', fire: 'fire', bank: 'armored', market: 'market', gunshop: 'gunshop', army: 'tank' };
 // How many vehicles to park in front of each building (at least 1).
 const SERVICE_COUNT = { police: 2, hospital: 2, pizzeria: 2, fire: 2, bank: 1, market: 1, gunshop: 1, army: 1 };
 // A free spot in the barracks yard (for parked vehicles and guards).
@@ -411,7 +397,7 @@ function makeSoldier(x, y) {
 function makeArmyCar(x, y) {
   const c = makeCar(x, y, 'armycar');
   c.livery = 'army'; c.color = '#4a5d33'; c.w = 48; c.h = 25; c.colH = vehicleColH(false, 25);
-  c.mass = 1.8; c.accel = 0.11; c.top = 5.2; c.maxSpeed = 4.4; c.gears = 4;
+  applyVehicleProfile(c, 'armyjeep');
   c.hornKind = 'truck'; c.hornF = 185; c.shootCd = rndi(40, 70);
   return c;
 }

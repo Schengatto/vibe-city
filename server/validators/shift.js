@@ -6,6 +6,7 @@ const { isoWeekId } = require('../boards');
 const { JOB_RULES } = require('./shift-rules');
 
 const { jobScore, SHIFT_MINUTES } = loadPureScript('missions/job-score.js', ['jobScore', 'SHIFT_MINUTES']);
+const { FASTEST_VEHICLE_TOP } = loadPureScript('world/vehicle-profiles.js', ['FASTEST_VEHICLE_TOP']);
 
 const SHIFT_ROOM_CODE = 'PSHIFT';
 const LOG_VERSION = 1;
@@ -15,7 +16,7 @@ const MAX_EVENTS = 600;
 const MAX_FIELD_VALUE = 1_000_000;
 const PAY_TOLERANCE = 5;
 const TIMER_TOLERANCE = 2;
-const MAX_TRAVEL_PX_PER_FRAME = 10;
+const MAX_TRAVEL_PX_PER_FRAME = Math.ceil(FASTEST_VEHICLE_TOP);
 const MIN_JOB_GAP_FRAMES = 38;
 const FAIL_REASONS = new Set(['abandon', 'vehicle', 'lost', 'late', 'escaped', 'down', 'toggle']);
 const DOWN_REASONS = new Set(['dead', 'busted']);
