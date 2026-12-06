@@ -55,20 +55,22 @@ function testOrdinaryCarSendsNoSpray() {
 
 function makeClient() {
   const netSource = readNetSource();
-  const names = ['netSprayJet', 'netOwnSprayAngle', 'netSprayFromTrucks', 'netDropQuenched', 'netSteamPuff', 'netStepWater', 'netUpdateWater'];
+  const names = ['netSprayJet', 'netOwnSprayAngle', 'netSprayFromTrucks', 'netDropQuenched', 'netSteamPuff', 'netDropPushesMe', 'netStepWater', 'netUpdateWater'];
   const sounds = [];
   const context = vm.createContext({
     Math, T: 32, frame: 0, downT: 0, mDownL: false,
     water: [], parts: [], fires: [], cars: [],
-    player: { x: 100, y: 100, car: null },
+    player: { x: 100, y: 100, r: 7, car: null },
     net: { players: new Map() },
     sfx: { spray: () => sounds.push('spray') },
     fxRnd: (low, high) => (low + high) / 2, fxRndi: (low, high) => Math.round((low + high) / 2),
     dist: (ax, ay, bx, by) => Math.hypot(ax - bx, ay - by),
     solidTile: () => false,
+    moveBox: (body, dx, dy) => { body.x += dx; body.y += dy; },
     mouseWX: () => 300, mouseWY: () => 100,
   });
   vm.runInContext(['const NET_WATER_SPREAD = 0.09, NET_WATER_NOZZLE = 26, NET_BURNING_CAR_REACH = 26;',
+    'const NET_WATER_PLAYER_REACH = 11, NET_WATER_PUSH = 0.4;',
     ...names.map(name => extractTopLevel(netSource, name))].join('\n'), context);
   return { context, sounds };
 }
@@ -112,11 +114,41 @@ function testClientDropsAreCosmetic() {
   ok(burning.burning && burning.burnWet === 0 && fire.hp === 100, 'client droplets leave the world state untouched');
 }
 
+function rivalDropAt(x, y) { return { x, y, vx: 5, vy: 0, life: 10, rival: true }; }
+
+function testRivalJetPushesPlayerOnFoot() {
+  const { context } = makeClient();
+  context.water.push(rivalDropAt(90, 100), rivalDropAt(400, 400));
+  context.netStepWater();
+  ok(context.player.x === 102 && context.player.y === 100, 'a rival droplet pushes the player on foot along its flight');
+  ok(context.water.length === 1 && context.water[0].x === 405, 'the droplet that hit the player is consumed, the others fly on');
+  context.net.players.set('p2', { car: { x: 60, y: 100, livery: 'fire' }, sprayAngle: 0 });
+  context.netSprayFromTrucks();
+  ok(context.water.slice(1).every(drop => drop.rival), 'droplets of a rival truck are marked as rival');
+}
+
+function testJetSparesDriversDownedAndOwnDrops() {
+  const { context } = makeClient();
+  context.player.car = { x: 100, y: 100, livery: 'fire' };
+  context.water.push(rivalDropAt(95, 100));
+  context.netStepWater();
+  ok(context.player.x === 100 && context.water.length === 1, 'a player in a car is not pushed');
+  context.player.car = null; context.downT = 30;
+  context.netStepWater();
+  ok(context.player.x === 100, 'a downed player is not pushed');
+  context.downT = 0; context.water.length = 0;
+  context.water.push({ x: 95, y: 100, vx: 5, vy: 0, life: 10, rival: false });
+  context.netStepWater();
+  ok(context.player.x === 100 && context.water.length === 1, 'own droplets never push the sprayer');
+}
+
 testSnapshotCarriesSprayAngle();
 testOrdinaryCarSendsNoSpray();
 testClientSpraysOwnTruck();
 testClientSpraysGhostTruck();
 testClientDropsAreCosmetic();
+testRivalJetPushesPlayerOnFoot();
+testJetSparesDriversDownedAndOwnDrops();
 
 console.log(`\n${pass} passed, ${fail} failed`);
 process.exit(fail ? 1 : 0);
