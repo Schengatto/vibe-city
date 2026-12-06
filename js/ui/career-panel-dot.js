@@ -33,9 +33,11 @@ function careerPanelMarkSeen() {
 }
 
 function renderCareerDot() {
-  const card = $('#menuRank');
-  if (!card) return;
-  card.classList.toggle('has-dot', careerDotVisible(careerPanelSeenLoad(), careerPanelProgress()));
+  const visible = careerDotVisible(careerPanelSeenLoad(), careerPanelProgress());
+  for (const id of ['menuRank', 'profileBtn']) {
+    const card = $('#' + id);
+    if (card) card.classList.toggle('has-dot', visible);
+  }
 }
 
 careerRecordListeners.push(renderCareerDot);

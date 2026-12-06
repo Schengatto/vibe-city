@@ -26,7 +26,7 @@ const sandbox = {
   dateLocale: () => 'en-GB',
   onClick: (id, handler) => { clickHandlers[id] = handler; },
   showPanel: id => shown.push(id),
-  showMenu: () => shown.push('menu'),
+  openProfileHub: () => shown.push('profileHubPanel'),
 };
 const context = vm.createContext(sandbox);
 for (const file of ['js/achievements/achievements.js', 'js/achievements/achievements-panel.js'])
@@ -111,13 +111,13 @@ console.log('wiring');
 clickHandlers.achBtn();
 ok(shown.includes('achPanel'), 'achBtn opens achPanel');
 clickHandlers.achBack();
-ok(shown.at(-1) === 'menu', 'achBack returns to the menu');
+ok(shown.at(-1) === 'profileHubPanel', 'achBack returns to the profile hub');
 
 console.log('markup');
 const html = readSource('index.html');
-const minorRow = html.slice(html.indexOf('<div class="minor-row">'));
-ok(minorRow.indexOf('id="achBtn"') >= 0 && minorRow.indexOf('id="achBtn"') < minorRow.indexOf('id="settingsBtn"'), 'achBtn is the first minor-row button');
-ok(/id="achBtn"[^>]*><svg[^>]*><use href="#ph-medal"/.test(html), 'achBtn uses the medal icon');
+const profileHub = html.slice(html.indexOf('<div id="profileHubPanel"'), html.indexOf('<div id="mpPanel"'));
+ok(profileHub.indexOf('id="achBtn"') >= 0 && profileHub.indexOf('id="achBtn"') < profileHub.indexOf('id="boardBtn"'), 'achBtn is the first card of the profile hub');
+ok(/id="achBtn"[^>]*>\s*<span class="hub-icon"><svg[^>]*><use href="#ph-medal"/.test(html), 'achBtn uses the medal icon');
 ok(html.includes('id="achPanel" class="menu-screen hidden"') && html.includes('id="achBack"') && html.includes('id="achContent"') && html.includes('id="achCounter"'), 'achPanel markup is present');
 ok(html.indexOf('js/ui/ui-settings.js') < html.indexOf('js/achievements/achievements-panel.js') && html.indexOf('achievements-panel.js') < html.indexOf('achievements-panel-view.js'), 'panel scripts load after ui-settings, model before view');
 ok(/const PANELS = \[[^\]]*'achPanel'/.test(readSource('js/ui/ui-menu.js')), 'achPanel is registered in PANELS');

@@ -59,4 +59,4 @@ function achRenderPanel() {
 }
 
 onClick('achBtn', () => { showPanel('achPanel'); achRenderPanel(); });
-onClick('achBack', showMenu);
+onClick('achBack', openProfileHub);

@@ -142,7 +142,7 @@ console.log('6) language toggle persists the choice');
 console.log('7) rename from the home');
 {
   const menuStart = html.indexOf('<div id="menuPanel"');
-  const whoLine = html.slice(html.indexOf('<div class="who"', menuStart), html.indexOf('<div id="menuRank"', menuStart));
+  const whoLine = html.slice(html.indexOf('<div class="who"', menuStart), html.indexOf('<button id="profileBtn"', menuStart));
   ok(/<button id="renameBtn"[^>]*data-i18n-aria="menu\.rename"/.test(whoLine) && whoLine.indexOf('id="menuName"') < whoLine.indexOf('id="renameBtn"'), '#renameBtn follows #menuName with its aria-label from menu.rename');
   ok(!/data-i18n-html="menu\.playingAs"[^>]*>[^]*id="renameBtn"[^]*<\/span>/.test(whoLine) && whoLine.includes('<span data-i18n-html="menu.playingAs">'), 'the pencil sits outside the translated playing-as text');
   ok(whoLine.includes('#ph-pencil-simple'), 'the pencil icon comes from the sprite');

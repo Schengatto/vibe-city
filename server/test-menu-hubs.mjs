@@ -18,28 +18,10 @@ const inOrder = (source, needles) => needles.every((needle, position) => indexIn
 console.log('1) home layout');
 {
   ok(menuStart > 0, '#menuPanel exists');
-  ok(inOrder(menuMarkup, ['id="menuName"', 'id="menuRank"', 'id="todayStrip"', 'id="playBtn"', 'id="challengeBtn"', 'id="mpBtn"', 'id="moreBtn"', 'id="menuMore"']), 'playing-as line, rank, today strip, Singleplayer, daily challenge, Multiplayer, More button and More group in order');
-  const moreGroup = menuMarkup.slice(menuMarkup.indexOf('id="menuMore"'));
-  ok(inOrder(moreGroup, ['id="boardBtn"', 'id="achBtn"', 'id="settingsBtn"', 'id="howtoBtn"', 'id="installBtn"']), 'More group holds leaderboard, achievements, settings, how to play, install in order');
-  const topLevel = menuMarkup.slice(0, menuMarkup.indexOf('id="menuMore"'));
-  ok(['boardBtn', 'achBtn', 'settingsBtn', 'howtoBtn', 'installBtn'].every(id => !topLevel.includes(`id="${id}"`)), 'the five secondary buttons are not on the top level');
-  ok(/<div id="menuMore" class="hidden">/.test(menuMarkup), 'More group is hidden by default');
-  ok(/<button id="moreBtn" type="button" aria-expanded="false" aria-controls="menuMore">/.test(menuMarkup), 'More button is a real button with aria-expanded false and aria-controls menuMore');
-  ok(i18nSource.includes(`'menu.more': 'Altro'`) && i18nSource.includes(`'menu.more': 'More'`), 'More label per language');
+  ok(inOrder(menuMarkup, ['id="menuName"', 'id="profileBtn"', 'id="playBtn"', 'id="mpBtn"', 'id="settingsBtn"']), 'playing-as line, Profile, Singleplayer, Multiplayer, Settings in order');
+  ok(['moreBtn', 'menuMore', 'todayStrip', 'challengeBtn'].every(id => !menuMarkup.includes(`id="${id}"`)), 'home holds no More group, today strip or daily challenge');
   ok(['mutatorWeek', 'loadBtn', 'shiftBtn', 'raceBtn'].every(id => !menuMarkup.includes(id)), 'home no longer holds the week strip, resume, shifts or races');
-  const minorRow = menuMarkup.slice(menuMarkup.indexOf('class="minor-row"'));
-  ok(inOrder(minorRow, ['id="settingsBtn"', 'id="howtoBtn"', 'id="installBtn"']), 'minor row holds settings, how to play, install in order');
-  ok(/id="installBtn"[^>]*class="hidden"|class="hidden"[^>]*id="installBtn"/.test(minorRow), 'install stays hidden by default');
-  const fameRow = menuMarkup.slice(menuMarkup.indexOf('class="fame-row"'), menuMarkup.indexOf('class="minor-row"'));
-  ok(fameRow.includes('id="boardBtn"') && fameRow.includes('#ph-trophy') && fameRow.includes('#ph-caret-right'), 'fame row holds the leaderboard button with trophy and caret');
   ok(!menuMarkup.includes('id="menuHello"'), 'old hello line is gone');
-}
-
-console.log('2) minor row CSS');
-{
-  const ruleStart = html.indexOf('.minor-row {');
-  const rule = html.slice(ruleStart, html.indexOf('}', ruleStart));
-  ok(ruleStart > 0 && rule.includes('grid-auto-flow:column') && rule.includes('grid-auto-columns:1fr'), 'minor row is one line of equal columns for 2 or 3 items');
 }
 
 console.log('2b) reduced motion');
@@ -89,7 +71,7 @@ console.log('4) singleplayer hub');
   ok(openSpHubBody.indexOf('hasSave()') < openSpHubBody.indexOf("showPanel('spHubPanel')"), 'the save is checked before the hub is shown');
   const showMenuBody = functionBody('showMenu');
   ok(!showMenuBody.includes('hasSave') && !showMenuBody.includes('raceBtn'), 'showMenu no longer touches resume or races');
-  ok(showMenuBody.includes('setMenuMoreOpen(false);') && showMenuBody.indexOf('setMenuMoreOpen(false);') < showMenuBody.indexOf("showPanel('menuPanel')"), 'showMenu collapses More before showing the menu');
+  ok(!showMenuBody.includes('setMenuMoreOpen') && !showMenuBody.includes('renderTodayStrip') && !showMenuBody.includes('renderChallengeButton'), 'showMenu renders no More group, today strip or daily challenge');
   ok(uiSource.includes("onClick('playBtn', openSpHub);") && uiSource.includes("onClick('spHubBack', showMenu);"), 'Singleplayer opens the hub and the hub goes back home');
   ok(uiSource.includes("onClick('spBack', openSpHub);") && uiSource.includes("onClick('shiftBack', openSpHub);") && uiSource.includes("onClick('raceBack', openSpHub);"), 'free play, shifts and races go back to the hub');
   ok(uiSource.includes("onClick('spFreeBtn', () => openSpPanel(store.get('mutatorsPick', [])));"), 'free play card opens the setup with the stored pick');
@@ -187,7 +169,7 @@ console.log('multiplayer hub');
   const reducedMotionStart = html.indexOf('@media (prefers-reduced-motion:reduce)');
   const reducedSelectors = html.slice(reducedMotionStart, html.indexOf('transition:none !important', reducedMotionStart)).split(',').map(entry => entry.trim());
   ok(reducedSelectors.includes('#mpPanel .hub-card'), 'multiplayer hub card transitions are disabled under reduced motion');
-  const mpCardRule = html.slice(html.indexOf('#mpPanel .hub-card, #spHubPanel .hub-card {'), html.indexOf('}', html.indexOf('#mpPanel .hub-card, #spHubPanel .hub-card {')));
+  const mpCardRule = html.slice(html.indexOf('#mpPanel .hub-card, #spHubPanel .hub-card, #profileHubPanel .hub-card {'), html.indexOf('}', html.indexOf('#mpPanel .hub-card, #spHubPanel .hub-card, #profileHubPanel .hub-card {')));
   ok(mpCardRule.includes('transition:') && /\.hub-card\s*\{/.test(mpCardRule), 'the shared card rule that carries the transition covers #mpPanel');
 
   const hubFunctionStart = uiSource.indexOf('function joinFromHub()');
@@ -309,8 +291,7 @@ console.log('6) hall of fame');
   const italianBlock = i18nSource.slice(0, i18nSource.indexOf('\n  en: {'));
   const englishBlock = i18nSource.slice(i18nSource.indexOf('\n  en: {'));
   const entry = (block, key) => (block.match(new RegExp(`'${key.replace('.', '\\.')}': '([^']*)'`)) || [])[1];
-  const fameRow = menuMarkup.slice(menuMarkup.indexOf('class="fame-row"'), menuMarkup.indexOf('class="minor-row"'));
-  ok(/<button id="boardBtn" data-i18n="menu\.board">Hall of Fame<\/button>/.test(fameRow), 'fame row button default label is Hall of Fame');
+  ok(/<button id="boardBtn" class="hub-card">[^]*?<span class="hub-t" data-i18n="menu\.board">Hall of Fame<\/span>/.test(html), 'profile hub card default label is Hall of Fame');
   ok(!/id="(scoresBtn|lbBtn)"/.test(html), 'no scoresBtn or lbBtn in the page');
   ok(/<h2 data-i18n="board\.title">Hall of Fame<\/h2>/.test(html), 'board panel heading default is Hall of Fame');
   ok(entry(italianBlock, 'menu.board') === 'Hall of Fame' && entry(englishBlock, 'menu.board') === 'Hall of Fame', 'menu.board is Hall of Fame in it and en');

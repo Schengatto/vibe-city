@@ -31,7 +31,7 @@ function careerPanelViewAll() {
 
 function careerPanelClose() {
   careerPanelStopTimer();
-  showMenu();
+  openProfileHub();
 }
 
 function careerPanelRender() {
