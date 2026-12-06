@@ -55,7 +55,9 @@ ok((startMatchBody.match(/matchElapsedFrames/g) || []).length === (freshMatchBra
 const save = readSource('core/save.js');
 ok(/matchElapsed: matchElapsedFrames/.test(save) && /matchElapsedFrames = s\.matchElapsed \| 0/.test(save), 'save writes and reads matchElapsed');
 
-import { createRecordingContext } from './render-test-kit.mjs';
+import { createRecordingContext, extractTopLevel } from './render-test-kit.mjs';
+
+const HEADLAMP_DENT_HELPERS = ['DENT_ZONE', 'dentLevel', 'HEADLAMP_BREAK_LEVEL', 'headlampBroken'].map(name => extractTopLevel(gameplay, name)).join('\n');
 
 const GRASS = 3, SIDEWALK = 1, ROAD = 0, BUILDING = 2;
 const NIGHT_ELAPSED = 6 * FRAMES_PER_MINUTE;
@@ -95,7 +97,8 @@ function createNightWorld(rows, buildingList = []) {
     let matchElapsedFrames = 0, dayNightOn = true;
     const TUNING = { forceNight: false };
   `, world);
-  vm.runInContext(readSource('world/daynight.js'), world);
+  vm.runInContext(HEADLAMP_DENT_HELPERS, world);
+  for (const file of ['world/daynight.js', 'world/daynight-sources.js', 'world/daynight-headlights.js']) vm.runInContext(readSource(file), world);
   return {
     world,
     canvases,
@@ -123,6 +126,15 @@ const hasRotatedBlit = recording => {
     if (call === 'drawImage' && rotated) return true;
   }
   return false;
+};
+const beamOrigins = recording => {
+  const origins = [];
+  let transform = null;
+  for (const [call, args] of recording.calls) {
+    if (call === 'setTransform') transform = args;
+    if (call === 'drawImage' && transform) origins.push([transform[4], transform[5]]);
+  }
+  return origins;
 };
 
 {
@@ -160,7 +172,31 @@ const hasRotatedBlit = recording => {
 {
   const onScreen = createNightWorld(emptyGrid());
   onScreen.run(`matchElapsedFrames = ${NIGHT_ELAPSED}; cars.push({ x: 400, y: 300, angle: 0.7, w: 46, role: 'traffic' }); drawDayNight();`);
-  ok(countCalls(onScreen.lightmap(), 'drawImage') === 1 && hasRotatedBlit(onScreen.lightmap()), 'car on screen blits one rotated headlight sprite');
+  ok(countCalls(onScreen.lightmap(), 'drawImage') === 2 && hasRotatedBlit(onScreen.lightmap()), 'car on screen blits two rotated headlamp beams');
+
+  const straightCar = createNightWorld(emptyGrid());
+  straightCar.run(`matchElapsedFrames = ${NIGHT_ELAPSED}; cars.push({ x: 400, y: 300, angle: 0, w: 46, h: 24, role: 'traffic' }); drawDayNight();`);
+  ok(same(beamOrigins(straightCar.lightmap()), [[211.5, 146.5], [211.5, 153.5]]), 'car beams start from the two front corners, not the centre');
+
+  const bike = createNightWorld(emptyGrid());
+  bike.run(`matchElapsedFrames = ${NIGHT_ELAPSED}; cars.push({ x: 400, y: 300, angle: 0, w: 34, h: 12, isBike: true, role: 'traffic' }); drawDayNight();`);
+  ok(same(beamOrigins(bike.lightmap()), [[208.5, 150]]), 'motorbike keeps one beam from the centre of its front');
+
+  const smashedFront = createNightWorld(emptyGrid());
+  smashedFront.run(`matchElapsedFrames = ${NIGHT_ELAPSED}; cars.push({ x: 400, y: 300, angle: 0, w: 46, h: 24, role: 'traffic', dents: 3 }); drawDayNight();`);
+  ok(countCalls(smashedFront.lightmap(), 'drawImage') === 0, 'a level 3 front crash breaks both headlamps');
+
+  const smashedLeftCorner = createNightWorld(emptyGrid());
+  smashedLeftCorner.run(`matchElapsedFrames = ${NIGHT_ELAPSED}; cars.push({ x: 400, y: 300, angle: 0, w: 46, h: 24, role: 'traffic', dents: 2 | (1 << 4) }); drawDayNight();`);
+  ok(same(beamOrigins(smashedLeftCorner.lightmap()), [[211.5, 153.5]]), 'front level 2 plus a left dent breaks only the left headlamp');
+
+  const scratched = createNightWorld(emptyGrid());
+  scratched.run(`matchElapsedFrames = ${NIGHT_ELAPSED}; cars.push({ x: 400, y: 300, angle: 0, w: 46, h: 24, role: 'traffic', dents: 1 | (1 << 4) | (1 << 6) }); drawDayNight();`);
+  ok(countCalls(scratched.lightmap(), 'drawImage') === 2, 'light dents keep both headlamps lit');
+
+  const sideSwiped = createNightWorld(emptyGrid());
+  sideSwiped.run(`matchElapsedFrames = ${NIGHT_ELAPSED}; cars.push({ x: 400, y: 300, angle: 0, w: 46, h: 24, role: 'traffic', dents: 3 << 6 }); drawDayNight();`);
+  ok(countCalls(sideSwiped.lightmap(), 'drawImage') === 2, 'a side crash with an intact front keeps both headlamps lit');
 
   const offScreen = createNightWorld(emptyGrid());
   offScreen.run(`matchElapsedFrames = ${NIGHT_ELAPSED}; cars.push({ x: 5000, y: 300, angle: 0.7, w: 46, role: 'traffic' }); drawDayNight();`);
@@ -172,7 +208,7 @@ const hasRotatedBlit = recording => {
 
   const ghost = createNightWorld(emptyGrid());
   ghost.run(`matchElapsedFrames = ${NIGHT_ELAPSED}; netIsActive = true; net.players.set(1, { car: { x: 300, y: 300, angle: 1, w: 46, role: 'player' }, down: false, seen: true }); drawDayNight();`);
-  ok(countCalls(ghost.lightmap(), 'drawImage') === 1 && hasRotatedBlit(ghost.lightmap()), 'multiplayer ghost car has a headlight');
+  ok(countCalls(ghost.lightmap(), 'drawImage') === 2 && hasRotatedBlit(ghost.lightmap()), 'multiplayer ghost car has two headlamps');
 
   const ghostOnFoot = createNightWorld(emptyGrid());
   ghostOnFoot.run(`matchElapsedFrames = ${NIGHT_ELAPSED}; netIsActive = true; net.players.set(1, { car: null, x: 300, y: 300, down: false, seen: true }); drawDayNight();`);
