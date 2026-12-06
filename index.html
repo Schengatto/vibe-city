@@ -17,7 +17,7 @@
 <title>Vibe City</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Bungee&family=Rubik:wght@400;500&family=JetBrains+Mono:wght@500&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Bungee&family=Mr+Dafoe&family=Rubik:wght@400;500&family=JetBrains+Mono:wght@500&display=swap" rel="stylesheet">
 <style>
   * { margin:0; padding:0; box-sizing:border-box; }
   html,body { width:100%; height:100%; overflow:hidden; background:#15161b;
@@ -330,6 +330,8 @@
     border-bottom:1px solid rgba(51,224,255,.45); }
   #start #credits a:hover { color:#ffd23a; border-color:#ffd23a; }
   :root {
+    --vc-pink:#ff9ee0; --vc-pink-deep:#e0559f; --vc-ink:#170a28; --vc-mint:#39c4a2; --vc-mint-deep:#1d8a70;
+    --outline:0 2px 0 var(--vc-ink), 2px 0 0 var(--vc-ink), -2px 0 0 var(--vc-ink), 0 -2px 0 var(--vc-ink), 2px 2px 0 var(--vc-ink), -2px 2px 0 var(--vc-ink), 2px -2px 0 var(--vc-ink), -2px -2px 0 var(--vc-ink), 0 5px 0 var(--vc-ink);
     --menu-ink-950:#0b0619; --menu-ink-900:#110a24; --menu-ink-850:#170e30; --menu-ink-800:#1f143e; --menu-ink-700:#2b1d52;
     --menu-line:rgba(236,226,255,.09); --menu-line-strong:rgba(236,226,255,.18);
     --menu-text:#f4effc; --menu-text-2:#c6bcdf; --menu-text-3:#9286b2;
@@ -1330,6 +1332,48 @@
     #careerPanel .cp-swatches { justify-content:flex-start; }
     #careerPanel .cp-swatch-hint { text-align:left; }
     #careerPanel .cp-title-select { max-width:55%; }
+  }
+  :is(#spHubPanel, #mpPanel, #profileHubPanel) { background:none; border:0; box-shadow:none; }
+  :is(#spHubPanel, #mpPanel, #profileHubPanel, #spPanel, #settingsPanel) .scr-head h2 { margin-left:auto; font-size:clamp(24px,4vw,40px); line-height:1;
+    text-transform:lowercase; color:var(--vc-pink); text-shadow:var(--outline); }
+  :is(#spHubPanel, #mpPanel, #profileHubPanel) .scr-head h2 { position:fixed; z-index:2; top:calc(72px + env(safe-area-inset-top,0px)); right:36px; font-size:clamp(28px,6vw,52px); }
+  :is(#spHubPanel, #mpPanel, #profileHubPanel, #spPanel, #settingsPanel) .back-arrow { color:var(--vc-pink); border-color:rgba(255,158,224,.45); }
+  :is(#spHubPanel, #mpPanel, #profileHubPanel, #spPanel, #settingsPanel) .back-arrow:is(.is-selected, :hover) { background:var(--vc-mint); color:#fff3fb; }
+  :is(#spHubPanel, #mpPanel, #profileHubPanel) .hub-list { justify-items:center; gap:4px; }
+  :is(#spHubPanel, #mpPanel, #profileHubPanel) .hub-card { display:flex; align-items:center; justify-content:center; gap:12px; width:auto; max-width:100%;
+    padding:8px 20px 10px; border:0; border-radius:0; background:none; text-align:center; }
+  :is(#spHubPanel, #mpPanel, #profileHubPanel) :is(.hub-icon, .hub-thumb, .hub-caret, .hub-d) { display:none; }
+  :is(#spHubPanel, #mpPanel, #profileHubPanel) .hub-t { font:400 30px/1 'Bungee','Trebuchet MS',sans-serif; text-transform:uppercase; color:var(--vc-pink); text-shadow:var(--outline); }
+  :is(#spHubPanel, #mpPanel, #profileHubPanel) button.hub-card:is(.is-selected, :hover, :focus-visible) { background:var(--vc-mint); outline:none;
+    box-shadow:0 0 0 3px var(--vc-ink), 0 6px 0 3px var(--vc-ink); }
+  :is(#spHubPanel, #mpPanel, #profileHubPanel) button.hub-card:is(.is-selected, :hover, :focus-visible) .hub-t { color:#fff3fb; }
+  :is(#spHubPanel, #mpPanel, #profileHubPanel) button.hub-card.is-selected .hub-d { display:block; position:fixed; left:0; right:0; bottom:calc(84px + env(safe-area-inset-bottom,0px));
+    padding:0 24px; font-size:17px; text-align:center; color:var(--menu-text); text-shadow:0 2px 0 var(--vc-ink); pointer-events:none; }
+  #mpPanel .hub-join { display:grid; grid-template-columns:auto; justify-items:center; row-gap:8px; margin-top:12px; }
+  #mpPanel .hub-join .join-row { grid-column:auto; }
+  #mpPanel .hub-join .hub-t { font-size:20px; }
+  #mpPanel .hub-note { text-align:center; }
+  :is(#spPanel, #settingsPanel) :is(.group-t, .lbl), #spPanel .group-mut .group-t { font-family:'Bungee','Trebuchet MS',sans-serif; font-weight:400;
+    text-transform:uppercase; color:var(--vc-pink); text-shadow:0 2px 0 var(--vc-ink); }
+  :is(#spPanel, #settingsPanel) .seg button[aria-pressed="true"] { background:var(--vc-mint); color:#fff3fb; text-shadow:0 1px 0 var(--vc-ink); }
+  :is(#spPanel, #settingsPanel) button.is-selected:not(.btn-gold):not(.back-arrow) { outline:2px solid var(--vc-pink); outline-offset:2px; }
+  :is(#spPanel, #settingsPanel) .btn-gold { border-radius:0; background:var(--vc-mint); color:#fff3fb; font-family:'Bungee','Trebuchet MS',sans-serif; font-weight:400;
+    text-transform:uppercase; text-shadow:0 2px 0 var(--vc-ink); box-shadow:0 0 0 3px var(--vc-ink), 0 6px 0 3px var(--vc-ink); }
+  :is(#spPanel, #settingsPanel) .btn-gold:is(.is-selected, :hover, :focus-visible) { background:var(--vc-pink-deep); filter:none; outline:none; }
+  #pause { gap:4px; background:linear-gradient(180deg, rgba(40,12,80,.82), rgba(150,30,110,.72));
+    -webkit-backdrop-filter:grayscale(1) contrast(1.15) brightness(.85); backdrop-filter:grayscale(1) contrast(1.15) brightness(.85); }
+  #pause h2 { position:absolute; top:calc(24px + env(safe-area-inset-top,0px)); right:36px; font-size:clamp(32px,6vw,52px); line-height:1;
+    text-transform:lowercase; color:var(--vc-pink); text-shadow:var(--outline); animation:none; }
+  #pause .mbtn { width:auto; padding:8px 20px 10px; border:0; border-radius:0; background:none; box-shadow:none;
+    font-size:30px; line-height:1; letter-spacing:0; text-transform:uppercase; color:var(--vc-pink); text-shadow:var(--outline); }
+  #pause .mbtn:is(.is-selected, :hover, :focus-visible) { transform:none; background:var(--vc-mint); color:#fff3fb; outline:none;
+    box-shadow:0 0 0 3px var(--vc-ink), 0 6px 0 3px var(--vc-ink); }
+  @media (max-width:760px) {
+    :is(#spHubPanel, #mpPanel, #profileHubPanel) .scr-head h2 { position:static; font-size:28px; }
+    :is(#spHubPanel, #mpPanel, #profileHubPanel) .hub-card { padding:8px 14px; }
+    :is(#spHubPanel, #mpPanel, #profileHubPanel) .hub-t, #pause .mbtn { font-size:21px; }
+    :is(#spHubPanel, #mpPanel, #profileHubPanel) button.hub-card.is-selected .hub-d { font-size:15px; }
+    #pause h2 { left:0; right:0; text-align:center; font-size:32px; }
   }
   #rotateNotice { display:none; position:fixed; inset:0; z-index:2147483000; flex-direction:column; align-items:center; justify-content:center;
     gap:14px; padding:24px; background:#0a0a12; color:#fff; text-align:center; font:600 18px/1.4 system-ui, sans-serif; }
