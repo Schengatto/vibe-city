@@ -53,7 +53,7 @@ function makeSimPlayer(name, shirtIdx) {
     id: 'p' + (++__playerSeq), name: String(name || 'Ospite').slice(0, 14), shirtIdx: shirtIdx | 0,
     x: sp.x, y: sp.y, r: 8, health: 100, aim: 0, walk: 0, moving: false,
     car: null, shootCd: 0, hurtCd: 0, punchT: 0,
-    weaponIdx: 0, owned: WEAPONS.map(w => !w.price), armor: 0, spawnProtT: 0,
+    weaponIdx: 0, owned: WEAPONS.map(w => !w.price), ammo: WEAPONS.map(() => 0), armor: 0, spawnProtT: 0,
     shirt: '#e0533a', skin: '#f6c79a', hair: '#5a3a1a',
     wanted: 0, wantedHeat: 0, crimeCd: 0,         // PER-PLAYER wanted level
     cash: 0, downT: 0, downKind: null, kills: 0, deaths: 0,
@@ -257,7 +257,7 @@ function snapshotFor(id) {
   const out = {
     t: 'w', tick: frame, ack: me.input.seq || 0,
     me: { x: R2(me.x), y: R2(me.y), aim: round2(me.aim), hp: R2(me.health), cash: me.cash,
-          wanted: me.wanted | 0, down: me.downT > 0, dt: me.downT, dk: me.downKind, wp: me.weaponIdx, own: me.owned.slice(),
+          wanted: me.wanted | 0, down: me.downT > 0, dt: me.downT, dk: me.downKind, wp: me.weaponIdx, own: me.owned.slice(), am: me.ammo.slice(),
           ar: R2(me.armor || 0), sp: me.spawnProtT | 0,
           k: me.kills, d: me.deaths, sco: me.score | 0, stk: me.streak | 0, bty: me.bounty | 0,
           ev: (me.events && me.events.length) ? me.events.splice(0) : null,   // queued toasts → consumed here
@@ -342,7 +342,7 @@ var __sim = {
     return players.map(p => ({
       id: p.id, name: p.name, shirtIdx: p.shirtIdx, x: p.x, y: p.y, hp: p.health, ar: p.armor || 0, cash: p.cash,
       k: p.kills, d: p.deaths, s: p.score, stk: p.streak, b: p.bounty,
-      own: p.owned.slice(), wp: p.weaponIdx, wanted: p.wanted, wantedHeat: p.wantedHeat,
+      own: p.owned.slice(), am: p.ammo.slice(), wp: p.weaponIdx, wanted: p.wanted, wantedHeat: p.wantedHeat,
     }));
   },
   restorePlayer(id, name, shirtIdx, state) {
@@ -358,6 +358,7 @@ var __sim = {
     if (!policeOn) { pl.wanted = 0; pl.wantedHeat = 0; }
     if (Number.isInteger(state.wp) && state.wp >= 0 && state.wp < WEAPONS.length) pl.weaponIdx = state.wp;
     if (Array.isArray(state.own)) pl.owned = WEAPONS.map((w, i) => state.own[i] === true || !w.price);
+    pl.ammo = loadoutAmmo(pl.owned, state.am);
   },
   _player(id) { return playerById(id); },
   _crates() { return crates; },

@@ -67,7 +67,7 @@ console.log('2) gli eventi PvP dello snapshot sono chiavi + parametri, non testo
   const sim = createRoomSim('I18NEV');
   const X = sim.addPlayer('Alice', 0), Y = sim.addPlayer('Bob', 1);
   const px = sim._player(X), py = sim._player(Y);
-  px.owned[1] = true; px.weaponIdx = 1;            // pistol
+  px.owned[1] = true; px.ammo[1] = 36; px.weaponIdx = 1;            // pistol
   py.health = 6; py.downT = 0;
   for (let i = 0; i < 40 && py.downT === 0; i++) {
     py.x = px.x + 22; py.y = px.y;                 // keep them in range

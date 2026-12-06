@@ -28,7 +28,7 @@ function weaponKey(i) {
   }
   if (nearGunshop()) {
     if (cash >= w.price) {
-      cash -= w.price; player.owned[i] = true; player.weaponIdx = i;
+      cash -= w.price; player.owned[i] = true; player.weaponIdx = i; grantWeaponAmmo(player, i);
       updateCash(); updateWeapon();
       toast(t('shop.bought', { name: wName(w), price: w.price })); sfx.coin();
     } else { toast(t('shop.tooPoor', { name: wName(w), price: w.price })); sfx.err(); }
@@ -71,8 +71,14 @@ function updatePlayerFoot() {
   if (player.shootCd > 0) player.shootCd--;
   if (player.punchT > 0) player.punchT--;
   const w = WEAPONS[player.weaponIdx];
-  if (!authClient() && !peaceMode() && (w.auto ? mDownL : mClicked) && player.shootCd === 0) { (w.melee ? playerPunch : playerShoot)(w); player.shootCd = w.cd; if (MP) player.spawnProtT = 0; }
+  if (!authClient() && !peaceMode() && (w.auto ? mDownL : mClicked) && player.shootCd === 0) pullTrigger(w);
   mClicked = false;
+}
+function pullTrigger(w) {
+  (w.melee ? playerPunch : playerShoot)(w);
+  player.shootCd = w.cd;
+  if (MP) player.spawnProtT = 0;
+  spendWeaponAmmo();
 }
 function playerShoot(w) {
   if (w.rocket) { playerFireRocket(w); return; }

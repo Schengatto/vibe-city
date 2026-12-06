@@ -26,7 +26,7 @@ function runPoliceScenario(roomCode, playerCount, criminalIndex, police = true) 
   const criminalId = playerIds[criminalIndex];
   const criminal = sim._player(criminalId);
   playerIds.forEach((id, k) => { if (k !== criminalIndex) sim._player(id).x += 3000 * (k + 1); });
-  criminal.owned[PISTOL_INDEX] = true; criminal.weaponIdx = PISTOL_INDEX;
+  criminal.owned[PISTOL_INDEX] = true; criminal.ammo[PISTOL_INDEX] = 999; criminal.weaponIdx = PISTOL_INDEX;
   removeUndrivenCarsNear(sim, criminal.x, criminal.y, CLEAR_LINE_OF_FIRE_RADIUS);
   for (let i = 0; i < 30; i++) sim.tick();
   const result = { maxWanted: 0, maxSnapshotCops: 0, maxSnapshotPoliceCars: 0, innocentMaxWanted: 0 };

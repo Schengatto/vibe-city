@@ -301,9 +301,13 @@ ok(hud.PICKER_AUTOCLOSE_MS === 4000 && hud.WEAPON_WHEEL_STEP_MS === 120, 'picker
   context.peaceMode = () => false;
 }
 {
-  context.player = { car: null, x: 0, y: 0, weaponIdx: 1, owned: ownedThree.slice() };
+  context.player = { car: null, x: 0, y: 0, weaponIdx: 1, owned: ownedThree.slice(), ammo: [0, 36, 0] };
   hud.updateWeaponButton();
   ok(domElement('btnWeaponIcon').textContent === '🔫' && !hiddenNow('btnWeaponBadge'), 'weapon button shows the equipped icon and the ammo badge');
+  ok(domElement('btnWeaponBadge').textContent === '36', 'the badge shows the remaining ammo');
+  context.player.ammo[1] = 35;
+  hud.updateWeaponButton();
+  ok(domElement('btnWeaponBadge').textContent === '35', 'the badge follows the spent ammo');
   context.player.weaponIdx = 0;
   hud.updateWeaponButton();
   ok(domElement('btnWeaponIcon').textContent === '👊' && hiddenNow('btnWeaponBadge'), 'fists hide the ammo badge');

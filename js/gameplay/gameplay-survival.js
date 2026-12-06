@@ -22,6 +22,7 @@ function startSurvivalRun() {
   if (survivalKillHandler) gameEvents.off('kill', survivalKillHandler);
   survivalRun = { startFrame: matchElapsedFrames, wave: 1, kills: { cop: 0, soldier: 0 }, ended: false, endKind: null, endFrame: null };
   player.owned[1] = true;
+  grantWeaponAmmo(player, 1);
   player.weaponIdx = 1;
   player.health = 100;
   updateHealth();

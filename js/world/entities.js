@@ -150,20 +150,20 @@ const CAR_COLORS = ['#d23a3a','#3a72d2','#e0a92a','#37a05a','#8a3ad2','#e06a2a',
 // pvp = damage per hit against ANOTHER PLAYER in multiplayer (see js/net/net-events.js)
 const WEAPONS = [
   { k: 'fists',    icon: '👊', price: 0,   cd: 22, auto: false, melee: true, range: 34, knock: 5, dmgCar: 2, sfx: 'punch' },
-  { k: 'pistol',   icon: '🔫', price: 10,  cd: 20, auto: false, spd: 13, life: 52, spread: 0.03,  knock: 4, dmgCar: 10, pvp: 10, sfx: 'shoot' },
-  { k: 'smg',      icon: '⚡', price: 30,  cd: 8,  auto: true,  spd: 13, life: 44, spread: 0.09,  knock: 3, dmgCar: 6,  pvp: 6,  sfx: 'smg' },
-  { k: 'shotgun',  icon: '💥', price: 50,  cd: 46, auto: false, spd: 11, life: 26, spread: 0.22,  knock: 7, dmgCar: 8,  pvp: 8,  pellets: 6, shake: 4, sfx: 'shotgun' },
+  { k: 'pistol',   icon: '🔫', price: 10,  cd: 20, auto: false, ammo: 36,  spd: 13, life: 52, spread: 0.03,  knock: 4, dmgCar: 10, pvp: 10, sfx: 'shoot' },
+  { k: 'smg',      icon: '⚡', price: 30,  cd: 8,  auto: true,  ammo: 120, spd: 13, life: 44, spread: 0.09,  knock: 3, dmgCar: 6,  pvp: 6,  sfx: 'smg' },
+  { k: 'shotgun',  icon: '💥', price: 50,  cd: 46, auto: false, ammo: 16,  spd: 11, life: 26, spread: 0.22,  knock: 7, dmgCar: 8,  pvp: 8,  pellets: 6, shake: 4, sfx: 'shotgun' },
   // Grenades: a THROWN charge that flies a short way (fuse = life) then explodes over an
   // area — a weaker blast than the rocket (pw < 1). Reuses the rockets: see
   // playerThrowGrenade/updateRockets/explodeRocket.
-  { k: 'grenade',  icon: '💣', price: 80,  cd: 55, auto: false, grenade: true, spd: 7.5, life: 26, pw: 0.72, knock: 8, dmgCar: 60, pvp: 30, shake: 5, sfx: 'whoosh' },
+  { k: 'grenade',  icon: '💣', price: 80,  cd: 55, auto: false, ammo: 5,   grenade: true, spd: 7.5, life: 26, pw: 0.72, knock: 8, dmgCar: 60, pvp: 30, shake: 5, sfx: 'whoosh' },
   // Flamethrower: a continuous, very short-range jet (a burst of very short-lived
   // "flamelets") — little damage per hit but a very high rate, and it sets vehicles
   // alight. See playerShoot (`fire` flag) and updateBullets (`flame`).
-  { k: 'flamer',   icon: '🔥', price: 100, cd: 3,  auto: true,  spd: 5.5, life: 8,  spread: 0.30, knock: 1, dmgCar: 4, pvp: 5, pellets: 3, fire: true, shake: 1, sfx: 'flame' },
+  { k: 'flamer',   icon: '🔥', price: 100, cd: 3,  auto: true,  ammo: 150, spd: 5.5, life: 8,  spread: 0.30, knock: 1, dmgCar: 4, pvp: 5, pellets: 3, fire: true, shake: 1, sfx: 'flame' },
   // Rocket launcher: fires a ROCKET that explodes on impact with an area blast (see
   // playerShoot/updateRockets). Slow to reload, but devastating in PvP.
-  { k: 'rocket',   icon: '🚀', price: 500, cd: 85, auto: false, rocket: true, spd: 7, life: 120, knock: 12, dmgCar: 95, pvp: 40, shake: 8, sfx: 'rocket' },
+  { k: 'rocket',   icon: '🚀', price: 500, cd: 85, auto: false, ammo: 4,   rocket: true, spd: 7, life: 120, knock: 12, dmgCar: 95, pvp: 40, shake: 8, sfx: 'rocket' },
 ];
 // Weapon name in the current language (weapons are identified by `k`, see js/core/i18n.js).
 function wName(w) { return t('weapon.' + w.k); }
@@ -178,7 +178,7 @@ const CRATE_LOOT_TOTAL = CRATE_LOOT.reduce((sum, [, weight]) => sum + weight, 0)
 let player = {
   x: 0, y: 0, r: 8, health: 100, aim: 0, walk: 0, moving: false,
   car: null, shootCd: 0, hurtCd: 0, punchT: 0,
-  weaponIdx: 0, owned: WEAPONS.map(w => !w.price),
+  weaponIdx: 0, owned: WEAPONS.map(w => !w.price), ammo: WEAPONS.map(() => 0),
   shirt: '#e0533a', skin: '#f6c79a', hair: '#5a3a1a',
   kills: 0, deaths: 0, score: 0, streak: 0, bounty: 0,   // score/streak/bounty (PvP)
 };

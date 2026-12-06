@@ -9,7 +9,7 @@ function startDown(kind) {
   downT = 180; downKind = kind;
   player.streak = 0; player.bounty = 0;
   if (MP) {
-    player.owned = WEAPONS.map(w => !w.price); player.weaponIdx = 0; player.armor = 0; player.spawnProtT = 0;
+    player.owned = WEAPONS.map(w => !w.price); player.ammo = WEAPONS.map(() => 0); player.weaponIdx = 0; player.armor = 0; player.spawnProtT = 0;
   }
   netReportDown(kind);
   sfx.bust();
