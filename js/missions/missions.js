@@ -26,7 +26,7 @@ function startRide() {
   taxi.fare = null; taxi.phase = 'ride'; taxi.dest = { x: d.x, y: d.y };
   const len = dist(player.x, player.y, d.x, d.y);
   taxi.pay = 15 + Math.round(len * 0.022 / 5) * 5;                // payout based on distance
-  taxi.timer = Math.round((Math.round(len / 2.5) + 60 * 4) * ladderTimerScale(taxi.rides));                   // arrive in time → tip
+  taxi.timer = Math.round((Math.round(len / JOB_TRAVEL_PX_PER_FRAME.taxi) + 60 * 4) * ladderTimerScale(taxi.rides));                   // arrive in time → tip
   taxi.timer0 = taxi.timer; taxi.legDistance = len;
   gameEvents.emit('job:pickup', { job: 'taxi', x: taxi.dest.x, y: taxi.dest.y });
   gameEvents.emit('job:start', { job: 'taxi', x: taxi.dest.x, y: taxi.dest.y, pay: taxi.pay, timerTotal: taxi.timer0 });
@@ -92,7 +92,7 @@ function spawnOrder() {
 function pickupFood() {
   const len = dist(pizza.shop.door.x, pizza.shop.door.y, pizza.client.x, pizza.client.y);
   pizza.pay = 20 + Math.round(len * 0.025 / 5) * 5;   // payout based on distance
-  pizza.timer = Math.round((Math.round(len / 2.6) + 60 * 4) * ladderTimerScale(pizza.jobs));      // delivered hot → tip
+  pizza.timer = Math.round((Math.round(len / JOB_TRAVEL_PX_PER_FRAME.pizza) + 60 * 4) * ladderTimerScale(pizza.jobs));      // delivered hot → tip
   pizza.timer0 = pizza.timer; pizza.legDistance = len;
   pizza.phase = 'deliver';
   gameEvents.emit('job:pickup', { job: 'pizza', x: pizza.client.x, y: pizza.client.y });
@@ -162,7 +162,7 @@ function loadPatient() {
   const i = peds.indexOf(inj); if (i >= 0) peds.splice(i, 1);     // the casualty is loaded aboard
   rescue.patient = null; rescue.phase = 'deliver'; rescue.hosp = hosp;
   rescue.pay = 30 + Math.round(hd * 0.03 / 5) * 5;    // payout based on the run
-  rescue.timer = Math.round((Math.round(hd / 2.5) + 60 * 4) * ladderTimerScale(rescue.jobs));      // arrive quickly → bonus
+  rescue.timer = Math.round((Math.round(hd / JOB_TRAVEL_PX_PER_FRAME.ambulance) + 60 * 4) * ladderTimerScale(rescue.jobs));      // arrive quickly → bonus
   rescue.timer0 = rescue.timer; rescue.legDistance = hd;
   admitPatient(player.car);
   gameEvents.emit('job:pickup', { job: 'ambulance', x: hosp.door.x, y: hosp.door.y });
@@ -220,7 +220,7 @@ function spawnFire() {
   const d = dist(player.x, player.y, p.x, p.y);
   firejob.pay = 35 + Math.round(d * 0.02 / 5) * 5;
   firejob.legDistance = d;
-  firejob.timer0 = Math.round((Math.round(d / 2.2) + 60 * 16) * ladderTimerScale(firejob.jobs));    // after that the fire gets out of hand
+  firejob.timer0 = Math.round((Math.round(d / JOB_TRAVEL_PX_PER_FRAME.fire) + 60 * 16) * ladderTimerScale(firejob.jobs));    // after that the fire gets out of hand
   firejob.timer = firejob.timer0;
   gameEvents.emit('job:start', { job: 'fire', x: p.x, y: p.y, pay: firejob.pay, timerTotal: firejob.timer0 });
   toast(t('fire.new') + jobLevelLine('fire', firejob.jobs));

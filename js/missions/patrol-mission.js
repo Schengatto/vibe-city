@@ -64,7 +64,7 @@ function spawnCrime() {
   patrol.phase = 'chase';
   patrol.pay = PATROL_PAY;
   patrol.legDistance = Math.min(PATROL_MAX_LEG_DISTANCE, dist(player.x, player.y, first.x, first.y));
-  patrol.timer0 = Math.round((rules.vehicle ? PATROL_GETAWAY_WINDOW_FRAMES : Math.round(patrol.legDistance / 2.2) + 60 * 14) * TUNING.jobTimerScale);
+  patrol.timer0 = Math.round((rules.vehicle ? PATROL_GETAWAY_WINDOW_FRAMES : Math.round(patrol.legDistance / JOB_TRAVEL_PX_PER_FRAME.patrol) + 60 * 14) * TUNING.jobTimerScale);
   patrol.timer = patrol.timer0;
   grantPistol();
   gameEvents.emit('job:start', { job: 'patrol', x: first.x, y: first.y, pay: patrol.pay, timerTotal: patrol.timer0 });

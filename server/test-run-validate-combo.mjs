@@ -22,7 +22,7 @@ const { jobScore, SHIFT_MINUTES } = loadPureScript('missions/job-score.js', ['jo
 const EXPECTED_COMBO_STEPS = [0, 2, 4, 7, 11];
 const TAXI_DISTANCE = 1000;
 const TAXI_PAY = 15 + Math.round(TAXI_DISTANCE * 0.022 / 5) * 5;
-const TAXI_TIMER = Math.round(TAXI_DISTANCE / 2.5) + 240;
+const TAXI_TIMER = Math.round(TAXI_DISTANCE / 3.5) + 240;
 const taxiTimer = completed => Math.round(TAXI_TIMER * Math.max(0.65, 1 - 0.05 * completed));
 const STARTED_AT = Date.UTC(2026, 10, 25, 12);
 const NOW = STARTED_AT + SHIFT_MINUTES * 60_000 + 5000;

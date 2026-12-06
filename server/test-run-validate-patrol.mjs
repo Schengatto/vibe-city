@@ -21,7 +21,7 @@ const { challengeById, currentChallengeIds } = loadPureScript('challenges/challe
 
 const DAY_MS = 86_400_000;
 const PATROL_PAY = 45;
-const distanceTimer = (distance, timerScale) => Math.round((Math.round(distance / 2.2) + 840) * timerScale);
+const distanceTimer = (distance, timerScale) => Math.round((Math.round(distance / 3.1) + 840) * timerScale);
 const getawayTimer = timerScale => Math.round(2700 * timerScale);
 const SHIFT_RUN = { job: 'patrol', roomCode: 'PSHIFT', mutators: [] };
 

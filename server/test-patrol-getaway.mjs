@@ -37,7 +37,7 @@ console.log('1) getaway levels get the 45 s bonus window');
 const windows = run(`(() => {
   const getawayLevel = startLevel(2), getawayTotal = getawayLevel.timer0, hasCar = !!getawayLevel.getaway;
   const footLevel = startLevel(0);
-  return { hasCar, getawayTotal, footTotal: footLevel.timer0, footFormula: Math.round((Math.round(footLevel.legDistance / 2.2) + 840) * TUNING.jobTimerScale),
+  return { hasCar, getawayTotal, footTotal: footLevel.timer0, footFormula: Math.round((Math.round(footLevel.legDistance / 3.1) + 840) * TUNING.jobTimerScale),
            window: Math.round(2700 * TUNING.jobTimerScale) };
 })()`);
 ok(windows.hasCar && windows.getawayTotal === windows.window, `a getaway level gets timerTotal = 45 s scaled (${windows.getawayTotal})`);
