@@ -1,4 +1,4 @@
-const JOB_TRAVEL_PX_PER_FRAME = { taxi: 3.5, pizza: 3.6, ambulance: 3.5, patrol: 3.1, fire: 3.1 };
+const JOB_TRAVEL_PX_PER_FRAME = { taxi: 3.3, pizza: 3.4, ambulance: 3.3, patrol: 2.9, fire: 2.9 };
 const JOB_TIMER_STEP = 0.05;
 const JOB_TIMER_FLOOR = 0.65;
 const FIRE_HP_STEP = 0.12;

@@ -65,7 +65,7 @@ export function createTaxiBot(client) {
     if (reverse > 0) { reverse--; setKeys(new Set(['KeyS', turn > 0 ? 'KeyA' : 'KeyD'])); return; }
     stuck = Math.abs(car.speed) < 0.3 && !(waypoint.final && distance < 60) ? stuck + 1 : 0;
     if (stuck > 90) { stuck = 0; reverse = 40; targetKey = ''; return; }
-    const limit = waypoint.final ? Math.min(8, distance / 40) : (Math.abs(turn) > 0.6 ? 2.5 : 8);
+    const limit = waypoint.final ? Math.min(7.5, distance / 40) : (Math.abs(turn) > 0.6 ? 2.5 : 7.5);
     const wanted = new Set();
     if (turn > 0.08) wanted.add('KeyD');
     if (turn < -0.08) wanted.add('KeyA');

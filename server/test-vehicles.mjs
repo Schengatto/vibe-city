@@ -14,9 +14,9 @@ function loadSim(code = 'PVEH01') {
 const { run } = loadSim();
 
 const EXPECTED_PHYSICS = {
-  makeBus:    { livery: 'bus',    w: 88, h: 28, colH: 15, mass: 3.6, accel: 0.045, top: 7.6, maxSpeed: 2.2, gears: 5, hornKind: 'truck', hornF: 150 },
-  makeLorry:  { livery: 'lorry',  w: 76, h: 28, colH: 15, mass: 3.0, accel: 0.055, top: 8.1, maxSpeed: 2.4, gears: 5, hornKind: 'truck', hornF: 175 },
-  makeSpider: { livery: 'spider', w: 42, h: 22, colH: 12, mass: 0.8, accel: 0.22, top: 13.5, maxSpeed: 4.0, gears: 5, hornKind: 'car',   hornF: 420 },
+  makeBus:    { livery: 'bus',    w: 88, h: 28, colH: 15, mass: 3.6, accel: 0.045, top: 5.7, maxSpeed: 2.2, gears: 5, hornKind: 'truck', hornF: 150 },
+  makeLorry:  { livery: 'lorry',  w: 76, h: 28, colH: 15, mass: 3.0, accel: 0.055, top: 6.1, maxSpeed: 2.4, gears: 5, hornKind: 'truck', hornF: 175 },
+  makeSpider: { livery: 'spider', w: 42, h: 22, colH: 12, mass: 0.8, accel: 0.22, top: 10.1, maxSpeed: 4.0, gears: 5, hornKind: 'car',   hornF: 420 },
 };
 for (const [factory, expected] of Object.entries(EXPECTED_PHYSICS)) {
   const car = run(`${factory}(makeCar(0, 0, 'traffic'))`);
