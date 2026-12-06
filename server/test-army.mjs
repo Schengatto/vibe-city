@@ -70,7 +70,29 @@ for (let i = 0; i < 300; i++) {
 ok(spawnedInside === 0, 'i punti di spawn a piedi escludono la base (' + spawnedInside + ')');
 
 
-console.log('5) base on an island inside the city, reachable only over the bridge');
+console.log('5) multiplayer: the army hunts only the intruder');
+const mpSim = createRoomSim('ARMY02');
+const mpBase = mpSim._landmarks().find(l => l.type === 'army');
+const intruder = mpSim._player(mpSim.addPlayer('Intruder', 0));
+const bystander = mpSim._player(mpSim.addPlayer('Bystander', 1));
+const outward = Math.atan2(mpBase.door.y - mpBase.cy, mpBase.door.x - mpBase.cx);
+intruder.x = mpBase.cx; intruder.y = mpBase.cy; intruder.spawnProtT = 100000;
+bystander.x = mpBase.cx + Math.cos(outward) * 900; bystander.y = mpBase.cy + Math.sin(outward) * 900;
+mpSim.tick();
+ok(intruder.armyHostileT > 0 && !(bystander.armyHostileT > 0), 'only the intruder is marked hostile');
+const decoy = mpSim._peds().find(p => p.role === 'soldier');
+decoy.guard = false; decoy.x = bystander.x + 120; decoy.y = bystander.y;
+const startGap = Math.hypot(decoy.x - intruder.x, decoy.y - intruder.y);
+for (let f = 0; f < 240; f++) { bystander.spawnProtT = 0; mpSim.tick(); }
+ok(bystander.health === 100 && !(bystander.downT > 0), 'the bystander next to a soldier is not shot (health ' + bystander.health + ')');
+ok(Math.hypot(decoy.x - intruder.x, decoy.y - intruder.y) < startGap, 'the soldier heads for the intruder, not the nearer bystander');
+const jeeps = mpSim._cars().filter(c => c.role === 'armycar');
+ok(jeeps.length > 0 && jeeps.length <= 2, 'army jeeps are sized for one hostile player, not the whole room (' + jeeps.length + ')');
+bystander.x = mpBase.cx; bystander.y = mpBase.cy;
+mpSim.tick();
+ok(bystander.armyHostileT > 0, 'a second player entering the base is marked too');
+
+console.log('6) base on an island inside the city, reachable only over the bridge');
 const ISLAND_BANKS = 5;
 const armyOf = roomSim => roomSim._landmarks().find(l => l.type === 'army');
 function ringTiles(base, distance) {

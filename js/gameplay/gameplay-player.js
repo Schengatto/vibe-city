@@ -156,7 +156,7 @@ function punchPed(p, w) {
     addScore(pedScore(p), p.x, p.y);
     gameEvents.emit('kill', { victimKind: victimKindOf(p) });
     if (p.role === 'cop') commitCrime(1.2, 'crime.punchCop');
-    else if (p.role === 'soldier') armyAlertT = ARMY_ALERT_T;
+    else if (p.role === 'soldier') markArmyHostile(player);
     else if (p.role !== 'robber') { cash += 3; commitCrime(0.6, 'crime.punchPed'); }
     return;
   }
@@ -165,5 +165,5 @@ function punchPed(p, w) {
   p.speed = 2.4; p.panic = 60; p.thinkCd = 20;
   pedSay(p, SAY_PANIC, '#c22822', true);
   if (p.role === 'cop') commitCrime(0.6, 'crime.hitCop');
-  else if (p.role === 'soldier') armyAlertT = ARMY_ALERT_T;
+  else if (p.role === 'soldier') markArmyHostile(player);
 }

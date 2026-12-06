@@ -1,4 +1,9 @@
 let careerPanelSwatches = [];
+let careerPanelSwatchHint = null;
+
+function careerPanelShowSwatchHint(label) {
+  if (careerPanelSwatchHint) careerPanelSwatchHint.textContent = label;
+}
 
 function careerPanelSwatchLabel(entry) {
   const item = lookRewardName(entry.reward);
@@ -31,7 +36,11 @@ function careerPanelSwatchNode(entry, selectedShirt) {
   node.setAttribute('aria-label', label);
   if (!entry.unlocked) node.setAttribute('aria-disabled', 'true');
   careerPanelSwatchState(node, entry, selectedShirt);
-  node.onclick = () => careerPanelPickShirt(entry);
+  node.onfocus = () => careerPanelShowSwatchHint(label);
+  node.onclick = () => {
+    careerPanelShowSwatchHint(label);
+    careerPanelPickShirt(entry);
+  };
   careerPanelSwatches.push({ node, entry });
   return node;
 }
@@ -40,6 +49,14 @@ function careerPanelTitleOption(value, text, selected) {
   const option = careerPanelNode('option', '', text);
   option.value = value;
   option.selected = selected;
+  return option;
+}
+
+function careerPanelTitleEntryOption(entry) {
+  const item = lookRewardName(entry.reward);
+  if (entry.unlocked) return careerPanelTitleOption(entry.name, item, entry.selected);
+  const option = careerPanelTitleOption(entry.name, t('career.titleLocked', { item, condition: lookUnlockText(entry.reward) }), false);
+  option.disabled = true;
   return option;
 }
 
@@ -53,7 +70,7 @@ function careerPanelTitleRow(wardrobe, look) {
   select.id = 'careerTitleSelect';
   select.setAttribute('aria-label', t('career.titleLabel'));
   select.append(careerPanelTitleOption('', t('career.noTitle'), look.title === null));
-  for (const entry of wardrobe.titles) select.append(careerPanelTitleOption(entry.name, lookRewardName(entry.reward), entry.selected));
+  select.append(...wardrobe.titles.map(careerPanelTitleEntryOption));
   select.value = look.title || '';
   select.onchange = () => careerPanelPickTitle(select);
   const row = careerPanelNode('div', 'cp-row');
@@ -72,6 +89,12 @@ function careerPanelShirtRow(wardrobe, look) {
   return row;
 }
 
+function careerPanelSwatchHintNode() {
+  careerPanelSwatchHint = careerPanelNode('p', 'cp-swatch-hint', '');
+  careerPanelSwatchHint.setAttribute('aria-live', 'polite');
+  return careerPanelSwatchHint;
+}
+
 function careerPanelWardrobeNodes(wardrobe, look) {
-  return [careerPanelShirtRow(wardrobe, look), careerPanelTitleRow(wardrobe, look)];
+  return [careerPanelShirtRow(wardrobe, look), careerPanelSwatchHintNode(), careerPanelTitleRow(wardrobe, look)];
 }

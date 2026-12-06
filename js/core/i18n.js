@@ -175,6 +175,8 @@ const STR = {
     'big.dead': 'Ti hanno ucciso',
     'big.busted': 'Arrestato',
 
+    'rotate.notice': 'Ruota il telefono in verticale per giocare',
+
     // ---- Pause ----
     'pause.title': '⏸ Pausa',
     'pause.resume': '▶ Riprendi',
@@ -354,6 +356,8 @@ const STR = {
     'career.wardrobe': 'Guardaroba',
     'career.shirts': 'Maglie',
     'career.shirtLocked': '{item} bloccata: {condition}',
+    'career.titleLocked': '{item} (bloccato: {condition})',
+    'career.dotNew': 'Novità nella Carriera',
     'career.titleLabel': 'Titolo',
     'career.noTitle': 'Nessun titolo',
     'race.menu': 'Gare',
@@ -1286,6 +1290,8 @@ const STR = {
     'big.dead': 'You were killed',
     'big.busted': 'Busted',
 
+    'rotate.notice': 'Turn your phone upright to play',
+
     'pause.title': '⏸ Paused',
     'pause.resume': '▶ Resume',
     'pause.save': '💾 Save game',
@@ -1464,6 +1470,8 @@ const STR = {
     'career.wardrobe': 'Wardrobe',
     'career.shirts': 'Shirts',
     'career.shirtLocked': '{item} locked: {condition}',
+    'career.titleLocked': '{item} (locked: {condition})',
+    'career.dotNew': 'New career progress',
     'career.titleLabel': 'Title',
     'career.noTitle': 'No title',
     'race.menu': 'Races',

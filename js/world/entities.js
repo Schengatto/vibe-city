@@ -168,7 +168,7 @@ const WEAPONS = [
 // Weapon name in the current language (weapons are identified by `k`, see js/core/i18n.js).
 function wName(w) { return t('weapon.' + w.k); }
 const VEST_CRATE = -1, VEST_PRICE = 60, ARMOR_MAX = 100, SPAWN_PROTECTION_FRAMES = 300;
-const CRATE_TARGET = 10, CRATE_RESPAWN_FRAMES = 300, CRATE_PICKUP_RADIUS = 22;
+const CRATE_TILES_PER_CRATE = 850, CRATE_RESPAWN_FRAMES = 120, CRATE_PICKUP_RADIUS = 22, CRATE_CAR_PICKUP_RADIUS = 30;
 const CRATE_LOOT = [[1, 30], [2, 20], [3, 15], [VEST_CRATE, 20], [4, 8], [5, 5], [6, 2]];
 const CRATE_LOOT_TOTAL = CRATE_LOOT.reduce((sum, [, weight]) => sum + weight, 0);
 

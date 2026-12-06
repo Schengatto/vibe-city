@@ -63,8 +63,9 @@ function managePopulation() {
   if (coins.length < wantCoins && frame % 40 === 0) { const centre = spawnCentre(); spawnCoinNear(centre.x, centre.y, inMin, inMax); }
   if (coins.length < wantCoins && frame % 120 === 0) { const centre = spawnCentre(); spawnAlleyCoin(centre.x, centre.y, inMax); }
   if (armyAlertT > 0) {
-    if (nSoldier < 3 * nP && frame % 40 === 0) { const centre = spawnCentre(); const p = randomWalkNear(centre.x, centre.y, inMin, inMax); if (p) peds.push(makeSoldier(p.x, p.y)); }
-    if (nArmy < 2 * nP && frame % 60 === 0) { const centre = spawnCentre(); const p = randomRoadNear(centre.x, centre.y, inMin, inMax); if (p) cars.push(makeArmyCar(p.x, p.y)); }
+    const nHostile = countArmyHostile();
+    if (nSoldier < 3 * nHostile && frame % 40 === 0) { const centre = spawnCentre(armySpawnFocus()); const p = randomWalkNear(centre.x, centre.y, inMin, inMax); if (p) peds.push(makeSoldier(p.x, p.y)); }
+    if (nArmy < 2 * nHostile && frame % 60 === 0) { const centre = spawnCentre(armySpawnFocus()); const p = randomRoadNear(centre.x, centre.y, inMin, inMax); if (p) cars.push(makeArmyCar(p.x, p.y)); }
   }
   const wantCops = Math.floor(Math.ceil(wanted * nP * TUNING.copsPerStar) * survivalFactor('copMul'));
   const wantCopCars = Math.floor(Math.ceil(Math.max(0, wanted - 1) * nP * TUNING.copsPerStar) * survivalFactor('copMul'));

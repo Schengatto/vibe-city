@@ -113,11 +113,7 @@ function simEnterExit(pl) {
   if (best.role === 'traffic' || best.role === 'police' || best.role === 'armycar') { player = pl; tossDriver(best); }
   pl.car = best; best.driver = 'player'; best.owner = pl.id;
   if (best.role === 'traffic' || best.role === 'parked') best.role = 'player';
-  if (best.isTank) {                     // stealing a tank sets the army off
-    let lm = null, bdl = Infinity;
-    for (const l of landmarks) if (l.type === 'army') { const d = dist(l.cx, l.cy, pl.x, pl.y); if (d < bdl) { bdl = d; lm = l; } }
-    if (lm) { player = pl; triggerArmyAlert(lm); }
-  }
+  if (isMilitaryVehicle(best)) { player = pl; triggerArmyAlert(nearestArmyBase(), pl); }
 }
 function simHorn(pl) {
   const c = pl.car; if (!c) return;

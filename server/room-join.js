@@ -14,16 +14,22 @@ const { sendQueued, enqueue, pumpQueue } = require('./room-queue');
 const { createRoom } = require('./room-create');
 const { roomArenaFields, arenaIdField } = require('./room-arena');
 
+function shirtTaken(room, shirt, exceptId) {
+  return [...room.players.values()].some(other => other.id !== exceptId && other.shirtIdx === shirt);
+}
 function preferredShirtIfFree(room, preferred, exceptId) {
   if (preferred === null) return null;
-  const taken = [...room.players.values()].some(other => other.id !== exceptId && other.shirtIdx === preferred);
-  return taken ? null : preferred;
+  return shirtTaken(room, preferred, exceptId) ? null : preferred;
+}
+function firstFreeShirt(room, joinOrderSlot, exceptId) {
+  const scanOrder = Array.from({ length: SHIRTS }, (_, step) => (joinOrderSlot + step) % SHIRTS);
+  return scanOrder.find(shirt => !shirtTaken(room, shirt, exceptId)) ?? joinOrderSlot;
 }
 function addPlayer(ws, room, hello) {
   const n = ++room.idSeq;
   const id = 'p' + n;
   const look = clampLook(hello.look);
-  const shirtIdx = preferredShirtIfFree(room, look.shirt, id) ?? (n - 1) % SHIRTS;
+  const shirtIdx = preferredShirtIfFree(room, look.shirt, id) ?? firstFreeShirt(room, (n - 1) % SHIRTS, id);
   const p = {
     id, name: normalizedPlayerName(hello), shirtIdx, title: look.title,
     token: crypto.randomUUID(), ws: null, gone: false, dropTimer: null,

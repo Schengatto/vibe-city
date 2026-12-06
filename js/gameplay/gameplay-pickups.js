@@ -38,15 +38,23 @@ function openCrate(pl, kind) {
   pushEvent(pl, 'crate.weapon', { icon: WEAPONS[kind].icon });
   return true;
 }
+function crateTarget() {
+  return Math.round(MAP_W * MAP_H / CRATE_TILES_PER_CRATE);
+}
+function canReachCrate(pl, crate) {
+  const reach = pl.car ? CRATE_CAR_PICKUP_RADIUS : CRATE_PICKUP_RADIUS;
+  return !(pl.downT > 0) && dist(pl.x, pl.y, crate.x, crate.y) < reach;
+}
 function updateCrates() {
   if (!MP) return;
-  if (!cratesSeeded) { cratesSeeded = true; for (let i = 0; i < CRATE_TARGET; i++) spawnCrate(); }
-  else if (crates.length >= CRATE_TARGET) crateSpawnCd = CRATE_RESPAWN_FRAMES;
+  const target = crateTarget();
+  if (!cratesSeeded) { cratesSeeded = true; for (let i = 0; i < target; i++) spawnCrate(); }
+  else if (crates.length >= target) crateSpawnCd = CRATE_RESPAWN_FRAMES;
   else if (--crateSpawnCd <= 0) { spawnCrate(); crateSpawnCd = CRATE_RESPAWN_FRAMES; }
   for (let i = crates.length - 1; i >= 0; i--) {
     const crate = crates[i];
     for (const q of MP) {
-      if (q.downT > 0 || q.car || dist(q.x, q.y, crate.x, crate.y) >= CRATE_PICKUP_RADIUS) continue;
+      if (!canReachCrate(q, crate)) continue;
       if (openCrate(q, crate.k)) { crates.splice(i, 1); break; }
     }
   }

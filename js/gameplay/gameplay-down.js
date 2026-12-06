@@ -19,9 +19,8 @@ function startDown(kind) {
   if (wantedBefore !== 0) gameEvents.emit('wanted:change', { from: wantedBefore, to: 0 });
   for (let i = peds.length - 1; i >= 0; i--) if (peds[i].role === 'cop') peds.splice(i, 1);
   for (const c of cars) if (c.role === 'police') c.role = 'parked';
-  armyAlertT = 0;
-  for (let i = peds.length - 1; i >= 0; i--) if (peds[i].role === 'soldier') peds.splice(i, 1);
-  for (const c of cars) if (c.role === 'armycar') c.role = 'parked';
+  clearArmyHostility(player);
+  if (armyAlertT === 0) standDownArmy();
   if (player.car) { const c = player.car; c.driver = null; c.speed = 0; c.role = 'parked'; c.edge = null; netAbandonCar(c); player.car = null; engineGain(0); }
   cancelTaxi(null, 'down');
   cancelPizza(null, 'down');

@@ -7,8 +7,11 @@ function updateStars() {
   $('#wantedLabel').classList.toggle('hidden', wanted === 0);
   document.body.classList.toggle('wanted', wanted > 0);
 }
+const LOW_HEALTH_BLINK_BELOW = 25;
 function updateHealth() {
   const b = $('#healthBar'); if (b) b.style.width = clamp(player.health, 0, 100) + '%';
+  const healthBox = $('#health');
+  if (healthBox) healthBox.classList.toggle('low', player.health < LOW_HEALTH_BLINK_BELOW);
   const armorBox = $('#armor'), armorBar = $('#armorBar');
   if (!armorBox || !armorBar) return;
   const armor = player.armor || 0;

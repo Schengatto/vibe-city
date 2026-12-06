@@ -36,8 +36,14 @@ function renderCareerDot() {
   const visible = careerDotVisible(careerPanelSeenLoad(), careerPanelProgress());
   for (const id of ['menuRank', 'profileBtn']) {
     const card = $('#' + id);
-    if (card) card.classList.toggle('has-dot', visible);
+    if (card) careerDotApply(card, visible);
   }
+}
+
+function careerDotApply(card, visible) {
+  card.classList.toggle('has-dot', visible);
+  if (visible) card.setAttribute('aria-description', t('career.dotNew'));
+  else card.removeAttribute('aria-description');
 }
 
 careerRecordListeners.push(renderCareerDot);
