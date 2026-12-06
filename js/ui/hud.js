@@ -175,9 +175,9 @@ function applyWeaponPickerOpen(isOpen) {
 }
 
 function updateWeaponButton() {
-  const weapon = WEAPONS[player.weaponIdx];
-  setDockText('btnWeaponIcon', weapon.icon);
-  setDockHidden('btnWeaponBadge', !!weapon.melee);
+  setDockText('btnWeaponIcon', WEAPONS[player.weaponIdx].icon);
+  setDockText('btnWeaponBadge', String(player.ammo[player.weaponIdx] | 0));
+  setDockHidden('btnWeaponBadge', !!WEAPONS[player.weaponIdx].melee);
 }
 
 function toggleWeaponPicker() {

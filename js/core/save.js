@@ -36,7 +36,7 @@ function captureSave() {
     mutators: activeMutatorIds.slice(),
     player: {
       x: player.x, y: player.y, health: player.health,
-      weaponIdx: player.weaponIdx, owned: player.owned.slice(),
+      weaponIdx: player.weaponIdx, owned: player.owned.slice(), ammo: player.ammo.slice(),
       shirt: player.shirt, skin: player.skin, hair: player.hair,
       score: player.score, kills: player.kills, deaths: player.deaths,
     },
@@ -68,6 +68,7 @@ function applySave(s) {
   player.weaponIdx = clamp(p.weaponIdx | 0, 0, WEAPONS.length - 1);
   // Free weapons stay unlocked even if the save predates them.
   player.owned = WEAPONS.map((w, i) => !w.price || !!(p.owned && p.owned[i]));
+  player.ammo = loadoutAmmo(player.owned, p.ammo);
   if (p.shirt) player.shirt = p.shirt;
   if (p.skin)  player.skin  = p.skin;
   if (p.hair)  player.hair  = p.hair;

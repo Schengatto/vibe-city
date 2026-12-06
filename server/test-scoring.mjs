@@ -10,7 +10,7 @@ const ok = (cond, msg) => { if (cond) { pass++; console.log('  OK ', msg); } els
 // Downs `vic` with `att`'s pistol (keeps them adjacent and fires until they drop).
 function pistolKill(sim, att, vic) {
   const pa = sim._player(att), pv = sim._player(vic);
-  pa.owned[1] = true; pa.weaponIdx = 1;
+  pa.owned[1] = true; pa.ammo[1] = 36; pa.weaponIdx = 1;
   pv.health = 6; pv.downT = 0;                 // ready to drop
   for (let i = 0; i < 40; i++) {
     pv.x = pa.x + 22; pv.y = pa.y;             // stay in range
@@ -26,7 +26,7 @@ console.log('1) il lanciarazzi stende un giocatore a piedi e accredita l\'uccisi
   const sim = createRoomSim('ROCKET1');
   const X = sim.addPlayer('Rocketman', 0), Y = sim.addPlayer('Bersaglio', 1);
   const px = sim._player(X), py = sim._player(Y);
-  px.owned[6] = true; px.weaponIdx = 6;         // 6 = rocket launcher (see WEAPONS)
+  px.owned[6] = true; px.ammo[6] = 4; px.weaponIdx = 6;         // 6 = rocket launcher (see WEAPONS)
   py.x = px.x + 40; py.y = px.y; py.health = 100;
   let killed = false;
   for (let i = 0; i < 30 && !killed; i++) {
@@ -84,7 +84,7 @@ console.log('4) il livello RICERCATO è PER-GIOCATORE (crimine di uno ≠ stelle
   const sim = createRoomSim('WANTED1');
   const X = sim.addPlayer('Bandito', 0), Y = sim.addPlayer('Innocente', 1);
   const px = sim._player(X), py = sim._player(Y);
-  px.owned[1] = true; px.weaponIdx = 1;            // pistol
+  px.owned[1] = true; px.ammo[1] = 36; px.weaponIdx = 1;            // pistol
   // Y stays well away and does nothing.
   py.x = px.x + 4000; py.y = px.y + 4000;
   // X shoots a passer-by placed in front of them (aim = 0 → towards +x).

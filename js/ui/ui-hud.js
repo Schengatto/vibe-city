@@ -36,7 +36,7 @@ function updateWeapon() {
   updateWeaponButton();
   const el = $('#weapon'); if (!el) return;
   const w = WEAPONS[player.weaponIdx];
-  el.textContent = w.melee ? `${w.icon} ${wName(w)}` : `${w.icon} ${wName(w)} · ∞`;
+  el.textContent = w.melee ? `${w.icon} ${wName(w)}` : `${w.icon} ${wName(w)} · ${player.ammo[player.weaponIdx] | 0}`;
 }
 function updateGear() {
   const el = $('#gear'); if (!el) return;

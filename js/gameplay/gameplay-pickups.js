@@ -34,7 +34,7 @@ function openCrate(pl, kind) {
     return true;
   }
   if (pl.owned[kind]) return false;
-  pl.owned[kind] = true; pl.weaponIdx = kind;
+  pl.owned[kind] = true; pl.weaponIdx = kind; grantWeaponAmmo(pl, kind);
   pushEvent(pl, 'crate.weapon', { icon: WEAPONS[kind].icon });
   return true;
 }

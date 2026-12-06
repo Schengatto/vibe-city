@@ -29,6 +29,7 @@ function nearestPatrolTarget() {
 function grantPistol() {
   if (peaceMode()) return;
   player.owned[PISTOL_WEAPON_INDEX] = true;
+  grantWeaponAmmo(player, PISTOL_WEAPON_INDEX);
   if (player.weaponIdx !== 0) return;
   player.weaponIdx = PISTOL_WEAPON_INDEX;
   updateWeapon();

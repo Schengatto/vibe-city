@@ -12,12 +12,14 @@ Object.assign(original, {
   streak: 2, bounty: 150, weaponIdx: 2, wanted: 3, wantedHeat: 3.4,
 });
 original.owned[2] = true;
+original.ammo[2] = 17;
 
 console.log('exportPlayers');
 const rows = simA.exportPlayers();
 ok(rows.length === 1 && rows[0].id === 'p1' && rows[0].name === 'Alice' && rows[0].shirtIdx === 2, 'row carries identity');
 ok(JSON.stringify(rows) === JSON.stringify(JSON.parse(JSON.stringify(rows))), 'rows are JSON-serialisable plain objects');
 ok(rows[0].own !== original.owned && rows[0].own[2] === true, 'own is a copy');
+ok(rows[0].am !== original.ammo && rows[0].am[2] === 17, 'am is a copy');
 
 console.log('restorePlayer');
 const simB = createRoomSim('RESTO1');
@@ -31,6 +33,7 @@ ok(stateB.x === stateA.x && stateB.y === stateA.y && stateB.hp === stateA.hp
 const restored = simB._player('p1');
 ok(restored.car === null, 'restored on foot');
 ok(restored.weaponIdx === 2 && restored.owned[2] === true && restored.streak === 2 && restored.wantedHeat === 3.4, 'weapon, owned, streak and heat restored');
+ok(restored.ammo[2] === 17 && restored.ammo[1] === 0, 'ammo restored for owned weapons only');
 ok(restored.shirtIdx === 2 && restored.name === 'Alice', 'name and shirt restored');
 
 simB.restorePlayer('p2', 'Bob', 0, { cash: 5 });

@@ -806,6 +806,7 @@ const STR = {
     'crate.weapon': '📦 Trovata nella cassa: {icon}',
     'crate.vest': '📦 Trovato nella cassa: 🦺 giubbotto antiproiettile',
     'loadout.lost': '🎒 Hai perso armi e giubbotto',
+    'ammo.empty': '{icon} Munizioni finite: torni ai pugni',
     'spawn.protected': '🛡️ Protetto per 5 secondi',
 
     // ---- Map labels ----
@@ -1921,6 +1922,7 @@ const STR = {
     'crate.weapon': '📦 Found in the crate: {icon}',
     'crate.vest': '📦 Found in the crate: 🦺 bulletproof vest',
     'loadout.lost': '🎒 You lost your weapons and vest',
+    'ammo.empty': '{icon} Out of ammo: back to your fists',
     'spawn.protected': '🛡️ Protected for 5 seconds',
 
     'lm.hospital': '✚ HOSPITAL',
