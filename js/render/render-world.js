@@ -1,4 +1,4 @@
-const WORLD_CHUNK = 1024;
+const WORLD_CHUNK = 512;
 const WORLD_CHUNKS_X = Math.ceil(WORLD_W / WORLD_CHUNK);
 const WORLD_CHUNKS_Y = Math.ceil(WORLD_H / WORLD_CHUNK);
 const worldChunks = new Map();
@@ -31,7 +31,11 @@ function drawWorld() {
       if (cx < 0 || cy < 0 || cx >= WORLD_CHUNKS_X || cy >= WORLD_CHUNKS_Y) continue;
       if (!worldChunks.has(cx + ',' + cy)) { worldChunkAt(cx, cy); break prefetch; }
     }
-  if (worldChunks.size > 24) for (const key of [...worldChunks.keys()]) {
+  evictFarWorldChunks(cx0, cy0, cx1, cy1);
+}
+function evictFarWorldChunks(cx0, cy0, cx1, cy1) {
+  if (worldChunks.size <= (cx1 - cx0 + 3) * (cy1 - cy0 + 3)) return;
+  for (const key of [...worldChunks.keys()]) {
     const i = key.indexOf(','), kx = +key.slice(0, i), ky = +key.slice(i + 1);
     if (kx < cx0 - 1 || kx > cx1 + 1 || ky < cy0 - 1 || ky > cy1 + 1) worldChunks.delete(key);
   }
