@@ -1,3 +1,5 @@
+const BIKE_RIDER_ROLES = ['player', 'traffic', 'police'];
+function bikeHasRider(c) { return c.driver === 'player' || BIKE_RIDER_ROLES.includes(c.role); }
 function drawBike(c) {
   const x = c.x - camX, y = c.y - camY;
   drawVehicleShadow(x - 1, y - 1, c.angle, c.w / 2 - 3, 4, 4);
@@ -18,7 +20,7 @@ function drawBike(c) {
     ctx.fillStyle = '#ffe9a0';
     ctx.beginPath(); ctx.moveTo(-hw + 3.5, 3); ctx.lineTo(-hw + 9.5, 3); ctx.lineTo(-hw + 6.5, -3.5); ctx.closePath(); ctx.fill();
   }
-  if (c.driver === 'player' || c.role === 'traffic' || c.role === 'police') {
+  if (bikeHasRider(c)) {
     ctx.fillStyle = c.driver === 'player' ? playerOutfit(player).shirt : c.riderShirt; ctx.beginPath(); ctx.arc(-3, 0, 5.5, 0, TAU); ctx.fill();
     ctx.fillStyle = c.helmet; ctx.beginPath(); ctx.arc(0.5, 0, 4.2, 0, TAU); ctx.fill();
     ctx.fillStyle = 'rgba(150,210,255,.85)'; ctx.fillRect(3, -2.5, 2.5, 5);

@@ -256,7 +256,9 @@ function createPredictionContext() {
   const context = vm.createContext(sandbox);
   const source = readNetSource();
   const names = ['NET_PREDICTED_SHOT_TTL_MS', 'netPredictedShotPush', 'netPredictedShotConsume', ...PREDICTION_NAMES];
-  const declarations = names.map(name => extractTopLevel(source, name)).join('\n');
+  const drivingSource = readSource('gameplay/gameplay-driving.js');
+  const riderRules = ['BIKE_GUN_KEYS', 'riderCanShoot'].map(name => extractTopLevel(drivingSource, name));
+  const declarations = [...riderRules, ...names.map(name => extractTopLevel(source, name))].join('\n');
   vm.runInContext(declarations + '\n;globalThis.api = { ' + names.join(', ') + ' };', context);
   return { api: context.api, sandbox, net, calls };
 }
@@ -355,12 +357,22 @@ function testPredictFire() {
   smg.api.netPredictFire();
   ok(smg.net.predBullets.length === 1 && smg.calls.smg === 1, 'automatic weapon fires while held');
 
+  for (const [weaponIdx, name] of [[1, 'pistol'], [2, 'smg']]) {
+    const riding = createPredictionContext();
+    riding.sandbox.player.car = { isBike: true };
+    riding.sandbox.player.weaponIdx = weaponIdx;
+    riding.sandbox.mClicked = true; riding.sandbox.mDownL = true;
+    riding.api.netPredictFire();
+    ok(riding.net.predBullets.length === 1 && riding.calls.muzzle.length === 1, name + ' fire is predicted while riding a bike');
+  }
+
   const blockers = {
     'melee weapon': context => { context.player.weaponIdx = 0; },
     'rocket launcher': context => { context.player.weaponIdx = 4; },
     'grenade': context => { context.player.weaponIdx = 5; },
     'down': context => { context.downT = 30; },
     'in a car': context => { context.player.car = {}; },
+    'shotgun on a bike': context => { context.player.car = { isBike: true }; context.player.weaponIdx = 3; },
     'peace mode': context => { context.peaceMode = () => true; },
     'not authoritative': (context, net) => { net.authoritative = false; },
     'cooldown running': context => { context.player.shootCd = 3; },

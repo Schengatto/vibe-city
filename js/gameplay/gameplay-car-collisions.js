@@ -77,6 +77,7 @@ function resolveCarCollisions() {
             if (other.role !== 'parked') damageCar(other, Math.min(16, 2 + imp * 2.2), other === b ? datan2(ny, nx) : datan2(-ny, -nx));
           }
         }
+        crashBikeRider(a, imp); crashBikeRider(b, imp);
       }
     }
   }
@@ -106,6 +107,8 @@ function resolveRemoteCarCollisions() {
         shake(Math.min(8, 2 + imp * 0.8), Math.min(9, 3 + imp * 0.7)); sfx.crash();
         damageCar(a, Math.min(16, 2 + imp * 2.2), datan2(-ny, -nx));
       }
+      crashBikeRider(a, imp);
+      if (player.car !== a) return;
     }
   }
   player.x = a.x; player.y = a.y;

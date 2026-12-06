@@ -921,6 +921,7 @@ const STR = {
     'veh.bikeKb': '🏍️ Sei salito in moto — WASD guida, E scendi',
     'veh.carKb': '🚗 Sei salito in auto — WASD guida, E scendi',
     'veh.burning': '🔥 La macchina è in fiamme! Scendi prima che esploda!',
+    'veh.bikeFall': '🏍️ Sei caduto dalla moto!',
     'veh.sirenOn': '🚨 Sirena accesa',
     'veh.sirenOff': '🔇 Sirena spenta',
 
@@ -2028,6 +2029,7 @@ const STR = {
     'veh.bikeKb': '🏍️ You got on a bike — WASD to ride, E to get off',
     'veh.carKb': '🚗 You got into a car — WASD to drive, E to get out',
     'veh.burning': '🔥 The car is on fire! Get out before it blows up!',
+    'veh.bikeFall': '🏍️ You fell off the bike!',
     'veh.sirenOn': '🚨 Siren on',
     'veh.sirenOff': '🔇 Siren off',
 
