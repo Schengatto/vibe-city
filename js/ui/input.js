@@ -185,7 +185,7 @@ function toggleCar() {
     else if (best.wasPolice && !netActive()) toast(t('patrol.enter'));
     else if (best.isTank) { toast(t(usingTouch ? 'veh.tankTouch' : 'veh.tankKb'));
                             triggerArmyAlert(nearestArmyBase()); }   // stealing a tank does not go unnoticed
-    else if (best.livery === 'army') toast(t('veh.jeep'));
+    else if (best.livery === 'army') { toast(t('veh.jeep')); triggerArmyAlert(nearestArmyBase()); }
     else if (usingTouch) toast(t(best.isBike ? 'veh.bikeTouch' : 'veh.carTouch'));
     else toast(t(best.isBike ? 'veh.bikeKb' : 'veh.carKb'));
     armMissionForCar();                            // the first job arrives right away (if missions are on)

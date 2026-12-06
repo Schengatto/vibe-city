@@ -13,7 +13,7 @@ function updateBullets() {
           asPlayer(b.owner || player, () => addScore(pedScore(p), p.x, p.y));
           gameEvents.emit('kill', { victimKind: victimKindOf(p) });
           if (p.role === 'cop') asPlayer(b.owner || player, () => commitCrime(1.2, 'crime.shootCop'));
-          else if (p.role === 'soldier') armyAlertT = ARMY_ALERT_T;
+          else if (p.role === 'soldier') markArmyHostile(b.owner || player);
           else if (p.role !== 'robber') asPlayer(b.owner || player, () => { cash += 3; commitCrime(0.6, 'crime.shootPed'); });
           hit = true; break;
         }
