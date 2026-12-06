@@ -89,7 +89,12 @@ try {
   ok(hostileJoin && hostileJoin.title === null, 'hostile title is relayed as null');
   const stringLook = await joinAs(code, { name: 'Str', look: 'jobs' });
   const stringJoin = await waitFor(() => joinsOf(host, stringLook.joined.id)[0]);
-  ok(stringJoin && stringJoin.title === null && stringLook.joined.shirtIdx === 5, 'non-object look is ignored');
+  ok(stringJoin && stringJoin.title === null, 'non-object look is ignored');
+
+  console.log('fallback_shirt_unique');
+  ok(stringLook.joined.shirtIdx === 6, 'join-order slot 5 held by Guest moves the fallback to the next free slot');
+  const unique = await joinAs(code, { name: 'Uniq', look: { shirt: 6 } });
+  ok(unique.joined && unique.joined.shirtIdx === 7, 'join-order slot 6 now held by Str also moves on to slot 7');
 
   console.log('rejoin_refreshes_look');
   guest.ws.close();

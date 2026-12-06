@@ -33,6 +33,7 @@ function makeNode(tag) {
     append(...nodes) { this.children.push(...nodes); },
     replaceChildren(...nodes) { this.ownText = ''; this.children = nodes; },
     setAttribute(name, value) { this.attributes[name] = String(value); },
+    removeAttribute(name) { delete this.attributes[name]; },
     findAll(className) {
       const own = this.className.split(' ').includes(className) ? [this] : [];
       return own.concat(...this.children.map(child => child.findAll(className)));

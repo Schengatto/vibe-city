@@ -48,9 +48,10 @@ function careerPanelWardrobe(look, unlockedIds) {
   const shirts = CAREER_SHIRT_UNLOCKS.map(reward => (
     { reward, index: reward.index, unlocked: unlockedIds.has(reward.id), selected: reward.index === look.shirt }
   ));
-  const titles = CAREER_TITLES
-    .filter(reward => unlockedIds.has(reward.id))
-    .map(reward => ({ reward, name: reward.name, selected: reward.name === look.title }));
+  const titles = CAREER_TITLES.map(reward => {
+    const unlocked = unlockedIds.has(reward.id);
+    return { reward, name: reward.name, unlocked, selected: unlocked && reward.name === look.title };
+  });
   return { shirts, titles };
 }
 
