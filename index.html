@@ -1331,9 +1331,16 @@
     #careerPanel .cp-swatch-hint { text-align:left; }
     #careerPanel .cp-title-select { max-width:55%; }
   }
+  #rotateNotice { display:none; position:fixed; inset:0; z-index:2147483000; flex-direction:column; align-items:center; justify-content:center;
+    gap:14px; padding:24px; background:#0a0a12; color:#fff; text-align:center; font:600 18px/1.4 system-ui, sans-serif; }
+  #rotateNotice .rotate-icon { font-size:56px; }
+  @media (orientation:landscape) and (max-height:500px) {
+    body.touch #rotateNotice { display:flex; }
+  }
 </style>
 </head>
 <body>
+  <div id="rotateNotice"><div class="rotate-icon" aria-hidden="true">📱</div><p data-i18n="rotate.notice">Ruota il telefono in verticale per giocare</p></div>
   <canvas id="game"></canvas>
 
   <div id="hudTop">
