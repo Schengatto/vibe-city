@@ -1,4 +1,4 @@
-const PANELS = ['namePanel','menuPanel', 'spHubPanel', 'spPanel', 'shiftPanel', 'racePanel', 'survPanel', 'settingsPanel', 'boardPanel', 'achPanel', 'careerPanel',
+const PANELS = ['namePanel','menuPanel', 'profileHubPanel', 'spHubPanel', 'spPanel', 'shiftPanel', 'racePanel', 'survPanel', 'settingsPanel', 'boardPanel', 'achPanel', 'careerPanel',
                 'howtoPanel', 'mpPanel', 'publicPanel', 'hostPanel', 'queuePanel', 'invitePanel', 'joinPanel', 'challengePanel', 'challengeLinkPanel', 'arenaEditorPanel'];
 const PUBLIC_GAMES_POLL_MS = 5000;
 const PUBLIC_GAMES_TICK_MS = 1000;
@@ -25,12 +25,16 @@ function showMenu() {
   updateHiScore();
   resetMutators();
   renderMenuRank();
+  renderProfileEntry();
   renderCareerDot();
-  renderTodayStrip();
-  renderChallengeButton();
-  setMenuMoreOpen(false);
   showPanel('menuPanel');
   showWelcomeBack(lastPlayDay);
+}
+function openProfileHub() {
+  renderMenuRank();
+  renderCareerDot();
+  renderTodayStrip();
+  showPanel('profileHubPanel');
 }
 function renderSpShiftTally() {
   const tally = $('#spShiftTally'); if (!tally) return;
@@ -42,6 +46,7 @@ function openSpHub() {
   const resumeCard = $('#loadBtn'); if (resumeCard) resumeCard.classList.toggle('hidden', !hasSave());
   const raceButton = $('#raceBtn'); if (raceButton) raceButton.classList.toggle('hidden', netActive());
   renderSpShiftTally();
+  renderChallengeButton();
   showPanel('spHubPanel');
 }
 function updateHiScore() {

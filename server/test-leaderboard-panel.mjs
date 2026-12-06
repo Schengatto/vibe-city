@@ -213,7 +213,7 @@ console.log('3) Global reads the server board');
 console.log('4) markup and wiring');
 {
   const html = fs.readFileSync(path.join(import.meta.dirname, '..', 'index.html'), 'utf8');
-  ok((html.match(/id="boardBtn"/g) || []).length === 1 && /id="boardBtn"[^>]*data-i18n="menu\.board"/.test(html), 'one Leaderboard menu entry');
+  ok((html.match(/id="boardBtn"/g) || []).length === 1 && /<button id="boardBtn"[^>]*>\s*<span class="big-t" data-i18n="menu\.board">/.test(html), 'one Leaderboard menu entry');
   ok(!/id="(scoresBtn|lbBtn|scoresPanel|lbPanel|scoreTable|lbTable)"/.test(html), 'old entries and panels removed');
   ok(/id="boardPanel"[^>]*>\s*<header class="scr-head">\s*<button id="boardBack" class="back-arrow"[\s\S]*?<\/header>\s*<div id="boardTabs"[^>]*><\/div>\s*<div id="boardContent"><\/div>/.test(html), 'board panel: back arrow in the screen head, then the tab bar and the content');
   const scriptIndex = file => html.indexOf(`<script src="js/${file}"></script>`);

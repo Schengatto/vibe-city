@@ -67,7 +67,7 @@ function openSpPanel(mutatorIds) {
 for (const inputId of FREE_PLAY_INPUT_IDS) { const input = $('#' + inputId); if (input) input.addEventListener('change', refreshFreePlaySetup); }
 onClick('playBtn', openSpHub);
 onClick('challengeBtn', openChallengePanel);
-onClick('challengeBack', showMenu);
+onClick('challengeBack', openSpHub);
 onClick('challengeReload', () => location.reload());
 onClick('challengeLinkAccept', acceptChallengeLink);
 onClick('challengeLinkNotNow', dismissChallengeLink);

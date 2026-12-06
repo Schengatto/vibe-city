@@ -98,7 +98,7 @@ for (const tab of howtoTabButtons()) {
   });
 }
 onClick('howtoBtn', () => { selectHowtoTab('jobs'); showPanel('howtoPanel'); });
-onClick('howtoBack', showMenu);
+onClick('howtoBack', () => showPanel('settingsPanel'));
 onClick('resumeBtn', togglePause);
 onClick('pauseMissions', () => { togglePause(); queueSimAction(SIM_ACTION.jobs); });
 onClick('pauseLadder', () => { togglePause(); toggleLadder(); });
@@ -128,6 +128,8 @@ onClick('mpBtn', () => {
   showPanel('mpPanel');
 });
 onClick('mpBack', showMenu);
+onClick('profileBtn', openProfileHub);
+onClick('profileHubBack', showMenu);
 onClick('mpPublicBtn', () => {
   if (!netServerUrl()) { toast(t('mp.noServer')); return; }
   showPanel('publicPanel');

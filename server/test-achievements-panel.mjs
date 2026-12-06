@@ -11,12 +11,14 @@ let pass = 0, fail = 0;
 const ok = (cond, msg) => { if (cond) { pass++; console.log('  OK ', msg); } else { fail++; console.log('  XX FAIL:', msg); } };
 
 const makeNode = tag => ({
-  tag, className: '', textContent: '', title: '', style: {}, children: [], attributes: {},
+  tag, className: '', textContent: '', title: '', type: '', children: [], attributes: {}, listeners: {},
+  style: { setProperty(name, value) { this[name] = value; } },
   append(...nodes) { this.children.push(...nodes); },
   replaceChildren(...nodes) { this.children = nodes; },
   setAttribute(name, value) { this.attributes[name] = value; },
+  addEventListener(type, handler) { this.listeners[type] = handler; },
 });
-const byId = { achCounter: makeNode('span'), achContent: makeNode('div') };
+const byId = { achCounter: makeNode('span'), achContent: makeNode('div'), achDetail: makeNode('div') };
 const clickHandlers = {};
 const shown = [];
 const sandbox = {
@@ -26,10 +28,11 @@ const sandbox = {
   dateLocale: () => 'en-GB',
   onClick: (id, handler) => { clickHandlers[id] = handler; },
   showPanel: id => shown.push(id),
-  showMenu: () => shown.push('menu'),
+  openProfileHub: () => shown.push('profileHubPanel'),
+  makeIcon: name => ({ ...makeNode('svg'), icon: name }),
 };
 const context = vm.createContext(sandbox);
-for (const file of ['js/achievements/achievements.js', 'js/achievements/achievements-panel.js'])
+for (const file of ['js/achievements/achievements.js', 'js/achievements/achievements-panel.js', 'js/achievements/achievements-medals.js'])
   vm.runInContext(readSource(file), context, { filename: file });
 vm.runInContext('let achProgress = achInitial();', context);
 vm.runInContext(readSource('js/achievements/achievements-panel-view.js'), context, { filename: 'achievements-panel-view.js' });
@@ -92,36 +95,49 @@ ok(byId.achCounter.textContent === `ach.progress:${JSON.stringify({ n: 1, total:
 ok(byId.achContent.children.length === 4, 'one section node per rendered category');
 const jobsSection = byId.achContent.children[0];
 ok(jobsSection.children[0].textContent === 'ach.cat.jobs', 'section starts with its category title');
-const firstRow = jobsSection.children[1];
-const pizzaRow = jobsSection.children.slice(1).find(node => node.children[1].children[0].textContent === 'ach.pizza25.name');
-ok(firstRow.className === 'ach-row done' && pizzaRow.className === 'ach-row locked', 'locked rows get the locked class');
-const statusOf = row => row.children[2];
-ok(statusOf(firstRow).children.some(node => node.className === 'ach-date' && node.textContent.includes('2023')), 'unlocked row shows a localised date');
-ok(statusOf(pizzaRow).children.some(node => node.className === 'ach-count' && node.textContent === '13/25'), 'counter row shows n/goal');
-const barNode = statusOf(pizzaRow).children.find(node => node.className === 'ach-bar');
-ok(barNode && barNode.children[0].style.width === '52%', 'counter bar fill width follows the fraction');
-ok(!statusOf(firstRow).children.some(node => node.className === 'ach-bar'), 'flag row has no bar');
+const jobsGrid = jobsSection.children[1];
+ok(jobsGrid.className === 'ach-grid' && jobsGrid.children.length === catalogue.filter(row => row.cat === 'jobs').length, 'section holds one medal per achievement in a wrapping grid');
+const medalOf = (section, id) => section.children[1].children.find(node => node.children[1].textContent === `ach.${id}.name`);
+const firstMedal = medalOf(jobsSection, 'firstShift');
+const pizzaMedal = medalOf(jobsSection, 'pizza25');
+ok(firstMedal.tag === 'button' && firstMedal.type === 'button', 'a medal is a real button');
+ok(firstMedal.className === 'ach-medal metal-bronze done' && pizzaMedal.className === 'ach-medal metal-silver locked', 'medals carry their metal and the done or locked state');
+ok(firstMedal.children[0].className === 'ach-ring' && firstMedal.children[0].children[0].children[0].icon === 'briefcase', 'the medallion shows the achievement icon');
+ok(firstMedal.children[0].style['--p'] === '1' && pizzaMedal.children[0].style['--p'] === String(13 / 25), 'the ring follows the progress');
+ok(pizzaMedal.children.some(node => node.className === 'ach-count' && node.textContent === '13/25'), 'locked counter medal shows n/goal');
+ok(!firstMedal.children.some(node => node.className === 'ach-count'), 'unlocked medal shows no count');
+ok(!JSON.stringify(byId.achContent).includes('☆') && !JSON.stringify(byId.achContent).includes('★'), 'no star glyphs left');
+ok(byId.achDetail.children[0].className === 'ach-detail-hint' && byId.achDetail.children[0].textContent === 'ach.pick', 'detail starts with the pick hint');
+pizzaMedal.listeners.click();
+ok(pizzaMedal.attributes['aria-pressed'] === 'true' && firstMedal.attributes['aria-pressed'] === 'false', 'tapping a medal selects it');
+ok(byId.achDetail.children.map(node => node.textContent).join('|') === 'ach.pizza25.name|ach.pizza25.desc|13/25', 'detail shows name, description and progress');
+firstMedal.listeners.click();
+ok(byId.achDetail.children[2].className === 'ach-detail-status done' && byId.achDetail.children[2].textContent.startsWith('ach.unlocked:') && byId.achDetail.children[2].textContent.includes('2023'), 'unlocked detail shows the localised date');
+vm.runInContext('achRenderPanel();', context);
+ok(byId.achDetail.children[0].textContent === 'ach.firstShift.name', 'selection survives a re-render');
 vm.runInContext("achProgress = { v: 1, unlocked: { firstShift: 'bad' }, counters: {}, sets: {} }; achRenderPanel();", context);
-const badDateRow = byId.achContent.children[0].children[1];
-ok(badDateRow.className === 'ach-row done' && !badDateRow.children[2].children.some(node => node.className === 'ach-date'), 'invalid stored date renders no empty date span');
+ok(byId.achDetail.children[2].textContent === 'ach.done', 'invalid stored date falls back to a plain unlocked status');
+medalOf(byId.achContent.children[1], 'photoFinish').listeners.click();
+ok(byId.achDetail.children[2].textContent === 'ach.locked', 'locked flag medal reads as locked');
 vm.runInContext('achProgress = null; achRenderPanel();', context);
 ok(byId.achContent.children.length === 4 && byId.achCounter.textContent.includes('"n":0'), 'render survives a null progress');
 
 console.log('wiring');
 clickHandlers.achBtn();
 ok(shown.includes('achPanel'), 'achBtn opens achPanel');
+ok(byId.achDetail.children[0].className === 'ach-detail-hint', 'opening the panel clears the selection');
 clickHandlers.achBack();
-ok(shown.at(-1) === 'menu', 'achBack returns to the menu');
+ok(shown.at(-1) === 'profileHubPanel', 'achBack returns to the profile hub');
 
 console.log('markup');
 const html = readSource('index.html');
-const minorRow = html.slice(html.indexOf('<div class="minor-row">'));
-ok(minorRow.indexOf('id="achBtn"') >= 0 && minorRow.indexOf('id="achBtn"') < minorRow.indexOf('id="settingsBtn"'), 'achBtn is the first minor-row button');
-ok(/id="achBtn"[^>]*><svg[^>]*><use href="#ph-medal"/.test(html), 'achBtn uses the medal icon');
-ok(html.includes('id="achPanel" class="menu-screen hidden"') && html.includes('id="achBack"') && html.includes('id="achContent"') && html.includes('id="achCounter"'), 'achPanel markup is present');
-ok(html.indexOf('js/ui/ui-settings.js') < html.indexOf('js/achievements/achievements-panel.js') && html.indexOf('achievements-panel.js') < html.indexOf('achievements-panel-view.js'), 'panel scripts load after ui-settings, model before view');
+const profileHub = html.slice(html.indexOf('<div id="profileHubPanel"'), html.indexOf('<div id="mpPanel"'));
+ok(profileHub.indexOf('id="achBtn"') >= 0 && !profileHub.includes('id="boardBtn"'), 'achBtn is the card of the profile hub');
+ok(/id="achBtn"[^>]*>\s*<span class="hub-icon"><svg[^>]*><use href="#ph-medal"/.test(html), 'achBtn uses the medal icon');
+ok(html.includes('id="achPanel" class="menu-screen hidden"') && html.includes('id="achBack"') && html.includes('id="achContent"') && html.includes('id="achCounter"') && html.includes('<div id="achDetail" aria-live="polite"></div>'), 'achPanel markup is present');
+ok(html.indexOf('js/ui/ui-settings.js') < html.indexOf('js/achievements/achievements-panel.js') && html.indexOf('achievements-panel.js') < html.indexOf('achievements-medals.js') && html.indexOf('achievements-medals.js') < html.indexOf('achievements-panel-view.js'), 'panel scripts load after ui-settings, models before view');
 ok(/const PANELS = \[[^\]]*'achPanel'/.test(readSource('js/ui/ui-menu.js')), 'achPanel is registered in PANELS');
-for (const file of ['js/achievements/achievements-panel.js', 'js/achievements/achievements-panel-view.js'])
+for (const file of ['js/achievements/achievements-panel.js', 'js/achievements/achievements-medals.js', 'js/achievements/achievements-panel-view.js'])
   ok(readSource(file).split('\n').length <= 180, `${file} stays within 180 lines`);
 
 console.log(fail === 0 ? `\n✅  ${pass} ok, 0 fail` : `\n❌  ${pass} ok, ${fail} FAIL`);

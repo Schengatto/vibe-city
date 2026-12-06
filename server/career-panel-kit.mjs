@@ -45,7 +45,7 @@ export function createHarness({ lang = 'en', now = Date.UTC(2026, 11, 5, 10), st
   class ClockDate extends Date { static now() { return clock.now; } }
   const calls = { shown: [], timers: [], cleared: [], keysPrevented: 0, achRendered: 0 };
   const elements = {};
-  for (const id of ['careerContent', 'careerPanel', 'menuRank', 'careerBack']) elements[id] = makeNode('div');
+  for (const id of ['careerContent', 'careerPanel', 'menuRank', 'profileBtn', 'careerBack']) elements[id] = makeNode('div');
   elements.careerPanel.classList.add('hidden');
   const sandbox = {
     Object, Array, Math, Number, JSON, String, Boolean, Set, Date: ClockDate, console,
@@ -57,7 +57,7 @@ export function createHarness({ lang = 'en', now = Date.UTC(2026, 11, 5, 10), st
     setInterval: (fn, ms) => { calls.timers.push({ fn, ms, id: calls.timers.length + 1 }); return calls.timers.length; },
     clearInterval: id => calls.cleared.push(id),
     showPanel: id => { calls.shown.push(id); elements.careerPanel.classList.toggle('hidden', id !== 'careerPanel'); },
-    showMenu: () => { calls.shown.push('menu'); elements.careerPanel.classList.add('hidden'); },
+    openProfileHub: () => { calls.shown.push('profileHubPanel'); elements.careerPanel.classList.add('hidden'); },
     achRenderPanel: () => { calls.achRendered++; },
     onClick: (id, handler) => { elements[id].onclick = handler; },
     toast() {}, sfx: { coin() {} }, renderRunXp() {},

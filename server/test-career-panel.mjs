@@ -153,7 +153,7 @@ console.log('8) countdown timer');
   harness.calls.timers[1].fn();
   ok(harness.content().findAll('cp-reset')[0] !== before && harness.content().findAll('cp-reset')[0].textContent === 'resets in 23h 55m', 'a tick after midnight redraws the new day');
   harness.elements.careerBack.onclick();
-  ok(harness.calls.cleared.at(-1) === 2 && harness.calls.shown.at(-1) === 'menu', 'back clears the interval and returns to the menu');
+  ok(harness.calls.cleared.at(-1) === 2 && harness.calls.shown.at(-1) === 'profileHubPanel', 'back clears the interval and returns to the profile hub');
   harness.open();
   harness.elements.careerPanel.classList.add('hidden');
   harness.calls.timers.at(-1).fn();

@@ -73,7 +73,7 @@ ok(run(`challengeLocalBest('broken')`) === null && run(`challengeLocalBest('toSt
 console.log('6) wiring');
 const html = read('index.html');
 const indexOf = needle => html.indexOf(needle);
-ok(indexOf('id="playBtn"') < indexOf('id="challengeBtn"') && indexOf('id="challengeBtn"') < indexOf('id="mpBtn"'), 'challenge entry sits between play and multiplayer');
+ok(indexOf('id="spHubPanel"') < indexOf('id="challengeBtn"') && indexOf('id="challengeBtn"') < indexOf('id="spFreeBtn"'), 'challenge card sits in the singleplayer hub, before free play');
 ok(indexOf('id="challengePanel"') > 0 && indexOf('id="challengeList"') > 0 && indexOf('id="challengeReload"') > 0, 'challenge panel markup present');
 const scriptAt = file => indexOf(`<script src="js/${file}"></script>`);
 ok(['challenges/challenge-def.js', 'runs/run-client.js', 'ui/boards-ui.js'].every(file => scriptAt(file) > 0 && scriptAt(file) < scriptAt('challenges/challenge-panel.js')), 'panel loads after its dependencies');
@@ -81,7 +81,7 @@ ok(scriptAt('challenges/challenge-panel.js') < scriptAt('challenges/challenge-ca
 ok(scriptAt('missions/shift.js') > 0 && scriptAt('missions/shift.js') < scriptAt('challenges/challenge-run.js'), 'challenge run modes load after shift.js');
 const ui = readUiSource();
 ok(/'challengePanel'/.test(ui.match(/const PANELS = \[[^\]]*\]/)[0]), 'PANELS lists the challenge panel');
-ok(/function showMenu\(\)[\s\S]{0,400}renderChallengeButton\(\)/.test(ui), 'showMenu refreshes the challenge countdown');
+ok(/function openSpHub\(\)[\s\S]{0,400}renderChallengeButton\(\)/.test(ui), 'openSpHub refreshes the challenge countdown');
 ok(!/innerHTML/.test(read('js/challenges/challenge-cards.js')) && !/innerHTML/.test(read('js/challenges/challenge-panel.js')), 'challenge UI never writes innerHTML');
 const i18n = read('js/core/i18n.js');
 const usedKeys = new Set([...read('js/challenges/challenge-cards.js').matchAll(/'(chal\.[a-zA-Z.]*[a-zA-Z])'/g), ...read('js/challenges/challenge-panel.js').matchAll(/'(chal\.[a-zA-Z.]*[a-zA-Z])'/g)].map(match => match[1]));

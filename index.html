@@ -380,7 +380,7 @@
   .seg button:hover { color:var(--menu-text); background:var(--menu-ink-800); }
   .seg button[aria-pressed="true"] { background:var(--menu-text); color:var(--menu-ink-900); font-weight:500; }
   @media (prefers-reduced-motion:reduce) {
-    .back-arrow, .seg button, .btn-gold, .btn-ghost, .btn-quiet, .icon-btn, #publicPanel .pubjoin, #nameLangBtn, #menuPanel .who-edit, #renameCancel, #menuPanel .big, #menuPanel .fame-row, #menuPanel #moreBtn, #menuPanel #moreBtn .caret, #menuPanel .minor-row button, #spHubPanel .hub-card, #mpPanel .hub-card, #shiftPanel .job, #shiftPanel .job-go, #spPanel .maps button, #hostPanel .maps button, #spPanel .mut-card { transition:none !important; }
+    .back-arrow, .seg button, .btn-gold, .btn-ghost, .btn-quiet, .icon-btn, #publicPanel .pubjoin, #nameLangBtn, #menuPanel .who-edit, #renameCancel, #menuPanel .big, #spHubPanel .hub-card, #mpPanel .hub-card, #profileHubPanel .hub-card, #shiftPanel .job, #shiftPanel .job-go, #spPanel .maps button, #hostPanel .maps button, #spPanel .mut-card, #menuPanel .pc-fill, #achPanel .ach-medal { transition:none !important; }
     #start h1, #start .tag, .panel, #namePanel, #menuPanel, #renameSheet .rename-box, .mbtn::before, #ticker span, #scene .palm, #scene .sea::before,
     #pause h2, #goTitle { animation:none !important; } }
   .mbtn { position:relative; font-family:'Bungee','Trebuchet MS',sans-serif; font-weight:normal;
@@ -419,63 +419,39 @@
   #menuPanel .big.secondary { background:var(--menu-ink-800); border:1px solid var(--menu-line-strong); }
   #menuPanel .big.secondary .big-s { color:var(--menu-text-3); }
   #menuPanel .big.secondary:hover { background:var(--menu-ink-700); }
-  #menuPanel .fame-row { position:relative; display:grid; grid-template-columns:20px 1fr 20px; align-items:center; gap:10px;
-    padding:12px 20px; border-radius:14px; border:1px solid var(--menu-line);
-    transition:background-color .15s var(--menu-ease), border-color .15s var(--menu-ease); }
-  #menuPanel .fame-row:hover { background:var(--menu-ink-800); border-color:var(--menu-line-strong); }
-  #menuPanel .fame-row:has(button:focus-visible) { outline:2px solid var(--menu-gold); outline-offset:2px; }
-  #menuPanel .fame-row button { font-weight:500; font-size:15px; text-align:left; }
-  #menuPanel .fame-row button:focus-visible { outline:none; }
-  #menuPanel .fame-row button::after { content:''; position:absolute; inset:0; border-radius:inherit; }
-  #menuPanel .fame-row .ico { font-size:20px; color:var(--menu-text-2); }
-  #menuPanel .chal-row { position:relative; display:grid; grid-template-columns:20px 1fr 20px; align-items:center; gap:10px;
-    padding:10px 20px; border-radius:14px; border:1px solid var(--menu-line);
-    transition:background-color .15s var(--menu-ease), border-color .15s var(--menu-ease); }
-  #menuPanel .chal-row:hover { background:var(--menu-ink-800); border-color:var(--menu-line-strong); }
-  #menuPanel .chal-row:has(button:focus-visible) { outline:2px solid var(--menu-gold); outline-offset:2px; }
-  #menuPanel .chal-row button { display:flex; align-items:baseline; justify-content:space-between; gap:10px; font-weight:500; font-size:15px; text-align:left; }
-  #menuPanel .chal-row button:focus-visible { outline:none; }
-  #menuPanel .chal-row button::after { content:''; position:absolute; inset:0; border-radius:inherit; }
-  #menuPanel .chal-row .ico { font-size:20px; color:var(--menu-gold); }
-  #menuPanel .chal-time { font-size:13px; font-weight:400; color:var(--menu-text-3); }
-  #menuPanel .minor-row { display:grid; grid-auto-flow:column; grid-auto-columns:1fr; gap:8px; margin-top:10px; padding-top:16px;
-    border-top:1px solid var(--menu-line); }
-  #menuPanel .minor-row button { display:grid; justify-items:center; gap:6px; padding:10px 4px; border-radius:var(--menu-r-ctl);
-    font-size:13px; color:var(--menu-text-2); text-align:center;
-    transition:background-color .15s var(--menu-ease), color .15s var(--menu-ease); }
-  #menuPanel .minor-row button:hover { background:var(--menu-ink-800); color:var(--menu-text); }
-  #menuPanel .minor-row .ico { font-size:20px; }
-  #menuPanel #moreBtn { display:flex; align-items:center; justify-content:center; gap:8px; min-height:44px; padding:10px 20px; border-radius:14px;
-    border:1px solid var(--menu-line); font-size:15px; font-weight:500; color:var(--menu-text-2);
-    transition:background-color .15s var(--menu-ease), border-color .15s var(--menu-ease); }
-  #menuPanel #moreBtn:hover { background:var(--menu-ink-800); border-color:var(--menu-line-strong); color:var(--menu-text); }
-  #menuPanel #moreBtn .caret { font-size:14px; transition:transform .15s var(--menu-ease); }
-  #menuPanel #moreBtn[aria-expanded="true"] .caret { transform:rotate(180deg); }
-  #menuPanel #menuMore { display:flex; flex-direction:column; gap:10px; }
-  #mpPanel, #spHubPanel { position:relative; margin-top:24px; display:flex; flex-direction:column; gap:20px;
+  #menuPanel .profile-card { grid-template-columns:minmax(0,1fr) auto auto; grid-template-areas:"title badge caret" "bar bar caret" "xp xp caret"; gap:8px 12px; }
+  #menuPanel .profile-card .big-t { grid-area:title; }
+  #menuPanel .profile-card .ico { grid-area:caret; }
+  #menuPanel .pc-badge { grid-area:badge; display:flex; min-width:0; }
+  #menuPanel .pc-bar { grid-area:bar; display:block; height:6px; border-radius:3px; background:var(--menu-ink-950); overflow:hidden; }
+  #menuPanel .pc-fill { display:block; height:100%; background:var(--menu-gold); transform:scaleX(0); transform-origin:left center;
+    transition:transform .5s var(--menu-ease); }
+  #menuPanel .pc-xp { grid-area:xp; font-size:13px; color:var(--menu-text-3); font-variant-numeric:tabular-nums; }
+  #mpPanel, #spHubPanel, #profileHubPanel { position:relative; margin-top:24px; display:flex; flex-direction:column; gap:20px;
     width:min(560px,100%); min-width:0; padding:24px; }
-  #mpPanel .hub-list, #spHubPanel .hub-list { display:grid; gap:8px; }
-  #mpPanel .hub-card, #spHubPanel .hub-card { position:relative; display:grid; grid-template-columns:72px 1fr auto auto; align-items:center; gap:16px;
+  #mpPanel .hub-list, #spHubPanel .hub-list, #profileHubPanel .hub-list { display:grid; gap:8px; }
+  #mpPanel .hub-card, #spHubPanel .hub-card, #profileHubPanel .hub-card { position:relative; display:grid; grid-template-columns:72px 1fr auto auto; align-items:center; gap:16px;
     width:100%; padding:12px 16px 12px 12px; border-radius:var(--menu-r-card); border:1px solid var(--menu-line);
     background:var(--menu-ink-900); color:inherit; font:inherit; text-align:left;
     transition:background-color .15s var(--menu-ease), border-color .15s var(--menu-ease); }
-  #mpPanel button.hub-card, #spHubPanel button.hub-card { cursor:pointer; }
-  #mpPanel button.hub-card:hover, #spHubPanel button.hub-card:hover { background:var(--menu-ink-800); border-color:var(--menu-line-strong); }
-  #mpPanel button.hub-card:focus-visible, #spHubPanel button.hub-card:focus-visible { outline:2px solid var(--menu-gold); outline-offset:2px; }
-  #mpPanel .hub-icon, #spHubPanel .hub-thumb, #spHubPanel .hub-icon { width:72px; height:56px; border-radius:10px; background:var(--menu-ink-800);
+  #mpPanel button.hub-card, #spHubPanel button.hub-card, #profileHubPanel button.hub-card { cursor:pointer; }
+  #mpPanel button.hub-card:hover, #spHubPanel button.hub-card:hover, #profileHubPanel button.hub-card:hover { background:var(--menu-ink-800); border-color:var(--menu-line-strong); }
+  #mpPanel button.hub-card:focus-visible, #spHubPanel button.hub-card:focus-visible, #profileHubPanel button.hub-card:focus-visible { outline:2px solid var(--menu-gold); outline-offset:2px; }
+  #mpPanel .hub-icon, #spHubPanel .hub-thumb, #spHubPanel .hub-icon, #profileHubPanel .hub-icon { width:72px; height:56px; border-radius:10px; background:var(--menu-ink-800);
     box-shadow:inset 0 0 0 1px var(--menu-line); }
   #spHubPanel .hub-thumb { display:block; object-fit:cover; }
-  #mpPanel .hub-icon, #spHubPanel .hub-icon { display:grid; place-items:center; color:var(--menu-text-2); font-size:24px; }
-  #mpPanel .hub-text, #spHubPanel .hub-text { display:grid; gap:2px; min-width:0; }
-  #mpPanel .hub-t, #spHubPanel .hub-t { font-size:16px; font-weight:500; color:var(--menu-text); overflow-wrap:anywhere; }
-  #mpPanel .hub-d, #spHubPanel .hub-d { font-size:13px; color:var(--menu-text-3); }
+  #mpPanel .hub-icon, #spHubPanel .hub-icon, #profileHubPanel .hub-icon { display:grid; place-items:center; color:var(--menu-text-2); font-size:24px; }
+  #mpPanel .hub-text, #spHubPanel .hub-text, #profileHubPanel .hub-text { display:grid; gap:2px; min-width:0; }
+  #mpPanel .hub-t, #spHubPanel .hub-t, #profileHubPanel .hub-t { font-size:16px; font-weight:500; color:var(--menu-text); overflow-wrap:anywhere; }
+  #mpPanel .hub-d, #spHubPanel .hub-d, #profileHubPanel .hub-d { font-size:13px; color:var(--menu-text-3); }
   #spHubPanel .hub-tally { display:inline-flex; gap:12px; font-family:'JetBrains Mono',monospace; font-size:13px; color:var(--menu-text-2); white-space:nowrap; }
   #spHubPanel .hub-tally > span { display:inline-flex; align-items:center; gap:4px; }
   #spHubPanel .hub-tally .ico { font-size:16px; }
   #spHubPanel .hub-tally [data-medal="gold"] .ico { color:var(--menu-gold); }
   #spHubPanel .hub-tally [data-medal="silver"] .ico { color:var(--menu-silver); }
   #spHubPanel .hub-tally [data-medal="bronze"] .ico { color:var(--menu-bronze); }
-  #mpPanel .hub-caret, #spHubPanel .hub-caret { grid-column:4; color:var(--menu-text-3); }
+  #spHubPanel .hub-time { font-family:'JetBrains Mono',monospace; font-size:13px; color:var(--menu-text-2); white-space:nowrap; }
+  #mpPanel .hub-caret, #spHubPanel .hub-caret, #profileHubPanel .hub-caret { grid-column:4; color:var(--menu-text-3); }
   #mpPanel .arena-card { border-color:var(--menu-gold); }
   #mpPanel .arena-card .hub-icon { color:var(--menu-gold); }
   #mpPanel .arena-card:disabled { cursor:default; opacity:.6; }
@@ -887,6 +863,8 @@
   #spPanel .mut-card:has(input:checked) .mut-check { opacity:1; }
   #spPanel .setup-foot, #hostPanel .setup-foot, #joinPanel .setup-foot, #settingsPanel .setup-foot { display:flex; align-items:center; justify-content:space-between; gap:16px; padding-top:16px; border-top:1px solid var(--menu-line); }
   #spPanel .summary, #hostPanel .summary, #joinPanel .summary, #settingsPanel .summary { color:var(--menu-text-2); font-size:14px; }
+  #settingsPanel .set-links { display:flex; flex-wrap:wrap; gap:8px; }
+  #settingsPanel .set-links .btn-quiet { margin-top:0; }
   #spPanel .setup-foot .btn-gold, #hostPanel .setup-foot .btn-gold, #joinPanel .setup-foot .btn-gold, #settingsPanel .setup-foot .btn-gold { flex-shrink:0; }
   #settingsPanel .field.dim .seg, #hostPanel .field.dim .seg { opacity:.45; }
   #settingsPanel .seg[aria-disabled="true"] button, #hostPanel .seg[aria-disabled="true"] button { cursor:not-allowed; }
@@ -926,13 +904,13 @@
     #renameSheet .rename-box { width:100%; border-radius:var(--menu-r-panel) var(--menu-r-panel) 0 0;
       padding:20px 16px calc(28px + env(safe-area-inset-bottom,0px)); }
     #menuPanel, #joinPanel { padding:16px; }
-    #mpPanel, #spHubPanel { padding:16px; }
-    #mpPanel .hub-card, #spHubPanel .hub-card { grid-template-columns:56px 1fr auto; gap:12px; }
-    #mpPanel .hub-icon, #spHubPanel .hub-thumb, #spHubPanel .hub-icon { width:56px; height:48px; }
+    #mpPanel, #spHubPanel, #profileHubPanel { padding:16px; }
+    #mpPanel .hub-card, #spHubPanel .hub-card, #profileHubPanel .hub-card { grid-template-columns:56px 1fr auto; gap:12px; }
+    #mpPanel .hub-icon, #spHubPanel .hub-thumb, #spHubPanel .hub-icon, #profileHubPanel .hub-icon { width:56px; height:48px; }
     #mpPanel .hub-join { grid-template-columns:56px 1fr; }
     #mpPanel .join-row { grid-column:1 / span 2; grid-template-columns:1fr auto; }
-    #spHubPanel .hub-tally { grid-column:2; grid-row:2; font-size:12px; }
-    #spHubPanel .hub-caret { grid-column:3; }
+    #spHubPanel .hub-tally, #spHubPanel .hub-time { grid-column:2; grid-row:2; font-size:12px; }
+    #spHubPanel .hub-caret, #profileHubPanel .hub-caret { grid-column:3; }
     #shiftPanel { padding:16px; }
     #boardPanel { padding:16px; }
     #runResultPanel .result-card { padding:16px; }
@@ -1256,29 +1234,40 @@
     max-height:calc(100vh - 120px); max-height:calc(100dvh - 120px); }
   #achPanel .scr-head .sub { font-family:'JetBrains Mono',monospace; }
   #achContent { display:grid; gap:20px; min-width:0; overflow-y:auto; overscroll-behavior:contain; padding-right:4px; }
-  #achPanel .ach-section { display:grid; gap:6px; }
-  #achPanel .ach-cat { font-size:12px; letter-spacing:.12em; text-transform:uppercase; color:var(--menu-text-3); padding-bottom:6px; border-bottom:1px solid var(--menu-line); }
-  #achPanel .ach-row { display:grid; grid-template-columns:auto 1fr auto; align-items:center; gap:12px; padding:10px 0; border-bottom:1px solid var(--menu-line); }
-  #achPanel .ach-row.locked { opacity:.5; }
-  #achPanel .ach-star { font-size:18px; color:var(--menu-text-3); }
-  #achPanel .ach-row.done .ach-star { color:var(--menu-gold); }
-  #achPanel .ach-text { display:grid; gap:2px; min-width:0; }
-  #achPanel .ach-name { font-weight:500; color:var(--menu-text); }
-  #achPanel .ach-desc { font-size:13px; color:var(--menu-text-2); }
-  #achPanel .ach-status { display:flex; align-items:center; gap:8px; justify-content:flex-end; white-space:nowrap; font-size:13px; color:var(--menu-text-2); }
-  #achPanel .ach-bar { width:80px; height:8px; border-radius:4px; background:var(--menu-ink-700); overflow:hidden; }
-  #achPanel .ach-bar-fill { display:block; height:100%; background:var(--menu-gold); }
-  #achPanel .ach-count { font-family:'JetBrains Mono',monospace; font-size:12px; color:var(--menu-text-3); }
-  #achPanel .ach-date { color:var(--menu-gold); }
+  #achDetail { display:grid; align-content:center; gap:2px; min-height:72px; padding:12px 16px; border-radius:var(--menu-r-card);
+    border:1px solid var(--menu-line); background:var(--menu-ink-850); font-size:13px; color:var(--menu-text-2); }
+  #achDetail .ach-detail-name { font-size:15px; font-weight:500; color:var(--menu-text); }
+  #achDetail .ach-detail-status { color:var(--menu-text-3); font-variant-numeric:tabular-nums; }
+  #achDetail .ach-detail-status.done { color:var(--menu-gold); }
+  #achDetail .ach-detail-hint { color:var(--menu-text-3); }
+  #achPanel .ach-section { display:grid; gap:8px; }
+  #achPanel .ach-cat { font-size:14px; color:var(--menu-text-2); }
+  #achPanel .ach-grid { display:grid; grid-template-columns:repeat(auto-fill, minmax(96px, 1fr)); gap:4px; }
+  #achPanel .metal-bronze { --metal:var(--menu-bronze); }
+  #achPanel .metal-silver { --metal:var(--menu-silver); }
+  #achPanel .metal-gold { --metal:var(--menu-gold); }
+  #achPanel .ach-medal { display:grid; justify-items:center; align-content:start; gap:6px; min-width:0; padding:12px 4px 8px;
+    border:1px solid transparent; border-radius:var(--menu-r-ctl); text-align:center;
+    transition:background-color .15s var(--menu-ease), border-color .15s var(--menu-ease); }
+  #achPanel .ach-medal:hover { background:var(--menu-ink-850); }
+  #achPanel .ach-medal[aria-pressed="true"] { background:var(--menu-ink-800); border-color:var(--menu-line-strong); }
+  #achPanel .ach-ring { display:grid; width:64px; height:64px; padding:4px; border-radius:50%;
+    background:conic-gradient(var(--metal) calc(var(--p, 0) * 100%), var(--menu-ink-700) 0); }
+  #achPanel .ach-medal.done .ach-ring { background:color-mix(in srgb, var(--metal) 55%, var(--menu-ink-950)); }
+  #achPanel .ach-disc { display:grid; place-items:center; border-radius:50%; background:var(--menu-ink-900); color:var(--menu-text-3); font-size:26px; }
+  #achPanel .ach-medal.done .ach-disc { background:var(--metal); color:var(--menu-gold-ink);
+    box-shadow:inset 0 2px 0 rgba(255,255,255,.28), inset 0 -3px 0 rgba(42,22,6,.2); }
+  #achPanel .ach-name { font-size:12px; line-height:1.3; color:var(--menu-text); overflow-wrap:anywhere;
+    display:-webkit-box; -webkit-line-clamp:2; -webkit-box-orient:vertical; overflow:hidden; }
+  #achPanel .ach-medal.locked .ach-name { color:var(--menu-text-3); }
+  #achPanel .ach-count { font-family:'JetBrains Mono',monospace; font-size:11px; color:var(--menu-text-3); }
   @media (max-width:760px) {
     #achPanel { padding:16px; max-height:calc(100vh - 80px); max-height:calc(100dvh - 80px); }
-    #achPanel .ach-row { grid-template-columns:auto 1fr; }
-    #achPanel .ach-status { grid-column:2; justify-content:flex-start; }
-    #achPanel .ach-bar { width:min(140px, 40vw); }
+    #achPanel .ach-grid { grid-template-columns:repeat(auto-fill, minmax(88px, 1fr)); }
   }
-  #menuRank { position:relative; cursor:pointer; }
+  #menuRank, #profileBtn { position:relative; cursor:pointer; }
   #menuRank:hover { border-color:var(--menu-line-strong); }
-  #menuRank.has-dot::after { content:''; position:absolute; top:10px; right:10px; width:10px; height:10px; border-radius:50%;
+  #menuRank.has-dot::after, #profileBtn.has-dot::after { content:''; position:absolute; top:10px; right:10px; width:10px; height:10px; border-radius:50%;
     background:var(--menu-gold); box-shadow:0 0 0 2px var(--menu-ink-850); }
   #careerPanel { position:relative; margin-top:24px; display:flex; flex-direction:column; gap:16px; width:min(560px,100%); min-width:0; padding:24px;
     max-height:calc(100vh - 120px); max-height:calc(100dvh - 120px); }
@@ -1612,45 +1601,33 @@
     <!-- Main menu -->
     <div id="menuPanel" class="menu-screen hidden">
       <div class="who"><span data-i18n-html="menu.playingAs">Giochi come <b id="menuName"></b></span><button id="renameBtn" type="button" class="who-edit" data-i18n-aria="menu.rename" aria-label="Cambia nome"><svg class="ico" aria-hidden="true"><use href="#ph-pencil-simple"></use></svg></button></div>
-      <div id="menuRank" role="button" tabindex="0" data-i18n-aria="career.open" aria-label="Apri la schermata Carriera">
-        <div class="mr-label" data-i18n="rank.title">Grado in carriera</div>
-        <div class="mr-body"><span id="menuRankBadge"></span><span id="menuRankXp"></span></div>
-        <div id="menuRankBar"><div id="menuRankFill"></div></div>
-      </div>
-      <div id="todayStrip" role="button" tabindex="0" data-i18n-aria="career.open" aria-label="Apri la schermata Carriera">
-        <div id="todayGoals"></div>
-        <div id="todayStreak"></div>
-        <div id="todayDaily"></div>
-      </div>
+      <button id="profileBtn" class="big secondary profile-card">
+        <span class="big-t" data-i18n="menu.profile">Profilo</span>
+        <span id="profileEntryBadge" class="pc-badge"></span>
+        <span class="pc-bar" aria-hidden="true"><span id="profileEntryFill" class="pc-fill"></span></span>
+        <span id="profileEntryXp" class="pc-xp"></span>
+        <svg class="ico" aria-hidden="true"><use href="#ph-caret-right"></use></svg>
+      </button>
       <button id="playBtn" class="big primary">
         <span class="big-t" data-i18n="menu.play">Giocatore singolo</span>
         <span class="big-s" data-i18n="menu.playSub">Gira libero o corri contro il tempo</span>
         <svg class="ico" aria-hidden="true"><use href="#ph-caret-right"></use></svg>
       </button>
-      <div class="chal-row">
-        <svg class="ico" aria-hidden="true"><use href="#ph-timer"></use></svg>
-        <button id="challengeBtn" type="button"><span data-i18n="chal.menu">Sfida del giorno</span><span id="challengeBtnTime" class="chal-time"></span></button>
-        <svg class="ico" aria-hidden="true"><use href="#ph-caret-right"></use></svg>
-      </div>
       <button id="mpBtn" class="big secondary">
         <span class="big-t" data-i18n="menu.mp">Multigiocatore</span>
         <span class="big-s" data-i18n="menu.mpSub">Partite pubbliche, stanze e inviti</span>
         <svg class="ico" aria-hidden="true"><use href="#ph-caret-right"></use></svg>
       </button>
-      <button id="moreBtn" type="button" aria-expanded="false" aria-controls="menuMore"><span data-i18n="menu.more">Altro</span><svg class="ico caret" aria-hidden="true"><use href="#ph-caret-down"></use></svg></button>
-      <div id="menuMore" class="hidden">
-        <div class="fame-row">
-          <svg class="ico" aria-hidden="true"><use href="#ph-trophy"></use></svg>
-          <button id="boardBtn" data-i18n="menu.board">Hall of Fame</button>
-          <svg class="ico" aria-hidden="true"><use href="#ph-caret-right"></use></svg>
-        </div>
-        <div class="minor-row">
-          <button id="achBtn"><svg class="ico" aria-hidden="true"><use href="#ph-medal"></use></svg><span data-i18n="menu.achievements">Obiettivi</span></button>
-          <button id="settingsBtn"><svg class="ico" aria-hidden="true"><use href="#ph-gear-six"></use></svg><span data-i18n="menu.settings">Impostazioni</span></button>
-          <button id="howtoBtn"><svg class="ico" aria-hidden="true"><use href="#ph-question"></use></svg><span data-i18n="menu.howto">Come si gioca</span></button>
-          <button id="installBtn" class="hidden"><svg class="ico" aria-hidden="true"><use href="#ph-download-simple"></use></svg><span data-i18n="menu.install">Installa l'app</span></button>
-        </div>
-      </div>
+      <button id="boardBtn" class="big secondary">
+        <span class="big-t" data-i18n="menu.board">Hall of Fame</span>
+        <span class="big-s" data-i18n="menu.boardSub">I migliori punteggi, tuoi e di tutti</span>
+        <svg class="ico" aria-hidden="true"><use href="#ph-caret-right"></use></svg>
+      </button>
+      <button id="settingsBtn" class="big secondary">
+        <span class="big-t" data-i18n="menu.settings">Impostazioni</span>
+        <span class="big-s" data-i18n="menu.settingsSub">Nome, lingua, audio e guida al gioco</span>
+        <svg class="ico" aria-hidden="true"><use href="#ph-caret-right"></use></svg>
+      </button>
     </div>
 
     <div id="renameSheet" class="hidden" role="dialog" aria-modal="true" aria-labelledby="renameTitle">
@@ -1681,6 +1658,12 @@
         <button id="loadBtn" class="hub-card hidden">
           <span class="hub-icon"><svg class="ico" aria-hidden="true"><use href="#ph-clock-counter-clockwise"></use></svg></span>
           <span class="hub-text"><span class="hub-t" data-i18n="menu.load">Riprendi partita</span><span class="hub-d" data-i18n="spHub.resumeSub">Riparti da dove avevi lasciato</span></span>
+          <svg class="ico hub-caret" aria-hidden="true"><use href="#ph-caret-right"></use></svg>
+        </button>
+        <button id="challengeBtn" class="hub-card">
+          <span class="hub-icon"><svg class="ico" aria-hidden="true"><use href="#ph-timer"></use></svg></span>
+          <span class="hub-text"><span class="hub-t" data-i18n="chal.menu">Sfida del giorno</span><span class="hub-d" data-i18n="chal.subtitle">Stessa città, stesse regole, per tutti</span></span>
+          <span id="challengeBtnTime" class="hub-time"></span>
           <svg class="ico hub-caret" aria-hidden="true"><use href="#ph-caret-right"></use></svg>
         </button>
         <button id="spFreeBtn" class="hub-card">
@@ -1838,6 +1821,30 @@
       </div>
       <button id="raceStart" class="mbtn" data-i18n="race.start">Inizia la gara</button>
       <button id="raceBack" class="mbtn back" data-i18n="common.back">↩ Indietro</button>
+    </div>
+
+    <div id="profileHubPanel" class="menu-screen hidden">
+      <header class="scr-head">
+        <button id="profileHubBack" class="back-arrow" data-i18n-aria="common.back" aria-label="Indietro"><svg class="ico" aria-hidden="true"><use href="#ph-arrow-left"></use></svg></button>
+        <h2 data-i18n="menu.profile">Profilo</h2>
+      </header>
+      <div id="menuRank" role="button" tabindex="0" data-i18n-aria="career.open" aria-label="Apri la schermata Carriera">
+        <div class="mr-label" data-i18n="rank.title">Grado in carriera</div>
+        <div class="mr-body"><span id="menuRankBadge"></span><span id="menuRankXp"></span></div>
+        <div id="menuRankBar"><div id="menuRankFill"></div></div>
+      </div>
+      <div id="todayStrip" role="button" tabindex="0" data-i18n-aria="career.open" aria-label="Apri la schermata Carriera">
+        <div id="todayGoals"></div>
+        <div id="todayStreak"></div>
+        <div id="todayDaily"></div>
+      </div>
+      <div class="hub-list">
+        <button id="achBtn" class="hub-card">
+          <span class="hub-icon"><svg class="ico" aria-hidden="true"><use href="#ph-medal"></use></svg></span>
+          <span class="hub-text"><span class="hub-t" data-i18n="menu.achievements">Obiettivi</span><span class="hub-d" data-i18n="profile.achSub">Traguardi sbloccati e da sbloccare</span></span>
+          <svg class="ico hub-caret" aria-hidden="true"><use href="#ph-caret-right"></use></svg>
+        </button>
+      </div>
     </div>
 
     <div id="mpPanel" class="menu-screen hidden">
@@ -2192,6 +2199,10 @@
           </div>
         </div>
       </div>
+      <div class="set-links">
+        <button id="howtoBtn" type="button" class="btn-quiet"><svg class="ico" aria-hidden="true"><use href="#ph-question"></use></svg><span data-i18n="menu.howto">Come si gioca</span></button>
+        <button id="installBtn" type="button" class="btn-quiet hidden"><svg class="ico" aria-hidden="true"><use href="#ph-download-simple"></use></svg><span data-i18n="menu.install">Installa l'app</span></button>
+      </div>
       <footer class="setup-foot">
         <span id="settingsSummary" class="summary" aria-live="polite"></span>
         <button id="settingsSave" class="btn-gold"><svg class="ico" aria-hidden="true"><use href="#ph-check"></use></svg><span data-i18n="set.save">Salva</span></button>
@@ -2213,6 +2224,7 @@
         <h2 data-i18n="ach.title">Obiettivi</h2>
         <span id="achCounter" class="sub"></span>
       </header>
+      <div id="achDetail" aria-live="polite"></div>
       <div id="achContent"></div>
     </div>
 
@@ -2433,6 +2445,7 @@
   <script src="js/runs/survival-run.js"></script>
   <script src="js/ui/rank.js"></script>
   <script src="js/missions/career.js"></script>
+  <script src="js/ui/profile-entry.js"></script>
   <script src="js/missions/career-record-run.js"></script>
   <script src="js/ui/career-toast.js"></script>
   <script src="js/missions/career-goals-run.js"></script>
@@ -2455,9 +2468,9 @@
   <script src="js/ui/first-run.js"></script>
   <script src="js/ui/first-hints.js"></script>
   <script src="js/ui/ui-sp-setup.js"></script>
-  <script src="js/ui/menu-more.js"></script>
   <script src="js/ui/ui-settings.js"></script>
   <script src="js/achievements/achievements-panel.js"></script>
+  <script src="js/achievements/achievements-medals.js"></script>
   <script src="js/achievements/achievements-panel-view.js"></script>
   <script src="js/ui/career-panel-model.js"></script>
   <script src="js/ui/today-strip-model.js"></script>
