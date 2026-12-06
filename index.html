@@ -384,8 +384,8 @@
   .seg button:hover { color:var(--menu-text); background:var(--menu-ink-800); }
   .seg button[aria-pressed="true"] { background:var(--menu-text); color:var(--menu-ink-900); font-weight:500; }
   @media (prefers-reduced-motion:reduce) {
-    .back-arrow, .seg button, .btn-gold, .btn-ghost, .btn-quiet, .icon-btn, #publicPanel .pubjoin, #nameLangBtn, #menuPanel .who-edit, #renameCancel, #menuPanel .big, #spHubPanel .hub-card, #mpPanel .hub-card, #profileHubPanel .hub-card, #shiftPanel .job, #shiftPanel .job-go, #spPanel .maps button, #hostPanel .maps button, #spPanel .mut-card, #menuPanel .pc-fill, #achPanel .ach-medal { transition:none !important; }
-    #start h1, #start .tag, .panel, #namePanel, #menuPanel, #renameSheet .rename-box, .mbtn::before, #ticker span, #scene .palm, #scene .sea::before,
+    .back-arrow, .seg button, .btn-gold, .btn-ghost, .btn-quiet, .icon-btn, #publicPanel .pubjoin, #nameLangBtn, #menuPanel .who-edit, #renameCancel, #menuPanel .big, #spHubPanel .hub-card, #mpPanel .hub-card, #profileHubPanel .hub-card, #shiftPanel .job, #shiftPanel .job-go, #spPanel .maps button, #hostPanel .maps button, #spPanel .mut-card, #menuPanel .pc-fill, #achPanel .ach-medal, #menuPanel .big::before { transition:none !important; }
+    #start h1, #start .tag, .panel, #namePanel, #menuPanel, #homePostcardPhoto, #renameSheet .rename-box, .mbtn::before, #ticker span, #scene .palm, #scene .sea::before,
     #pause h2, #goTitle { animation:none !important; } }
   .mbtn { position:relative; font-family:'Bungee','Trebuchet MS',sans-serif; font-weight:normal;
     font-size:15px; letter-spacing:.05em; padding:12px 0; width:min(320px,84vw); color:#fff;
@@ -1375,6 +1375,42 @@
     :is(#spHubPanel, #mpPanel, #profileHubPanel) button.hub-card.is-selected .hub-d { font-size:15px; }
     #pause h2 { left:0; right:0; text-align:center; font-size:32px; }
   }
+  #start:has(> #menuPanel:not(.hidden)) #scene::after { content:''; position:absolute; inset:0;
+    background:linear-gradient(90deg, rgba(23,10,40,.82) 0%, rgba(23,10,40,.55) 38%, transparent 62%); }
+  #start #menuPanel { display:grid; grid-template-columns:minmax(0,420px) minmax(0,380px); grid-template-rows:1fr repeat(6,auto) 1fr;
+    column-gap:56px; row-gap:2px; width:min(860px,100%); padding:0; background:none; border:0; border-radius:0; box-shadow:none; }
+  #start #menuPanel .who { grid-column:1; grid-row:2; justify-content:flex-start; margin-bottom:10px; }
+  #start #profileBtn { grid-row:3; }
+  #start #playBtn { grid-row:4; }
+  #start #mpBtn { grid-row:5; }
+  #start #boardBtn { grid-row:6; }
+  #start #settingsBtn { grid-row:7; }
+  #start #menuPanel .big { grid-column:1; display:flex; align-items:center; gap:12px; min-height:0; padding:8px 16px 10px 0; border:0; border-radius:0;
+    background:none; box-shadow:none; filter:none; overflow:visible; isolation:isolate; outline:none; }
+  #start #menuPanel .big::before { content:''; position:absolute; z-index:-1; inset:0 0 0 -100vw; background:var(--vc-pink);
+    box-shadow:0 4px 0 var(--vc-ink); scale:0 1; transform-origin:right; transition:scale .18s var(--menu-ease); }
+  #start #menuPanel .big:is(.is-selected, :hover, :focus-visible)::before { scale:1 1; transform-origin:left; }
+  #start #menuPanel .big .big-t { font:400 26px/1 'Bungee','Trebuchet MS',sans-serif; text-transform:uppercase; color:var(--vc-pink); text-shadow:var(--outline); }
+  #start #menuPanel .big:is(.is-selected, :hover, :focus-visible) .big-t { color:var(--vc-ink); text-shadow:none; }
+  #start #menuPanel .big :is(.big-s, .ico, .pc-bar, .pc-xp) { display:none; }
+  #menuPanel .postcard-side { grid-column:2; grid-row:1 / -1; align-self:center; display:grid; justify-items:center; gap:18px; }
+  #menuPanel .postcard { width:100%; margin:0; padding:12px 12px 0; background:#fff4ea; rotate:3deg; box-shadow:0 24px 48px rgba(10,4,20,.45); }
+  #menuPanel .postcard-photo { aspect-ratio:4 / 3; background:#1d1430 center / cover no-repeat; }
+  #menuPanel .postcard-photo.develop { animation:postcardDevelop .45s var(--menu-ease); }
+  @keyframes postcardDevelop { from { filter:brightness(1.7) saturate(.2) contrast(.8); } }
+  #menuPanel .postcard figcaption { min-height:1.1em; padding:4px 4px 8px; font:400 36px/1.1 'Mr Dafoe',cursive; color:var(--vc-pink-deep); }
+  #menuPanel .postcard-desc { width:100%; min-height:2.9em; font-size:16px; line-height:1.45; color:var(--menu-text); text-shadow:0 2px 0 var(--vc-ink); }
+  @media (max-width:760px) {
+    #start:has(> #menuPanel:not(.hidden)) #scene::after { background:rgba(23,10,40,.55); }
+    #start #menuPanel { grid-template-columns:minmax(0,1fr); grid-template-rows:none; width:100%; padding:0 8px; }
+    #start #menuPanel .big { padding:6px 12px 7px 0; }
+    #start #menuPanel .big .big-t { font-size:19px; }
+    #menuPanel .postcard-side { grid-column:1; grid-row:1; gap:6px; margin-bottom:8px; }
+    #menuPanel .postcard { width:calc(100% - 16px); padding:8px 8px 0; rotate:1.5deg; }
+    #menuPanel .postcard-photo { aspect-ratio:16 / 7; }
+    #menuPanel .postcard figcaption { padding:2px 2px 4px; font-size:24px; }
+    #menuPanel .postcard-desc { min-height:0; font-size:14px; line-height:1.35; }
+  }
   #rotateNotice { display:none; position:fixed; inset:0; z-index:2147483000; flex-direction:column; align-items:center; justify-content:center;
     gap:14px; padding:24px; background:#0a0a12; color:#fff; text-align:center; font:600 18px/1.4 system-ui, sans-serif; }
   #rotateNotice .rotate-icon { font-size:56px; }
@@ -1701,6 +1737,10 @@
         <span class="big-s" data-i18n="menu.settingsSub">Nome, lingua, audio e guida al gioco</span>
         <svg class="ico" aria-hidden="true"><use href="#ph-caret-right"></use></svg>
       </button>
+      <div class="postcard-side" aria-hidden="true">
+        <figure class="postcard"><div id="homePostcardPhoto" class="postcard-photo"></div><figcaption id="homePostcardCaption"></figcaption></figure>
+        <div id="homePostcardDesc" class="postcard-desc"></div>
+      </div>
     </div>
 
     <div id="renameSheet" class="hidden" role="dialog" aria-modal="true" aria-labelledby="renameTitle">
@@ -2547,6 +2587,7 @@
   <script src="js/ui/ui-hud.js"></script>
   <script src="js/ui/ui-menu.js"></script>
   <script src="js/ui/menu-nav.js"></script>
+  <script src="js/ui/home-postcard.js"></script>
   <script src="js/ui/ui-match.js"></script>
   <script src="js/ui/first-run.js"></script>
   <script src="js/ui/first-hints.js"></script>
