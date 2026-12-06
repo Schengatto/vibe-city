@@ -44,7 +44,7 @@ jobs:
     needs: test
     if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
-    timeout-minutes: 15
+    timeout-minutes: 55
     environment: production
     env:
       DEPLOY_HOST: ${{ secrets.DEPLOY_HOST }}
@@ -94,18 +94,27 @@ jobs:
           DEPLOY_SSH_KEY: ${{ secrets.DEPLOY_SSH_KEY }}
           DEPLOY_KNOWN_HOSTS: ${{ secrets.DEPLOY_KNOWN_HOSTS }}
 
-      - name: Upload release
+      - name: Upload server release
         run: |
           ssh_cmd="ssh -i ~/.ssh/deploy_key -o StrictHostKeyChecking=yes"
           target="$DEPLOY_USER@$DEPLOY_HOST:$DEPLOY_PATH"
-          rsync -az --delete -e "$ssh_cmd" release/public/ "$target/public/"
           rsync -az --delete -e "$ssh_cmd" release/sim/ "$target/sim/"
           rsync -az --delete -e "$ssh_cmd" --exclude .env --exclude data --exclude public --exclude sim release/ "$target/"
 
-      - name: Rebuild and restart container
+      - name: Build server image
         run: |
           ssh -i ~/.ssh/deploy_key -o StrictHostKeyChecking=yes "$DEPLOY_USER@$DEPLOY_HOST" \
-            "cd '$DEPLOY_PATH' && docker compose up -d --build"
+            "cd '$DEPLOY_PATH' && docker compose build"
+
+      - name: Wait for live matches to end
+        run: node server/deploy-drain.js "$PUBLIC_URL/health"
+
+      - name: Upload client and restart container
+        run: |
+          ssh_cmd="ssh -i ~/.ssh/deploy_key -o StrictHostKeyChecking=yes"
+          rsync -az --delete -e "$ssh_cmd" release/public/ "$DEPLOY_USER@$DEPLOY_HOST:$DEPLOY_PATH/public/"
+          ssh -i ~/.ssh/deploy_key -o StrictHostKeyChecking=yes "$DEPLOY_USER@$DEPLOY_HOST" \
+            "cd '$DEPLOY_PATH' && docker compose up -d"
 
       - name: Wait for health check
         run: |
