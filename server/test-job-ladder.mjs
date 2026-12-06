@@ -84,7 +84,7 @@ console.log('7) travel pace follows the faster vehicles');
 const OLD_TRAVEL_PX_PER_FRAME = { taxi: 2.5, pizza: 2.6, ambulance: 2.5, patrol: 2.2, fire: 2.2 };
 const JOBS_WITH_BASE_FRAMES = { taxi: 240, pizza: 240, ambulance: 240, fire: 960 };
 for (const [job, oldPace] of Object.entries(OLD_TRAVEL_PX_PER_FRAME)) {
-  ok(Math.abs(JOB_TRAVEL_PX_PER_FRAME[job] - oldPace * 1.4) <= 0.05, `${job}: pace is 1.4x the pre-LIBRE-210 pace`);
+  ok(Math.abs(JOB_TRAVEL_PX_PER_FRAME[job] - oldPace * 1.3) <= 0.05, `${job}: pace is 1.3x the pre-LIBRE-210 pace`);
 }
 for (const [job, baseFrames] of Object.entries(JOBS_WITH_BASE_FRAMES)) {
   const expected = Math.round(1800 / JOB_TRAVEL_PX_PER_FRAME[job]) + baseFrames;

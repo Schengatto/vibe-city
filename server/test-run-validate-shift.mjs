@@ -23,11 +23,11 @@ const quickBonus = (pay, timerLeft, timerTotal) => timerLeft > timerTotal * 0.5 
 const inTimeBonus = (pay, timerLeft) => timerLeft > 0 ? 20 : 0;
 const ladderFactor = jobIndex => Math.max(0.65, 1 - 0.05 * jobIndex);
 const MISSION_FORMULAS = {
-  taxi: { pay: distance => 15 + Math.round(distance * 0.022 / 5) * 5, timer: (distance, jobIndex) => (Math.round(distance / 3.5) + 240) * ladderFactor(jobIndex), tip: fareTip, pickup: true },
-  pizza: { pay: distance => 20 + Math.round(distance * 0.025 / 5) * 5, timer: (distance, jobIndex) => (Math.round(distance / 3.6) + 240) * ladderFactor(jobIndex), tip: fareTip, pickup: true },
-  ambulance: { pay: distance => 30 + Math.round(distance * 0.03 / 5) * 5, timer: (distance, jobIndex) => (Math.round(distance / 3.5) + 240) * ladderFactor(jobIndex), tip: fareTip, pickup: true },
-  patrol: { pay: () => 45, timer: (distance, jobIndex) => jobIndex === 2 || jobIndex >= 4 ? 2700 : Math.round(distance / 3.1) + 840, tip: inTimeBonus, pickup: false },
-  fire: { pay: distance => 35 + Math.round(distance * 0.02 / 5) * 5, timer: (distance, jobIndex) => (Math.round(distance / 3.1) + 960) * ladderFactor(jobIndex), tip: quickBonus, pickup: false },
+  taxi: { pay: distance => 15 + Math.round(distance * 0.022 / 5) * 5, timer: (distance, jobIndex) => (Math.round(distance / 3.3) + 240) * ladderFactor(jobIndex), tip: fareTip, pickup: true },
+  pizza: { pay: distance => 20 + Math.round(distance * 0.025 / 5) * 5, timer: (distance, jobIndex) => (Math.round(distance / 3.4) + 240) * ladderFactor(jobIndex), tip: fareTip, pickup: true },
+  ambulance: { pay: distance => 30 + Math.round(distance * 0.03 / 5) * 5, timer: (distance, jobIndex) => (Math.round(distance / 3.3) + 240) * ladderFactor(jobIndex), tip: fareTip, pickup: true },
+  patrol: { pay: () => 45, timer: (distance, jobIndex) => jobIndex === 2 || jobIndex >= 4 ? 2700 : Math.round(distance / 2.9) + 840, tip: inTimeBonus, pickup: false },
+  fire: { pay: distance => 35 + Math.round(distance * 0.02 / 5) * 5, timer: (distance, jobIndex) => (Math.round(distance / 2.9) + 960) * ladderFactor(jobIndex), tip: quickBonus, pickup: false },
 };
 const JOBS = Object.keys(MISSION_FORMULAS);
 const DEFAULT_JOBS = Array.from({ length: 10 }, (_, index) => ({ distance: 1000 + index * 50, pxPerFrame: index === 9 ? 1 : 6 }));
@@ -215,8 +215,8 @@ console.log('# distance caps');
 
 console.log('# travel and pacing');
 {
-  ok(reasonOf(shiftLog('pizza', { firstJob: { pxPerFrame: 15 } })) === 'travel', 'ride faster than 14 px/frame -> travel');
-  ok(verdictOf(shiftLog('pizza', { firstJob: { pxPerFrame: 14 } })).ok, 'ride at 14 px/frame, the fastest vehicle top speed, accepted');
+  ok(reasonOf(shiftLog('pizza', { firstJob: { pxPerFrame: 12 } })) === 'travel', 'ride faster than 11 px/frame -> travel');
+  ok(verdictOf(shiftLog('pizza', { firstJob: { pxPerFrame: 11 } })).ok, 'ride at 11 px/frame, the fastest vehicle top speed, accepted');
   ok(reasonOf(shiftLog('fire', { gapFrames: 37 })) === 'pacing', 'next job 37 frames after a completion -> pacing');
   ok(verdictOf(shiftLog('fire', { gapFrames: 38 })).ok, 'next job 38 frames after a completion accepted');
   for (const job of ['patrol', 'fire']) {

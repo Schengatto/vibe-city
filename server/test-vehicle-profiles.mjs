@@ -12,12 +12,12 @@ const ok = (cond, msg) => { if (cond) { pass++; console.log('  OK ', msg); } els
 const context = vm.createContext(stubs.makeSimStubs('PPROF01', 900, { setTimeout, clearTimeout, setInterval, clearInterval }));
 vm.runInContext(BUNDLE, context, { timeout: 5000 });
 const run = expr => vm.runInContext(expr, context);
-const SPEED_BOOST = 1.8;
+const SPEED_BOOST = 1.35;
 const sample = (factory, count = 40) => run(`Array.from({ length: ${count} }, () => { const c = ${factory}; return { mass: c.mass, accel: c.accel, top: c.top, maxSpeed: c.maxSpeed, gears: c.gears }; })`);
 const maxOf = (cars, field) => Math.max(...cars.map(car => car[field]));
 const minOf = (cars, field) => Math.min(...cars.map(car => car[field]));
 
-console.log('# top speed at least 1.8x the old one');
+console.log('# top speed at least 1.35x the old one');
 const OLD_TOP = {
   saloon: [4.1, 5.7, `makeCar(0, 0, 'traffic')`],
   taxi: [4.1, 5.7, `makeTaxi(makeCar(0, 0, 'traffic'))`],
@@ -55,8 +55,8 @@ ok(heaviest.top < lightest.top && heaviest.accel < lightest.accel && heaviest.ma
 
 console.log('# AI cruise speeds');
 ok(minOf(samples.saloon, 'maxSpeed') >= 2.4 && maxOf(samples.saloon, 'maxSpeed') <= 3.4, 'saloon AI cruises at 2.4-3.4, below its top speed');
-ok(minOf(samples.police, 'maxSpeed') === 6.8 && minOf(samples.armyjeep, 'maxSpeed') === 6.4, 'chasing AIs speed up with the player cars');
-ok(run(`dressGetawayCar(makeCar(0, 0, 'traffic'), { fireCdMin: 40, fireCdMax: 70 }, false).maxSpeed`) === 6.4, 'getaway taxi keeps the getaway speed, not the taxi cruise');
+ok(minOf(samples.police, 'maxSpeed') === 5.1 && minOf(samples.armyjeep, 'maxSpeed') === 4.8, 'chasing AIs speed up with the player cars');
+ok(run(`dressGetawayCar(makeCar(0, 0, 'traffic'), { fireCdMin: 40, fireCdMax: 70 }, false).maxSpeed`) === 4.8, 'getaway taxi keeps the getaway speed, not the taxi cruise');
 
 console.log('# shift validator travel cap');
 ok(PURE_FILES.includes('world/vehicle-profiles.js'), 'vehicle-profiles.js staged as a pure file');
