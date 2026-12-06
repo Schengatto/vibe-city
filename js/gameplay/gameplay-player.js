@@ -23,16 +23,16 @@ function weaponKey(i) {
   if (authClient()) { net.weaponReq = i; return; }
   const w = WEAPONS[i];
   if (player.owned[i]) {
-    if (player.weaponIdx !== i) { player.weaponIdx = i; updateWeapon(); toast(t('shop.equipped', { icon: w.icon, name: wName(w) })); sfx.door(); }
+    if (player.weaponIdx !== i) { player.weaponIdx = i; updateWeapon(); pushEvent(player, 'shop.equipped', { icon: w.icon, weapon: w.k }); sfx.door(); }
     return;
   }
   if (nearGunshop()) {
     if (cash >= w.price) {
       cash -= w.price; player.owned[i] = true; player.weaponIdx = i;
       updateCash(); updateWeapon();
-      toast(t('shop.bought', { name: wName(w), price: w.price })); sfx.coin();
-    } else { toast(t('shop.tooPoor', { name: wName(w), price: w.price })); sfx.err(); }
-  } else { toast(t('shop.locked', { name: wName(w) })); sfx.err(); }
+      pushEvent(player, 'shop.bought', { weapon: w.k, price: w.price }); sfx.coin();
+    } else { pushEvent(player, 'shop.tooPoor', { weapon: w.k, price: w.price }); sfx.err(); }
+  } else { pushEvent(player, 'shop.locked', { weapon: w.k }); sfx.err(); }
 }
 function vestKey() {
   if (!started || peaceMode()) return;

@@ -135,6 +135,33 @@ console.log('6) buying the vest at the gun shop');
   ok(pa.armor === 0 && eventKeys(pa).includes('shop.vestLocked'), 'the vest is only sold at the gun shop');
 }
 
+console.log('6b) weapon purchases report their outcome to the buyer');
+{
+  const sim = createRoomSim('SHOPW1');
+  const A = sim.addPlayer('Alice', 0);
+  const pa = sim._player(A);
+  sim.tick();
+  freshCrates(sim);
+  const shop = sim._landmarks().find(l => l.type === 'gunshop');
+  const pistolEvent = key => (pa.events || []).find(event => event.k === key && event.p && event.p.weapon === 'pistol');
+  pa.x = shop.door.x; pa.y = shop.door.y; pa.cash = 0; pa.events = [];
+  sim.applyInput(A, { w: 1 });
+  sim.tick();
+  ok(!pa.owned[1] && !!pistolEvent('shop.tooPoor'), 'too poor: the buyer is told the price');
+  pa.cash = 50; pa.events = [];
+  sim.applyInput(A, { w: 1 });
+  sim.tick();
+  ok(pa.owned[1] && pa.cash === 40 && !!pistolEvent('shop.bought'), 'bought: the buyer gets the purchase event');
+  pa.weaponIdx = 0; pa.events = [];
+  sim.applyInput(A, { w: 1 });
+  sim.tick();
+  ok(pa.weaponIdx === 1 && !!pistolEvent('shop.equipped'), 'owned weapon: the buyer gets the equip event');
+  pa.owned[2] = false; pa.x = shop.door.x + 400; pa.events = [];
+  sim.applyInput(A, { w: 2 });
+  sim.tick();
+  ok(!pa.owned[2] && eventKeys(pa).includes('shop.locked'), 'away from the shop: the buyer is told where to buy');
+}
+
 console.log('7) snapshot and persistence');
 {
   const sim = createRoomSim('SNAPV1');
