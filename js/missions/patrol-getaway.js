@@ -1,6 +1,6 @@
 const GETAWAY_FIRE_RANGE = 340;
 const GETAWAY_MUZZLE_OFFSET = 30;
-const GETAWAY_MAX_SPEED = 4.4;
+const GETAWAY_MAX_SPEED = 6.4;
 const GETAWAY_ARMED_COLOR = '#1c1c22';
 const GETAWAY_DISABLED_HEALTH_SHARE = 0.35;
 const GETAWAY_DRAG_OUT_REACH = 52;
@@ -32,11 +32,11 @@ function directionAwayFrom(edgeIndex, t, threat) {
 
 function dressGetawayCar(car, rules, armed) {
   car.role = 'getaway'; car.driver = 'crook'; car.riderShirt = CROOK_SHIRT;
+  if (armed) car.color = GETAWAY_ARMED_COLOR;
+  else makeTaxi(car);
   car.maxSpeed = GETAWAY_MAX_SPEED; car.accel = 0.2;
   car.getawayArmed = armed; car.fireCdMin = rules.fireCdMin; car.fireCdMax = rules.fireCdMax;
   car.shootCd = rndi(40, 70); car.getawayFullHealth = car.health;
-  if (armed) car.color = GETAWAY_ARMED_COLOR;
-  else makeTaxi(car);
   return car;
 }
 

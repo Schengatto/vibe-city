@@ -30,7 +30,7 @@ const snap = JSON.parse(host.run(`(() => {
 })()`));
 
 const physicsKeys = ['top', 'acc', 'mass', 'gears'];
-ok(snap.me.car.top === 7.5 && snap.me.car.acc === 0.22 && snap.me.car.mass === 0.8 && snap.me.car.gears === 5, 'own car carries driving physics');
+ok(snap.me.car.top === 13.5 && snap.me.car.acc === 0.22 && snap.me.car.mass === 0.8 && snap.me.car.gears === 5, 'own car carries driving physics');
 ok(snap.cars.length > 0, 'the AOI holds world cars');
 ok(snap.cars.every(c => physicsKeys.every(k => !(k in c))), 'world cars carry no driving physics');
 ok(snap.players.length === 1 && snap.players.every(p => !p.car || physicsKeys.every(k => !(k in p.car))), 'remote player cars carry no driving physics');
@@ -48,7 +48,7 @@ const predicted = client.run(`(() => {
   const car = netMakePlayerCar(__payload);
   return { top: car.top, accel: car.accel, mass: car.mass, gears: car.gears };
 })()`);
-ok(predicted.top === 7.5 && predicted.accel === 0.22 && predicted.mass === 0.8 && predicted.gears === 5, 'client prediction gets the real physics, not the defaults');
+ok(predicted.top === 13.5 && predicted.accel === 0.22 && predicted.mass === 0.8 && predicted.gears === 5, 'client prediction gets the real physics, not the defaults');
 
 console.log(`\n${pass} passed, ${fail} failed`);
 process.exit(fail > 0 ? 1 : 0);

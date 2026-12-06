@@ -215,8 +215,8 @@ console.log('# distance caps');
 
 console.log('# travel and pacing');
 {
-  ok(reasonOf(shiftLog('pizza', { firstJob: { pxPerFrame: 11 } })) === 'travel', 'ride faster than 10 px/frame -> travel');
-  ok(verdictOf(shiftLog('pizza', { firstJob: { pxPerFrame: 10 } })).ok, 'ride at 10 px/frame accepted');
+  ok(reasonOf(shiftLog('pizza', { firstJob: { pxPerFrame: 15 } })) === 'travel', 'ride faster than 14 px/frame -> travel');
+  ok(verdictOf(shiftLog('pizza', { firstJob: { pxPerFrame: 14 } })).ok, 'ride at 14 px/frame, the fastest vehicle top speed, accepted');
   ok(reasonOf(shiftLog('fire', { gapFrames: 37 })) === 'pacing', 'next job 37 frames after a completion -> pacing');
   ok(verdictOf(shiftLog('fire', { gapFrames: 38 })).ok, 'next job 38 frames after a completion accepted');
   for (const job of ['patrol', 'fire']) {
