@@ -215,11 +215,16 @@ function pedPayload(p) {
   return { id: p.id, x: R2(p.x), y: R2(p.y), f: p.facing || 0, wk: round2(p.walk || 0),
            role: p.role, ko: !!p.ko, sh: p.shirt, sk: p.skin, ha: p.hair, dr: p.copDress ? 1 : p.soldierDress ? 2 : 0 };
 }
+function playerSprayAngle(p) {
+  const spraying = p.car && p.car.livery === 'fire' && p.input.fireHeld && !(p.downT > 0);
+  return spraying ? round2(p.input.aim) : undefined;
+}
 function playerView(p) {
   return { id: p.id, name: p.name, sh: p.shirtIdx, x: R2(p.x), y: R2(p.y), aim: round2(p.aim),
            wk: round2(p.walk || 0), mov: !!p.moving,
            gun: !WEAPONS[p.weaponIdx].melee, hp: R2(p.health), down: p.downT > 0,
-           punch: p.punchT > 0, car: p.car ? carPayload(p.car) : null, sp: p.spawnProtT > 0 ? 1 : 0 };
+           punch: p.punchT > 0, car: p.car ? carPayload(p.car) : null, sp: p.spawnProtT > 0 ? 1 : 0,
+           spr: playerSprayAngle(p) };
 }
 const SNAPSHOT_PAYLOAD_IDS = new WeakMap();
 let snapshotPayloadIdSeq = 1;

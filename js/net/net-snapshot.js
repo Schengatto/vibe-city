@@ -106,7 +106,7 @@ function netOnSnapshot(m) {
     let g = net.players.get(pv.id);
     if (!g) { g = makeGhost(pv.id, pv.name, pv.sh); net.players.set(pv.id, g); }
     g.seen = true; g.name = pv.name; g.shirtIdx = pv.sh; g.shirt = NET_SHIRTS[pv.sh % NET_SHIRTS.length];
-    g.aim = pv.aim; g.walk = pv.wk; g.moving = pv.mov;
+    g.aim = pv.aim; g.walk = pv.wk; g.moving = pv.mov; g.sprayAngle = pv.spr;
     g.gun = pv.gun; g.hp = pv.hp; g.down = pv.down; g.spawnProt = !!pv.sp; netGhostPunchEdge(g, pv.punch);
     if (pv.car) {
       if (!g.car) g.car = netMakeWorldCar(pv.car);
