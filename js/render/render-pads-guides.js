@@ -101,6 +101,7 @@ function drawRescueGuide() {
   drawGuide(rescueTarget(), rescue.phase === 'pickup' ? '#ff6a6a' : '#6ad0ff', msg && msg + condition);
 }
 function drawPatrolGuide() {
+  if (needsPatrolCar(player.car, inPatrolShiftRun())) { drawGuide(patrolCarGuideTarget(cars, landmarks, player.x, player.y), '#4a8aff', t('patrol.findCar')); return; }
   if (!patrolActive()) return;
   const msg = patrol.timer > 0 ? t('patrol.box', { pay: patrol.pay, s: Math.ceil(patrol.timer / 60) }) : t('patrol.boxLate', { pay: patrol.pay });
   drawGuide(nearestPatrolTarget(), '#4a8aff', msg);
