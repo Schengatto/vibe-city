@@ -12,6 +12,16 @@ let shiftWreckFrames = 0;
 
 const isShiftRun = () => !!runConfig && SHIFT_SCORED_MODES.includes(runConfig.mode);
 
+const SHIFT_VEHICLE_JOBS = [
+  ['taxi', car => car.isTaxi],
+  ['pizza', car => car.isDelivery],
+  ['ambulance', car => car.livery === 'ambulance'],
+  ['fire', car => car.livery === 'fire'],
+  ['patrol', car => car.wasPolice],
+];
+const missionJobOfVehicle = car => (SHIFT_VEHICLE_JOBS.find(([, drivesJob]) => drivesJob(car)) || [null])[0];
+const isOffJobVehicle = car => isShiftRun() && missionJobOfVehicle(car) !== runConfig.job;
+
 const shiftEndTitleKey = outcome => SHIFT_EARLY_END_TITLES[outcome] || 'shift.abandoned';
 
 function readShiftBests() {

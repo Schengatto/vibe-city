@@ -178,11 +178,12 @@ function toggleCar() {
     netAssignCarId(best);                          // multiplayer: stable network id for the vehicle
     // In multiplayer the mission vehicles (taxi/pizza/ambulance/patrol) hand out no jobs:
     // they fall back to the generic "you got in the car/on the bike" notice.
-    if (best.isTaxi && !netActive()) toast(t('taxi.enter'));
-    else if (best.isDelivery && !netActive()) toast(t('pizza.enter'));
-    else if (best.livery === 'ambulance' && !netActive()) toast(t('rescue.enter'));
+    const offersJob = !netActive() && !isOffJobVehicle(best);
+    if (best.isTaxi && offersJob) toast(t('taxi.enter'));
+    else if (best.isDelivery && offersJob) toast(t('pizza.enter'));
+    else if (best.livery === 'ambulance' && offersJob) toast(t('rescue.enter'));
     else if (best.livery === 'fire') toast(t(usingTouch ? 'fire.enterTouch' : 'fire.enterKb'));
-    else if (best.wasPolice && !netActive()) toast(t('patrol.enter'));
+    else if (best.wasPolice && offersJob) toast(t('patrol.enter'));
     else if (best.isTank) { toast(t(usingTouch ? 'veh.tankTouch' : 'veh.tankKb'));
                             triggerArmyAlert(nearestArmyBase()); }   // stealing a tank does not go unnoticed
     else if (best.livery === 'army') toast(t('veh.jeep'));
@@ -227,7 +228,7 @@ let missionsOn = true;
 // (No jobs in multiplayer: there the game is hunting each other down.)
 function armMissionForCar() {
   const c = player.car;
-  if (!c || !missionsOn || netActive()) return;
+  if (!c || !missionsOn || netActive() || isOffJobVehicle(c)) return;
   if (c.isTaxi && !taxiActive()) taxi.waitCd = 40;
   else if (c.isDelivery && !pizzaActive()) pizza.waitCd = 40;
   else if (c.livery === 'ambulance' && !rescueActive()) rescue.waitCd = 40;
