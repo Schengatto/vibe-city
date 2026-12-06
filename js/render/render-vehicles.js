@@ -38,33 +38,6 @@ function drawCarFlames(c) {
     ctx.beginPath(); ctx.moveTo(fx - 2.5, fy + 2); ctx.quadraticCurveTo(fx, fy - h, fx + 2.5, fy + 2); ctx.closePath(); ctx.fill();
   }
 }
-function drawTank(c) {
-  const x = c.x - camX, y = c.y - camY;
-  drawVehicleShadow(x, y, c.angle, c.w / 2, c.h / 2 - 1, 4);
-  ctx.save();
-  ctx.translate(x, y); ctx.rotate(c.angle);
-  const hw = c.w / 2, hh = c.h / 2;
-  ctx.fillStyle = '#2e3326';
-  roundRect(-hw, -hh, c.w, 9, 4); ctx.fill();
-  roundRect(-hw, hh - 9, c.w, 9, 4); ctx.fill();
-  c.treadRoll = ((c.treadRoll || 0) + c.speed + 9) % 9;
-  ctx.fillStyle = 'rgba(0,0,0,.4)';
-  for (let i = 0; i < 7; i++) {
-    const tx = -hw + 3 + ((i * 9 + c.treadRoll) % (c.w - 6));
-    ctx.fillRect(tx, -hh + 1.5, 2.5, 6); ctx.fillRect(tx, hh - 7.5, 2.5, 6);
-  }
-  ctx.fillStyle = c.color; roundRect(-hw + 3, -hh + 6, c.w - 6, c.h - 12, 4); ctx.fill();
-  ctx.strokeStyle = 'rgba(0,0,0,.35)'; ctx.lineWidth = 1.5; roundRect(-hw + 3, -hh + 6, c.w - 6, c.h - 12, 4); ctx.stroke();
-  ctx.rotate((c.turretA != null ? c.turretA : c.angle) - c.angle);
-  ctx.fillStyle = '#39452c'; ctx.fillRect(7, -2.5, hw + 9, 5);
-  ctx.fillStyle = '#2c3622'; ctx.fillRect(hw + 12, -3.5, 5, 7);
-  ctx.fillStyle = shade(c.color, -0.14); ctx.beginPath(); ctx.arc(0, 0, 9.5, 0, TAU); ctx.fill();
-  ctx.strokeStyle = 'rgba(0,0,0,.4)'; ctx.lineWidth = 1.2; ctx.beginPath(); ctx.arc(0, 0, 9.5, 0, TAU); ctx.stroke();
-  ctx.fillStyle = '#e8e4c8'; ctx.font = 'bold 9px Trebuchet MS'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
-  ctx.fillText('★', 0, 0.5); ctx.textAlign = 'left'; ctx.textBaseline = 'alphabetic';
-  ctx.restore();
-  if (c.burning) drawCarFlames(c);
-}
 const GLASS_COLOR = '#18202c';
 const BRAKE_DECELERATION = 0.03;
 
