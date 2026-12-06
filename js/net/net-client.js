@@ -154,6 +154,7 @@ function updateNetClient() {
     resolveRemoteCarCollisions();
   }
   if (frame % 2 === 0) netSendInput();
+  netUpdateWater();
   updateParts();
   if (wanted > 0 && frame % 26 === 0) sfx.siren((frame / 26) % 2 < 1);
   if (playerSirenOn(player.car) && frame % 24 === 0) sfx.emergency(player.car.livery === 'ambulance', (frame / 24) % 2 < 1);
