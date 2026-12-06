@@ -23,6 +23,9 @@ const ACH_MEDAL_LOOK = {
   slippery: { icon: 'shield-warning', metal: 'silver' },
   fiveStars: { icon: 'star', metal: 'gold' },
   pacifist: { icon: 'users', metal: 'gold' },
+  comboX3: { icon: 'coins', metal: 'bronze' },
+  comboX5: { icon: 'trophy', metal: 'silver' },
+  comboShift: { icon: 'infinity', metal: 'gold' },
   heavyMetal: { icon: 'crosshair', metal: 'silver' },
 };
 const ACH_MEDAL_FALLBACK = { icon: 'medal', metal: 'bronze' };

@@ -13,7 +13,7 @@ const loadContext = files => {
   for (const file of files) vm.runInContext(fs.readFileSync(path.join(JS_DIR, file), 'utf8'), context, { filename: file });
   return context;
 };
-const context = loadContext(['race/race-track.js', 'achievements/achievements.js', 'achievements/achievements-import.js', 'core/import-validators.js', 'core/storage-move.js']);
+const context = loadContext(['race/race-track.js', 'achievements/achievements-rules.js', 'achievements/achievements.js', 'achievements/achievements-import.js', 'core/import-validators.js', 'core/storage-move.js']);
 const run = source => vm.runInContext(source, context);
 const b64url = text => Buffer.from(text, 'utf8').toString('base64url');
 const decodeEntries = entries => { context.__e = b64url(JSON.stringify(entries)); return run('decodeStorageImport(__e)'); };

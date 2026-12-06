@@ -70,7 +70,7 @@ console.log('3) medal model');
 
 console.log('4) every achievement has a medal');
 {
-  const catalogueSource = readSource('js/achievements/achievements.js');
+  const catalogueSource = readSource('js/achievements/achievements-rules.js');
   const ids = [...catalogueSource.matchAll(/\{ id: '([a-zA-Z0-9]+)', cat:/g)].map(match => match[1]);
   const looks = JSON.parse(JSON.stringify(run('ACH_MEDAL_LOOK')));
   ok(ids.length > 0 && ids.every(id => looks[id]), 'each catalogue id has a look');

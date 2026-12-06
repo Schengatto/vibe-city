@@ -11,7 +11,7 @@ const read = file => fs.readFileSync(path.join(JS_DIR, file), 'utf8');
 const STR = new Function('localStorage', 'navigator', 'document',
   read('core/i18n.js') + '\n;return STR;')({ getItem: () => null, setItem() {} }, { language: 'it' }, undefined);
 const context = vm.createContext({});
-vm.runInContext(read('achievements/achievements.js'), context, { filename: 'achievements/achievements.js' });
+for (const file of ['achievements/achievements-rules.js', 'achievements/achievements.js']) vm.runInContext(read(file), context, { filename: file });
 const catalogueIds = vm.runInContext('ACH_CATALOGUE.map(row => row.id)', context);
 const isText = value => typeof value === 'string' && value.trim().length > 0;
 

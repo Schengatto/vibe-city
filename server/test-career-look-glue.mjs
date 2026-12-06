@@ -39,7 +39,7 @@ function makeGlue({ level = 0, record = {}, streak = {}, achUnlockedIds = [], ca
     var netState = { on: false };
     var netActive = () => netState.on;
   `, context);
-  for (const file of ['achievements/achievements.js', 'missions/career-rewards.js', 'missions/career-record.js', 'missions/career-streak.js']) vm.runInContext(source(file), context, { filename: file });
+  for (const file of ['achievements/achievements-rules.js', 'achievements/achievements.js', 'missions/career-rewards.js', 'missions/career-record.js', 'missions/career-streak.js']) vm.runInContext(source(file), context, { filename: file });
   context.__seed = { record: { ...plain(vm.runInContext('emptyCareerRecord()', context)), ...record }, streak: { v: 1, current: 0, best: 0, shields: 0, lastDay: null, ...streak }, careerLook, careerSeen };
   vm.runInContext(`
     storeData.careerStats = JSON.stringify(__seed.record);
