@@ -105,10 +105,11 @@
   .shiftJob { flex:1; text-align:left; font-weight:bold; }
   .shiftBest { min-width:130px; text-align:right; color:#ffd23a; }
   .shiftBest.old { color:#8a8fa8; }
-  .raceRow { display:flex; align-items:center; gap:10px; width:min(460px,92vw); padding:7px 8px; cursor:pointer;
+  .raceRow { display:flex; align-items:center; gap:10px; width:460px; max-width:100%; padding:7px 8px; cursor:pointer;
     background:none; color:inherit; font:inherit; border:1px solid transparent; border-bottom-color:rgba(255,255,255,.08); }
   .raceRow.active { border-color:#33e0ff; border-radius:8px; }
   .raceDetail { color:#8a8fa8; font-size:12px; }
+  #raceList { align-self:stretch; }
   #raceGhost { display:flex; flex-wrap:wrap; justify-content:center; gap:6px 16px; margin:12px 0 4px; font-size:14px; }
   #raceGhost label { display:flex; align-items:center; gap:6px; cursor:pointer; }
 
@@ -309,9 +310,9 @@
 
   /* ---- Menu panels: the cabinet's control deck ---- */
   .panel { position:relative; margin-top:24px; display:flex; flex-direction:column; align-items:center;
-    gap:12px; min-width:min(420px,92vw); background:linear-gradient(rgba(42,18,70,.8),rgba(18,9,36,.88));
+    gap:12px; min-width:min(420px,92vw); max-width:92vw; background:linear-gradient(rgba(42,18,70,.8),rgba(18,9,36,.88));
     -webkit-backdrop-filter:blur(8px); backdrop-filter:blur(8px);
-    border:3px solid #33e0ff; border-radius:18px; padding:24px 28px 26px;
+    border:3px solid #33e0ff; border-radius:18px; padding:24px clamp(12px,4vw,28px) 26px;
     box-shadow:0 0 24px rgba(51,224,255,.28), inset 0 0 40px rgba(0,0,0,.35);
     animation:panelIn .35s ease both; }
   @keyframes panelIn { from { opacity:0; transform:translateY(10px) } to { opacity:1; transform:none } }
