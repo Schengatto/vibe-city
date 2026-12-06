@@ -1,3 +1,4 @@
+const JOB_TRAVEL_PX_PER_FRAME = { taxi: 3.5, pizza: 3.6, ambulance: 3.5, patrol: 3.1, fire: 3.1 };
 const JOB_TIMER_STEP = 0.05;
 const JOB_TIMER_FLOOR = 0.65;
 const FIRE_HP_STEP = 0.12;
@@ -24,4 +25,4 @@ function patientFragility(level) {
   return Math.min(PATIENT_FRAGILITY_CAP, PATIENT_FRAGILITY_BASE + PATIENT_FRAGILITY_STEP * (level - FRAGILE_PATIENT_LEVEL));
 }
 
-if (typeof module !== 'undefined') module.exports = { jobLevel, jobTimerFactor, fireHpScale, patientFragility, FRAGILE_PATIENT_LEVEL };
+if (typeof module !== 'undefined') module.exports = { JOB_TRAVEL_PX_PER_FRAME, jobLevel, jobTimerFactor, fireHpScale, patientFragility, FRAGILE_PATIENT_LEVEL };

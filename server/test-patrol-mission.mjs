@@ -37,7 +37,7 @@ const crews = run(`JSON.stringify([0, 1, 2, 3, 4, 5].map(completed => {
     onFoot: mission.crooks.length, armed: countWhere(mission.crooks, crook => crook.armed),
     car: mission.getaway ? (mission.getaway.getawayArmed ? 'armed' : 'taxi') : null, total: mission.total,
     inPeds: mission.crooks.every(crook => peds.includes(crook)), pay: start && start.pay,
-    timerOk: start && start.timerTotal === Math.round((mission.getaway ? 2700 : Math.round(mission.legDistance / 2.2) + 840) * TUNING.jobTimerScale),
+    timerOk: start && start.timerTotal === Math.round((mission.getaway ? 2700 : Math.round(mission.legDistance / 3.1) + 840) * TUNING.jobTimerScale),
     legOk: mission.legDistance <= 2700,
   };
 }))`);

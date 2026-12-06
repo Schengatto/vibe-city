@@ -5,7 +5,7 @@ import { readSource } from './render-test-kit.mjs';
 import runtime from './sim-runtime.js';
 
 const require = createRequire(import.meta.url);
-const { jobLevel, jobTimerFactor, fireHpScale, patientFragility, FRAGILE_PATIENT_LEVEL } = require('../js/missions/job-ladder.js');
+const { JOB_TRAVEL_PX_PER_FRAME, jobLevel, jobTimerFactor, fireHpScale, patientFragility, FRAGILE_PATIENT_LEVEL } = require('../js/missions/job-ladder.js');
 const { JOB_RULES } = require('./validators/shift-rules.js');
 
 let pass = 0, fail = 0;
@@ -79,6 +79,22 @@ ok(!missions.includes('TUNING.jobTimerScale') && (missions.match(/ladderTimerSca
 ok(/fireHpScale\(jobLevel\(firejob\.jobs\)\)/.test(missions), 'fire hp scales with the fire level');
 ok(/patientLost\(c\)\) \{ cancelRescue\('rescue\.died', 'lost'\)/.test(missions), 'losing the patient fails the job with reason lost');
 ok(/resetJobLadder\(\)/.test(readSource('runs/run.js')), 'startRun resets the job ladder');
+
+console.log('7) travel pace follows the faster vehicles');
+const OLD_TRAVEL_PX_PER_FRAME = { taxi: 2.5, pizza: 2.6, ambulance: 2.5, patrol: 2.2, fire: 2.2 };
+const JOBS_WITH_BASE_FRAMES = { taxi: 240, pizza: 240, ambulance: 240, fire: 960 };
+for (const [job, oldPace] of Object.entries(OLD_TRAVEL_PX_PER_FRAME)) {
+  ok(Math.abs(JOB_TRAVEL_PX_PER_FRAME[job] - oldPace * 1.4) <= 0.05, `${job}: pace is 1.4x the pre-LIBRE-210 pace`);
+}
+for (const [job, baseFrames] of Object.entries(JOBS_WITH_BASE_FRAMES)) {
+  const expected = Math.round(1800 / JOB_TRAVEL_PX_PER_FRAME[job]) + baseFrames;
+  ok(JOB_RULES[job].timer(1800, 1, 0) === expected, `${job}: validator timer uses the shared pace`);
+}
+ok(JOB_RULES.patrol.timer(1800, 1, 0) === Math.round(1800 / JOB_TRAVEL_PX_PER_FRAME.patrol) + 840, 'patrol: validator timer uses the shared pace');
+const clientTimerSources = missions + readSource('missions/patrol-mission.js');
+ok(Object.keys(OLD_TRAVEL_PX_PER_FRAME).every(job => clientTimerSources.includes(`JOB_TRAVEL_PX_PER_FRAME.${job})`)),
+  'client timers read the shared pace for every job');
+ok(!/\/ 2\.[256]\)/.test(clientTimerSources), 'no client timer keeps a hardcoded old pace');
 
 console.log(`\n${pass} passed, ${fail} failed`);
 if (fail) process.exit(1);
