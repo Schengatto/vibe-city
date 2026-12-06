@@ -112,7 +112,8 @@ jobs:
       - name: Upload client and restart container
         run: |
           ssh_cmd="ssh -i ~/.ssh/deploy_key -o StrictHostKeyChecking=yes"
-          rsync -az --delete -e "$ssh_cmd" release/public/ "$DEPLOY_USER@$DEPLOY_HOST:$DEPLOY_PATH/public/"
+          target="$DEPLOY_USER@$DEPLOY_HOST:$DEPLOY_PATH"
+          rsync -az --delete -e "$ssh_cmd" release/public/ "$target/public/"
           ssh -i ~/.ssh/deploy_key -o StrictHostKeyChecking=yes "$DEPLOY_USER@$DEPLOY_HOST" \
             "cd '$DEPLOY_PATH' && docker compose up -d"
 
