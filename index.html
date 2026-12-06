@@ -54,15 +54,16 @@
     display:flex; flex-direction:column; align-items:flex-end; gap:6px; }
   #score { font-size:23px; font-weight:bold; color:#ffd23a; text-shadow:0 2px 3px #000; letter-spacing:.5px; }
   #cash { font-size:26px; font-weight:bold; color:#5ee06a; text-shadow:0 2px 3px #000; }
-  #health { width:190px; height:16px; background:rgba(0,0,0,.5); border:2px solid rgba(255,255,255,.25);
-    border-radius:9px; overflow:hidden; }
-  #healthBar { height:100%; width:100%; border-radius:6px;
-    background:linear-gradient(90deg,#ff5a4a,#ffd23a 55%,#5ee06a);
-    transition:width .15s; }
-  #armor { width:190px; height:8px; background:rgba(0,0,0,.5); border:2px solid rgba(255,255,255,.25);
-    border-radius:6px; overflow:hidden; }
-  #armorBar { height:100%; width:0; border-radius:4px;
-    background:linear-gradient(90deg,#2f6fd6,#6fb8ff); transition:width .15s; }
+  #vitals { display:flex; flex-direction:column; gap:3px; }
+  #health { --vital-track:#4a1212; --vital-top:#ff6a5e; --vital-mid:#d42a24; --vital-low:#8e1410; height:16px; }
+  #armor { --vital-track:#142646; --vital-top:#7ab8ff; --vital-mid:#2f7be0; --vital-low:#1a4a9a; height:12px; }
+  #health, #armor { width:190px; background:var(--vital-track); border:2px solid #000; border-radius:2px;
+    box-shadow:0 2px 4px rgba(0,0,0,.6); overflow:hidden; }
+  #healthBar, #armorBar { height:100%; width:0; border-radius:1px; transition:width .15s;
+    background:linear-gradient(180deg,var(--vital-top) 0%,var(--vital-mid) 45%,var(--vital-low) 100%); }
+  #healthBar { width:100%; }
+  #health.low #healthBar { animation:vitalBlink .6s steps(2,start) infinite; }
+  @keyframes vitalBlink { 50% { filter:brightness(1.8); } }
   #weapon { font-size:13px; opacity:.9; background:rgba(0,0,0,.4); padding:3px 9px; border-radius:8px; }
   #gear { font-size:13px; font-weight:bold; color:#8fd6ff; background:rgba(0,0,0,.4);
     padding:3px 9px; border-radius:8px; }
@@ -786,8 +787,8 @@
   body.touch #missionLine { font-size:11px; padding:3px 9px; }
   body.touch #cash { font-size:18px; }
   body.touch #score { font-size:16px; }
-  body.touch #health { width:104px; height:12px; }
-  body.touch #armor { width:104px; height:6px; }
+  body.touch #health { width:104px; height:13px; }
+  body.touch #armor { width:104px; height:10px; }
   body.touch #weapon, body.touch #gear { font-size:11px; padding:2px 7px; }
   body.touch #timer { font-size:12px; padding:2px 8px; }
   body.touch #mini { position:static; width:96px; height:96px; }
@@ -1353,8 +1354,10 @@
       <div id="status">
         <div id="hudPrimary">
           <div id="cash">$0</div>
-          <div id="health"><div id="healthBar"></div></div>
-          <div id="armor" class="hidden"><div id="armorBar"></div></div>
+          <div id="vitals">
+            <div id="health"><div id="healthBar"></div></div>
+            <div id="armor" class="hidden"><div id="armorBar"></div></div>
+          </div>
         </div>
         <div id="timer" class="hidden">⏱ 0:00</div>
         <div id="weapon" data-i18n="hud.fists">👊 Pugni</div>
