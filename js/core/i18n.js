@@ -175,6 +175,8 @@ const STR = {
     'big.dead': 'Ti hanno ucciso',
     'big.busted': 'Arrestato',
 
+    'rotate.notice': 'Ruota il telefono in verticale per giocare',
+
     // ---- Pause ----
     'pause.title': '⏸ Pausa',
     'pause.resume': '▶ Riprendi',
@@ -1286,6 +1288,8 @@ const STR = {
 
     'big.dead': 'You were killed',
     'big.busted': 'Busted',
+
+    'rotate.notice': 'Turn your phone upright to play',
 
     'pause.title': '⏸ Paused',
     'pause.resume': '▶ Resume',
