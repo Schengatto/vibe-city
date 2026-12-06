@@ -17,22 +17,27 @@ const panelMarkup = (id, nextMarker) => {
 };
 const idsInOrder = markup => [...markup.matchAll(/<button id="([^"]+)"/g)].map(match => match[1]);
 
-console.log('1) the home holds four entries');
+console.log('1) the home holds five entries');
 {
   const home = panelMarkup('menuPanel', '<div id="renameSheet"');
   const bigButtons = [...home.matchAll(/<button id="([^"]+)" class="big[^"]*"/g)].map(match => match[1]);
-  ok(bigButtons.join() === 'profileBtn,playBtn,mpBtn,settingsBtn', 'Profile, Singleplayer, Multiplayer, Settings in order (got ' + bigButtons.join() + ')');
-  ok(idsInOrder(home).join() === 'renameBtn,profileBtn,playBtn,mpBtn,settingsBtn', 'nothing but the rename pencil sits next to the four entries');
+  ok(bigButtons.join() === 'profileBtn,playBtn,mpBtn,boardBtn,settingsBtn', 'Profile, Singleplayer, Multiplayer, Hall of Fame, Settings in order (got ' + bigButtons.join() + ')');
+  ok(idsInOrder(home).join() === 'renameBtn,profileBtn,playBtn,mpBtn,boardBtn,settingsBtn', 'nothing but the rename pencil sits next to the five entries');
   ok(/id="playBtn" class="big primary"/.test(home), 'Singleplayer stays the primary call to action');
-  ok(['menuRank', 'todayStrip', 'achBtn', 'boardBtn', 'challengeBtn', 'howtoBtn', 'installBtn', 'moreBtn', 'menuMore'].every(id => !home.includes(`id="${id}"`)), 'progress, today strip, challenge, help and More entries left the home');
+  ok(/<button id="profileBtn" class="big secondary profile-card">\s*<span class="big-t" data-i18n="menu\.profile">/.test(home), 'Profile entry is a button that keeps its label');
+  ok(['profileEntryBadge', 'profileEntryFill', 'profileEntryXp'].every(id => home.includes(`id="${id}"`)), 'Profile entry holds the rank badge, the XP bar and the XP numbers');
+  ok(/<button id="boardBtn" class="big secondary">\s*<span class="big-t" data-i18n="menu\.board">[^<]*<\/span>\s*<span class="big-s" data-i18n="menu\.boardSub">/.test(home), 'Hall of Fame entry with label and subtitle');
+  ok(/function showMenu\(\) \{[^}]*renderMenuRank\(\);\s*renderProfileEntry\(\);/.test(uiSource), 'showMenu renders the Profile entry');
+  ok(['menuRank', 'todayStrip', 'achBtn', 'challengeBtn', 'howtoBtn', 'installBtn', 'moreBtn', 'menuMore'].every(id => !home.includes(`id="${id}"`)), 'progress, today strip, challenge, help and More entries left the home');
 }
 
 console.log('2) the profile hub');
 {
   const hub = panelMarkup('profileHubPanel', '<div id="mpPanel"');
   ok(hub.length > 0 && /PANELS = \[[^\]]*'profileHubPanel'/.test(uiSource), '#profileHubPanel exists and is in PANELS');
-  const order = ['id="profileHubBack"', 'id="menuRank"', 'id="todayStrip"', 'id="achBtn"', 'id="boardBtn"'].map(needle => hub.indexOf(needle));
-  ok(order.every((position, index) => position > 0 && (index === 0 || position > order[index - 1])), 'back, rank card, today strip, achievements, hall of fame in order');
+  const order = ['id="profileHubBack"', 'id="menuRank"', 'id="todayStrip"', 'id="achBtn"'].map(needle => hub.indexOf(needle));
+  ok(order.every((position, index) => position > 0 && (index === 0 || position > order[index - 1])), 'back, rank card, today strip, achievements in order');
+  ok(!hub.includes('id="boardBtn"'), 'the hall of fame left the profile hub');
   ok(hub.includes('data-i18n="menu.profile"'), 'the hub title is the Profile label');
 }
 
@@ -49,7 +54,7 @@ console.log('4) navigation');
   const wiring = [
     "onClick('profileBtn', openProfileHub);",
     "onClick('profileHubBack', showMenu);",
-    "onClick('boardBack', openProfileHub);",
+    "onClick('boardBack', showMenu);",
     "onClick('howtoBack', () => showPanel('settingsPanel'));",
     "onClick('challengeBack', openSpHub);",
   ];
@@ -86,7 +91,7 @@ console.log('5) openProfileHub and the career dot');
 
 console.log('6) i18n');
 {
-  const keys = ['menu.profile', 'menu.profileSub', 'menu.settingsSub', 'profile.achSub', 'profile.boardSub'];
+  const keys = ['menu.profile', 'menu.boardSub', 'menu.settingsSub', 'profile.achSub', 'profile.xp'];
   for (const key of keys) ok((i18nSource.match(new RegExp(`'${key.replace('.', '\\.')}':`, 'g')) || []).length === 2, `${key} in Italian and English`);
   ok(i18nSource.includes("'menu.profile': 'Profilo'") && i18nSource.includes("'menu.profile': 'Profile'"), 'Profile label');
 }

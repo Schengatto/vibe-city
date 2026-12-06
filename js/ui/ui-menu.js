@@ -25,6 +25,7 @@ function showMenu() {
   updateHiScore();
   resetMutators();
   renderMenuRank();
+  renderProfileEntry();
   renderCareerDot();
   showPanel('menuPanel');
   showWelcomeBack(lastPlayDay);

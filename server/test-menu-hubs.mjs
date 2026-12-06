@@ -291,7 +291,7 @@ console.log('6) hall of fame');
   const italianBlock = i18nSource.slice(0, i18nSource.indexOf('\n  en: {'));
   const englishBlock = i18nSource.slice(i18nSource.indexOf('\n  en: {'));
   const entry = (block, key) => (block.match(new RegExp(`'${key.replace('.', '\\.')}': '([^']*)'`)) || [])[1];
-  ok(/<button id="boardBtn" class="hub-card">[^]*?<span class="hub-t" data-i18n="menu\.board">Hall of Fame<\/span>/.test(html), 'profile hub card default label is Hall of Fame');
+  ok(/<button id="boardBtn" class="big secondary">\s*<span class="big-t" data-i18n="menu\.board">Hall of Fame<\/span>/.test(html), 'home entry default label is Hall of Fame');
   ok(!/id="(scoresBtn|lbBtn)"/.test(html), 'no scoresBtn or lbBtn in the page');
   ok(/<h2 data-i18n="board\.title">Hall of Fame<\/h2>/.test(html), 'board panel heading default is Hall of Fame');
   ok(entry(italianBlock, 'menu.board') === 'Hall of Fame' && entry(englishBlock, 'menu.board') === 'Hall of Fame', 'menu.board is Hall of Fame in it and en');

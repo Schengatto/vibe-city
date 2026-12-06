@@ -39,7 +39,7 @@ console.log('2) markup and wiring');
   ok(order.every((at, index) => at > 0 && (index === 0 || at > order[index - 1])) && order[0] > html.indexOf('achievements-panel-view.js'), 'career panel scripts load in order after the achievements panel');
   const firstMedia = html.indexOf('@media (max-width:760px) {');
   const mobileAt = html.indexOf('    #careerPanel { padding:16px;');
-  ok(mobileAt > html.lastIndexOf('#achPanel .ach-bar { width:min(140px, 40vw); }') && mobileAt > firstMedia, 'the career 760px rules sit after the shared mobile block');
+  ok(mobileAt > html.lastIndexOf('#achPanel .ach-grid { grid-template-columns:repeat(auto-fill, minmax(88px, 1fr)); }') && mobileAt > firstMedia, 'the career 760px rules sit after the shared mobile block');
   ok(html.includes('#careerPanel .cp-swatch { width:44px; height:44px;') && html.includes('#careerPanel .cp-link { min-height:44px;') && html.includes('.cp-title-select { min-height:44px;'), 'tap targets are at least 44px');
   ok(html.includes('#menuRank.has-dot::after'), 'the dot has a style');
 }

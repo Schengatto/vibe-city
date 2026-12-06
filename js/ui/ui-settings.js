@@ -74,7 +74,7 @@ onClick('settingsSave', () => {
 });
 onClick('settingsBack', showMenu);
 onClick('boardBtn', () => { showPanel('boardPanel'); renderBoardPanel(); });
-onClick('boardBack', openProfileHub);
+onClick('boardBack', showMenu);
 function howtoTabButtons() { return [...document.querySelectorAll('#howtoTabs [role="tab"]')]; }
 function selectHowtoTab(tabId) {
   for (const tab of howtoTabButtons()) {
