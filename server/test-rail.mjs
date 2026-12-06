@@ -196,7 +196,7 @@ console.log('client train clock');
   });
   for (const name of ['applyTouchInput', 'netInterpWorld', 'netRebuildArrays', 'netReconcileMe', 'netSendInput', 'updateParts', 'updateCamera',
                       'netApplyCar', 'interpFeed', 'netApplyFx', 'toast', 'netPredictFire', 'netStepPredictedBullets', 'netStatsOnSnapshot',
-                      'netWorldBulletsFrom', 'netApplyWorldEvents']) netClient[name] = () => {};
+                      'netWorldBulletsFrom', 'netApplyWorldEvents', 'netUpdateWater']) netClient[name] = () => {};
   Object.assign(netClient, {
     updateTrainKinematics: clock => netClient.trainClocks.push(clock), playerSirenOn: () => false,
     netMakeWorldCar: () => ({}), makeGhost: () => ({}), evText: () => ' ', rtcFreshSnapshot: () => true,
