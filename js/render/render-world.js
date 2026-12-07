@@ -77,6 +77,7 @@ function drawWorldStatic() {
   drawPortProps(portProps);
   if (chinaGate) drawChinaGatePillars(chinaGate);
   drawLandmarks();
+  if (TUNING.snow) frostCanvas(ctx, vw, vh);
 }
 function roadAdjacent(x, y) {
   for (let dy = -1; dy <= 1; dy++) for (let dx = -1; dx <= 1; dx++) {

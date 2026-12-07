@@ -3,6 +3,7 @@ import path from 'node:path';
 import vm from 'node:vm';
 import { createRequire } from 'node:module';
 import runtime from './sim-runtime.js';
+import { extractTopLevel } from './render-test-kit.mjs';
 const { JS_DIR } = runtime;
 const require = createRequire(import.meta.url);
 
@@ -109,7 +110,7 @@ ok(wearer.run('lookUnlockText(CAREER_REWARDS.find(reward => reward.id === "shirt
 const runSource = source('runs/run.js');
 ok(/typeof lookShirtColor === 'function' \? lookShirtColor\(person\) : person\.shirt/.test(runSource), 'playerOutfit reads the look shirt behind a typeof guard');
 const outfitContext = vm.createContext({ runConfig: null });
-vm.runInContext(runSource.split('\n').filter(line => /^const (SHIFT_SCORED_MODES|VEHICLE_LOCKED_MODES|isPatrolShiftRun|POLICE_UNIFORM|playerOutfit)\b/.test(line)).join('\n'), outfitContext);
+vm.runInContext(['SHIFT_SCORED_MODES', 'isPatrolShiftRun', 'isXmasRun', 'POLICE_UNIFORM', 'SANTA_OUTFIT', 'JOB_UNIFORMS', 'jobUniform', 'playerOutfit'].map(name => extractTopLevel(runSource.replace(/\r\n/g, '\n'), name)).join('\n'), outfitContext);
 ok(vm.runInContext("playerOutfit({ shirt: '#123456', hair: '#000000' }).shirt", outfitContext) === '#123456', 'playerOutfit default path is unchanged without the look module');
 outfitContext.lookShirtColor = () => '#abcdef';
 ok(vm.runInContext("playerOutfit({ shirt: '#123456', hair: '#000000' }).shirt", outfitContext) === '#abcdef', 'playerOutfit uses the look shirt when the player has no uniform');

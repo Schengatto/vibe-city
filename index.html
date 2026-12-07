@@ -101,6 +101,9 @@
   #survWaveBar { display:block; width:100%; min-width:120px; height:4px; border-radius:2px; background:rgba(255,255,255,.18); overflow:hidden; }
   #survWaveFill { display:block; width:0; height:100%; background:#ffd23a; }
   body.touch #survHud { font-size:11px; padding:2px 8px 4px; }
+  #xmasHud { font-size:18px; font-weight:bold; color:#ffd23a; background:rgba(0,0,0,.45); padding:4px 14px 6px; border-radius:8px;
+    text-shadow:0 2px 3px #000; white-space:nowrap; }
+  body.touch #xmasHud { font-size:11px; padding:2px 8px 4px; }
   .shiftRow { display:flex; align-items:center; gap:10px; width:min(460px,92vw); padding:7px 0;
     border-bottom:1px solid rgba(255,255,255,.08); }
   .shiftJob { flex:1; text-align:left; font-weight:bold; }
@@ -493,6 +496,12 @@
   #survPanel .surv-lead { font-weight:500; color:var(--menu-text); }
   #survPanel .surv-best { font-size:15px; color:var(--menu-gold); }
   #survPanel .surv-foot { display:flex; justify-content:flex-end; gap:12px; flex-wrap:wrap; }
+  #xmasPanel { position:relative; margin-top:24px; display:flex; flex-direction:column; gap:20px;
+    width:min(560px,100%); min-width:0; padding:24px; }
+  #xmasPanel .xmas-rules { display:grid; gap:8px; padding:16px; border-radius:var(--menu-r-card); border:1px solid var(--menu-line);
+    background:var(--menu-ink-900); color:var(--menu-text-2); }
+  #xmasPanel .xmas-best { font-size:15px; color:var(--menu-gold); }
+  #xmasPanel .xmas-foot { display:flex; justify-content:flex-end; gap:12px; flex-wrap:wrap; }
   #shiftPanel { position:relative; margin-top:24px; display:flex; flex-direction:column; gap:20px;
     width:min(560px,100%); min-width:0; padding:24px; }
   #shiftPanel .combo-howto { margin:0; font-size:13px; line-height:1.45; color:var(--menu-text-3); }
@@ -601,8 +610,8 @@
   #renameCancel:hover { background:var(--menu-ink-700); }
   #boardPanel { position:relative; margin-top:24px; display:flex; flex-direction:column; gap:16px;
     width:min(560px,100%); min-width:0; padding:24px; }
-  #boardPanel .boardTabs { display:grid; grid-auto-flow:column; grid-auto-columns:auto; }
-  #boardPanel .boardTabs button { min-width:0; padding:0 8px; font-size:13px; white-space:nowrap; }
+  #boardPanel .boardTabs { display:flex; flex-wrap:wrap; }
+  #boardPanel .boardTabs button { flex:1 1 auto; padding:0 8px; font-size:13px; white-space:nowrap; }
   #boardContent, #boardPanel .boardView, #boardPanel .boardArea { display:grid; gap:16px; min-width:0; }
   #boardPanel .boardChips { display:flex; flex-wrap:wrap; }
   #boardPanel .boardChips button { flex:1 1 auto; }
@@ -906,7 +915,6 @@
     #runResultPanel .result-card { padding:16px; }
     .result-card .big { font-size:44px; }
     .result-card .r-badge .ico { font-size:48px; }
-    #boardPanel .boardTabs { grid-auto-columns:minmax(0,1fr); }
     #boardPanel .boardTabs button { font-size:0; }
     #boardPanel .boardTabs button::after { content:attr(data-short); font-size:15px; }
     .you-card { gap:16px; padding:14px 16px; }
@@ -1199,6 +1207,11 @@
     #survPanel .surv-foot { flex-direction:column-reverse; }
     #survPanel .surv-foot button { width:100%; }
   }
+  @media (max-width:760px) {
+    #xmasPanel { padding:16px; }
+    #xmasPanel .xmas-foot { flex-direction:column-reverse; }
+    #xmasPanel .xmas-foot button { width:100%; }
+  }
   #arenaEditorPanel { position:relative; margin-top:0; display:flex; flex-direction:column; gap:12px;
     width:min(720px,100%); min-width:0; padding:20px; box-sizing:border-box;
     max-height:calc(100vh - 132px); max-height:calc(100dvh - 132px); overflow-y:auto; overscroll-behavior:contain; }
@@ -1455,6 +1468,7 @@
       <div id="shiftHud" class="hidden"></div>
       <div id="comboMeter" class="hidden"></div>
       <div id="survHud" class="hidden"><span id="survHudText"></span><span id="survWaveBar"><span id="survWaveFill"></span></span></div>
+      <div id="xmasHud" class="hidden"><span id="xmasHudText"></span></div>
       <div id="bountyBadge" class="hidden"></div>
     </div>
     <div id="hudRight">
@@ -1610,6 +1624,7 @@
       <div id="runResultButtons" class="r-actions">
         <button id="runRetry" class="btn-gold"><svg class="ico" aria-hidden="true"><use href="#ph-arrow-counter-clockwise"></use></svg><span data-i18n="shift.retry">Rigioca</span></button>
         <button id="runShare" class="mbtn hidden" data-i18n="shift.share">📤 Condividi</button>
+        <button id="runBoard" class="mbtn hidden" data-i18n="xmas.board">Classifica di Natale</button>
         <button id="runMenu" class="btn-quiet" data-i18n="shift.menu">Menu</button>
       </div>
       <input id="challengeLinkField" class="hidden" readonly data-i18n-aria="ch.linkField" aria-label="Link della sfida">
@@ -1658,6 +1673,7 @@
       <symbol id="ph-users-three" viewBox="0 0 256 256"><path d="M244.8,150.4a8,8,0,0,1-11.2-1.6A51.6,51.6,0,0,0,192,128a8,8,0,0,1-7.37-4.89,8,8,0,0,1,0-6.22A8,8,0,0,1,192,112a24,24,0,1,0-23.24-30,8,8,0,1,1-15.5-4A40,40,0,1,1,219,117.51a67.94,67.94,0,0,1,27.43,21.68A8,8,0,0,1,244.8,150.4ZM190.92,212a8,8,0,1,1-13.84,8,57,57,0,0,0-98.16,0,8,8,0,1,1-13.84-8,72.06,72.06,0,0,1,33.74-29.92,48,48,0,1,1,58.36,0A72.06,72.06,0,0,1,190.92,212ZM128,176a32,32,0,1,0-32-32A32,32,0,0,0,128,176ZM72,120a8,8,0,0,0-8-8A24,24,0,1,1,87.24,82a8,8,0,1,0,15.5-4A40,40,0,1,0,37,117.51,67.94,67.94,0,0,0,9.6,139.19a8,8,0,1,0,12.8,9.61A51.6,51.6,0,0,1,64,128,8,8,0,0,0,72,120Z"/></symbol>
       <symbol id="ph-trophy" viewBox="0 0 256 256"><path d="M232,64H208V48a8,8,0,0,0-8-8H56a8,8,0,0,0-8,8V64H24A16,16,0,0,0,8,80V96a40,40,0,0,0,40,40h3.65A80.13,80.13,0,0,0,120,191.61V216H96a8,8,0,0,0,0,16h64a8,8,0,0,0,0-16H136V191.58c31.94-3.23,58.44-25.64,68.08-55.58H208a40,40,0,0,0,40-40V80A16,16,0,0,0,232,64ZM48,120A24,24,0,0,1,24,96V80H48v32q0,4,.39,8Zm144-8.9c0,35.52-29,64.64-64,64.9a64,64,0,0,1-64-64V56H192ZM232,96a24,24,0,0,1-24,24h-.5a81.81,81.81,0,0,0,.5-8.9V80h24Z"/></symbol>
       <symbol id="ph-traffic-signal" viewBox="0 0 256 256"><path d="M128,56a32,32,0,1,0,32,32A32,32,0,0,0,128,56Zm0,48a16,16,0,1,1,16-16A16,16,0,0,1,128,104Zm0,32a32,32,0,1,0,32,32A32,32,0,0,0,128,136Zm0,48a16,16,0,1,1,16-16A16,16,0,0,1,128,184Zm88-40H200V80h16a8,8,0,0,0,0-16H200V40a16,16,0,0,0-16-16H72A16,16,0,0,0,56,40V64H40a8,8,0,0,0,0,16H56v64H40a8,8,0,0,0,0,16H56v56a16,16,0,0,0,16,16H184a16,16,0,0,0,16-16V160h16a8,8,0,0,0,0-16Zm-32,72H72V40H184V216Z"/></symbol>
+      <symbol id="ph-gift" viewBox="0 0 256 256"><path fill-rule="evenodd" d="M216,72H40A16,16,0,0,0,24,88v32a16,16,0,0,0,16,16v64a16,16,0,0,0,16,16H200a16,16,0,0,0,16-16V136a16,16,0,0,0,16-16V88A16,16,0,0,0,216,72ZM40,88h80v32H40Zm16,48h64v64H56Zm144,64H136V136h64Zm16-80H136V88h80Z"/></symbol>
       <symbol id="ph-timer" viewBox="0 0 256 256"><path d="M128,40a96,96,0,1,0,96,96A96.11,96.11,0,0,0,128,40Zm0,176a80,80,0,1,1,80-80A80.09,80.09,0,0,1,128,216ZM173.66,90.34a8,8,0,0,1,0,11.32l-40,40a8,8,0,0,1-11.32-11.32l40-40A8,8,0,0,1,173.66,90.34ZM96,16a8,8,0,0,1,8-8h48a8,8,0,0,1,0,16H104A8,8,0,0,1,96,16Z"/></symbol>
       <symbol id="ph-taxi" viewBox="0 0 256 256"><path d="M240,104H228.64L201.25,56.06A16,16,0,0,0,187.36,48H165.42l-12-29.94A15.93,15.93,0,0,0,138.58,8H117.42a15.93,15.93,0,0,0-14.86,10.06L90.58,48H68.64a16,16,0,0,0-13.89,8.06L27.36,104H16a8,8,0,0,0,0,16h8v80a16,16,0,0,0,16,16H64a16,16,0,0,0,16-16V184h96v16a16,16,0,0,0,16,16h24a16,16,0,0,0,16-16V120h8a8,8,0,0,0,0-16ZM117.42,24h21.16l9.6,24H107.82ZM68.64,64H187.36l22.85,40H45.79ZM64,200H40V184H64Zm128,0V184h24v16Zm24-32H40V120H216ZM56,144a8,8,0,0,1,8-8H80a8,8,0,0,1,0,16H64A8,8,0,0,1,56,144Zm112,0a8,8,0,0,1,8-8h16a8,8,0,0,1,0,16H176A8,8,0,0,1,168,144Z"/></symbol>
       <symbol id="ph-siren" viewBox="0 0 256 256"><path d="M120,16V8a8,8,0,0,1,16,0v8a8,8,0,0,1-16,0Zm80,32a8,8,0,0,0,5.66-2.34l8-8a8,8,0,0,0-11.32-11.32l-8,8A8,8,0,0,0,200,48ZM50.34,45.66A8,8,0,0,0,61.66,34.34l-8-8A8,8,0,0,0,42.34,37.66Zm87,26.45a8,8,0,1,0-2.64,15.78C153.67,91.08,168,108.32,168,128a8,8,0,0,0,16,0C184,100.6,163.93,76.57,137.32,72.11ZM232,176v24a16,16,0,0,1-16,16H40a16,16,0,0,1-16-16V176a16,16,0,0,1,16-16V128a88,88,0,0,1,88.67-88c48.15.36,87.33,40.29,87.33,89v31A16,16,0,0,1,232,176ZM56,160H200V129c0-40-32.05-72.71-71.45-73H128a72,72,0,0,0-72,72Zm160,40V176H40v24H216Z"/></symbol>
@@ -1873,6 +1889,11 @@
           <span class="hub-text"><span class="hub-t" data-i18n="spHub.survival">Sopravvivenza</span><span class="hub-d" data-i18n="spHub.survivalSub">Resisti a polizia ed esercito sempre più agguerriti</span></span>
           <svg class="ico hub-caret" aria-hidden="true"><use href="#ph-caret-right"></use></svg>
         </button>
+        <button id="xmasBtn" class="hub-card hidden">
+          <span class="hub-icon"><svg class="ico" aria-hidden="true"><use href="#ph-gift"></use></svg></span>
+          <span class="hub-text"><span class="hub-t" data-i18n="spHub.xmas">Notte di Natale</span><span class="hub-d" data-i18n="spHub.xmasSub">Consegna i regali prima che scada il tempo</span></span>
+          <svg class="ico hub-caret" aria-hidden="true"><use href="#ph-caret-right"></use></svg>
+        </button>
       </div>
     </div>
 
@@ -1989,6 +2010,21 @@
       <footer class="surv-foot">
         <button id="survBoard" class="btn-ghost"><svg class="ico" aria-hidden="true"><use href="#ph-trophy"></use></svg><span data-i18n="surv.board">Classifica pubblica</span></button>
         <button id="survStart" class="btn-gold"><svg class="ico" aria-hidden="true"><use href="#ph-play-fill"></use></svg><span data-i18n="surv.start">Inizia</span></button>
+      </footer>
+    </div>
+
+    <div id="xmasPanel" class="menu-screen hidden">
+      <header class="scr-head">
+        <button id="xmasBack" class="back-arrow" data-i18n-aria="common.back" aria-label="Indietro"><svg class="ico" aria-hidden="true"><use href="#ph-arrow-left"></use></svg></button>
+        <h2 data-i18n="xmas.title">Notte di Natale</h2>
+      </header>
+      <div class="xmas-rules">
+        <div data-i18n="xmas.rules">Consegna i regali alle case illuminate prima che scada il tempo.</div>
+      </div>
+      <div id="xmasBest" class="xmas-best"></div>
+      <footer class="xmas-foot">
+        <button id="xmasBoard" class="btn-ghost"><svg class="ico" aria-hidden="true"><use href="#ph-trophy"></use></svg><span data-i18n="xmas.board">Classifica di Natale</span></button>
+        <button id="xmasStart" class="btn-gold"><svg class="ico" aria-hidden="true"><use href="#ph-play-fill"></use></svg><span data-i18n="xmas.start">Inizia</span></button>
       </footer>
     </div>
 
@@ -2535,6 +2571,7 @@
   <script src="js/world/train.js"></script>
   <script src="js/world/vehicle-profiles.js"></script>
   <script src="js/world/entities.js"></script>
+  <script src="js/world/sleigh.js"></script>
   <script src="js/ui/hud.js"></script>
   <script src="js/ui/emotes.js"></script>
   <script src="js/ui/input.js"></script>
@@ -2561,6 +2598,7 @@
   <script src="js/gameplay/gameplay-cops-robbers.js"></script>
   <script src="js/gameplay/gameplay-traffic.js"></script>
   <script src="js/gameplay/gameplay-police-cars.js"></script>
+  <script src="js/gameplay/gameplay-impact-response.js"></script>
   <script src="js/gameplay/gameplay-car-collisions.js"></script>
   <script src="js/gameplay/gameplay-bullets.js"></script>
   <script src="js/gameplay/gameplay-car-damage.js"></script>
@@ -2573,6 +2611,7 @@
   <script src="js/gameplay/gameplay-ammo.js"></script>
   <script src="js/gameplay/gameplay-loop.js"></script>
   <script src="js/sim/sim-hash.js"></script>
+  <script src="js/render/render-snow.js"></script>
   <script src="js/render/render-world.js"></script>
   <script src="js/render/render-district-palette.js"></script>
   <script src="js/render/render-district-furniture.js"></script>
@@ -2595,6 +2634,7 @@
   <script src="js/render/render-pickups-signals.js"></script>
   <script src="js/render/render-vehicles.js"></script>
   <script src="js/render/render-tank.js"></script>
+  <script src="js/render/render-sleigh.js"></script>
   <script src="js/render/render-cars.js"></script>
   <script src="js/render/render-people.js"></script>
   <script src="js/render/render-effects.js"></script>
@@ -2623,6 +2663,7 @@
   <script src="js/core/save.js"></script>
   <script src="js/missions/job-score.js"></script>
   <script src="js/runs/combo.js"></script>
+  <script src="js/events/xmas-event.js"></script>
   <script src="js/runs/run.js"></script>
   <script src="js/ui/result-screen.js"></script>
   <script src="js/runs/run-log.js"></script>
@@ -2630,6 +2671,7 @@
   <script src="js/core/stats-beacon.js"></script>
   <script src="js/ui/menu-kit.js"></script>
   <script src="js/missions/shift.js"></script>
+  <script src="js/missions/shift-vehicle.js"></script>
   <script src="js/missions/shift-panel.js"></script>
   <script src="js/missions/medal-track.js"></script>
   <script src="js/runs/combo-run.js"></script>
@@ -2642,6 +2684,8 @@
   <script src="js/race/race.js"></script>
   <script src="js/race/race-panel.js"></script>
   <script src="js/runs/survival-run.js"></script>
+  <script src="js/events/xmas-gifts.js"></script>
+  <script src="js/events/xmas-run.js"></script>
   <script src="js/ui/rank.js"></script>
   <script src="js/missions/career.js"></script>
   <script src="js/ui/profile-entry.js"></script>
@@ -2654,8 +2698,10 @@
   <script src="js/challenges/challenge-share.js"></script>
   <script src="js/challenges/challenge-run.js"></script>
   <script src="js/ui/boards-ui.js"></script>
+  <script src="js/ui/public-board.js"></script>
   <script src="js/runs/survival-board.js"></script>
   <script src="js/race/race-board.js"></script>
+  <script src="js/events/xmas-board.js"></script>
   <script src="js/challenges/challenge-panel.js"></script>
   <script src="js/challenges/challenge-cards.js"></script>
   <script src="js/achievements/achievements-run.js"></script>
@@ -2668,6 +2714,7 @@
   <script src="js/ui/ui-match.js"></script>
   <script src="js/ui/first-run.js"></script>
   <script src="js/ui/first-hints.js"></script>
+  <script src="js/events/xmas-panel.js"></script>
   <script src="js/ui/ui-sp-setup.js"></script>
   <script src="js/ui/ui-settings.js"></script>
   <script src="js/achievements/achievements-panel.js"></script>

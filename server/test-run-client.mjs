@@ -65,7 +65,7 @@ ok(harness.calls.length === 2 && recovered.ok === true, 'second attempt succeeds
 harness = makeRunClientContext(answerByPath(okAnswers));
 vm.runInContext('serverUrlForTest = null', harness.context);
 const noServerStart = await vm.runInContext("runClient.start({ mode: 'shift', job: 'taxi', roomCode: 'PSHIFT' })", harness.context);
-ok(noServerStart === null && harness.calls.length === 0, 'no server: start resolves null without a request');
+ok(noServerStart.ok === false && noServerStart.error === 'network' && harness.calls.length === 0, 'no server: start resolves a network error without a request');
 
 console.log('5) status per server answer');
 const statusFor = answer => vm.runInContext(`runBoardStatusFor(${JSON.stringify(answer)})`, harness.context);
