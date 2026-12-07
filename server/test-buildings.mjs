@@ -9,16 +9,16 @@ const DECLARATIONS = [
   ['render', 'shade'], ['render', 'SHADOW_LENGTH_PER_LIFT'], ['render', 'WINDOW_TONES'], ['render', 'WALL_LAYOUT'],
   ['render', 'tracePolygon'], ['render', 'fillPolygon'], ['render', 'buildingShadowPolygon'], ['render', 'hipRoofPlanes'],
   ['render', 'drawBuildingShadows'], ['render', 'windowTone'], ['render', 'drawBuildingWalls'],
-  ['render', 'pitchedRoofPlanes'], ['render', 'drawHouseRoof'], ['render', 'southRoofZone'], ['render', 'buildingRoofColor'], ['render', 'drawBuildings'],
+  ['render', 'pitchedRoofPlanes'], ['render', 'drawHouseRoof'], ['render', 'southRoofZone'], ['render', 'isDowntownTower'], ['render', 'buildingRoofColor'], ['render', 'buildingTrimColor'], ['render', 'drawBuildings'],
   ['render', 'drawFacade'], ['render', 'drawPagodaRoof'], ['render', 'drawChinaSigns'], ['render', 'drawChinaGatePillars'], ['render', 'drawChinaGateBeam'],
   ['render', 'tileRandom'], ['render', 'buildingRandom'], ['render', 'rectsOverlap'], ['render', 'MATERIAL_TILE'],
   ['render', 'materialPatterns'], ['render', 'MATERIAL_PAINTERS'], ['render', 'materialPattern'], ['render', 'drawRoofSurface'],
   ['render', 'planRoofProps'], ['render', 'drawPropBox'], ['render', 'drawRoundPropShadow'], ['render', 'drawRoofProp'],
-  ['render', 'MATERIAL_TONES'], ['render', 'STYLE_ROOF'], ['render', 'volumeRoof'], ['render', 'planVolumes'], ['render', 'planBuilding'],
+  ['render', 'MATERIAL_TONES'], ['render', 'STYLE_ROOF'], ['render', 'DOWNTOWN_TOWER_ROOF'], ['render', 'volumeRoof'], ['render', 'planVolumes'], ['render', 'planBuilding'],
   ['render', 'drawCornice'], ['render', 'drawVolume'], ['render', 'drawVolumeShadow'], ['render', 'drawPlannedBuilding'],
   ['render', 'WORLD_CHUNK'], ['render', 'transposedPainter'], ['render', 'planRoofShape'], ['render', 'sawtoothTeeth'],
   ['render', 'drawSawtoothRoof'], ['render', 'ROOF_PLANE_TONES'], ['render', 'gableRoofPlanes'], ['render', 'axisFiller'],
-  ['render', 'drawRoofEdge'], ['render', 'drawMetalRoof'], ['render', 'FACADE_MATERIALS'],
+  ['render', 'drawRoofEdge'], ['render', 'drawMetalRoof'], ['render', 'FACADE_MATERIALS'], ['render', 'STORAGE_TANK_MIN_SIZE'],
   ['city', 'MIXED'],
 ];
 const moduleSource = DECLARATIONS.map(([file, name]) => extractTopLevel(SOURCES[file], name)).join('\n');
@@ -138,6 +138,7 @@ for (const [style, lift] of Object.entries(STYLE_LIFTS)) for (const [extraX, ext
   plannerSamples.push({ x0: 0, y0: 0, x1: extraX, y1: extraY, style, lift: lift - storeyVariation, face: 0, col: '#7d5b46', h });
 }
 for (const style of Object.keys(STYLE_LIFTS)) plannerSamples.push({ x0: 0, y0: 0, x1: 0, y1: 0, style, lift: 24, face: 0, col: '#7d5b46', h: 99 });
+for (const downtownTowerLift of [28, 32]) plannerSamples.push({ x0: 0, y0: 0, x1: 3, y1: 2, style: 'tower', lift: downtownTowerLift, face: 0, col: '#7d5b46', h: downtownTowerLift * 2246822519 >>> 0 });
 const planProblems = [];
 for (const b of plannerSamples) {
   const W = (b.x1 - b.x0 + 1) * 32, H = (b.y1 - b.y0 + 1) * 32;

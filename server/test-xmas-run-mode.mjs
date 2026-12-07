@@ -44,11 +44,15 @@ ok(sandbox.parkingCalls.at(-1).join() === [3200, 2400, 40, 340].join(), 'sleigh 
 ok(names().join() === 'job:start:gifts', 'start opens the first house');
 
 console.log('8) result and best');
-const bestKey = 'xmasBest:' + (run('xmasEventYear(Date.now())') ?? new Date().getUTCFullYear());
+const runYear = run('xmasEventYear(Date.now())') ?? new Date().getUTCFullYear();
+const versionedBestKey = year => `xmasBest:${year}:v${run('CITY_GEN_VERSION')}`;
+const bestKey = versionedBestKey(runYear), legacyBestKey = `xmasBest:${runYear}`;
+stored[legacyBestKey] = 99999;
 sandbox.runState = { score: 1700, jobsDone: 9, jobsFailed: 2 };
 run('gifts.delivered = 9; gifts.missed = 2');
 let result = run("runModes.xmas.result(runState, 'time')");
 ok(result.medal === 'silver' && result.complete && result.newBest && stored[bestKey] === 1700, 'complete run earns the medal and stores the best');
+ok(bestKey.endsWith(':v2') && stored[legacyBestKey] === 99999, 'the best key follows the board version and ignores the old-layout best');
 ok(result.stats.map(stat => stat.key).join() === 'xmas.stat.gifts,xmas.stat.missed' && result.stats[0].value === 9 && result.stats[1].value === 2, 'stats list gifts and missed');
 ok(run('runModes.xmas.resultIcon()') === 'gift', 'result icon is gift');
 sandbox.runState = { score: 900, jobsDone: 4, jobsFailed: 0 };
@@ -60,14 +64,14 @@ ok(!result.complete && result.medal === null && !result.newBest && stored[bestKe
 ok(run('runModes.xmas.retryConfig().roomCode') === 'PXMAS', 'retry keeps the fixed room');
 
 console.log('9) the best key keeps the year of the run start');
-const nextYearKey = 'xmasBest:' + (Number(bestKey.slice('xmasBest:'.length)) + 1);
+const nextYearKey = versionedBestKey(runYear + 1);
 run('xmasRunYear = 2999');
 sandbox.runState = { score: 2500, jobsDone: 9, jobsFailed: 0 };
 result = run("runModes.xmas.result(runState, 'time')");
-ok(result.newBest && stored['xmasBest:2999'] === 2500 && stored[nextYearKey] === undefined && stored[bestKey] === 1700, 'the best lands in the key of the captured year');
+ok(result.newBest && stored[versionedBestKey(2999)] === 2500 && stored[nextYearKey] === undefined && stored[bestKey] === 1700, 'the best lands in the key of the captured year');
 run('xmasRunYear = null');
 run('runModes.xmas.start(xmasRunConfig())');
-ok(run('xmasRunYear') === Number(bestKey.slice('xmasBest:'.length)), 'mode start captures the current year');
+ok(run('xmasRunYear') === runYear, 'mode start captures the current year');
 
 console.log('10) leaving the run clears the frosted world');
 run('TUNING.snow = true; TUNING.forceNight = true');

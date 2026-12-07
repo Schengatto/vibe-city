@@ -8,7 +8,7 @@ const xmasRunConfig = () => ({ mode: 'xmas', job: XMAS_RULES.job, minutes: XMAS_
 
 const currentXmasYear = () => xmasEventYear(Date.now()) ?? new Date().getUTCFullYear();
 
-const xmasBestKey = () => XMAS_BEST_KEY_PREFIX + (xmasRunYear ?? currentXmasYear());
+const xmasBestKey = () => `${XMAS_BEST_KEY_PREFIX}${xmasRunYear ?? currentXmasYear()}:v${CITY_GEN_VERSION}`;
 
 function readXmasBest() {
   const best = store.get(xmasBestKey(), null);

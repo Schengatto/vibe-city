@@ -66,6 +66,7 @@ function drawWorldStatic() {
   }
   drawMarkings();
   drawCrosswalks();
+  drawStreetFurniture();
   ctx.restore();
   ctx.save();
   clipOutTiles((x, y) => tileAt(x, y) === BUILDING);
@@ -110,17 +111,21 @@ function clipOutTiles(isClippedOut) {
   ctx.clip('evenodd');
 }
 function drawRoads() {
-  const SWHALF = HALF_ROAD + SW_BAND, pad = SWHALF + 6;
+  const pad = HALF_ROAD + SW_BAND + 6, visibleEdges = edges.filter(e => edgeVisible(e, pad));
   ctx.save();
   ctx.lineJoin = 'miter'; ctx.lineCap = 'square';
-  ctx.strokeStyle = '#9aa0a8'; ctx.lineWidth = 2 * SWHALF; ctx.beginPath();
-  for (const e of edges) if (edgeVisible(e, pad)) traceEdge(e);
-  ctx.stroke();
-  ctx.strokeStyle = '#767d87'; ctx.lineWidth = 2 * HALF_ROAD + 7; ctx.beginPath();
-  for (const e of edges) if (edgeVisible(e, pad)) traceEdge(e);
-  ctx.stroke();
-  ctx.strokeStyle = '#33363d'; ctx.lineWidth = 2 * HALF_ROAD; ctx.beginPath();
-  for (const e of edges) if (edgeVisible(e, pad)) traceEdge(e);
-  ctx.stroke();
+  paintByDistrict(district => strokeRoadLayers(visibleEdges, district));
   ctx.restore();
+}
+function roadLayers(district) {
+  const palette = DISTRICT_PALETTE[district], kerbWidth = 2 * HALF_ROAD + 7;
+  const verge = district === RESIDENTIAL ? [[RESIDENTIAL_VERGE_COLOR, kerbWidth + 24]] : [];
+  return [[palette.sidewalk, 2 * (HALF_ROAD + SW_BAND)], ...verge, ['#767d87', kerbWidth], [palette.road, 2 * HALF_ROAD]];
+}
+function strokeRoadLayers(visibleEdges, district) {
+  ctx.beginPath();
+  for (const e of visibleEdges) traceEdge(e);
+  for (const [colour, width] of roadLayers(district)) {
+    ctx.strokeStyle = colour; ctx.lineWidth = width; ctx.stroke();
+  }
 }

@@ -88,19 +88,56 @@ function registerLandmark(def, x0, y0) {
   for (let y = y0; y <= lm.y1; y++) for (let x = x0; x <= lm.x1; x++) lmGrid[gi(x, y)] = id;
   return lm;
 }
+function sameTypeClearance(def, x0, y0) {
+  const cx = (x0 + def.w / 2) * T, cy = (y0 + def.h / 2) * T;
+  return landmarks.reduce((nearest, l) => l.type === def.type ? Math.min(nearest, dist(l.cx, l.cy, cx, cy)) : nearest, Infinity);
+}
+const LANDMARK_SPACING = 1700, LANDMARK_RELAXED_SPACING = 900;
+const LANDMARK_RANDOM_TRIES = 500, LANDMARK_PREFERRED_TRIES = 300;
+const GUARANTEED_LANDMARKS = ['police', 'hospital'];
+const LANDMARK_DISTRICT_PREFERENCE = { bank: [DOWNTOWN], market: [CHINATOWN, MIXED], gunshop: [MIXED, INDUSTRIAL] };
+function fitsLandmark(def, x0, y0, spacing) {
+  return rectAllBuilding(x0 - 1, y0 - 1, def.w + 2, def.h + 2) && sameTypeClearance(def, x0, y0) >= spacing;
+}
+function landmarkDistrictAt(def, x0, y0) {
+  return districtAt(Math.floor((x0 + def.w / 2) / PERIOD), Math.floor((y0 + def.h / 2) / PERIOD));
+}
+function sameTypeDistricts(def) {
+  if (!GUARANTEED_LANDMARKS.includes(def.type)) return [];
+  return landmarks.filter(l => l.type === def.type).map(l => landmarkDistrictAt(def, l.x0, l.y0));
+}
+function landmarkDistrictSuits(def, x0, y0, avoidedDistricts) {
+  const district = landmarkDistrictAt(def, x0, y0), preferred = LANDMARK_DISTRICT_PREFERENCE[def.type];
+  return (!preferred || preferred.includes(district)) && !avoidedDistricts.includes(district);
+}
+function randomLandmarkSpot(def) {
+  const avoidedDistricts = sameTypeDistricts(def);
+  for (let attempt = 0; attempt < LANDMARK_RANDOM_TRIES; attempt++) {
+    const x0 = rndi(6, MAP_W - def.w - 6), y0 = rndi(6, MAP_H - def.h - 6);
+    if (attempt < LANDMARK_PREFERRED_TRIES && !landmarkDistrictSuits(def, x0, y0, avoidedDistricts)) continue;
+    if (fitsLandmark(def, x0, y0, LANDMARK_SPACING)) return { x0, y0 };
+  }
+  return null;
+}
+function widestLandmarkSpot(def, spacing) {
+  let best = null;
+  for (let y0 = 6; y0 <= MAP_H - def.h - 6; y0++) for (let x0 = 6; x0 <= MAP_W - def.w - 6; x0++) {
+    if (!fitsLandmark(def, x0, y0, spacing)) continue;
+    const clearance = sameTypeClearance(def, x0, y0);
+    if (!best || clearance > best.clearance) best = { x0, y0, clearance };
+  }
+  return best;
+}
+function fallbackLandmarkSpot(def) {
+  const spot = widestLandmarkSpot(def, LANDMARK_SPACING);
+  if (spot || !GUARANTEED_LANDMARKS.includes(def.type)) return spot;
+  return widestLandmarkSpot(def, LANDMARK_RELAXED_SPACING);
+}
 function placeLandmarks() {
   const placed = placeArenaLandmarks();
   for (const def of LM_DEFS) for (let k = placed[def.type] || 0; k < def.count; k++) {
-    for (let att = 0; att < 500; att++) {
-      const x0 = rndi(6, MAP_W - def.w - 6), y0 = rndi(6, MAP_H - def.h - 6);
-      if (!rectAllBuilding(x0 - 1, y0 - 1, def.w + 2, def.h + 2)) continue;
-      const cx = (x0 + def.w / 2) * T, cy = (y0 + def.h / 2) * T;
-      let far = true;
-      for (const l of landmarks) if (l.type === def.type && dist(l.cx, l.cy, cx, cy) < 1700) { far = false; break; }
-      if (!far) continue;
-      registerLandmark(def, x0, y0);
-      break;
-    }
+    const spot = randomLandmarkSpot(def) || fallbackLandmarkSpot(def);
+    if (spot) registerLandmark(def, spot.x0, spot.y0);
   }
 }
 function placeArmyBase() {

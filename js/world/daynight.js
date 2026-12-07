@@ -35,6 +35,7 @@ function dayNightAmbient(cycleFrame) {
 const NIGHT_LIGHT_SCALE = 0.5;
 const NIGHT_LAMP_RADIUS = 65;
 const NIGHT_LAMP_CORE_ALPHA = 0.55;
+const NIGHT_LANTERN_RADIUS = 30;
 const NIGHT_WINDOW_RADIUS = 20;
 const NIGHT_WINDOW_MID_RATIO = 0.7;
 const NIGHT_FIRE_RADIUS = 110;
@@ -43,7 +44,7 @@ const NIGHT_ROCKET_RADIUS = 36;
 const NIGHT_BLAST_COLORS = new Set(['#ffe14a', '#ff5a2a']);
 
 const nightLightMap = { canvas: null, context: null };
-const nightLightSprites = { lamp: null, window: null, fire: null, blast: null, rocket: null, headlight: null, headlamp: null };
+const nightLightSprites = { lamps: null, lantern: null, window: null, fire: null, blast: null, rocket: null, headlight: null, headlamp: null };
 
 function nightLightCreateCanvas(width, height) {
   const canvas = document.createElement('canvas');
@@ -65,9 +66,20 @@ function buildNightLightSprite(worldRadius, rgb, coreAlpha = 1, midRatio = 0.4) 
   return canvas;
 }
 
+function nightLightRgb(hex) {
+  const value = parseInt(hex.slice(1), 16);
+  return `${value >> 16},${(value >> 8) & 255},${value & 255}`;
+}
+
+function nightLampSprite(color) {
+  if (!nightLightSprites.lamps.has(color)) nightLightSprites.lamps.set(color, buildNightLightSprite(NIGHT_LAMP_RADIUS, nightLightRgb(color), NIGHT_LAMP_CORE_ALPHA));
+  return nightLightSprites.lamps.get(color);
+}
+
 function nightLightEnsureSprites() {
-  if (nightLightSprites.lamp) return;
-  nightLightSprites.lamp = buildNightLightSprite(NIGHT_LAMP_RADIUS, '255,190,110', NIGHT_LAMP_CORE_ALPHA);
+  if (nightLightSprites.lamps) return;
+  nightLightSprites.lamps = new Map();
+  nightLightSprites.lantern = buildNightLightSprite(NIGHT_LANTERN_RADIUS, nightLightRgb(DISTRICT_PALETTE[CHINATOWN].lamp));
   nightLightSprites.window = buildNightLightSprite(NIGHT_WINDOW_RADIUS, '255,200,110', 1, NIGHT_WINDOW_MID_RATIO);
   nightLightSprites.fire = buildNightLightSprite(NIGHT_FIRE_RADIUS, '255,130,50');
   nightLightSprites.blast = buildNightLightSprite(NIGHT_BLAST_RADIUS, '255,170,60');
@@ -111,7 +123,8 @@ function nightLightBlitBucket(lightContext, bucket, sprite, margin) {
 }
 
 function drawNightLightSources(lightContext) {
-  nightLightBlitBucket(lightContext, nightLightLampBucket(), nightLightSprites.lamp, NIGHT_LAMP_RADIUS);
+  for (const { color, bucket } of nightLightLampGroups()) nightLightBlitBucket(lightContext, bucket, nightLampSprite(color), NIGHT_LAMP_RADIUS);
+  nightLightBlitBucket(lightContext, nightLightLanternBucket(), nightLightSprites.lantern, NIGHT_LANTERN_RADIUS);
   nightLightBlitBucket(lightContext, nightLightWindowBucket(), nightLightSprites.window, NIGHT_WINDOW_RADIUS);
   drawNightHeadlights(lightContext);
   const flicker = 0.9 + 0.1 * Math.sin(frame * 0.3);

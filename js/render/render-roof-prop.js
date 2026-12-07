@@ -28,7 +28,11 @@ function drawRoofProp(prop, ox, oy, roofColor = '#9a5a44') {
       ctx.fillStyle = '#c9c3b6'; ctx.fillRect(x + Math.round(topW / 2) - 3, y + topH, 6, 1);
       break;
     }
+    case 'silo':
+      drawSiloGroup(x, y, w, h, shadowLength);
+      break;
     case 'tank': {
+      if (Math.min(w, h) >= STORAGE_TANK_MIN_SIZE) { drawStorageTank(cx, cy, radius, shadowLength); break; }
       drawRoundPropShadow(cx, cy, radius, shadowLength);
       const body = ctx.createRadialGradient(cx - radius * 0.4, cy - radius * 0.4, 0, cx, cy, radius);
       body.addColorStop(0, '#b48a5e'); body.addColorStop(1, '#5c3f28');

@@ -125,7 +125,7 @@ ok(recording.finished.join() === '0,6,12,18,20' && recording.aligned.join() === 
 
 const saving = evaluate(`(() => {
   gameEvents.enabled = true;
-  const id = 'race:PRACE1:0';
+  const id = 'race:PRACE1:0:v2';
   const recordingOf = x => [{ x, y: 100, a: 0 }, { x: x + 30, y: 100, a: 0 }];
   const stored = () => (store.data.raceGhosts && store.data.raceGhosts[id] ? store.data.raceGhosts[id].runs : []).map(run => run.ms);
   const finish = (ms, samples, mutators) => {
@@ -172,10 +172,10 @@ const loading = evaluate(`(() => {
     return { ghosts: raceState.ghosts, recording: raceState.recording, cars: cars.length };
   };
   const run = (x, ms) => ({ ghost: ghostEncode([{ x, y: 100, a: 0 }, { x: x + 20, y: 100, a: 0 }]), ms, splits: [ms / 20] });
-  const valid = { 'race:PRACE1:0': { runs: [run(100, 50000), run(300, 52000)], at: 1 } };
+  const valid = { 'race:PRACE1:0:v2': { runs: [run(100, 50000), run(300, 52000)], at: 1 } };
   return {
     pb: startWith('pb', valid), none: startWith('none', valid), world: startWith('world', valid),
-    broken: startWith('pb', { 'race:PRACE1:0': { runs: [{ ghost: 'A!', ms: 1, splits: [] }], at: 1 } }), notObject: startWith('pb', 'oops'), missing: startWith('pb', {}),
+    broken: startWith('pb', { 'race:PRACE1:0:v2': { runs: [{ ghost: 'A!', ms: 1, splits: [] }], at: 1 } }), notObject: startWith('pb', 'oops'), missing: startWith('pb', {}),
   };
 })()`);
 const [leader, runnerUp] = loading.pb.ghosts;

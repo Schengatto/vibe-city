@@ -26,6 +26,7 @@ console.log('1) store and read');
   ok(store.FILE === GHOSTS_FILE, 'GHOSTS_FILE env sets the file');
   ok(Array.isArray(store.ghostsFor(BOARD)) && store.ghostsFor(BOARD).length === 0, 'no ghosts on an empty board');
   ok(store.storeGhost(BOARD, 'ace', entry) === true, 'valid ghost stored');
+  ok(store.storeGhost('race:PHRBR2:0:v2', 'ace', entry) === true && store.storeGhost('race:PHRBR2:0:x', 'ace', entry) === false, 'versioned race board accepted, malformed suffix refused');
   const read = store.ghostsFor(BOARD)[0];
   ok(JSON.stringify(read) === JSON.stringify(entry), 'stored ghost read back with its splits');
   read.name = 'Changed'; read.splits.push(1);

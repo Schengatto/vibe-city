@@ -56,16 +56,16 @@ console.log('# routes and board');
   ok(started.ok && typeof started.token === 'string', 'open window start issues a token');
   const log = giftLog(VALID_HOUSES);
   const submitted = submitRun(null, null, { body: { token: started.token, name: 'Ada', log }, now: finishedAt(STARTED_AT), ip: '127.0.0.1' });
-  ok(submitted.ok && submitted.boards[0].id === 'xmas:2026' && submitted.boards[0].rank === 1, `submit ranks on xmas:2026 (${JSON.stringify(submitted)})`);
-  const board = boards.top('xmas:2026', 50);
-  ok(board.ok && board.order === 'desc' && board.entries[0].value === 460 && board.entries[0].meta.gifts === 3, 'top(xmas:2026) lists the run, desc, with gifts meta');
+  ok(submitted.ok && submitted.boards[0].id === 'xmas:2026:v2' && submitted.boards[0].rank === 1, `submit ranks on xmas:2026:v2 (${JSON.stringify(submitted)})`);
+  const board = boards.top('xmas:2026:v2', 50);
+  ok(board.ok && board.order === 'desc' && board.entries[0].value === 460 && board.entries[0].meta.gifts === 3, 'top(xmas:2026:v2) lists the run, desc, with gifts meta');
   ok(!boards.top('xmas:26').ok && !boards.top('xmas:2026:all').ok, 'xmas:26 and xmas:2026:all are rejected');
   boards.submit('race:PRACE1:3', { name: 'Bea', value: 1000, at: STARTED_AT });
   const sweepAt = Date.UTC(2027, 0, 7);
   boards.sweep(sweepAt + 399 * DAY_MS);
-  ok(boards.listBoards('xmas:').join() === 'xmas:2026', 'sweep 399 days after the close keeps xmas:2026');
+  ok(boards.listBoards('xmas:').join() === 'xmas:2026:v2', 'sweep 399 days after the close keeps xmas:2026:v2');
   boards.sweep(sweepAt + 401 * DAY_MS);
-  ok(boards.listBoards('xmas:').length === 0, 'sweep 401 days after the close deletes xmas:2026');
+  ok(boards.listBoards('xmas:').length === 0, 'sweep 401 days after the close deletes xmas:2026:v2');
   ok(boards.listBoards('race:').join() === 'race:PRACE1:3', 'race boards are unaffected by the year period');
 }
 

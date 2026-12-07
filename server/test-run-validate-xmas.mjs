@@ -16,13 +16,13 @@ console.log('# valid run');
   ok(log.events[0][0] === 'js' && log.events[0][1] === 0, 'first house starts at relative frame 0');
   ok(log.events[1][0] === 'jf' && log.events[2][0] === 'js' && log.events[1][1] === log.events[2][1], "jf 'late' and the next js share a frame");
   const verdict = verdictOf(log);
-  ok(verdict.ok && verdict.value === 460 && verdict.boards.join() === 'xmas:2026' && verdict.meta.gifts === 3, `valid run ranks on xmas:2026 with 3 gifts (${JSON.stringify(verdict)})`);
+  ok(verdict.ok && verdict.value === 460 && verdict.boards.join() === 'xmas:2026:v2' && verdict.meta.gifts === 3, `valid run ranks on xmas:2026:v2 with 3 gifts (${JSON.stringify(verdict)})`);
   ok(verdict.ms === framesToMs(18000), 'ms comes from the frames');
   ok(checkXmasLog(log, xmasRun()).ok, 'checkXmasLog accepts the valid log');
   ok(verdictOf({ ...log, rules: 5 }).ok, 'rules 5 still accepted: the header pins only v:1');
   const january = xmasRun({ startedAt: Date.UTC(2027, 0, 6, 23, 58) });
   const januaryVerdict = verdictOf(log, { run: january, now: Date.UTC(2027, 0, 7, 0, 4) });
-  ok(januaryVerdict.ok && januaryVerdict.boards.join() === 'xmas:2026', 'a run started on 6 Jan and submitted after the close ranks on the previous December board');
+  ok(januaryVerdict.ok && januaryVerdict.boards.join() === 'xmas:2026:v2', 'a run started on 6 Jan and submitted after the close ranks on the previous December board');
 }
 
 console.log('# rejects');

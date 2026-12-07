@@ -59,7 +59,7 @@ function isImportedRaceBest(value) {
 }
 
 function isImportedRaceId(id) {
-  return typeof RACE_CATALOGUE !== 'undefined' && RACE_CATALOGUE.some(({ code }, index) => id === 'race:' + code + ':' + index);
+  return typeof RACE_CATALOGUE !== 'undefined' && RACE_CATALOGUE.some(({ code }, index) => id === raceId(code, index) || id === legacyRaceId(code, index));
 }
 
 function isImportedRaceBests(value) {

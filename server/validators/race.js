@@ -6,11 +6,13 @@ const { registerValidator, framesToMs, checkElapsed } = require('../run-validate
 const { registerApiRoute } = require('../http-api');
 const { raceCity, RACE_CODES } = require('../race-cities');
 const { validateRaceLog } = require('../race-log-check');
+const { loadPureScript } = require('../pure-scripts');
 
+const { raceId } = loadPureScript('race/race-track.js', ['raceId']);
 const RACE_LOG_MAX_BYTES = 20_000;
 const RACE_ELAPSED_OPTIONS = { leadMs: 3000, pauseBudgetMs: 300_000 };
 const WORLD_GHOSTS = 2;
-const RACE_BOARD_IDS = Object.freeze(RACE_CODES.map((code, index) => `race:${code}:${index}`));
+const RACE_BOARD_IDS = Object.freeze(RACE_CODES.map((code, index) => raceId(code, index)));
 
 boards.defineBoardKind('race', { order: 'asc', maxEntries: 100 });
 

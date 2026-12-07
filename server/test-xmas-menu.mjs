@@ -42,7 +42,7 @@ function makeContext({ now = EVENT_NOW, best = null, boardAnswer = null, files =
     xmasRunConfig: () => ({ mode: 'xmas' }),
     readXmasBest: () => best,
   });
-  vm.runInContext(readSource('events/xmas-event.js'), context);
+  for (const pureFile of ['race/race-track.js', 'events/xmas-event.js']) vm.runInContext(readSource(pureFile), context);
   for (const file of files) vm.runInContext(readSource(file), context);
   return { context, run: code => vm.runInContext(code, context), classLists, launched, panels, boardRenders, tabs, rows, storeWrites };
 }
@@ -104,7 +104,7 @@ console.log('4) board tab registration and rows');
   const view = { children: [], appendChild(node) { this.children.push(node); } };
   board.tabs[0].render(view);
   await settle();
-  ok(board.context.requestedUrl === 'xmas:2026|50|Cy', `reads the xmas board of the event year (${board.context.requestedUrl})`);
+  ok(board.context.requestedUrl === 'xmas:2026:v2|50|Cy', `reads the xmas board of the event year (${board.context.requestedUrl})`);
   ok(board.rows.length === 3, 'one row per entry plus the player row when outside the list');
   ok(JSON.stringify(board.rows[0].cells.map(cell => cell[1])) === JSON.stringify(['#1', 'Bea', 'S2500', '14', 'D10']), 'row shows rank, name, score, gifts and date');
   ok(board.rows[1].cells[3][1] === '' && board.rows[1].cells[4][1] === '', 'entry without meta shows empty gifts and date');
