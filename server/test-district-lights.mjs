@@ -48,6 +48,12 @@ console.log('1) street lamp colour per district');
   const downtownLamps = lamps.filter(lamp => lamp.x < 8 * 32), midtownLamps = lamps.filter(lamp => lamp.x >= 8 * 32);
   ok(downtownLamps.length > 0 && downtownLamps.every(lamp => lamp.color === palette[5].lamp), 'Downtown lamp glow colour equals DISTRICT_PALETTE[5].lamp');
   ok(midtownLamps.length > 0 && midtownLamps.every(lamp => lamp.color === '#ffbe6e'), 'Midtown lamps keep the warm #ffbe6e');
+  const rgbOf = hex => [1, 3, 5].map(at => parseInt(hex.slice(at, at + 2), 16));
+  const lampDistance = (a, b) => rgbOf(a).reduce((sum, channel, i) => sum + Math.abs(channel - rgbOf(b)[i]), 0);
+  const [residentialRed, , residentialBlue] = rgbOf(palette[1].lamp);
+  ok(residentialRed - residentialBlue >= 30, `Residential lamp ${palette[1].lamp} stays warm`);
+  ok(lampDistance(palette[1].lamp, palette[0].lamp) >= 120 && lampDistance(palette[1].lamp, palette[5].lamp) >= 60,
+    'Residential soft warm lamp stands apart from Midtown warm and Downtown cold');
   night.run('drawDayNight()');
   ok(builtSpriteFor(night.canvases, '232,240,255'), 'a cold white sprite is built for Downtown lamps');
   ok(builtSpriteFor(night.canvases, '255,190,110'), 'Midtown lamps keep the 255,190,110 sprite');

@@ -7,12 +7,13 @@ const RENDER_NAMES = [
   'shade', 'SHADOW_LENGTH_PER_LIFT', 'tracePolygon', 'fillPolygon', 'buildingShadowPolygon', 'tileRandom', 'buildingRandom',
   'rectsOverlap', 'planRoofProps', 'drawPropBox', 'drawRoundPropShadow', 'drawRoofProp', 'STYLE_ROOF', 'volumeRoof',
   'planVolumes', 'planRoofShape', 'southRoofZone', 'planBuilding', 'STORAGE_TANK_MIN_SIZE', 'drawStorageTank', 'drawSiloCap', 'drawSiloGroup',
+  'DOWNTOWN_TOWER_ROOF', 'isDowntownTower', 'buildingRoofColor', 'buildingTrimColor',
 ];
 const moduleSource = [
   extractTopLevel(SOURCES.core, 'TAU'), extractTopLevel(SOURCES.city, 'ROOF_COLS'), extractTopLevel(SOURCES.city, 'MIXED'),
   ...RENDER_NAMES.map(name => extractTopLevel(SOURCES.render, name)),
 ].join('\n');
-const loadRenderer = new Function('ctx', `${moduleSource}\nreturn { planBuilding, volumeRoof, drawRoofProp, STORAGE_TANK_MIN_SIZE };`);
+const loadRenderer = new Function('ctx', `${moduleSource}\nreturn { planBuilding, volumeRoof, drawRoofProp, STORAGE_TANK_MIN_SIZE, STYLE_ROOF, buildingRoofColor, buildingTrimColor };`);
 const renderer = loadRenderer(createRecordingContext().context);
 
 const cities = loadAllCities();
@@ -32,6 +33,14 @@ const wrongColor = downtownTowers.filter(b => !towerColors.includes(b.col));
 ok(downtownTowers.length > 0 && wrongColor.length === 0, `${downtownTowers.length} downtown towers use TOWER_COLORS (${wrongColor.length} wrong)`);
 const midtownTowers = buildings.filter(b => b.district === MIXED && b.style === 'tower');
 ok(midtownTowers.every(b => officeColors.includes(b.col)), `${midtownTowers.length} midtown towers keep OFF_COLORS`);
+const midtownRoofColors = new Set(midtownTowers.map(renderer.buildingRoofColor));
+const sharedRoofs = downtownTowers.filter(b => midtownRoofColors.has(renderer.buildingRoofColor(b)));
+ok(midtownTowers.every(b => renderer.STYLE_ROOF.tower.colors.includes(renderer.buildingRoofColor(b))), 'midtown tower roofs keep the tower roof palette');
+ok(midtownRoofColors.size > 0 && sharedRoofs.length === 0, `downtown tower roofs in cold steel, none shared with midtown (${sharedRoofs.length} shared)`);
+ok(!/random/i.test(['isDowntownTower', 'buildingRoofColor', 'buildingTrimColor'].map(name => extractTopLevel(SOURCES.render, name)).join('\n')),
+  'tower roof and trim colours use no randomness');
+ok(midtownTowers.every(b => renderer.buildingTrimColor(b) === b.col) && downtownTowers.every(b => renderer.buildingTrimColor(b) !== b.col),
+  'steel trim on downtown towers only');
 const bigRoofTowers = downtownTowers.map(planOf).filter(plan => {
   const roof = renderer.volumeRoof(plan.volumes, 0);
   return roof.w >= 120 && roof.h >= 120;

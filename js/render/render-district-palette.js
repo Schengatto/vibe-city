@@ -1,6 +1,6 @@
 const DISTRICT_PALETTE = {
   [MIXED]: { road: '#33363d', roadWear: 'rgba(255,255,255,.05)', sidewalk: '#9aa0a8', alley: '#2b2d33', grass: [[58, 116, 52], [102, 160, 72]], court: '#7e838c', minimap: '#6a5a4a', lamp: '#ffbe6e' },
-  [RESIDENTIAL]: { road: '#393a3e', roadWear: 'rgba(255,255,255,.05)', sidewalk: '#d6c8a8', alley: '#3b3731', grass: [[74, 142, 58], [128, 194, 86]], court: '#b8ab8e', minimap: '#7da364', lamp: '#ffd8a0' },
+  [RESIDENTIAL]: { road: '#393a3e', roadWear: 'rgba(255,255,255,.05)', sidewalk: '#d6c8a8', alley: '#3b3731', grass: [[74, 142, 58], [128, 194, 86]], court: '#b8ab8e', minimap: '#7da364', lamp: '#fff2d6' },
   [INDUSTRIAL]: { road: '#46474a', roadWear: 'rgba(222,212,186,.22)', sidewalk: '#b0a68f', alley: '#3a3833', grass: [[112, 108, 74], [150, 142, 98]], court: '#6b675e', minimap: '#b08a3a', lamp: '#ffa040' },
   [CHINATOWN]: { road: '#36353a', roadWear: 'rgba(255,255,255,.05)', sidewalk: '#a4584a', alley: '#33282a', grass: [[58, 116, 52], [102, 160, 72]], court: '#8a6a5c', minimap: '#a8352e', lamp: '#ff6a3a' },
   [PORT]: { road: '#3e4043', roadWear: 'rgba(210,205,190,.16)', sidewalk: '#848c88', alley: '#2e3233', grass: [[70, 110, 72], [104, 146, 100]], court: '#62666a', minimap: '#2f7368', lamp: '#ffa040' },
