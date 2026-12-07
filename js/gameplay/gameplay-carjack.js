@@ -90,10 +90,13 @@ function playerDrivingCar(car) {
 }
 
 function pullThiefOut(thief) {
-  if (MP) { simEnterExit(thief); pushEvent(thief, 'veh.reclaimed'); return; }
+  const car = thief.car;
+  if (MP) { simEnterExit(thief); if (!thief.car) knockPlayerOffVehicle(thief, car); pushEvent(thief, 'veh.reclaimed'); return; }
   if (inVehicleLockedRun()) return;
   toggleCar();
-  if (!player.car) toast(t('veh.reclaimed'));
+  if (player.car) return;
+  knockPlayerOffVehicle(player, car);
+  toast(t('veh.reclaimed'));
 }
 
 function driveStolenCarAway(owner, car) {

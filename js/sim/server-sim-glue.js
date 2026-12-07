@@ -95,7 +95,7 @@ function tossDriver(c) {
 
 // ---- Enter / exit (condensed, from input.js:toggleCar, without toasts/missions/net) ----
 function simEnterExit(pl) {
-  if (pl.downT > 0) return;
+  if (pl.downT > 0 || playerIsFallen(pl)) return;
   if (pl.car) {                          // step out beside the car, onto a free spot
     const c = pl.car;
     stepOutBesideCar(pl, c);
@@ -155,7 +155,7 @@ function tickWorld() {
         // threshold (300, net-client.js): so once the client is close enough NOT to teleport, we
         // unblock here anyway (no stall).
         if (dist(pl.rx, pl.ry, pl.x, pl.y) < 320) pl.teleHold = false;
-      } else if (pl.hasReport) {
+      } else if (pl.hasReport && !playerIsFallen(pl)) {
         pl.x = pl.rx; pl.y = pl.ry;
         if (pl.car && pl.rcx != null) { pl.car.x = pl.rcx; pl.car.y = pl.rcy;
           if (pl.rca != null) pl.car.angle = pl.rca; if (pl.rcsp != null) pl.car.speed = pl.rcsp; }
@@ -221,7 +221,7 @@ function playerView(p) {
            wk: round2(p.walk || 0), mov: !!p.moving,
            gun: !WEAPONS[p.weaponIdx].melee, hp: R2(p.health), down: p.downT > 0,
            punch: p.punchT > 0, car: p.car ? carPayload(p.car) : null, sp: p.spawnProtT > 0 ? 1 : 0,
-           spr: playerSprayAngle(p) };
+           spr: playerSprayAngle(p), fa: playerIsFallen(p) ? round2(p.fallAngle) : undefined };
 }
 const SNAPSHOT_PAYLOAD_IDS = new WeakMap();
 let snapshotPayloadIdSeq = 1;
@@ -256,7 +256,7 @@ function snapshotFor(id) {
     t: 'w', tick: frame, ack: me.input.seq || 0,
     me: { x: R2(me.x), y: R2(me.y), aim: round2(me.aim), hp: R2(me.health), cash: me.cash,
           wanted: me.wanted | 0, down: me.downT > 0, dt: me.downT, dk: me.downKind, wp: me.weaponIdx, own: me.owned.slice(), am: me.ammo.slice(),
-          ar: R2(me.armor || 0), sp: me.spawnProtT | 0,
+          ar: R2(me.armor || 0), sp: me.spawnProtT | 0, fl: me.fallT | 0, fa: round2(me.fallAngle || 0),
           k: me.kills, d: me.deaths, sco: me.score | 0, stk: me.streak | 0, bty: me.bounty | 0,
           ev: (me.events && me.events.length) ? me.events.splice(0) : null,   // queued toasts → consumed here
           car: me.car ? drivenCarPayload(me.car) : null },

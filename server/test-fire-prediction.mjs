@@ -257,7 +257,8 @@ function createPredictionContext() {
   const source = readNetSource();
   const names = ['NET_PREDICTED_SHOT_TTL_MS', 'netPredictedShotPush', 'netPredictedShotConsume', ...PREDICTION_NAMES];
   const drivingSource = readSource('gameplay/gameplay-driving.js');
-  const riderRules = ['BIKE_GUN_KEYS', 'riderCanShoot'].map(name => extractTopLevel(drivingSource, name));
+  const riderRules = ['BIKE_GUN_KEYS', 'riderCanShoot'].map(name => extractTopLevel(drivingSource, name))
+    .concat(extractTopLevel(readSource('gameplay/gameplay-player-fall.js'), 'playerIsFallen'));
   const declarations = [...riderRules, ...names.map(name => extractTopLevel(source, name))].join('\n');
   vm.runInContext(declarations + '\n;globalThis.api = { ' + names.join(', ') + ' };', context);
   return { api: context.api, sandbox, net, calls };
