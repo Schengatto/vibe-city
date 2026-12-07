@@ -46,6 +46,7 @@ function netOnJoined(m) {
   policeOn = m.police !== false;
   dayNightOn = m.dayNight !== false;
   net.clockLeft = m.left;
+  netSyncDayClock(m.elapsed, performance.now());
   if (resumed && started && gameMinutes > 0) {
     timeLeft = net.clockLeft;
     matchElapsedFrames = gameMinutes * 60 * 60 - net.clockLeft;
@@ -115,7 +116,7 @@ function onServerMessage(m) {
       break;
     case 'kill': netScoreKill(m.id); break;
     case 'w': netOnSnapshot(m); break;
-    case 'pong': netStatsOnPong(net.stats, m.c, performance.now()); break;
+    case 'pong': netStatsOnPong(net.stats, m.c, performance.now()); netSyncDayClock(m.e, performance.now()); break;
     case 'hpong': netStatsOnHostPong(net.stats, m.c, performance.now()); break;
     case 'emo': onRemoteEmote(m.id, m.e); break;
     default: if (m.id && m.id !== net.myId) netApplyRemote(m.id, m);
@@ -134,6 +135,7 @@ function netShutdown() {
   net.players.clear(); net.looseCars.clear(); net.remoteCops.clear();
   net.mode = null; net.myId = null; net.token = null; net.clockLeft = null;
   net.trainOffset = null;
+  netResetDayClock();
   net.predBullets.length = 0; net.predictedShots.length = 0;
   crates.length = 0; player.armor = 0; player.spawnProtT = 0; updateHealth();
   net.stats = createNetStats();
