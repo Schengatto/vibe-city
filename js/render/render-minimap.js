@@ -1,6 +1,6 @@
 const cityMini = document.createElement('canvas');
 cityMini.width = MAP_W; cityMini.height = MAP_H;
-(function bakeMini() {
+function bakeCityMinimap() {
   const m = cityMini.getContext('2d');
   for (let y = 0; y < MAP_H; y++) for (let x = 0; x < MAP_W; x++) {
     const t = grid[gi(x, y)];
@@ -18,7 +18,8 @@ cityMini.width = MAP_W; cityMini.height = MAP_H;
     const p = railPointAt(along);
     m.fillRect(Math.floor(p.x / T), Math.floor(p.y / T), 1, 1);
   }
-})();
+}
+bakeCityMinimap();
 const miniEl = document.getElementById('mini');
 const mctx = miniEl ? miniEl.getContext('2d') : null;
 function paintMinimap(el, g) {
