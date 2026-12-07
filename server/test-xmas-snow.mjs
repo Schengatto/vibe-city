@@ -39,7 +39,7 @@ ok(frosted([40, 90, 170]).join() === '40,90,170,77', 'water is unchanged');
 
 const worldSandbox = { calls: [], vw: 800, vh: 600, TUNING: { snow: false } };
 const worldContext = vm.createContext(worldSandbox);
-const stubNames = ['drawBuildings', 'drawRoads', 'drawRoadDecals', 'drawMarkings', 'drawCrosswalks', 'drawRailway', 'drawBuildingShadows', 'drawLandmarks', 'clipOutTiles', 'drawTrees', 'drawPortProps'];
+const stubNames = ['drawBuildings', 'drawRoads', 'drawRoadDecals', 'drawMarkings', 'drawCrosswalks', 'drawStreetFurniture', 'drawRailway', 'drawBuildingShadows', 'drawLandmarks', 'clipOutTiles', 'drawTrees', 'drawPortProps'];
 const staticBody = extractTopLevel(worldSource, 'drawWorldStatic');
 vm.runInContext(`
   const ctx = { save() {}, restore() {}, fillRect() {} };
