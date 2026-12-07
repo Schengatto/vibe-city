@@ -32,7 +32,8 @@ let portSide = -1, portHarbourFirst = false;
 const districtRandom = mulberry32(hashStr(CITY_CODE + ':DISTRICTS'));
 const blockKind = (bx, by) => {
   const district = districtAt(bx, by);
-  return district === MIXED ? hash2(bx + 13, by + 29) % 3 : DISTRICT_KINDS[district];
+  if (district !== MIXED) return DISTRICT_KINDS[district];
+  return hash2(bx + 13, by + 29) % 2 ? RES_KIND : OFF_KIND;
 };
 const LOTX = new Uint8Array(MAP_W), LOTY = new Uint8Array(MAP_H);
 (function bakeLots() {
@@ -51,8 +52,10 @@ const BUILD_CAT = 0, PARK_CAT = 1, PLAZA_CAT = 2;
 function blockCat(bx, by) {
   const arenaCat = arenaBlockCat(bx, by); if (arenaCat !== undefined) return arenaCat;
   const h = hash2(bx + 7, by + 3) % 9, district = cellTouchesRail(bx, by) ? MIXED : districtAt(bx, by);
-  if (h === 0 || h === 6 || (h === 8 && district === RESIDENTIAL)) return PARK_CAT;
-  if (h === 3 && district !== INDUSTRIAL && district !== PORT) return PLAZA_CAT;
+  const industrial = district === INDUSTRIAL || district === PORT;
+  const park = h === 0 || (h === 6 && !industrial) || (h === 8 && district === RESIDENTIAL);
+  if (park) return district === DOWNTOWN ? PLAZA_CAT : PARK_CAT;
+  if (h === 3 && !industrial) return PLAZA_CAT;
   return BUILD_CAT;
 }
 const blockHasPond  = (bx, by) => hash2(bx + 1, by + 8) % 3 === 0;

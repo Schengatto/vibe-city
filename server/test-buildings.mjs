@@ -138,6 +138,7 @@ for (const [style, lift] of Object.entries(STYLE_LIFTS)) for (const [extraX, ext
   plannerSamples.push({ x0: 0, y0: 0, x1: extraX, y1: extraY, style, lift: lift - storeyVariation, face: 0, col: '#7d5b46', h });
 }
 for (const style of Object.keys(STYLE_LIFTS)) plannerSamples.push({ x0: 0, y0: 0, x1: 0, y1: 0, style, lift: 24, face: 0, col: '#7d5b46', h: 99 });
+for (const downtownTowerLift of [28, 32]) plannerSamples.push({ x0: 0, y0: 0, x1: 3, y1: 2, style: 'tower', lift: downtownTowerLift, face: 0, col: '#7d5b46', h: downtownTowerLift * 2246822519 >>> 0 });
 const planProblems = [];
 for (const b of plannerSamples) {
   const W = (b.x1 - b.x0 + 1) * 32, H = (b.y1 - b.y0 + 1) * 32;

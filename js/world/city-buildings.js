@@ -44,12 +44,13 @@ function bakeBuildings() {
     b.kind = blockKind(Math.floor(midx / PERIOD), Math.floor(midy / PERIOD));
     b.face = walkableTile(tileAt(midx, b.y1 + 1)) ? 0 : walkableTile(tileAt(b.x1 + 1, midy)) ? 1
            : walkableTile(tileAt(b.x0 - 1, midy)) ? 2 : walkableTile(tileAt(midx, b.y0 - 1)) ? 3 : -1;
-    if (b.kind === RES_KIND) b.style = area <= (b.district === RESIDENTIAL ? 24 : 18) ? 'house' : 'apartment';
-    else if (b.kind === OFF_KIND) b.style = area >= 20 ? 'tower' : 'shop';
+    const downtown = b.district === DOWNTOWN;
+    if (b.kind === RES_KIND) b.style = b.district === RESIDENTIAL && area <= 24 ? 'house' : 'apartment';
+    else if (b.kind === OFF_KIND) b.style = area >= (downtown ? 12 : 20) ? 'tower' : 'shop';
     else if (b.kind === CHINA_KIND) b.style = area >= 20 ? 'pagoda' : 'chinashop';
     else b.style = area >= 20 ? 'warehouse' : 'workshop';
     const storeyVariation = b.district !== RESIDENTIAL && (b.style === 'apartment' || b.style === 'tower') ? (b.h >>> 4) % 3 * 4 : 0;
-    b.lift = { house: 7, apartment: 11, shop: 9, tower: 16, warehouse: 9, workshop: 8, pagoda: 10, chinashop: 9 }[b.style] + storeyVariation;
+    b.lift = { house: 7, apartment: 11, shop: 9, tower: 16, warehouse: 9, workshop: 8, pagoda: 10, chinashop: 9 }[b.style] + storeyVariation + (downtown && b.style === 'tower' ? 8 : 0);
     const pal = [RES_COLORS, OFF_COLORS, IND_COLORS, CHINA_COLORS][b.kind];
     b.col = pal[b.h % pal.length];
   }

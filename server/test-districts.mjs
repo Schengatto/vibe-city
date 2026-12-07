@@ -1,4 +1,4 @@
-import { RESIDENTIAL, INDUSTRIAL, CHINATOWN, PORT, loadAllCities, createChecker } from './districts-test-helpers.mjs';
+import { MIXED, RESIDENTIAL, INDUSTRIAL, CHINATOWN, PORT, DOWNTOWN, loadAllCities, createChecker } from './districts-test-helpers.mjs';
 const { ok, finish } = createChecker();
 
 console.log('1) block use');
@@ -11,22 +11,25 @@ const kindMismatch = Object.entries(loaded).filter(([, { run }]) => run('bldgs.e
 ok(kindMismatch.length === 0, 'blockKind follows districts' + (kindMismatch.length ? ': ' + kindMismatch.join(', ') : ''));
 
 const PLAZA_CAT = 2, PARK_CAT = 1;
-const plazas = [];
-let residentialCells = 0, residentialParks = 0;
+const plazas = [], downtownParks = [];
+let residentialCells = 0, residentialParks = 0, downtownPlazas = 0;
 for (const [code, { districts, cats }] of Object.entries(loaded)) districts.grid.forEach((d, cell) => {
   const { cat, rail } = cats[cell];
   if (rail) return;
   if ((d === INDUSTRIAL || d === PORT) && cat === PLAZA_CAT) plazas.push(`${code}@${cell}`);
   if (d === RESIDENTIAL) { residentialCells++; if (cat === PARK_CAT) residentialParks++; }
+  if (d === DOWNTOWN && cat === PARK_CAT) downtownParks.push(`${code}@${cell}`);
+  if (d === DOWNTOWN && cat === PLAZA_CAT) downtownPlazas++;
 });
 ok(plazas.length === 0, 'no plazas in industrial or port cells' + (plazas.length ? ': ' + plazas.slice(0, 5).join(', ') : ''));
 const parkShare = residentialParks / residentialCells;
 ok(parkShare >= 0.27, `residential parks about 1/3 (${residentialParks}/${residentialCells} = ${parkShare.toFixed(3)})`);
+ok(downtownParks.length === 0, `downtown no parks (${downtownPlazas} downtown plazas)` + (downtownParks.length ? ': ' + downtownParks.slice(0, 5).join(', ') : ''));
 
 const missingLandmarks = Object.entries(loaded).filter(([, { run }]) => run("landmarks.filter(l => l.type !== 'army').length") !== 14).map(([code]) => code);
 ok(missingLandmarks.length === 0, 'all landmarks placed' + (missingLandmarks.length ? ': ' + missingLandmarks.join(', ') : ''));
 
-console.log('2) residential and industrial looks');
+console.log('2) building looks per theme');
 const LOOK_STATS = `(() => {
   const stats = { houses: 0, buildings: 0, apartments: 0, wrongApartments: 0, trees: 0, courts: 0, industrialTrees: 0, wrongIndustrial: 0, industrialBuildings: 0 };
   for (const b of bldgs) {
@@ -43,7 +46,7 @@ const LOOK_STATS = `(() => {
     const bx = Math.floor(x / PERIOD), by = Math.floor(y / PERIOD), district = districtAt(bx, by), t = grid[gi(x, y)];
     if (blockCat(bx, by) !== BUILD_CAT) continue;
     if (district === RESIDENTIAL) { if (t === TREE) stats.trees++; else if (t === COURT) stats.courts++; }
-    else if (district === INDUSTRIAL && t === TREE) stats.industrialTrees++;
+    else if ((district === INDUSTRIAL || district === PORT) && t === TREE) stats.industrialTrees++;
   }
   return stats;
 })()`;
@@ -67,7 +70,8 @@ const STOREY_LIFT_AUDIT = `(() => {
   for (const b of bldgs) {
     if (b.district === RESIDENTIAL || !(b.style in baseLift)) continue;
     audit.tall++;
-    if (![0, 4, 8].includes(b.lift - baseLift[b.style])) audit.wrong++;
+    const downtownBonus = b.district === DOWNTOWN && b.style === 'tower' ? 8 : 0;
+    if (![0, 4, 8].includes(b.lift - baseLift[b.style] - downtownBonus)) audit.wrong++;
   }
   return audit;
 })()`;
@@ -77,7 +81,28 @@ ok(residentialStats.every(s => s.trees + s.courts > 0) && treeShares.every(share
   `residential courts: trees 18-32% (${shareRange(treeShares)})`);
 ok(industrialStats.length > 0 && industrialStats.every(s => s.wrongIndustrial === 0 && s.industrialBuildings > 0),
   `industrial and port buildings are warehouse or workshop (${industrialStats.length} codes, ${industrialStats.reduce((sum, s) => sum + s.industrialBuildings, 0)} buildings)`);
-ok(industrialStats.every(s => s.industrialTrees === 0), 'no TREE in built-up industrial cells');
+ok(industrialStats.every(s => s.industrialTrees === 0), 'industrial no trees: no TREE in built-up industrial or port cells');
+
+const THEME_LOOKS = `(() => {
+  const looks = { downtown: 0, downtownTowers: 0, downtownLift: 0, midtown: 0, midtownWrong: 0, midtownTowers: 0, midtownLift: 0 };
+  for (const b of bldgs) {
+    const tower = b.style === 'tower';
+    if (b.district === DOWNTOWN) { looks.downtown++; if (tower) { looks.downtownTowers++; looks.downtownLift += b.lift; } }
+    if (b.district !== MIXED) continue;
+    looks.midtown++;
+    if (['house', 'warehouse', 'workshop'].includes(b.style)) looks.midtownWrong++;
+    if (tower) { looks.midtownTowers++; looks.midtownLift += b.lift; }
+  }
+  return looks;
+})()`;
+const themeLooks = Object.entries(loaded).map(([code, { run }]) => ({ code, ...run(THEME_LOOKS) }));
+const total = key => themeLooks.reduce((sum, looks) => sum + looks[key], 0);
+const towerShares = themeLooks.map(looks => looks.downtownTowers / looks.downtown), towerShare = total('downtownTowers') / total('downtown');
+const downtownMeanLift = total('downtownLift') / total('downtownTowers'), midtownMeanLift = total('midtownLift') / total('midtownTowers');
+ok(themeLooks.every(looks => looks.downtown > 0) && towerShare >= 0.6 && downtownMeanLift > midtownMeanLift,
+  `downtown towers: ${towerShare.toFixed(3)} of buildings are towers (per code ${shareRange(towerShares)}), mean lift ${downtownMeanLift.toFixed(1)} over midtown ${midtownMeanLift.toFixed(1)}`);
+const midtownWrong = themeLooks.filter(looks => looks.midtownWrong > 0).map(looks => `${looks.code} ${looks.midtownWrong}`);
+ok(total('midtown') > 0 && midtownWrong.length === 0, `midtown no houses or warehouses (${total('midtown')} buildings)` + (midtownWrong.length ? ': ' + midtownWrong.slice(0, 6).join(', ') : ''));
 
 console.log('3) chinatown');
 const CHINA_BUILDINGS = `(() => {
