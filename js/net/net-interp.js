@@ -96,6 +96,6 @@ function netTrafficCollider(car, leadFrames) {
   collider.leadY += ((moving ? velocityY * leadFrames : 0) - collider.leadY) * NET_TRAFFIC_LEAD_EASE;
   collider.x = car.x + collider.leadX; collider.y = car.y + collider.leadY;
   collider.angle = car.angle; collider.speed = car.speed; collider.kvx = car.kvx; collider.kvy = car.kvy;
-  collider.w = car.w; collider.h = car.h; collider.mass = car.mass;
+  collider.w = car.w; collider.h = car.h; collider.mass = car.mass || nominalVehicleMass(car);
   return collider;
 }

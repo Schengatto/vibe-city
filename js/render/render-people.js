@@ -22,9 +22,22 @@ function drawPerson(x, y, facing, walk, opt) {
   ctx.fillStyle = opt.hair; ctx.beginPath(); ctx.arc(0, -3 + bob, 5, Math.PI * 0.15, Math.PI * 0.85); ctx.fill();
   if (opt.cop) { ctx.fillStyle = '#1a2a5a'; ctx.fillRect(-5, -6 + bob, 10, 3); ctx.fillStyle = '#ffd23a'; ctx.fillRect(-1, -7 + bob, 2, 2); }
   if (opt.santa) drawSantaHat(bob);
+  if (opt.cap) { ctx.fillStyle = opt.cap; ctx.beginPath(); ctx.arc(0, -1 + bob, 4.6, 0, TAU); ctx.fill(); ctx.fillRect(-4, -7 + bob, 8, 3); }
+  if (opt.helmet) { ctx.fillStyle = opt.helmet; ctx.beginPath(); ctx.arc(0, -2 + bob, 5.6, 0, TAU); ctx.fill(); ctx.fillRect(-6, -8 + bob, 12, 2); }
   if (opt.soldier) { ctx.fillStyle = '#4a5d33'; ctx.beginPath(); ctx.arc(0, -2 + bob, 5.5, 0, TAU); ctx.fill();
                      ctx.fillStyle = '#38452a'; ctx.fillRect(-5.5, -1 + bob, 11, 2); }
   if (opt.gun) { ctx.fillStyle = '#222'; ctx.fillRect(4, -1 + bob, 8, 3); }
+  ctx.restore();
+}
+function drawFallenPerson(x, y, angle, opt) {
+  drawShadow(x, y + 2, 12, 5);
+  ctx.save();
+  ctx.translate(x, y); ctx.rotate(angle);
+  ctx.fillStyle = '#2f3440'; ctx.fillRect(-14, -5, 9, 4); ctx.fillRect(-14, 1, 9, 4);
+  ctx.fillStyle = opt.shirt; roundRect(-7, -6, 12, 12, 3); ctx.fill();
+  ctx.fillStyle = opt.skin; ctx.fillRect(-3, -10, 8, 3); ctx.fillRect(-3, 7, 8, 3);
+  ctx.beginPath(); ctx.arc(9, 0, 5, 0, TAU); ctx.fill();
+  ctx.fillStyle = opt.hair; ctx.beginPath(); ctx.arc(10, 0, 5, -Math.PI * 0.35, Math.PI * 0.35); ctx.fill();
   ctx.restore();
 }
 function drawPed(p) {
@@ -82,10 +95,13 @@ function pedBubble(x, y, txt, col) {
 }
 function drawPlayer() {
   const x = player.x - camX, y = player.y - camY;
-  drawShadow(x, y + 6, 8, 3);
-  const w = WEAPONS[player.weaponIdx];
-  drawPerson(x, y, player.aim, player.walk, { ...playerOutfit(player), skin: player.skin,
-                                              gun: !w.melee, punch: player.punchT > 0 ? player.punchT / 10 : 0 });
+  const outfit = { ...playerOutfit(player), skin: player.skin };
+  if (playerIsFallen(player)) drawFallenPerson(x, y, player.fallAngle, outfit);
+  else {
+    drawShadow(x, y + 6, 8, 3);
+    const w = WEAPONS[player.weaponIdx];
+    drawPerson(x, y, player.aim, player.walk, { ...outfit, gun: !w.melee, punch: player.punchT > 0 ? player.punchT / 10 : 0 });
+  }
   if (player.spawnProtT > 0) drawSpawnShield(x, y);
   ctx.font = 'bold 11px Trebuchet MS'; ctx.textAlign = 'center';
   ctx.fillStyle = 'rgba(0,0,0,.55)'; ctx.fillText(playerName, x + 1, y - 15);

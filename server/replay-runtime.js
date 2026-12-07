@@ -16,7 +16,7 @@ const REPLAY_JS_DIR = REPLAY_DIRS.find(dir => fs.existsSync(path.join(dir, 'sim/
 const REPLAY_SKIPPED_SIM_FILES = ['net/snapshot-codec.js', 'net/snapshot-delta.js', 'sim/sim-player-carjack.js', 'sim/server-sim-glue.js'];
 const REPLAY_INPUT_FILES = ['ui/hud.js', 'ui/input.js', 'race/replay-codec.js', 'race/replay-pack.js', 'sim/sim-input.js'];
 const REPLAY_BOOT_FILES = ['challenges/challenge-def.js', 'challenges/challenge-results.js'];
-const REPLAY_RUN_FILES = ['missions/job-score.js', 'runs/combo.js', 'runs/run.js', 'missions/shift.js', 'runs/combo-run.js', 'challenges/challenge-run.js'];
+const REPLAY_RUN_FILES = ['missions/job-score.js', 'runs/combo.js', 'runs/run.js', 'missions/shift.js', 'missions/shift-vehicle.js', 'runs/combo-run.js', 'challenges/challenge-run.js'];
 const REPLAY_GLUE_FILE = 'sim/replay-glue.js';
 const REPLAY_BUDGET_MS = 20000;
 const REPLAY_CHECKPOINT_EVERY = 600;

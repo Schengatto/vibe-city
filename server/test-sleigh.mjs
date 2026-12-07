@@ -83,9 +83,10 @@ ok(persons.length === 0, 'no driver is drawn when the sleigh is empty');
 
 console.log('# Santa outfit only in xmas');
 const outfitContext = vm.createContext({ runConfig: null });
-const outfitLines = [...runSource.split('\n'), ...shiftSource.split('\n')]
-  .filter(line => /^const (SHIFT_SCORED_MODES|VEHICLE_LOCKED_MODES|isPatrolShiftRun|isVehicleLockedRun|isXmasRun|POLICE_UNIFORM|SANTA_OUTFIT|playerOutfit|isShiftRun)\b/.test(line));
-vm.runInContext(outfitLines.join('\n'), outfitContext);
+const outfitNames = ['SHIFT_SCORED_MODES', 'VEHICLE_LOCKED_MODES', 'isPatrolShiftRun', 'isOnFootTimedRun', 'isVehicleLockedRun', 'isXmasRun', 'POLICE_UNIFORM', 'SANTA_OUTFIT', 'JOB_UNIFORMS', 'jobUniform', 'playerOutfit'];
+const unixRunSource = runSource.replace(/\r\n/g, '\n');
+const outfitSources = [...outfitNames.map(name => extractTopLevel(unixRunSource, name)), extractTopLevel(shiftSource.replace(/\r\n/g, '\n'), 'isShiftRun')];
+vm.runInContext(outfitSources.join('\n'), outfitContext);
 const person = { shirt: '#123456', hair: '#000000' };
 const outfitFor = config => { outfitContext.runConfig = config; return vm.runInContext('playerOutfit(' + JSON.stringify(person) + ')', outfitContext); };
 const xmasOutfit = outfitFor({ mode: 'xmas' });

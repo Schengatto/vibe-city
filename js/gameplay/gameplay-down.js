@@ -8,7 +8,7 @@ function startDown(kind) {
   if (downT > 0) return;
   if (survivalRun && !survivalRun.ended && survivalRun.endFrame === null) { survivalRun.endFrame = matchElapsedFrames; survivalRun.endKind = kind; }
   downT = 180; downKind = kind;
-  player.streak = 0; player.bounty = 0;
+  player.streak = 0; player.bounty = 0; player.fallT = 0;
   if (MP) {
     player.owned = WEAPONS.map(w => !w.price); player.ammo = WEAPONS.map(() => 0); player.weaponIdx = 0; player.armor = 0; player.spawnProtT = 0;
   }

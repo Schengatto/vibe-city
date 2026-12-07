@@ -18,32 +18,38 @@ function carHit(a, b) {
   return { pen, nx, ny, px: a.x + nx * (reachA - pen / 2), py: a.y + ny * (reachA - pen / 2) };
 }
 const CAR_REACH = Math.ceil(dhypot(VEHICLE_MAX_W, VEHICLE_MAX_H));
-function shoveCar(c, dx, dy) {
-  if ((c.role === 'traffic' || c.role === 'getaway') && c.edge != null) {
-    const along = dx * c.dir.x + dy * c.dir.y;
-    c.t = clamp(c.t + (along / Math.max(1, edges[c.edge].len)) * c.ed, 0, 1);
-    moveBox(c, dx, dy, c.colH, c.colH);
-  } else {
-    moveBox(c, dx, dy, c.colH, c.colH);
+const railBound = c => (c.role === 'traffic' || c.role === 'getaway') && c.edge != null;
+function reportPlayerCrash(a, b, hit, impactSpeed) {
+  const playerCar = a.driver === 'player' ? a : b;
+  const other = playerCar === a ? b : a;
+  const felt = vehicleImpactSeverity(playerCar, other);
+  shake(Math.min(8, 2 + impactSpeed * 0.8 * felt), Math.min(9, 3 + impactSpeed * 0.7 * felt)); sfx.crash();
+  if (other.role === 'parked') return;
+  const damage = Math.min(16, 2 + impactSpeed * 2.2) * vehicleImpactSeverity(other, playerCar);
+  damageCar(other, damage, other === b ? datan2(hit.ny, hit.nx) : datan2(-hit.ny, -hit.nx));
+}
+function resolveCarPair(a, b) {
+  const hit = carHit(a, b);
+  if (!hit) return;
+  const { pen, nx, ny } = hit;
+  const wa = (a.role === 'parked' ? 0.18 : 1) / (a.mass || 1);
+  const wb = (b.role === 'parked' ? 0.18 : 1) / (b.mass || 1);
+  const tot = wa + wb;
+  shoveCar(a, -nx * pen * (wb / tot), -ny * pen * (wb / tot));
+  shoveCar(b,  nx * pen * (wa / tot),  ny * pen * (wa / tot));
+  const va = carVel(a), vb = carVel(b);
+  const vn = (vb.x - va.x) * nx + (vb.y - va.y) * ny;
+  if (vn >= 0) return;
+  const ma = a.mass || 1, mb = b.mass || 1;
+  const jn = -(1 + IMPACT_RESTITUTION) * vn / (1 / ma + 1 / mb);
+  kickVehicle(a, b, -nx * jn / ma, -ny * jn / ma, hit);
+  kickVehicle(b, a,  nx * jn / mb,  ny * jn / mb, hit);
+  const imp = -vn;
+  if (imp > 1.6) {
+    spawnSparks(hit.px, hit.py, Math.min(10, Math.round(2 + imp * 1.4)));
+    if (a.driver === 'player' || b.driver === 'player') reportPlayerCrash(a, b, hit, imp);
   }
-}
-const carVel = c => ({ x: dcos(c.angle) * c.speed + c.kvx, y: dsin(c.angle) * c.speed + c.kvy });
-function applyImpulse(c, dvx, dvy) {
-  if (c.role === 'parked' || c.role === 'police' || c.role === 'armycar') { c.kvx += dvx; c.kvy += dvy; return; }
-  const ca = dcos(c.angle), sa = dsin(c.angle);
-  const along = dvx * ca + dvy * sa;
-  c.speed += along;
-  c.kvx += dvx - ca * along;
-  c.kvy += dvy - sa * along;
-}
-function applyKnockback(c) {
-  if (!c.kvx && !c.kvy) return;
-  moveBox(c, c.kvx, c.kvy, c.colH, c.colH);
-  if (c.hitX) { if (Math.abs(c.kvx) > 2.2) spawnSparks(c.x, c.y, 3); c.kvx *= -0.35; }
-  if (c.hitY) { if (Math.abs(c.kvy) > 2.2) spawnSparks(c.x, c.y, 3); c.kvy *= -0.35; }
-  c.kvx *= 0.86; c.kvy *= 0.86;
-  if (Math.abs(c.kvx) < 0.05) c.kvx = 0;
-  if (Math.abs(c.kvy) < 0.05) c.kvy = 0;
+  crashBikeRider(a, imp); crashBikeRider(b, imp);
 }
 function resolveCarCollisions() {
   for (let i = 0; i < cars.length; i++) {
@@ -53,32 +59,7 @@ function resolveCarCollisions() {
       const ddx = b.x - a.x, ddy = b.y - a.y;
       if (ddx * ddx + ddy * ddy > CAR_REACH * CAR_REACH) continue;
       if ((a.isTank && Math.abs(a.speed) >= 1.2) || (b.isTank && Math.abs(b.speed) >= 1.2)) continue;
-      const hit = carHit(a, b);
-      if (!hit) continue;
-      const { pen, nx, ny } = hit;
-      const wa = (a.role === 'parked' ? 0.18 : 1) / (a.mass || 1);
-      const wb = (b.role === 'parked' ? 0.18 : 1) / (b.mass || 1);
-      const tot = wa + wb;
-      shoveCar(a, -nx * pen * (wb / tot), -ny * pen * (wb / tot));
-      shoveCar(b,  nx * pen * (wa / tot),  ny * pen * (wa / tot));
-      const va = carVel(a), vb = carVel(b);
-      const vn = (vb.x - va.x) * nx + (vb.y - va.y) * ny;
-      if (vn < 0) {
-        const ma = a.mass || 1, mb = b.mass || 1;
-        const jn = -(1 + 0.45) * vn / (1 / ma + 1 / mb);
-        applyImpulse(a, -nx * jn / ma, -ny * jn / ma);
-        applyImpulse(b,  nx * jn / mb,  ny * jn / mb);
-        const imp = -vn;
-        if (imp > 1.6) {
-          spawnSparks(hit.px, hit.py, Math.min(10, Math.round(2 + imp * 1.4)));
-          if (a.driver === 'player' || b.driver === 'player') {
-            shake(Math.min(8, 2 + imp * 0.8), Math.min(9, 3 + imp * 0.7)); sfx.crash();
-            const other = a.driver === 'player' ? b : a;
-            if (other.role !== 'parked') damageCar(other, Math.min(16, 2 + imp * 2.2), other === b ? datan2(ny, nx) : datan2(-ny, -nx));
-          }
-        }
-        crashBikeRider(a, imp); crashBikeRider(b, imp);
-      }
+      resolveCarPair(a, b);
     }
   }
   if (player.car) { player.x = player.car.x; player.y = player.car.y; }
@@ -98,14 +79,15 @@ function resolveRemoteCarCollisions() {
     const va = carVel(a), vb = carVel(b);
     const vn = (vb.x - va.x) * nx + (vb.y - va.y) * ny;
     if (vn < 0) {
-      const ma = a.mass || 1, mb = (b.mass || 1) * 8;
+      const ma = a.mass || 1, mb = remoteContactMass(b);
       const jn = -(1 + 0.4) * vn / (1 / ma + 1 / mb);
-      applyImpulse(a, -nx * jn / ma, -ny * jn / ma);
+      kickVehicle(a, b, -nx * jn / ma, -ny * jn / ma, hit);
       const imp = -vn;
       if (imp > 1.6) {
+        const felt = vehicleImpactSeverity(a, b);
         spawnSparks(hit.px, hit.py, Math.min(10, Math.round(2 + imp * 1.4)));
-        shake(Math.min(8, 2 + imp * 0.8), Math.min(9, 3 + imp * 0.7)); sfx.crash();
-        damageCar(a, Math.min(16, 2 + imp * 2.2), datan2(-ny, -nx));
+        shake(Math.min(8, 2 + imp * 0.8 * felt), Math.min(9, 3 + imp * 0.7 * felt)); sfx.crash();
+        damageCar(a, Math.min(16, 2 + imp * 2.2) * felt, datan2(-ny, -nx));
       }
       crashBikeRider(a, imp);
       if (player.car !== a) return;

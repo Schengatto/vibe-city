@@ -4,11 +4,20 @@ const runModes = {};
 const SHIFT_SCORED_MODES = ['shift', 'daily', 'weekly'];
 const VEHICLE_LOCKED_MODES = [...SHIFT_SCORED_MODES, 'race', 'xmas'];
 const isPatrolShiftRun = () => !!runConfig && SHIFT_SCORED_MODES.includes(runConfig.mode) && runConfig.job === 'patrol';
-const isVehicleLockedRun = () => !!runConfig && VEHICLE_LOCKED_MODES.includes(runConfig.mode) && !isPatrolShiftRun();
+const isOnFootTimedRun = () => !!runConfig && runConfig.mode === 'daily' && !isPatrolShiftRun();
+const isVehicleLockedRun = () => !!runConfig && VEHICLE_LOCKED_MODES.includes(runConfig.mode) && !isPatrolShiftRun() && !isOnFootTimedRun();
 const isXmasRun = () => !!runConfig && runConfig.mode === 'xmas';
 const POLICE_UNIFORM = { shirt: '#20407a', hair: '#1a1a2a', cop: true };
 const SANTA_OUTFIT = { shirt: '#c8202a', hair: '#f4f4f4', cop: false, santa: true };
-const playerOutfit = person => isPatrolShiftRun() ? POLICE_UNIFORM : isXmasRun() ? SANTA_OUTFIT : { shirt: typeof lookShirtColor === 'function' ? lookShirtColor(person) : person.shirt, hair: person.hair, cop: false };
+const JOB_UNIFORMS = {
+  patrol: POLICE_UNIFORM,
+  taxi: { shirt: '#f2c230', cap: '#1e1e22' },
+  pizza: { shirt: '#c8322a', cap: '#f4efe4' },
+  ambulance: { shirt: '#eef2f0', cap: '#d0312d' },
+  fire: { shirt: '#a8843c', helmet: '#c8241e' },
+};
+const jobUniform = () => !!runConfig && SHIFT_SCORED_MODES.includes(runConfig.mode) ? JOB_UNIFORMS[runConfig.job] || null : null;
+const playerOutfit = person => isXmasRun() ? SANTA_OUTFIT : ({ hair: person.hair, cop: false, ...(jobUniform() || { shirt: typeof lookShirtColor === 'function' ? lookShirtColor(person) : person.shirt }) });
 
 const RUN_LOG_TYPES = ['run:start', 'job:pickup', 'job:start', 'job:complete', 'job:fail', 'wanted:change', 'player:down', 'vehicle:enter', 'vehicle:damage', 'combo:change', 'combo:break', 'run:end'];
 const RUN_LOG_MAX = 600;

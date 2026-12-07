@@ -9,7 +9,7 @@ const { makeSimStubs } = require('../js/sim/sim-stubs.js');
 const NOOP = () => {};
 const AIM_REACH = 1000;
 const CLIENT_TIMERS = { setTimeout: () => 0, clearTimeout: NOOP, setInterval: () => 0, clearInterval: NOOP };
-const CLIENT_UI_STUBS = { emoteState: { barOpen: false }, isPickerOpen: () => false, toggleHelp: NOOP, mapFullOpen: false };
+const CLIENT_UI_STUBS = { emoteState: { barOpen: false }, isPickerOpen: () => false,mapFullOpen: false };
 
 export const TAXI_BOOT = Object.freeze({
   roomCode: 'TAXI01', peace: false, minutes: 5, police: true, mutators: [], mode: 'shift', job: 'taxi',
