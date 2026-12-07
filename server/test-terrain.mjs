@@ -1,58 +1,8 @@
-import { readSource, readCitySource, readRenderSource, readGameplaySource, extractTopLevel, createRecordingContext } from './render-test-kit.mjs';
-
-const SOURCES = { core: readSource('core/core.js'), city: readCitySource(), render: readRenderSource(), gameplay: readGameplaySource() };
-const DECLARATIONS = [
-  ['core', 'TAU'], ['city', 'T'], ['city', 'hash2'], ['city', 'ROAD'], ['city', 'RES_KIND'], ['city', 'BUILD_CAT'],
-  ['render', 'shade'], ['render', 'tracePolygon'], ['render', 'fillPolygon'], ['render', 'roundRect'],
-  ['render', 'FLOWER_COLS'], ['render', 'BROADLEAF_PALETTES'], ['render', 'BLOSSOM_PALETTES'],
-  ['render', 'CONIFER_PALETTE'], ['render', 'WATER_SIDES'], ['render', 'SOFT_SHORES'],
-  ['render', 'tileRandom'], ['render', 'smoothNoise'], ['render', 'grassColor'], ['render', 'drawGrass'],
-  ['render', 'drawPavingSlabs'], ['render', 'drawAsphaltGrain'], ['render', 'edgeBand'], ['render', 'fadeFromEdge'],
-  ['render', 'drawWaterTile'], ['render', 'treeInPlanter'], ['render', 'drawPlanter'], ['render', 'drawTreeShadow'],
-  ['render', 'canopyLobes'], ['render', 'fillLobes'], ['render', 'drawBroadleaf'], ['render', 'drawConifer'],
-  ['render', 'drawTreeOnTile'], ['render', 'drawTrees'],
-  ['render', 'GLASS_COLOR'], ['render', 'BRAKE_DECELERATION'], ['render', 'drawVehicleShadow'], ['render', 'bodyPaint'],
-  ['render', 'drawTyres'], ['render', 'drawGlassGlint'], ['render', 'drawSaloonCabin'], ['render', 'drawVanCabin'],
-  ['gameplay', 'DENT_ZONE'], ['gameplay', 'dentLevel'], ['gameplay', 'HEADLAMP_BREAK_LEVEL'], ['gameplay', 'headlampBroken'],
-  ['render', 'HEADLAMP_LIT_COLOR'], ['render', 'HEADLAMP_BROKEN_COLOR'], ['render', 'drawCarLights'], ['city', 'solidTile'], ['render', 'clipOutTiles'],
-  ['city', 'MIXED'], ['render', 'DISTRICT_PALETTE'], ['render', 'districtOfTile'], ['render', 'districtCourtFill'],
-  ['city', 'walkableTile'], ['render', 'CONTAINER_COLS'], ['render', 'drawDistrictCourtDetail'], ['render', 'drawDistrictFurniture'],
-  ['render', 'POOL_SURROUND'], ['render', 'POOL_WATER_COLOR'], ['render', 'POOL_RIM_COLOR'], ['render', 'poolFits'], ['render', 'drawPool'],
-  ['render', 'PALLET_COLOR'], ['render', 'drawPallet'], ['render', 'HEDGE_COLOR'], ['render', 'HEDGE_LIGHT_COLOR'],
-  ['render', 'PICKET_COLOR'], ['render', 'CHAIN_RAIL_COLOR'], ['render', 'CHAIN_POST_COLOR'], ['render', 'LOT_EDGE_DEPTH'],
-  ['render', 'drawLotEdges'], ['render', 'lotEdgeStart'], ['render', 'fillAcross'], ['render', 'drawHedge'],
-  ['render', 'drawPicketFence'], ['render', 'drawChainFence'],
-  ['render', 'drawTile'], ['city', 'AWNING_COLS'], ['render', 'drawSandTile'], ['render', 'drawQuayTile'],
-  ['render', 'drawPortCrane'], ['render', 'drawContainerStack'], ['render', 'drawBollard'], ['render', 'drawBeachUmbrella'],
-  ['render', 'drawBeachTowel'], ['render', 'drawPortProps'],
-];
-const moduleSource = DECLARATIONS.map(([file, name]) => extractTopLevel(SOURCES[file], name)).join('\n');
-const EXPORTS = ['T', 'GRASS', 'TREE', 'WATER', 'SIDEWALK', 'DISTRICT_PALETTE', 'PARK_CAT', 'PLAZA_CAT',
-  'tileRandom', 'smoothNoise', 'grassColor', 'drawGrass', 'drawWaterTile', 'drawTrees', 'drawPavingSlabs', 'drawAsphaltGrain',
-  'drawVehicleShadow', 'bodyPaint', 'drawSaloonCabin', 'drawVanCabin', 'drawCarLights', 'BUILDING', 'solidTile', 'clipOutTiles',
-  'COURT', 'RESIDENTIAL', 'INDUSTRIAL', 'MIXED', 'CONTAINER_COLS', 'drawDistrictCourtDetail',
-  'CHINATOWN', 'CHINA_KIND', 'RES_KIND', 'drawTile', 'drawPlanter', 'BUILD_CAT',
-  'SAND', 'QUAY', 'PROP', 'AWNING_COLS', 'drawSandTile', 'drawQuayTile', 'drawPortProps'];
-const loadRenderer = new Function('ctx', 'camX', 'camY', 'frame', 'MAP_W', 'MAP_H', 'grid', 'PERIOD', 'blockCat', 'blockKind', 'districtAt',
-  `const gi = (x, y) => y * MAP_W + x;
-   const CITY_W = MAP_W;
-   const tileAt = (x, y) => x < 0 || y < 0 || x >= MAP_W || y >= MAP_H ? GRASS : grid[gi(x, y)];
-   ${moduleSource}
-   const vw = MAP_W * T, vh = MAP_H * T;
-   return { ${EXPORTS.join(', ')} };`);
+import { readRenderSource, extractTopLevel } from './render-test-kit.mjs';
+import { SOURCES, MAP_SIZE, createRenderer, fillStyles, hasBadNumber } from './terrain-test-kit.mjs';
 
 let pass = 0, fail = 0;
 const ok = (cond, msg) => { if (cond) { pass++; console.log('  OK ', msg); } else { fail++; console.log('  XX FAIL:', msg); } };
-const hasBadNumber = calls => calls.some(([, args]) => args.some(arg => typeof arg === 'number' && !Number.isFinite(arg)));
-const fillStyles = calls => calls.filter(([name]) => name === 'set:fillStyle').map(([, [value]]) => value);
-
-const MAP_SIZE = 8;
-function createRenderer(tileTypes, cat = 1, district = 0, kind = 0) {
-  const recorder = createRecordingContext();
-  const probe = loadRenderer(createRecordingContext().context, 0, 0, 0, MAP_SIZE, MAP_SIZE, [], 16, () => cat, () => kind, () => district);
-  const grid = Array.from({ length: MAP_SIZE * MAP_SIZE }, (_, i) => tileTypes(i % MAP_SIZE, Math.floor(i / MAP_SIZE), probe));
-  return { recorder, renderer: loadRenderer(recorder.context, 0, 0, 0, MAP_SIZE, MAP_SIZE, grid, 16, () => cat, () => kind, () => district) };
-}
 
 console.log('1) casualità per tile deterministica');
 {
@@ -196,45 +146,6 @@ console.log('9) pavimentazione del cortile cinese');
   };
   ok(courtFills(CHINA_KIND).has('#8a6a5c'), 'CHINA_KIND: cortile in pietra rossastra');
   ok(!courtFills(RES_KIND).has('#8a6a5c'), 'altri tipi di blocco: nessuna pietra rossastra');
-}
-
-console.log('9b) palette per district');
-{
-  const DISTRICT_IDS = [0, 1, 2, 3, 4, 5];
-  const { DISTRICT_PALETTE } = createRenderer(() => 0).renderer;
-  const firstFill = (district, tile, draw) => {
-    const { recorder, renderer } = createRenderer((x, y, probe) => probe[tile], 1, district, 1);
-    draw(renderer);
-    return fillStyles(recorder.calls)[0];
-  };
-  ok(DISTRICT_IDS.every(id => firstFill(id, 'SIDEWALK', renderer => renderer.drawTile(renderer.SIDEWALK, 0, 0, 2, 2)) === DISTRICT_PALETTE[id].sidewalk),
-    'drawTile(SIDEWALK) fills with the district sidewalk');
-  ok(DISTRICT_PALETTE[0].sidewalk === '#9aa0a8', 'Midtown keeps today\'s sidewalk');
-  const rgbOf = hex => [1, 3, 5].map(at => parseInt(hex.slice(at, at + 2), 16));
-  const sidewalkDistance = (a, b) => rgbOf(DISTRICT_PALETTE[a].sidewalk).reduce((sum, channel, i) => sum + Math.abs(channel - rgbOf(DISTRICT_PALETTE[b].sidewalk)[i]), 0);
-  const closePairs = DISTRICT_IDS.flatMap(a => DISTRICT_IDS.filter(b => b > a && sidewalkDistance(a, b) < 40).map(b => `${a}-${b}`));
-  ok(closePairs.length === 0, `sidewalks pairwise at least 40 apart in summed RGB${closePairs.length ? ': ' + closePairs.join(', ') : ''}`);
-  const residentialGrass = firstFill(1, 'GRASS', renderer => renderer.drawTile(renderer.GRASS, 0, 0, 2, 2)).match(/\d+/g).map(Number);
-  const [grassDark, grassLight] = DISTRICT_PALETTE[1].grass;
-  ok(residentialGrass.every((value, i) => value >= grassDark[i] && value <= grassLight[i]), 'grass tint follows the district');
-  ok(firstFill(5, 'COURT', renderer => renderer.drawTile(renderer.COURT, 0, 0, 2, 2)) === DISTRICT_PALETTE[5].court, 'paved court follows the district');
-  ok(firstFill(0, 'COURT', renderer => renderer.drawTile(renderer.COURT, 0, 0, 2, 2)) === '#7e838c', 'Midtown court keeps the block-kind colour');
-  ok(readRenderSource().includes('DISTRICT_PALETTE[districtOfTile(x, y)].minimap'), 'minimap building colour follows the district');
-  const planterFill = (cat, district) => {
-    const { recorder, renderer } = createRenderer(() => 0, cat, district, 0);
-    renderer.drawPlanter(0, 0, 2, 2);
-    return fillStyles(recorder.calls)[0];
-  };
-  const { PLAZA_CAT, BUILD_CAT } = createRenderer(() => 0).renderer;
-  ok(planterFill(PLAZA_CAT, 5) === DISTRICT_PALETTE[5].sidewalk && planterFill(PLAZA_CAT, 1) === DISTRICT_PALETTE[1].sidewalk, 'plaza planter sits on the district sidewalk');
-  ok(planterFill(BUILD_CAT, 5) === DISTRICT_PALETTE[5].court && planterFill(BUILD_CAT, 0) === '#7e838c', 'court planter sits on the district court');
-}
-
-console.log('9c) palette complete');
-{
-  const { DISTRICT_PALETTE } = createRenderer(() => 0).renderer;
-  const KEYS = ['road', 'roadWear', 'sidewalk', 'alley', 'grass', 'court', 'minimap', 'lamp'];
-  ok([0, 1, 2, 3, 4, 5].every(id => DISTRICT_PALETTE[id] && KEYS.every(key => DISTRICT_PALETTE[id][key] !== undefined)), 'every theme has all 8 palette keys');
 }
 
 console.log('10) port');
