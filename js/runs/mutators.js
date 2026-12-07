@@ -12,6 +12,7 @@ const TUNING_DEFAULTS = Object.freeze({
   carDamageScale: 1,
   jobTimerScale: 1,
   forceNight: false,
+  snow: false,
 });
 const TUNING = { ...TUNING_DEFAULTS };
 

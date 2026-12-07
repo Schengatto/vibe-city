@@ -33,6 +33,7 @@ function render() {
   drawWater();
   drawParts();
   drawDayNight();
+  drawSnowfall();
   drawEmoteBubbles();
   drawDockCarRing();
   drawPops();
