@@ -11,7 +11,7 @@ const SLEIGH_SPEED_TOLERANCE = 1.05;
 const SLEIGH_TRAVEL_PX_PER_FRAME = VEHICLE_PROFILES.sleigh.top * SLEIGH_SPEED_TOLERANCE;
 const POSITION_EPSILON_PX = 1;
 const DELIVER_REACH_PX = XMAS_RULES.deliverRadius + POSITION_EPSILON_PX;
-const MAX_GIFTS_PER_RUN = 40;
+const MAX_GIFTS_PER_RUN = 90;
 
 const gapBetween = (first, second) => Math.hypot(second.x - first.x, second.y - first.y);
 
