@@ -30,6 +30,7 @@ addEventListener('keydown', e => {
     if (i >= 0 && i < WEAPONS.length) { initAudio(); queueWeaponKey(i); }
     else if (e.code === 'Digit8' && netActive()) { initAudio(); vestKey(); }
   }
+  if (e.code === 'Space' && !started) return;
   if (['ArrowUp','ArrowDown','ArrowLeft','ArrowRight','Space'].includes(e.code)) e.preventDefault();
 });
 addEventListener('keyup', e => { keys[e.code] = false; });
