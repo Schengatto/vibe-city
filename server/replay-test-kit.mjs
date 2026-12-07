@@ -12,7 +12,7 @@ const CLIENT_TIMERS = { setTimeout: () => 0, clearTimeout: NOOP, setInterval: ()
 const CLIENT_UI_STUBS = { emoteState: { barOpen: false }, isPickerOpen: () => false,mapFullOpen: false };
 
 export const TAXI_BOOT = Object.freeze({
-  roomCode: 'TAXI01', peace: false, minutes: 5, police: true, mutators: [], mode: 'shift', job: 'taxi',
+  roomCode: 'TAXI02', peace: false, minutes: 5, police: true, mutators: [], mode: 'shift', job: 'taxi',
   challengeId: null, rules: 4, view: [1280, 720], touch: 0,
 });
 
