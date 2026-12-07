@@ -88,19 +88,34 @@ function registerLandmark(def, x0, y0) {
   for (let y = y0; y <= lm.y1; y++) for (let x = x0; x <= lm.x1; x++) lmGrid[gi(x, y)] = id;
   return lm;
 }
+function sameTypeClearance(def, x0, y0) {
+  const cx = (x0 + def.w / 2) * T, cy = (y0 + def.h / 2) * T;
+  return landmarks.reduce((nearest, l) => l.type === def.type ? Math.min(nearest, dist(l.cx, l.cy, cx, cy)) : nearest, Infinity);
+}
+function fitsLandmark(def, x0, y0) {
+  return rectAllBuilding(x0 - 1, y0 - 1, def.w + 2, def.h + 2) && sameTypeClearance(def, x0, y0) >= 1700;
+}
+function randomLandmarkSpot(def) {
+  for (let att = 0; att < 500; att++) {
+    const x0 = rndi(6, MAP_W - def.w - 6), y0 = rndi(6, MAP_H - def.h - 6);
+    if (fitsLandmark(def, x0, y0)) return { x0, y0 };
+  }
+  return null;
+}
+function widestLandmarkSpot(def) {
+  let best = null;
+  for (let y0 = 6; y0 <= MAP_H - def.h - 6; y0++) for (let x0 = 6; x0 <= MAP_W - def.w - 6; x0++) {
+    if (!fitsLandmark(def, x0, y0)) continue;
+    const clearance = sameTypeClearance(def, x0, y0);
+    if (!best || clearance > best.clearance) best = { x0, y0, clearance };
+  }
+  return best;
+}
 function placeLandmarks() {
   const placed = placeArenaLandmarks();
   for (const def of LM_DEFS) for (let k = placed[def.type] || 0; k < def.count; k++) {
-    for (let att = 0; att < 500; att++) {
-      const x0 = rndi(6, MAP_W - def.w - 6), y0 = rndi(6, MAP_H - def.h - 6);
-      if (!rectAllBuilding(x0 - 1, y0 - 1, def.w + 2, def.h + 2)) continue;
-      const cx = (x0 + def.w / 2) * T, cy = (y0 + def.h / 2) * T;
-      let far = true;
-      for (const l of landmarks) if (l.type === def.type && dist(l.cx, l.cy, cx, cy) < 1700) { far = false; break; }
-      if (!far) continue;
-      registerLandmark(def, x0, y0);
-      break;
-    }
+    const spot = randomLandmarkSpot(def) || widestLandmarkSpot(def);
+    if (spot) registerLandmark(def, spot.x0, spot.y0);
   }
 }
 function placeArmyBase() {
