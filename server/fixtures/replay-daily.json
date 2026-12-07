@@ -21,19 +21,19 @@
       ],
       "touch": 0
     },
-    "inputs": "zZRLTgMxDIbzJXFmkvIQ5SUhEA8hAVsEAokFYsGOG3AHboDgXqy4AGuOg-K0ZVpmoFCB2HyTcZzEsf1HpCdik2DccxJBrMOCNbvEGvpE4EDpCUt4jyQ4wQCuk179P_eZJIiyjMMaYkowBGONzoYRz2AeY9_9jc-HDiyVMgeNFaRPsOPLGbfMMtvqX-dgBLzaB-MR5_KoXDY6OJ02RfETB5urIzE7tae0a-F3y1SKO1641CdG2GipafwygK_CqBu7BYedy3m2e5hVsffI2i-XcmIWpGqUch1uMCY81q-TaRneq90-DfX08hsqxDeaanNY3EoZGlweqMCrKHLyQ0MUQ1o_sy5-4F990ELhChxpq9TKqNxS9gm1Nvap3u5aKTkh3jUkNhJahB1Jd4RD4nH2fN9we9CNISLuH7wJ8_BUqvhYPrfKK-U-8RwuNeQ0g4Jt3qH5m8AWbisXMQ_ilpGeuN7fiukHu3V1UBc9McCFplG-qb_pnsa6zZ6qfGLS5Cc-jLssOUT3sgDmDQ",
+    "inputs": "vZVNTgJBEEbn1XT19DRoAiEoLEyMJrpgZUw8BGvP4s6480JewAu49iguTdcMhGEAGTBsXjpfV_991dWt2lOVqGT5Z1RFJUdAsmvKAENK4M7o8AOcQyM8kgH5VjqL3x2zTlBj1fZjNKs2g88ks16_5BOcL-LF6I2FMdS6KDrES3MsTWV3b9d4QUM6voIzvW4veZZCS1l4e7PTk7aHkka1RT9Ay7SG7ul21-y0c9TU45CyhGmHqcq1qf7aUqguRo745Lbck41UXtFxxwQdmW7QYiWhFzD3b-Hb2VnU0vE_btvSq6IvULfpdlXtvMHkrTNqo-04rl4OqIj9Zyta9bLKfu0JweiN1Z0vW4quKJfGfqpN3iFqWixyCjLX-Ex0p1sxAj-Cd8RbdLbF9VnyMtpzEmmxrcvevV3jN_YGgumBBUfwIfUDmw4gOy9MD140v9J8aql_ME6IA3umJh0qMRxQxbZ1etXvmT7Xr3PIfgE",
     "hashes": [
-      946876467,
-      2170456411,
-      4028266258,
-      3031800285,
-      4027000860,
-      1052074663
+      1808609980,
+      2122745674,
+      3736020019,
+      1894672187,
+      3971090507,
+      3310578852
     ]
   },
   "expect": {
-    "score": 325,
-    "jobsDone": 2,
+    "score": 220,
+    "jobsDone": 1,
     "maxMultiplier": 1
   }
 }
