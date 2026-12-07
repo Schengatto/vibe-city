@@ -46,7 +46,7 @@ function postRunApi(path, body) {
 const runClient = {
   async start({ mode, job, roomCode, challengeId, race, mutators }) {
     const answer = await postRunApi('/runs/start', { mode, job, roomCode, challengeId, race, mutators });
-    return answer.ok ? { token: answer.token, startedAt: answer.startedAt } : null;
+    return answer.ok ? { ok: true, token: answer.token, startedAt: answer.startedAt } : { ok: false, error: answer.error };
   },
   submit(token, log) {
     return postRunApi('/runs/submit', { token, name: playerName, log });
@@ -116,7 +116,7 @@ async function submitRankedRun(session, log, job) {
   showRunBoardStatus('sending');
   try {
     const started = await session.tokenRequest;
-    if (!started) return showRunBoardStatus('offline');
+    if (!started.ok) return showRunBoardStatus(runBoardStatusFor(started));
     await waitRunApi(Math.max(0, log.frames * RUN_FRAME_MS - (Date.now() - session.tokenReadyAt)));
     const answer = await runClient.submit(started.token, log);
     showRunBoardStatus(runBoardStatusFor(answer), { boards: answer.boards, job });

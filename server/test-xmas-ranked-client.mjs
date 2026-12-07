@@ -15,25 +15,29 @@ const ok = (condition, message) => {
 process.env.BOARDS_FILE = path.join(fs.mkdtempSync(path.join(os.tmpdir(), 'lc-xmas-client-')), 'boards.json');
 const { validatorFor, framesToMs } = require('./run-validate.js');
 require('./validators');
+const { xmasHouseDoors } = require('./xmas-city.js');
 
 const XMAS_ANSWER = { ok: true, value: 207, boards: [{ id: 'xmas:2026', rank: 3, best: 207, improved: true }] };
 const STARTED_AT = Date.UTC(2026, 11, 10);
 
-function xmasHarness(submitAnswer = XMAS_ANSWER) {
-  const harness = makeRunClientContext(answerByPath({ '/runs/start': { ok: true, token: 'tok', startedAt: 1 }, '/runs/submit': submitAnswer }));
+const START_ANSWER = { ok: true, token: 'tok', startedAt: 1 };
+const [GIFT_DOOR] = xmasHouseDoors().values();
+
+function xmasHarness(startAnswer = START_ANSWER) {
+  const harness = makeRunClientContext(answerByPath({ '/runs/start': startAnswer, '/runs/submit': XMAS_ANSWER }));
   vm.runInContext(readJs('events/xmas-event.js'), harness.context);
   vm.runInContext(extractTopLevel(readJs('events/xmas-run.js'), 'xmasRunConfig'), harness.context);
   return harness;
 }
 
 const at = (harness, frame, code) => vm.runInContext(`matchElapsedFrames = ${frame}; ${code}`, harness.context);
-const START_GIFT = "gameEvents.emit('job:start', { job: 'gifts', x: 1200, y: 1300, pay: 100, timerTotal: 375 });";
+const START_GIFT = `gameEvents.emit('job:start', { job: 'gifts', x: ${GIFT_DOOR.x}, y: ${GIFT_DOOR.y}, pay: 100, timerTotal: 375 });`;
 
 async function playXmas(harness) {
   at(harness, 0, 'gameEvents.enabled = true; runConfig = xmasRunConfig(); startRun();' + START_GIFT);
   await settle();
   at(harness, 375, "gameEvents.emit('job:fail', { job: 'gifts', reason: 'late' });" + START_GIFT);
-  at(harness, 550, `gameEvents.emit('job:complete', { job: 'gifts', x: 1200, y: 1300, pay: 100, tip: 0, timerLeft: 200, timerTotal: 375, distance: 900 });
+  at(harness, 550, `gameEvents.emit('job:complete', { job: 'gifts', x: ${GIFT_DOOR.x}, y: ${GIFT_DOOR.y}, pay: 100, tip: 0, timerLeft: 200, timerTotal: 375, distance: 900 });
     runState.score = giftPoints(200, 375);`);
   at(harness, 18000, "finishRun('time');");
   await settle();
@@ -67,11 +71,19 @@ console.log('# ranked submit round trip');
   ok(harness.element.textContent === 'board.status.label  xmas.rank:3,shift.job.null', `result shows the xmas rank (${harness.element.textContent})`);
 }
 
-console.log('# closed answer on submit');
+console.log('# closed answer on start');
 {
   const harness = xmasHarness({ ok: false, error: 'event_closed' });
   await playXmas(harness);
-  ok(harness.element.textContent === 'board.status.label  xmas.closed', `an event_closed submit shows xmas.closed (${harness.element.textContent})`);
+  ok(startCalls(harness.calls).length === 1 && submitCalls(harness.calls).length === 0, 'a closed start sends no submit');
+  ok(harness.element.textContent === 'board.status.label  xmas.closed', `an event_closed start shows xmas.closed (${harness.element.textContent})`);
+}
+
+console.log('# other start errors');
+{
+  const harness = xmasHarness({ ok: false, error: 'mutators_not_allowed' });
+  await playXmas(harness);
+  ok(harness.element.textContent === 'board.status.label  board.status.offline', `an unmapped start error still shows offline (${harness.element.textContent})`);
 }
 
 console.log(`\n${pass} ok, ${fail} failed`);

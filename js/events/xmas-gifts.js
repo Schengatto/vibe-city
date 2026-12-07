@@ -1,12 +1,6 @@
 const GIFT_RETRY_FRAMES = 60;
 const GIFT_GLOW_RADIUS = 70;
 const GIFT_GUIDE_COLOR = '#ffd23a';
-const GIFT_DOOR_OFFSETS = [
-  b => ({ x: (b.x0 + b.x1) / 2 + 0.5, y: b.y1 + 1.5 }),
-  b => ({ x: b.x1 + 1.5, y: (b.y0 + b.y1) / 2 + 0.5 }),
-  b => ({ x: b.x0 - 0.5, y: (b.y0 + b.y1) / 2 + 0.5 }),
-  b => ({ x: (b.x0 + b.x1) / 2 + 0.5, y: b.y0 - 0.5 }),
-];
 
 const gifts = { door: null, timer: 0, timerTotal: 0, distance: 0, waitCd: 0, delivered: 0, missed: 0 };
 
@@ -15,10 +9,7 @@ function resetGifts() {
 }
 
 function houseDoor(building) {
-  const offset = GIFT_DOOR_OFFSETS[building.face];
-  if (!offset) return null;
-  const tile = offset(building);
-  return { x: tile.x * T, y: tile.y * T };
+  return giftHouseDoor(building, T);
 }
 
 function giftHouseCandidates(fromX, fromY) {

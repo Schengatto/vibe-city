@@ -4,6 +4,7 @@ const boards = require('../boards');
 const { registerValidator, framesToMs, checkElapsed, isInt, worldSize } = require('../run-validate');
 const { loadPureScript } = require('../pure-scripts');
 const { parseEvents, walkJobs, sameMutators, LOG_VERSION, FRAMES_PER_MINUTE, FRAME_SLACK, MAX_EVENTS } = require('./shift');
+const { giftLogFailure } = require('./xmas-gift-checks');
 
 const { XMAS_RULES, giftPoints, giftTimer, isXmasOpen, xmasEventYear, xmasBoardId } = loadPureScript('events/xmas-event.js',
   ['XMAS_RULES', 'giftPoints', 'giftTimer', 'isXmasOpen', 'xmasEventYear', 'xmasBoardId']);
@@ -42,6 +43,8 @@ function checkXmasLog(log, run) {
   if (!events) return { ok: false, reason: 'events' };
   const { reason, completions } = walkJobs(events, GIFT_RULE, 1, world);
   if (reason) return { ok: false, reason };
+  const giftReason = giftLogFailure(events);
+  if (giftReason) return { ok: false, reason: giftReason };
   const score = completions.reduce((sum, { timerLeft, timerTotal }) => sum + giftPoints(timerLeft, timerTotal), 0);
   if (score !== log.score) return { ok: false, reason: 'score' };
   if (score <= 0) return { ok: false, reason: 'empty' };

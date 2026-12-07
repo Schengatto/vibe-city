@@ -21,26 +21,40 @@ const { giftPoints, giftTimer, XMAS_RULES } = loadPureScript('events/xmas-event.
 
 const DAY_MS = 24 * 60 * 60_000;
 const STARTED_AT = Date.UTC(2026, 11, 10);
-const DOOR = [1200, 1300];
+const { xmasHouseDoors, isXmasHouseDoor } = require('./xmas-city.js');
+const { MAX_GIFTS_PER_RUN, SLEIGH_TRAVEL_PX_PER_FRAME } = require('./validators/xmas-gift-checks.js');
+const HOUSE_DOORS = [...xmasHouseDoors().values()];
+const doorGap = (first, second) => Math.hypot(second.x - first.x, second.y - first.y);
+
+function doorPairNear(distance) {
+  for (const first of HOUSE_DOORS) {
+    const second = HOUSE_DOORS.find(door => Math.abs(doorGap(first, door) - distance) < 20);
+    if (second) return [[first.x, first.y], [second.x, second.y]];
+  }
+  return null;
+}
+
+const DOORS = doorPairNear(900);
+const FAKE_DOOR = [1200, 1300];
 const { validate, checkStart } = validatorFor('xmas');
 const finishedAt = (startedAt, frames = 18000) => startedAt + framesToMs(frames) + 500;
 const xmasRun = (extra = {}) => ({ mode: 'xmas', job: null, roomCode: 'PXMAS', mutators: [], startedAt: STARTED_AT, nonce: 'n', ...extra });
 
-function houseEvents(house, frame) {
+function houseEvents(house, frame, door) {
   const { distance = 900, timerTotal = giftTimer(distance), pay = 100, tip = 0, gap = XMAS_RULES.nextHouseDelayFrames } = house;
-  const start = ['js', frame, ...DOOR, pay, timerTotal];
+  const start = ['js', frame, ...door, pay, timerTotal];
   if (house.late) return { events: [start, ['jf', frame + timerTotal, 'late']], next: frame + timerTotal, points: 0 };
   const travel = house.travel ?? timerTotal - house.timerLeft;
   const timerLeft = timerTotal - travel;
-  const complete = ['jc', frame + travel, ...DOOR, pay, tip, timerLeft, timerTotal, distance];
+  const complete = ['jc', frame + travel, ...door, pay, tip, timerLeft, timerTotal, distance];
   return { events: [start, complete], next: frame + travel + gap, points: giftPoints(timerLeft, timerTotal) };
 }
 
 function giftLog(houses, extra = {}) {
   const events = [];
   let frame = 0, score = 0;
-  for (const house of houses) {
-    const built = houseEvents(house, frame);
+  for (const [index, house] of houses.entries()) {
+    const built = houseEvents(house, frame, house.door ?? DOORS[index % 2]);
     events.push(...built.events);
     score += built.points;
     frame = built.next;
@@ -84,7 +98,7 @@ console.log('# rejects');
   ok(reasonOf(giftLog([{ pay: 101, timerLeft: 100 }])) === 'formula', 'pay 101 -> formula');
   ok(reasonOf(giftLog([{ tip: 1, timerLeft: 100 }])) === 'formula', 'tip 1 -> formula');
   ok(reasonOf(mutated(giftLog([{ timerLeft: 100 }]), log => log.events.shift())) === 'sequence', 'jc without js -> sequence');
-  ok(reasonOf(mutated(valid, log => log.events.unshift(['jp', 0, ...DOOR]))) === 'sequence', 'a jp tuple -> sequence');
+  ok(reasonOf(mutated(valid, log => log.events.unshift(['jp', 0, ...DOORS[0]]))) === 'sequence', 'a jp tuple -> sequence');
   ok(reasonOf(giftLog([{ timerLeft: 200, gap: 37 }, { timerLeft: 200 }])) === 'pacing', 'js 37 frames after jc -> pacing');
   ok(reasonOf({ ...valid, job: 'pizza' }) === 'shape', "job 'pizza' -> shape");
   ok(reasonOf({ ...valid, minutes: 6 }) === 'shape', 'minutes 6 -> shape');
@@ -98,6 +112,39 @@ console.log('# rejects');
   ok(reasonOf(valid, { now: STARTED_AT + 60_000 }) === 'elapsed', 'wall clock far below 300 s -> elapsed');
   ok(reasonOf(valid, { run: xmasRun({ roomCode: 'PSHIFT' }) }) === 'shape', 'a token for another room -> shape');
   ok(reasonOf(valid, { run: xmasRun({ startedAt: Date.UTC(2027, 0, 7) }) }) === 'event_closed', 'a run started outside the window -> event_closed');
+}
+
+function securityAttackLog(door) {
+  const events = [];
+  for (let gift = 0, frame = 0; gift < 193; gift++, frame += 93) {
+    events.push(['js', frame, ...door, 100, 252], ['jc', frame + 55, ...door, 100, 0, 199, 252, 600]);
+  }
+  return { v: 1, rules: 4, job: 'gifts', minutes: 5, frames: 18000, score: 193 * giftPoints(199, 252), mutators: [], events };
+}
+
+console.log('# gift log checks');
+{
+  const valid = giftLog(VALID_HOUSES);
+  const tightTravel = Math.ceil((1800 - XMAS_RULES.deliverRadius) / SLEIGH_TRAVEL_PX_PER_FRAME);
+  const housesOf = (count, house) => Array.from({ length: count }, () => ({ ...house }));
+  ok(DOORS && HOUSE_DOORS.every(door => isXmasHouseDoor(door.x, door.y)) && !isXmasHouseDoor(...FAKE_DOOR), `PXMAS has ${HOUSE_DOORS.length} house doors, test pair ${JSON.stringify(DOORS)}`);
+  ok(reasonOf(giftLog([{ timerLeft: 100, door: FAKE_DOOR }])) === 'door', 'a js off every PXMAS house door -> door');
+  ok(reasonOf(mutated(valid, log => { log.events[3][2] -= 64; })) === 'position', 'jc 64 px from its door -> position');
+  ok(verdictOf(mutated(valid, log => { log.events[3][2] -= 62; })).ok, 'jc 62 px from its door passes');
+  ok(reasonOf(giftLog([{ timerLeft: 200 }, { distance: 1800, timerLeft: 400 }])) === 'distance', 'claimed 1800 px from a door about 900 px away -> distance');
+  ok(verdictOf(giftLog([{ late: true }, { distance: 1800, timerLeft: 400 }])).ok, 'the leg after a timeout is not distance-checked');
+  ok(reasonOf(giftLog([{ distance: 1800, travel: tightTravel - 1 }])) === 'travel', `1800 px in ${tightTravel - 1} frames beats the sleigh -> travel`);
+  ok(verdictOf(giftLog([{ distance: 1800, travel: tightTravel }])).ok, `1800 px in ${tightTravel} frames passes`);
+  ok(reasonOf(giftLog([{ timerLeft: 200, gap: 40 }, { timerLeft: 200 }])) === 'pace', 'js 40 frames after jc -> pace');
+  ok(reasonOf(mutated(giftLog([{ late: true }, { timerLeft: 100 }]), log => { log.events[1][1] = 100; })) === 'timeout', "jf 'late' before the timer ran out -> timeout");
+  ok(reasonOf(mutated(valid, log => log.events.splice(4, 0, ['jf', log.events[3][1], 'late']))) === 'sequence', 'jf with no open house -> sequence');
+  ok(reasonOf(giftLog(housesOf(MAX_GIFTS_PER_RUN + 1, { timerLeft: 285 }))) === 'too_many', `${MAX_GIFTS_PER_RUN + 1} deliveries -> too_many`);
+  ok(verdictOf(giftLog(housesOf(MAX_GIFTS_PER_RUN, { timerLeft: 285 }))).meta?.gifts === MAX_GIFTS_PER_RUN, `${MAX_GIFTS_PER_RUN} deliveries pass`);
+  ok(reasonOf(securityAttackLog(FAKE_DOOR)) === 'door', 'security attack log on a made-up door -> door');
+  ok(reasonOf(securityAttackLog(DOORS[0])) === 'pace', 'security attack log on a real door -> pace');
+  ok(reasonOf(giftLog(housesOf(MAX_GIFTS_PER_RUN + 1, { distance: 600, travel: 55 }))) === 'too_many', 'fastest forged chain between real doors -> too_many');
+  const cappedForgery = verdictOf(giftLog(housesOf(MAX_GIFTS_PER_RUN, { distance: 600, travel: 55 })));
+  ok(cappedForgery.ok && cappedForgery.value <= MAX_GIFTS_PER_RUN * 300, `the best forgery left is capped at ${MAX_GIFTS_PER_RUN} gifts (${cappedForgery.value} points)`);
 }
 
 console.log('# checkStart');
