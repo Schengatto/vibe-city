@@ -92,7 +92,7 @@ function netOnSnapshot(m) {
     if (!p) { p = { netId: pp.id }; net.wpeds.set(pp.id, p); }
     p.facing = pp.f; p.walk = pp.wk; p.role = pp.role; p.ko = pp.ko;
     p.shirt = pp.sh; p.skin = pp.sk; p.hair = pp.ha;
-    p.copDress = pp.dr === 1; p.soldierDress = pp.dr === 2;
+    p.copDress = pp.dr === 1; p.soldierDress = pp.dr === 2; p.armed = !!pp.ar;
     interpFeed(p, pp.x, pp.y, pp.f);
   }
   for (const id of net.wpeds.keys()) if (!seenP.has(id)) net.wpeds.delete(id);
