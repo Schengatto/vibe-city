@@ -99,3 +99,18 @@ function netTrafficCollider(car, leadFrames) {
   collider.w = car.w; collider.h = car.h; collider.mass = car.mass || nominalVehicleMass(car);
   return collider;
 }
+const NET_TRAFFIC_DRAW_LEAD_NEAR = 220;
+const NET_TRAFFIC_DRAW_LEAD_FAR = 420;
+function netTrafficDrawLeadWeight(car, viewer) {
+  const distance = Math.hypot(car.x - viewer.x, car.y - viewer.y);
+  const fade = (NET_TRAFFIC_DRAW_LEAD_FAR - distance) / (NET_TRAFFIC_DRAW_LEAD_FAR - NET_TRAFFIC_DRAW_LEAD_NEAR);
+  return Math.min(1, Math.max(0, fade));
+}
+function netLeadNearbyTraffic(trafficCars, leadFrames, viewer) {
+  for (const car of trafficCars) {
+    const collider = netTrafficCollider(car, leadFrames);
+    const weight = netTrafficDrawLeadWeight(car, viewer);
+    car.x += collider.leadX * weight;
+    car.y += collider.leadY * weight;
+  }
+}

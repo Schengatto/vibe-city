@@ -35,8 +35,8 @@ function resolveCarPair(a, b) {
   const wa = (a.role === 'parked' ? 0.18 : 1) / (a.mass || 1);
   const wb = (b.role === 'parked' ? 0.18 : 1) / (b.mass || 1);
   const tot = wa + wb;
-  shoveCar(a, -nx * pen * (wb / tot), -ny * pen * (wb / tot));
-  shoveCar(b,  nx * pen * (wa / tot),  ny * pen * (wa / tot));
+  shoveCar(a, -nx * pen * (wa / tot), -ny * pen * (wa / tot));
+  shoveCar(b,  nx * pen * (wb / tot),  ny * pen * (wb / tot));
   const va = carVel(a), vb = carVel(b);
   const vn = (vb.x - va.x) * nx + (vb.y - va.y) * ny;
   if (vn >= 0) return;

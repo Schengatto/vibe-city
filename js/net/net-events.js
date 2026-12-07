@@ -106,10 +106,7 @@ function netSolidCars(out) {
   for (const g of net.players.values()) if (g.car && !g.down) out.push(g.car);
   for (const c of net.looseCars.values()) out.push(c);
   for (const c of net.remoteCops.values()) out.push(c);
-  if (net.authoritative) {
-    const leadFrames = netTrafficLeadFrames(net.stats);
-    for (const c of net.wcars.values()) out.push(netTrafficCollider(c, leadFrames));
-  }
+  if (net.authoritative) for (const c of net.wcars.values()) if (c.collider) out.push(c.collider);
   return out;
 }
 function netDropCarsOf(id) {
