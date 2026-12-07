@@ -40,6 +40,7 @@ const context = {
   player: { car: null, x: 0, y: 0, weaponIdx: 0, owned: ALL_OWNED_OFF.slice() },
   cars: [],
   draggableGetawayCar: () => context.draggableCar || null,
+  netNearestRivalCar: () => context.rivalCar || null,
   usingTouch: true,
   netActive: () => false,
   peaceMode: () => false,
@@ -119,6 +120,17 @@ const freeCar = (x, extra = {}) => ({ x, y: 0, driver: null, ...extra });
   hud.updateActionDock(500);
   ok(!hiddenNow('btnCar') && hudState() === getawayCar, 'car button targets a getaway car whose driver can be dragged out');
   context.draggableCar = null;
+  hud.closeAllPickers();
+  vm.runInContext('resetActionDock()', context);
+}
+{
+  const rivalCar = freeCar(40, { driver: 'net' });
+  context.cars = [];
+  context.rivalCar = rivalCar;
+  context.player = { car: null, x: 0, y: 0, weaponIdx: 1 };
+  hud.updateActionDock(600);
+  ok(!hiddenNow('btnCar') && hudState() === rivalCar, 'car button targets a rival player car that can be stolen');
+  context.rivalCar = null;
   hud.closeAllPickers();
   vm.runInContext('resetActionDock()', context);
 }

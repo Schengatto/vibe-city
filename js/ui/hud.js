@@ -68,7 +68,7 @@ function setDockCarLead(hasCar) {
 
 function updateActionDock(now) {
   const car = player.car;
-  const nearest = car ? null : (nearestEnterableCar(cars, player.x, player.y, CAR_ENTER_RADIUS) || draggableGetawayCar());
+  const nearest = car ? null : (nearestEnterableCar(cars, player.x, player.y, CAR_ENTER_RADIUS) || draggableGetawayCar() || netNearestRivalCar(player.x, player.y));
   if (nearest) { dockCarTarget = nearest; dockCarSeenAt = now; }
   else if (car) dockCarSeenAt = -Infinity;
   const nearCar = !car && carButtonVisible(!!nearest, dockCarSeenAt, now);

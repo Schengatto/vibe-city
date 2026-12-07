@@ -98,19 +98,15 @@ function simEnterExit(pl) {
   if (pl.downT > 0) return;
   if (pl.car) {                          // step out beside the car, onto a free spot
     const c = pl.car;
-    const nx = dcos(c.angle + Math.PI / 2), ny = dsin(c.angle + Math.PI / 2);
-    let ex = c.x + nx * 34, ey = c.y + ny * 34;
-    if (boxHits(ex, ey, pl.r, pl.r)) { ex = c.x - nx * 34; ey = c.y - ny * 34; }
-    if (boxHits(ex, ey, pl.r, pl.r)) { ex = c.x; ey = c.y; }
-    pl.x = ex; pl.y = ey;
+    stepOutBesideCar(pl, c);
     c.driver = null; c.speed = 0; c.role = 'parked'; c.edge = null;   // it stays put: everyone sees it
-    pl.car = null;
     return;
   }
   let best = null, bd = 52;
-  for (const c of cars) { if (c.driver) continue; const d = dist(c.x, c.y, pl.x, pl.y); if (d < bd) { bd = d; best = c; } }
+  for (const c of cars) { if (c.driver && !rivalDriverOf(c, pl)) continue; const d = dist(c.x, c.y, pl.x, pl.y); if (d < bd) { bd = d; best = c; } }
   if (!best) return;
   if (best.role === 'traffic' || best.role === 'police' || best.role === 'armycar') { player = pl; tossDriver(best); }
+  ejectRivalDriver(best, pl);
   pl.car = best; best.driver = 'player'; best.owner = pl.id;
   if (best.role === 'traffic' || best.role === 'parked') best.role = 'player';
   if (isMilitaryVehicle(best)) { player = pl; triggerArmyAlert(nearestArmyBase(), pl); }
