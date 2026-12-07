@@ -146,6 +146,7 @@ const bestRun = mode => ['run:end', { mode, complete: true, newBest: true }];
 ok(unlocks([bestRun('race'), bestRun('shift'), bestRun('race'), bestRun('daily'), bestRun('race')], 'personalBest5'), 'five new bests in any mode unlock');
 ok(!unlocks(repeat(4, bestRun('race')), 'personalBest5'), 'four new bests do not unlock');
 ok(!unlocks(repeat(5, ['run:end', { mode: 'race', newBest: false }]), 'personalBest5'), 'runs without a new best do not count');
+ok(!unlocks(repeat(5, bestRun('xmas')), 'personalBest5') && !runEvents(repeat(5, bestRun('xmas'))).progress.counters.personalBest5, 'Christmas new bests do not count');
 
 console.log('14) tankDriver and garage');
 ok(unlocks([['vehicle:enter', { vehicleKind: 'tank' }]], 'tankDriver'), 'entering a tank unlocks tankDriver');
@@ -155,6 +156,8 @@ ok(unlocks(kinds.map(vehicleKind => ['vehicle:enter', { vehicleKind }]), 'garage
 const sevenKinds = runEvents([...kinds.slice(0, 7), 'car', 'bus'].map(vehicleKind => ['vehicle:enter', { vehicleKind }]));
 ok(!sevenKinds.unlocked.includes('garage') && sevenKinds.progress.sets.garage.length === 7, 'seven distinct vehicles plus repeats do not unlock garage');
 ok(!runEvents([['vehicle:enter', { vehicleKind: null }]]).progress.sets.garage, 'null vehicleKind is not added');
+const sleighGarage = runEvents([...kinds.slice(0, 7), 'sleigh'].map(vehicleKind => ['vehicle:enter', { vehicleKind }]));
+ok(!sleighGarage.unlocked.includes('garage') && sleighGarage.progress.sets.garage.length === 7, 'the sleigh does not fill a garage slot');
 
 console.log('15) slippery');
 const escape = [wanted(3, 4), wanted(4, 3), wanted(3, 2), wanted(2, 1), wanted(1, 0)];

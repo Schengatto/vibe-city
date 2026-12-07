@@ -24,6 +24,7 @@ const START_VERDICTS = {
   MISS: { ok: false, error: 'challenge_mismatch', status: 400 },
   MUTS: { ok: false, error: 'mutators_not_allowed', status: 400 },
   RACE: { ok: false, error: 'race_unknown', status: 400 },
+  CLSD: { ok: false, error: 'event_closed' },
   ODDD: { ok: false, error: 'something_else', status: 418 },
 };
 registerValidator('stub', {
@@ -150,6 +151,8 @@ console.log('# POST /runs/start');
   ok((await startStub({ roomCode: 'MISS' })).body.error === 'challenge_mismatch', 'challenge_mismatch passed through');
   ok((await startStub({ roomCode: 'MUTS' })).body.error === 'mutators_not_allowed', 'mutators_not_allowed passed through');
   ok((await startStub({ roomCode: 'RACE' })).body.error === 'race_unknown', 'race_unknown passed through');
+  const closed = await startStub({ roomCode: 'CLSD' });
+  ok(closed.status === 409 && closed.body.error === 'event_closed', 'checkStart event_closed passed through as 409');
   const odd = await startStub({ roomCode: 'ODDD' });
   ok(odd.status === 400 && odd.body.error === 'bad_request', 'any other checkStart code answered as bad_request 400');
 }
@@ -364,7 +367,7 @@ console.log('# id routes, DELETE and error payloads');
   ok(invalid.status === 422 && invalid.body.error === 'invalid_arena', 'invalid_arena is 422');
   ok(JSON.stringify(invalid.body.errors) === '[{"code":"x","at":[]}]' && !('secret' in invalid.body), 'errors array passed through, other fields dropped');
   ok(!('secret' in (await request('GET', '/test-plain-error')).body), 'plain error drops extra fields');
-  const statuses = { invalid_arena: 422, id_collision: 409, owner_full: 429, store_full: 507, busy: 503, check_failed: 503 };
+  const statuses = { invalid_arena: 422, id_collision: 409, owner_full: 429, store_full: 507, busy: 503, check_failed: 503, event_closed: 409 };
   ok(Object.entries(statuses).every(([error, status]) => api.ERROR_STATUS[error] === status), 'new error statuses mapped');
   const arenaBuckets = { arenas: [60, 20], arenaPublish: [3, 3], arenaDelete: [10, 5] };
   ok(Object.entries(arenaBuckets).every(([name, [perMinute, burst]]) => api.BUCKET_RATES[name]?.perMinute === perMinute

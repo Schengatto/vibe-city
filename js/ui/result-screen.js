@@ -84,6 +84,9 @@ function showRunResult(result) {
   const shareAction = typeof runShareHandler === 'function' ? runShareHandler(result) : null;
   $('#runShare').classList.toggle('hidden', !shareAction);
   $('#runShare').onclick = shareAction;
+  const boardAction = mode.boardAction || null;
+  $('#runBoard').classList.toggle('hidden', !boardAction);
+  $('#runBoard').onclick = boardAction;
   $('#runMenu').onclick = arenaRoomBackToMenu;
   renderWhatNext();
   panel.classList.remove('hidden');

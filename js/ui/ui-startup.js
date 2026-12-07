@@ -60,4 +60,5 @@ else if (ROOM_FROM_URL) showJoinPanel();
 else if (playerName) showMenu();
 else { showPanel('namePanel'); if (nameInput) nameInput.focus(); }
 
+resumeXmasBoardIntent();
 updateHiScore();
