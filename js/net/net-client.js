@@ -53,6 +53,7 @@ function netInterpWorld() {
   stats.interpDelay = netInterpDelayStep(stats.interpDelay, netInterpDelayTarget(stats.snapshotWindow));
   const renderT = performance.now() - stats.interpDelay;
   for (const c of net.wcars.values()) interpSample(c, renderT);
+  if (net.authoritative) netLeadNearbyTraffic(net.wcars.values(), netTrafficLeadFrames(stats), player);
   for (const p of net.wpeds.values()) interpSample(p, renderT);
   for (const g of net.players.values()) {
     if (g.punchT > 0) g.punchT--;
