@@ -18,8 +18,9 @@ function carHit(a, b) {
   return { pen, nx, ny, px: a.x + nx * (reachA - pen / 2), py: a.y + ny * (reachA - pen / 2) };
 }
 const CAR_REACH = Math.ceil(dhypot(VEHICLE_MAX_W, VEHICLE_MAX_H));
+const railBound = c => (c.role === 'traffic' || c.role === 'getaway') && c.edge != null;
 function shoveCar(c, dx, dy) {
-  if ((c.role === 'traffic' || c.role === 'getaway') && c.edge != null) {
+  if (railBound(c)) {
     const along = dx * c.dir.x + dy * c.dir.y;
     c.t = clamp(c.t + (along / Math.max(1, edges[c.edge].len)) * c.ed, 0, 1);
     moveBox(c, dx, dy, c.colH, c.colH);
@@ -31,7 +32,8 @@ const carVel = c => ({ x: dcos(c.angle) * c.speed + c.kvx, y: dsin(c.angle) * c.
 function applyImpulse(c, dvx, dvy) {
   if (c.role === 'parked' || c.role === 'police' || c.role === 'armycar') { c.kvx += dvx; c.kvy += dvy; return; }
   const ca = dcos(c.angle), sa = dsin(c.angle);
-  const along = dvx * ca + dvy * sa;
+  const pushBack = railBound(c) ? Math.min(0, c.speed + dvx * ca + dvy * sa) : 0;
+  const along = dvx * ca + dvy * sa - pushBack;
   c.speed += along;
   c.kvx += dvx - ca * along;
   c.kvy += dvy - sa * along;
