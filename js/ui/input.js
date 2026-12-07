@@ -168,7 +168,7 @@ function toggleCar() {
     return;
   }
   if (dragOutGetawayDriver()) return;
-  const best = nearestEnterableCar(cars, player.x, player.y, CAR_ENTER_RADIUS);
+  const best = nearestEnterableCar(runEnterableCars(), player.x, player.y, CAR_ENTER_RADIUS);
   if (best) {
     // The vehicle had a driver: they get thrown out and do not take it well.
     if (best.role === 'traffic' || best.role === 'police' || best.role === 'armycar') tossDriver(best);

@@ -16,7 +16,7 @@ const ok = (cond, msg) => { if (cond) { pass++; console.log('  OK ', msg); } els
 const context = vm.createContext(stubs.makeSimStubs('PSHIFT', 900, { setTimeout, clearTimeout, setInterval, clearInterval }));
 vm.runInContext(BUNDLE, context, { timeout: 5000 });
 vm.runInContext("LANG = 'en';", context);
-for (const file of ['missions/job-score.js', 'runs/run.js', 'runs/run-log.js', 'missions/shift.js']) vm.runInContext(fs.readFileSync(path.join(JS_DIR, file), 'utf8'), context, { filename: file });
+for (const file of ['missions/job-score.js', 'runs/run.js', 'runs/run-log.js', 'missions/shift.js', 'missions/shift-vehicle.js']) vm.runInContext(fs.readFileSync(path.join(JS_DIR, file), 'utf8'), context, { filename: file });
 const inputSource = fs.readFileSync(path.join(JS_DIR, 'ui/input.js'), 'utf8').replace(/\r\n/g, '\n');
 const toggleCarStart = inputSource.indexOf('function toggleCar() {');
 vm.runInContext(inputSource.slice(toggleCarStart, inputSource.indexOf('\n}\n', toggleCarStart) + 2), context, { filename: 'ui/input.js' });
@@ -96,6 +96,7 @@ ok(startState.patrolStart.pistol, 'a patrol shift starts with the pistol drawn')
 ok(!startState.taxiPistol && !startState.peacePistol, 'no pistol for other jobs or in peace mode');
 
 console.log('4) the player wears the police uniform only in patrol runs');
+const taxiUniformShirt = run('JOB_UNIFORMS.taxi.shirt');
 const outfits = run(`(() => {
   const civilian = { shirt: '#c0392b', hair: '#3b2a1a' };
   const outfitFor = (job, mode) => { runConfig = job || mode ? configFor(job, mode) : null; return playerOutfit(civilian); };
@@ -104,7 +105,8 @@ const outfits = run(`(() => {
 })()`);
 ok(outfits.shift.cop && outfits.weekly.cop, 'patrol shift and patrol challenge runs dress the player as a cop');
 ok(outfits.shift.shirt === outfits.copShirt, 'the uniform shirt matches the police officers');
-ok([outfits.taxi, outfits.race, outfits.free].every(outfit => !outfit.cop && outfit.shirt === '#c0392b' && outfit.hair === '#3b2a1a'),
+ok(!outfits.taxi.cop && outfits.taxi.shirt === taxiUniformShirt && outfits.taxi.hair === '#3b2a1a', 'a taxi run dresses the player as a taxi driver with their own hair');
+ok([outfits.race, outfits.free].every(outfit => !outfit.cop && outfit.shirt === '#c0392b' && outfit.hair === '#3b2a1a'),
   "other runs and free play keep the player's own clothes");
 
 console.log('5) the validator accepts a level-4 patrol');

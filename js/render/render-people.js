@@ -15,6 +15,8 @@ function drawPerson(x, y, facing, walk, opt) {
   ctx.fillStyle = opt.skin; ctx.beginPath(); ctx.arc(0, -2 + bob, 5, 0, TAU); ctx.fill();
   ctx.fillStyle = opt.hair; ctx.beginPath(); ctx.arc(0, -3 + bob, 5, Math.PI * 0.15, Math.PI * 0.85); ctx.fill();
   if (opt.cop) { ctx.fillStyle = '#1a2a5a'; ctx.fillRect(-5, -6 + bob, 10, 3); ctx.fillStyle = '#ffd23a'; ctx.fillRect(-1, -7 + bob, 2, 2); }
+  if (opt.cap) { ctx.fillStyle = opt.cap; ctx.beginPath(); ctx.arc(0, -1 + bob, 4.6, 0, TAU); ctx.fill(); ctx.fillRect(-4, -7 + bob, 8, 3); }
+  if (opt.helmet) { ctx.fillStyle = opt.helmet; ctx.beginPath(); ctx.arc(0, -2 + bob, 5.6, 0, TAU); ctx.fill(); ctx.fillRect(-6, -8 + bob, 12, 2); }
   if (opt.soldier) { ctx.fillStyle = '#4a5d33'; ctx.beginPath(); ctx.arc(0, -2 + bob, 5.5, 0, TAU); ctx.fill();
                      ctx.fillStyle = '#38452a'; ctx.fillRect(-5.5, -1 + bob, 11, 2); }
   if (opt.gun) { ctx.fillStyle = '#222'; ctx.fillRect(4, -1 + bob, 8, 3); }
