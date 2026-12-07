@@ -507,6 +507,12 @@
   #survPanel .surv-lead { font-weight:500; color:var(--menu-text); }
   #survPanel .surv-best { font-size:15px; color:var(--menu-gold); }
   #survPanel .surv-foot { display:flex; justify-content:flex-end; gap:12px; flex-wrap:wrap; }
+  #xmasPanel { position:relative; margin-top:24px; display:flex; flex-direction:column; gap:20px;
+    width:min(560px,100%); min-width:0; padding:24px; }
+  #xmasPanel .xmas-rules { display:grid; gap:8px; padding:16px; border-radius:var(--menu-r-card); border:1px solid var(--menu-line);
+    background:var(--menu-ink-900); color:var(--menu-text-2); }
+  #xmasPanel .xmas-best { font-size:15px; color:var(--menu-gold); }
+  #xmasPanel .xmas-foot { display:flex; justify-content:flex-end; gap:12px; flex-wrap:wrap; }
   #shiftPanel { position:relative; margin-top:24px; display:flex; flex-direction:column; gap:20px;
     width:min(560px,100%); min-width:0; padding:24px; }
   #shiftPanel .combo-howto { margin:0; font-size:13px; line-height:1.45; color:var(--menu-text-3); }
@@ -1214,6 +1220,11 @@
     #survPanel .surv-foot { flex-direction:column-reverse; }
     #survPanel .surv-foot button { width:100%; }
   }
+  @media (max-width:760px) {
+    #xmasPanel { padding:16px; }
+    #xmasPanel .xmas-foot { flex-direction:column-reverse; }
+    #xmasPanel .xmas-foot button { width:100%; }
+  }
   #arenaEditorPanel { position:relative; margin-top:0; display:flex; flex-direction:column; gap:12px;
     width:min(720px,100%); min-width:0; padding:20px; box-sizing:border-box;
     max-height:calc(100vh - 132px); max-height:calc(100dvh - 132px); overflow-y:auto; overscroll-behavior:contain; }
@@ -1545,6 +1556,7 @@
       <div id="runResultButtons" class="r-actions">
         <button id="runRetry" class="btn-gold"><svg class="ico" aria-hidden="true"><use href="#ph-arrow-counter-clockwise"></use></svg><span data-i18n="shift.retry">Rigioca</span></button>
         <button id="runShare" class="mbtn hidden" data-i18n="shift.share">📤 Condividi</button>
+        <button id="runBoard" class="mbtn hidden" data-i18n="xmas.board">Classifica di Natale</button>
         <button id="runMenu" class="btn-quiet" data-i18n="shift.menu">Menu</button>
       </div>
       <input id="challengeLinkField" class="hidden" readonly data-i18n-aria="ch.linkField" aria-label="Link della sfida">
@@ -1809,6 +1821,11 @@
           <span class="hub-text"><span class="hub-t" data-i18n="spHub.survival">Sopravvivenza</span><span class="hub-d" data-i18n="spHub.survivalSub">Resisti a polizia ed esercito sempre più agguerriti</span></span>
           <svg class="ico hub-caret" aria-hidden="true"><use href="#ph-caret-right"></use></svg>
         </button>
+        <button id="xmasBtn" class="hub-card hidden">
+          <span class="hub-icon"><svg class="ico" aria-hidden="true"><use href="#ph-gift"></use></svg></span>
+          <span class="hub-text"><span class="hub-t" data-i18n="spHub.xmas">Notte di Natale</span><span class="hub-d" data-i18n="spHub.xmasSub">Consegna i regali prima che scada il tempo</span></span>
+          <svg class="ico hub-caret" aria-hidden="true"><use href="#ph-caret-right"></use></svg>
+        </button>
       </div>
     </div>
 
@@ -1925,6 +1942,21 @@
       <footer class="surv-foot">
         <button id="survBoard" class="btn-ghost"><svg class="ico" aria-hidden="true"><use href="#ph-trophy"></use></svg><span data-i18n="surv.board">Classifica pubblica</span></button>
         <button id="survStart" class="btn-gold"><svg class="ico" aria-hidden="true"><use href="#ph-play-fill"></use></svg><span data-i18n="surv.start">Inizia</span></button>
+      </footer>
+    </div>
+
+    <div id="xmasPanel" class="menu-screen hidden">
+      <header class="scr-head">
+        <button id="xmasBack" class="back-arrow" data-i18n-aria="common.back" aria-label="Indietro"><svg class="ico" aria-hidden="true"><use href="#ph-arrow-left"></use></svg></button>
+        <h2 data-i18n="xmas.title">Notte di Natale</h2>
+      </header>
+      <div class="xmas-rules">
+        <div data-i18n="xmas.rules">Consegna i regali alle case illuminate prima che scada il tempo.</div>
+      </div>
+      <div id="xmasBest" class="xmas-best"></div>
+      <footer class="xmas-foot">
+        <button id="xmasBoard" class="btn-ghost"><svg class="ico" aria-hidden="true"><use href="#ph-trophy"></use></svg><span data-i18n="xmas.board">Classifica di Natale</span></button>
+        <button id="xmasStart" class="btn-gold"><svg class="ico" aria-hidden="true"><use href="#ph-play-fill"></use></svg><span data-i18n="xmas.start">Inizia</span></button>
       </footer>
     </div>
 
@@ -2589,6 +2621,7 @@
   <script src="js/ui/boards-ui.js"></script>
   <script src="js/runs/survival-board.js"></script>
   <script src="js/race/race-board.js"></script>
+  <script src="js/events/xmas-board.js"></script>
   <script src="js/challenges/challenge-panel.js"></script>
   <script src="js/challenges/challenge-cards.js"></script>
   <script src="js/achievements/achievements-run.js"></script>
@@ -2601,6 +2634,7 @@
   <script src="js/ui/ui-match.js"></script>
   <script src="js/ui/first-run.js"></script>
   <script src="js/ui/first-hints.js"></script>
+  <script src="js/events/xmas-panel.js"></script>
   <script src="js/ui/ui-sp-setup.js"></script>
   <script src="js/ui/ui-settings.js"></script>
   <script src="js/achievements/achievements-panel.js"></script>

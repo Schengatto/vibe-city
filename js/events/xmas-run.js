@@ -81,6 +81,7 @@ runModes.xmas = {
   result: buildXmasResult,
   resultIcon: () => 'gift',
   retryConfig: xmasRunConfig,
+  boardAction: () => leaveRunToXmasBoard(),
   hud: state => t('xmas.hud', { time: formatXmasCountdown(timeLeft), gifts: gifts.delivered, score: formatRunScore(state.score) }),
 };
 
