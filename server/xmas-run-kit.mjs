@@ -45,7 +45,7 @@ export function createXmasRunHarness() {
   };
   const context = vm.createContext(sandbox);
   const run = code => vm.runInContext(code, context);
-  for (const file of ['events/xmas-event.js', 'runs/mutators.js', 'runs/run-log.js', 'events/xmas-gifts.js', 'events/xmas-run.js']) {
+  for (const file of ['race/race-track.js', 'events/xmas-event.js','runs/mutators.js', 'runs/run-log.js', 'events/xmas-gifts.js', 'events/xmas-run.js']) {
     vm.runInContext(readSource(file), context, { filename: file });
   }
   const house = (tile, face = 0, style = 'house') => ({ x0: tile, y0: tile, x1: tile, y1: tile, face, style });
