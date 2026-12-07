@@ -70,7 +70,7 @@ const ACH_RULES = {
   patrol25: { 'job:complete': achJobCounter('patrol') },
   fire25: { 'job:complete': achJobCounter('fire') },
   jobs200: { 'job:complete': (payload, ctx, session, current) => current + 1 },
-  allRounder: { 'job:complete': payload => payload.job },
+  allRounder: { 'job:complete': payload => payload.job !== 'gifts' && payload.job },
   cleanTaxi10: {
     'job:complete': (payload, ctx, session, current) => {
       if (payload.job !== 'taxi') return current;

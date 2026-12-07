@@ -1,5 +1,6 @@
 const inShiftRun = () => typeof isShiftRun === 'function' && isShiftRun();
 const inRaceRun = () => typeof isRaceRun === 'function' && isRaceRun();
+const inXmasRun = () => typeof isXmasRun === 'function' && isXmasRun();
 const inVehicleLockedRun = () => typeof isVehicleLockedRun === 'function' && isVehicleLockedRun();
 function die() { startDown('dead'); }
 function arrestPlayer() { startDown('busted'); }
@@ -44,6 +45,7 @@ function updateDown() {
     if (survivalRun) { downT = 1; endSurvivalRun(downKind); }
     else if (inShiftRun()) { downT = 1; endGame(downKind); }
     else if (inRaceRun()) { downT = 1; endRace(downKind); }
+    else if (inXmasRun()) { downT = 1; endGame(downKind); }
     else respawnPlayer();
   }
 }
