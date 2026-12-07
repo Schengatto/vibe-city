@@ -81,6 +81,7 @@ function createNightWorld(rows, buildingList = []) {
     Math,
     Set,
     Int32Array,
+    performance: { now: () => 0 },
   };
   const world = vm.createContext(sandbox);
   vm.runInContext(`
@@ -98,7 +99,7 @@ function createNightWorld(rows, buildingList = []) {
     const TUNING = { forceNight: false };
   `, world);
   vm.runInContext(HEADLAMP_DENT_HELPERS, world);
-  for (const file of ['world/daynight.js', 'world/daynight-sources.js', 'world/daynight-headlights.js']) vm.runInContext(readSource(file), world);
+  for (const file of ['net/net-day-clock.js', 'world/daynight.js', 'world/daynight-sources.js', 'world/daynight-headlights.js']) vm.runInContext(readSource(file), world);
   return {
     world,
     canvases,
