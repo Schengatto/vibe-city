@@ -95,6 +95,12 @@ function netApplyCops(owner, list) {
   }
   for (const [cid, c] of net.remoteCops) if (c.owner === owner && (!seen || !seen.has(cid))) net.remoteCops.delete(cid);
 }
+function netNearestRivalCar(x, y) {
+  if (!net.authoritative) return null;
+  const rivalCars = [];
+  for (const g of net.players.values()) if (g.car && !g.down) rivalCars.push(g.car);
+  return nearestEnterableCar(rivalCars, x, y, CAR_ENTER_RADIUS);
+}
 function netSolidCars(out) {
   for (const g of net.players.values()) if (g.car && !g.down) out.push(g.car);
   for (const c of net.looseCars.values()) out.push(c);
