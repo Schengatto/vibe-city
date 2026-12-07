@@ -12,7 +12,7 @@ const moduleSource = [
   extractTopLevel(SOURCES.core, 'TAU'), extractTopLevel(SOURCES.city, 'ROOF_COLS'), extractTopLevel(SOURCES.city, 'MIXED'),
   ...RENDER_NAMES.map(name => extractTopLevel(SOURCES.render, name)),
 ].join('\n');
-const loadRenderer = new Function('ctx', `${moduleSource}\nreturn { planBuilding, volumeRoof, drawRoofProp };`);
+const loadRenderer = new Function('ctx', `${moduleSource}\nreturn { planBuilding, volumeRoof, drawRoofProp, STORAGE_TANK_MIN_SIZE };`);
 const renderer = loadRenderer(createRecordingContext().context);
 
 const cities = loadAllCities();
@@ -23,7 +23,7 @@ const towerColors = Object.values(cities)[0].run('typeof TOWER_COLORS === "undef
 const officeColors = Object.values(cities)[0].run('OFF_COLORS.slice()');
 const planOf = b => renderer.planBuilding(b, (b.x1 - b.x0 + 1) * 32, (b.y1 - b.y0 + 1) * 32);
 const propsOfType = (plan, ...types) => plan.props.filter(prop => types.includes(prop.type));
-const isStorageTank = prop => prop.type === 'tank' && Math.min(prop.w, prop.h) >= 24;
+const isStorageTank = prop => prop.type === 'tank' && Math.min(prop.w, prop.h) >= renderer.STORAGE_TANK_MIN_SIZE;
 const isYardWarehouse = b => b.style === 'warehouse' && (b.district === INDUSTRIAL || b.district === PORT);
 
 console.log('1) downtown towers: glass and steel, helipads');
@@ -46,7 +46,10 @@ const roundPropShare = yardPlans.filter(plan => propsOfType(plan, 'tank', 'silo'
 ok(yardPlans.length >= 20 && roundPropShare >= 0.15, `${yardPlans.length} industrial/port warehouses: tank or silo share ${roundPropShare.toFixed(3)} >= 0.15`);
 ok(yardPlans.some(plan => propsOfType(plan, 'silo').length) && yardPlans.some(plan => plan.props.some(isStorageTank)), 'both silos and storage tanks appear');
 const crowded = yardPlans.filter(plan => propsOfType(plan, 'silo').length > 1 || plan.props.filter(isStorageTank).length > 1);
-ok(crowded.length === 0, `at most one silo group and one storage tank per roof (${crowded.length} crowded)`);
+const plannedSilos = yardPlans.flatMap(plan => propsOfType(plan, 'silo'));
+const singleSilos = plannedSilos.filter(prop => Math.floor(Math.max(prop.w, prop.h) / Math.min(prop.w, prop.h)) < 2);
+ok(plannedSilos.length > 0 && singleSilos.length === 0, `${plannedSilos.length} planned silo groups fit at least two cylinders (${singleSilos.length} too short)`);
+ok(crowded.length === 0,`at most one silo group and one storage tank per roof (${crowded.length} crowded)`);
 const elsewhere = buildings.filter(b => !isYardWarehouse(b)).map(planOf);
 ok(elsewhere.every(plan => propsOfType(plan, 'silo').length === 0 && !plan.props.some(isStorageTank)),
   `${elsewhere.length} other buildings: no silos or storage tanks`);
@@ -63,9 +66,17 @@ const finite = calls => calls.every(([, args]) => args.every(arg => typeof arg !
 const fills = calls => calls.filter(([name]) => name === 'set:fillStyle').map(([, [value]]) => value).filter(value => typeof value === 'string');
 const waterTank = drawCalls({ type: 'tank', x: 4, y: 4, w: 17, h: 17, height: 11 });
 const storageTank = drawCalls({ type: 'tank', x: 4, y: 4, w: 30, h: 30, height: 14 });
-const silos = drawCalls({ type: 'silo', x: 4, y: 4, w: 16, h: 44, height: 30 });
+const SILO_FIXTURES = [[22, 46, 2], [23, 46, 2], [22, 64, 2], [64, 22, 2], [20, 64, 3]];
+const siloDraws = SILO_FIXTURES.map(([w, h, cylinders]) => ({ w, h, cylinders, calls: drawCalls({ type: 'silo', x: 4, y: 4, w, h, height: 30 }) }));
+const silos = siloDraws.flatMap(draw => draw.calls);
+const litHalves = calls => calls.filter(([name, args]) => name === 'arc' && args[3] === 0.75 * Math.PI);
+const wrongSlots = siloDraws.filter(({ w, h, cylinders, calls }) => {
+  const centres = litHalves(calls).map(([, [cx, cy]]) => w >= h ? cx : cy);
+  const spacing = centres.slice(1).map((centre, index) => centre - centres[index]);
+  return centres.length !== cylinders || spacing.some(gap => gap < Math.min(w, h) - 0.01);
+});
 ok(finite(storageTank) && finite(silos), 'storage tank and silo drawn with finite numbers only');
 ok(fills(storageTank).some(color => !fills(waterTank).includes(color)), 'storage tank uses its own colours, not the water tank ones');
-ok(silos.filter(([name]) => name === 'arc').length >= 4, `silo group draws one cylinder per slot (${silos.filter(([name]) => name === 'arc').length} arcs)`);
+ok(wrongSlots.length === 0, `silo groups draw one non-overlapping cylinder per slot, at least two (${wrongSlots.map(({ w, h }) => `${w}x${h}`).join(', ') || 'all fixtures ok'})`);
 
 finish();

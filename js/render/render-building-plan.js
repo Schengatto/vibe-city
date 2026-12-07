@@ -98,7 +98,7 @@ function planBuilding(b, W, H) {
   if (smokestackRoof) placeOn(byFreeArea[0], [{ type: 'smokestack', w: [14, 16], h: [14, 16], height: 24, max: 1 }], 1);
   if (yard && b.style === 'warehouse' && random() < 0.25) placeOn(0, random() < 0.5
     ? [{ type: 'tank', w: [32, 40], h: [32, 40], height: 14, max: 1 }]
-    : [{ type: 'silo', w: [20, 23], h: [44, 64], height: 30, max: 1 }, { type: 'silo', w: [44, 64], h: [20, 23], height: 30, max: 1 }], 1);
+    : [{ type: 'silo', w: [20, 23], h: [46, 64], height: 30, max: 1 }, { type: 'silo', w: [46, 64], h: [20, 23], height: 30, max: 1 }], 1);
   const minimum = roofs[0].w >= 64 && roofs[0].h >= 64 ? 3 : 0;
   const busyRoofFactor = Math.min(roofs[0].w, roofs[0].h) >= 96 ? 1.7 : 1;
   const count = Math.max(minimum, Math.round(style.propDensity * busyRoofFactor * roofs[0].w * roofs[0].h / 1000));

@@ -30,7 +30,7 @@ function drawSiloCap(cx, cy, radius) {
 }
 function drawSiloGroup(x, y, w, h, shadowLength) {
   const horizontal = w >= h, diameter = Math.min(w, h), length = Math.max(w, h);
-  const count = Math.max(1, Math.floor(length / diameter)), step = length / count, radius = diameter / 2;
+  const count = Math.max(2, Math.floor(length / diameter)), step = length / count, radius = Math.min(diameter, step) / 2;
   const centers = Array.from({ length: count }, (unused, index) => horizontal
     ? [x + step * (index + 0.5), y + h / 2] : [x + w / 2, y + step * (index + 0.5)]);
   for (const [cx, cy] of centers) drawRoundPropShadow(cx, cy, radius, shadowLength);
