@@ -161,5 +161,18 @@ windowListeners.blur();
 ok(!read('touchDrive.active'), 'blur stops touch driving');
 context.player.car = null;
 
+console.log('space in the menus');
+{
+  const spacePrevented = () => {
+    let prevented = false;
+    windowListeners.keydown({ code: 'Space', repeat: true, shiftKey: false, target: null, preventDefault: () => { prevented = true; } });
+    return prevented;
+  };
+  context.started = false;
+  ok(!spacePrevented(), 'before the match starts Space keeps its default, so it activates the focused menu button');
+  context.started = true;
+  ok(spacePrevented(), 'during the match Space default is still blocked');
+}
+
 console.log(`\n${pass} passed, ${fail} failed`);
 process.exit(fail ? 1 : 0);
