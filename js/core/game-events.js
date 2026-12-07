@@ -25,6 +25,7 @@ const gameEvents = {
 };
 
 function vehicleKindOf(car) {
+  if (car.isSleigh) return 'sleigh';
   if (car.isTank) return 'tank';
   if (car.livery === 'army') return 'jeep';
   if (car.isDelivery) return 'delivery';

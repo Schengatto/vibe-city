@@ -31,7 +31,7 @@ function updateDrive(c) {
   const pull = c.shiftT > 0 ? 0 : (1.45 - 0.8 * rpm) * (1 - 0.07 * (c.gear - 1));
   if (up) c.speed += c.accel * (c.speed >= 0 ? pull : 1);
   else if (down) c.speed -= c.accel * 0.9;
-  else c.speed *= 0.96;
+  else c.speed *= c.isSleigh ? 0.985 : 0.96;
   c.speed = clamp(c.speed, -c.top * 0.45, c.top);
   if (Math.abs(c.speed) > 0.25)
     c.angle += steer * (c.isBike ? 0.075 : c.isTank ? 0.045 : 0.06) * Math.sign(c.speed) * clamp(Math.abs(c.speed) / 3, 0.45, 1);

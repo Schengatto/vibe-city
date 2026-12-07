@@ -1,3 +1,9 @@
+function drawSantaHat(bob) {
+  ctx.fillStyle = '#f4f4f4'; ctx.beginPath(); ctx.arc(0, -2 + bob, 5.5, Math.PI * 1.05, Math.PI * 1.95); ctx.fill();
+  ctx.fillStyle = '#c8202a'; ctx.beginPath();
+  ctx.moveTo(-5, -3 + bob); ctx.lineTo(5, -3 + bob); ctx.lineTo(0, 6 + bob); ctx.closePath(); ctx.fill();
+  ctx.fillStyle = '#f4f4f4'; ctx.beginPath(); ctx.arc(0, 6 + bob, 1.8, 0, TAU); ctx.fill();
+}
 function drawPerson(x, y, facing, walk, opt) {
   ctx.save();
   ctx.translate(x, y); ctx.rotate(facing + Math.PI / 2);
@@ -15,6 +21,7 @@ function drawPerson(x, y, facing, walk, opt) {
   ctx.fillStyle = opt.skin; ctx.beginPath(); ctx.arc(0, -2 + bob, 5, 0, TAU); ctx.fill();
   ctx.fillStyle = opt.hair; ctx.beginPath(); ctx.arc(0, -3 + bob, 5, Math.PI * 0.15, Math.PI * 0.85); ctx.fill();
   if (opt.cop) { ctx.fillStyle = '#1a2a5a'; ctx.fillRect(-5, -6 + bob, 10, 3); ctx.fillStyle = '#ffd23a'; ctx.fillRect(-1, -7 + bob, 2, 2); }
+  if (opt.santa) drawSantaHat(bob);
   if (opt.soldier) { ctx.fillStyle = '#4a5d33'; ctx.beginPath(); ctx.arc(0, -2 + bob, 5.5, 0, TAU); ctx.fill();
                      ctx.fillStyle = '#38452a'; ctx.fillRect(-5.5, -1 + bob, 11, 2); }
   if (opt.gun) { ctx.fillStyle = '#222'; ctx.fillRect(4, -1 + bob, 8, 3); }

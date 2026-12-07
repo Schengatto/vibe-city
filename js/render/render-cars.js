@@ -39,6 +39,7 @@ function drawCarDents(c, hw, hh) {
 }
 function drawCar(c) {
   if (c.isBike) { drawBike(c); return; }
+  if (c.isSleigh) { drawSleigh(c); return; }
   if (c.isTank) { drawTank(c); return; }
   const x = c.x - camX, y = c.y - camY;
   drawVehicleShadow(x, y, c.angle, c.w / 2, c.h / 2, 6);
