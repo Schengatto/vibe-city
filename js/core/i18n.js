@@ -155,25 +155,6 @@ const STR = {
     'hud.mapCloseTitle': 'Chiudi (Esc)',
     'hud.meters': '{d} m',
 
-    // ---- Controls guide, bottom left ----
-    'hint.title': 'Mostra o nascondi la guida completa',
-    'hint.short': '<b>WASD / frecce</b> muovi &amp; guida · <b>Mouse</b> mira · <b>Click sx</b> pugni/spari<br>' +
-      '<b>E</b> sali/scendi · <b>Spazio</b> clacson/sirena 🚨 · <b>1-7 / Q / rotella</b> armi · <b>8</b> giubbotto (online) · <b>M</b> missioni · <b>Maiusc+M</b> mappa',
-    'hint.full': '<b>Tab</b> classifica della partita · <b>T</b> emoji rapida (in multigiocatore 🌐)<br>' +
-      '👊 Parti a mani nude: 3 pugni stendono un passante<br>' +
-      '🛒 Compra le armi all\'<b>ARMERIA</b> (pistola, mitra, fucile a pompa, lanciarazzi)<br>' +
-      '🚕 Sali su un <b>taxi</b>: porta i clienti a destinazione e guadagna<br>' +
-      '🍕 Sali sulla <b>moto delle consegne</b>: ritira il cibo in pizzeria e consegnalo<br>' +
-      '🚑 Sali sull\'<b>ambulanza</b> (all\'ospedale): soccorri i feriti in città<br>' +
-      '🚔 Sali sulla <b>volante</b> (alla centrale): ferma i ladri in fuga<br>' +
-      '🚒 Sali sull\'<b>autopompa</b> (dai pompieri): spegni gli incendi — <b>mouse premuto</b> = idrante 💧<br>' +
-      '🪖 La <b>CASERMA</b> è un\'area recintata: nel cortile ci sono <b>jeep</b> e <b>carri armati</b><br>' +
-      '&nbsp;&nbsp;&nbsp;&nbsp;(razzi col mouse, schiacciano le auto!) — ma è piena di <b>soldati</b> che sparano a vista!<br>' +
-      '🪙 Raccogli le monetine · 🏥 curati all\'ospedale ($25) · 🚦 occhio ai semafori<br>' +
-      '🚨 Investi o spara ai passanti → arriva la polizia: gli agenti scendono, sparano<br>' +
-      '&nbsp;&nbsp;&nbsp;&nbsp;e se ti fermano in auto ti <b>arrestano</b> (riparti dalla centrale!)',
-    'hint.key': '<b>H</b> (o un clic qui) — guida completa',
-
     // ---- Death / arrest ----
     'big.dead': 'Ti hanno ucciso',
     'big.busted': 'Arrestato',
@@ -189,6 +170,9 @@ const STR = {
     'pause.share': '📤 Invita un amico',
     'pause.missions': '📋 Missioni on/off',
     'pause.ladder': '🏆 Classifica',
+    'pause.controls': '🎮 Comandi',
+    'pause.howto': '📖 Come si gioca',
+    'pause.back': '◀ Indietro',
     'pause.quit': '🏁 Termina e salva il punteggio',
     'shift.quit': '🏁 Termina la partita',
     'shift.title': 'Contro il tempo',
@@ -769,6 +753,12 @@ const STR = {
     'howto.kb7': '<kbd class="keycap">1</kbd> a <kbd class="keycap">7</kbd>', 'howto.kb7v': 'cambiare / comprare arma',
     'howto.kb8': '<kbd class="keycap">Q</kbd> / <kbd class="keycap">Maiusc+Q</kbd> / <kbd class="keycap">rotella</kbd>', 'howto.kb8v': 'scorrere le armi che possiedi',
     'howto.kb9': '<kbd class="keycap">Esc</kbd>', 'howto.kb9v': 'menu pausa: missioni e classifica',
+    'howto.kbHose': '<kbd class="keycap">Click tenuto</kbd>', 'howto.kbHosev': 'idrante, a bordo dell\'autopompa',
+    'howto.kbVest': '<kbd class="keycap">8</kbd>', 'howto.kbVestv': 'giubbotto antiproiettile (online)',
+    'howto.kbMap': '<kbd class="keycap">Maiusc+M</kbd>', 'howto.kbMapv': 'mappa a schermo intero',
+    'howto.kbScore': '<kbd class="keycap">Tab</kbd>', 'howto.kbScorev': 'classifica della partita (multigiocatore)',
+    'howto.kbEmote': '<kbd class="keycap">T</kbd>', 'howto.kbEmotev': 'emoji rapida (multigiocatore)',
+    'howto.cityBust': '<b>Arresto</b> Se la polizia ferma la tua auto ti arresta e riparti dalla centrale. Occhio ai semafori.',
     'howto.t1': 'Stick sinistro', 'howto.t1v': 'muovere / guidare',
     'howto.t2': 'Stick destro', 'howto.t2v': 'mirare, spingi a fondo per sparare',
     'howto.t3': 'Tasto auto', 'howto.t3v': 'compare vicino a un\'auto libera o alla guida: sali / scendi',
@@ -1275,24 +1265,6 @@ const STR = {
     'hud.mapCloseTitle': 'Close (Esc)',
     'hud.meters': '{d} m',
 
-    'hint.title': 'Show or hide the full guide',
-    'hint.short': '<b>WASD / arrows</b> move &amp; drive · <b>Mouse</b> aim · <b>Left click</b> punch/shoot<br>' +
-      '<b>E</b> enter/exit · <b>Space</b> horn/siren 🚨 · <b>1-7 / Q / wheel</b> weapons · <b>8</b> vest (online) · <b>M</b> missions · <b>Shift+M</b> map',
-    'hint.full': '<b>Tab</b> match scoreboard · <b>T</b> quick emoji (in multiplayer 🌐)<br>' +
-      '👊 You start bare-handed: 3 punches knock a pedestrian down<br>' +
-      '🛒 Buy weapons at the <b>GUN SHOP</b> (pistol, SMG, shotgun, rocket launcher)<br>' +
-      '🚕 Hop in a <b>taxi</b>: drive fares to their destination and earn<br>' +
-      '🍕 Hop on the <b>delivery bike</b>: pick the food up at the pizzeria and deliver it<br>' +
-      '🚑 Take the <b>ambulance</b> (at the hospital): rescue the injured around town<br>' +
-      '🚔 Take the <b>patrol car</b> (at the station): stop the fleeing thieves<br>' +
-      '🚒 Take the <b>fire engine</b> (at the fire station): put fires out — <b>hold the mouse</b> = hose 💧<br>' +
-      '🪖 The <b>BARRACKS</b> is a fenced compound: the yard holds <b>jeeps</b> and <b>tanks</b><br>' +
-      '&nbsp;&nbsp;&nbsp;&nbsp;(rockets with the mouse, they crush cars!) — but it is full of <b>soldiers</b> shooting on sight!<br>' +
-      '🪙 Collect the coins · 🏥 heal up at the hospital ($25) · 🚦 mind the traffic lights<br>' +
-      '🚨 Run over or shoot pedestrians → the police come: officers get out and shoot,<br>' +
-      '&nbsp;&nbsp;&nbsp;&nbsp;and if they stop your car they <b>bust</b> you (you restart at the station!)',
-    'hint.key': '<b>H</b> (or a click here) — full guide',
-
     'big.dead': 'You were killed',
     'big.busted': 'Busted',
 
@@ -1306,6 +1278,9 @@ const STR = {
     'pause.share': '📤 Invite a friend',
     'pause.missions': '📋 Missions on/off',
     'pause.ladder': '🏆 Scoreboard',
+    'pause.controls': '🎮 Controls',
+    'pause.howto': '📖 How to play',
+    'pause.back': '◀ Back',
     'pause.quit': '🏁 End and save the score',
     'shift.quit': '🏁 End run',
     'shift.title': 'Against the clock',
@@ -1890,6 +1865,12 @@ const STR = {
     'howto.kb7': '<kbd class="keycap">1</kbd> to <kbd class="keycap">7</kbd>', 'howto.kb7v': 'switch / buy weapon',
     'howto.kb8': '<kbd class="keycap">Q</kbd> / <kbd class="keycap">Shift+Q</kbd> / <kbd class="keycap">wheel</kbd>', 'howto.kb8v': 'cycle the weapons you own',
     'howto.kb9': '<kbd class="keycap">Esc</kbd>', 'howto.kb9v': 'pause menu: missions and scoreboard',
+    'howto.kbHose': '<kbd class="keycap">Hold click</kbd>', 'howto.kbHosev': 'fire hose, on the fire engine',
+    'howto.kbVest': '<kbd class="keycap">8</kbd>', 'howto.kbVestv': 'bulletproof vest (online)',
+    'howto.kbMap': '<kbd class="keycap">Shift+M</kbd>', 'howto.kbMapv': 'full-screen map',
+    'howto.kbScore': '<kbd class="keycap">Tab</kbd>', 'howto.kbScorev': 'match scoreboard (multiplayer)',
+    'howto.kbEmote': '<kbd class="keycap">T</kbd>', 'howto.kbEmotev': 'quick emoji (multiplayer)',
+    'howto.cityBust': '<b>Busted</b> If the police stop your car you are arrested and restart at the station. Mind the traffic lights.',
     'howto.t1': 'Left stick', 'howto.t1v': 'move / drive',
     'howto.t2': 'Right stick', 'howto.t2v': 'aim, push all the way to shoot',
     'howto.t3': 'Car button', 'howto.t3v': 'shows up near a free car, or while driving: enter / exit',

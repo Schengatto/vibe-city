@@ -23,7 +23,6 @@ const context = {
   dcos: Math.cos, dsin: Math.sin,
   isPickerOpen: () => false,
   initAudio: () => {},
-  toggleHelp: () => {},
   toggleWeaponPicker: () => {},
   toggleEmoteBar: () => {},
   weaponKey: index => actionLog.push(`weapon${index}`),
