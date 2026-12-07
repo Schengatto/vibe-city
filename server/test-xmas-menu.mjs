@@ -9,6 +9,7 @@ const html = readSource('../index.html');
 const i18nSource = readSource('core/i18n.js');
 const EVENT_NOW = Date.UTC(2026, 11, 10);
 const CLOSED_NOW = Date.UTC(2026, 5, 10);
+const BOARD_FILES = ['ui/public-board.js', 'events/xmas-board.js'];
 
 function makeContext({ now = EVENT_NOW, best = null, boardAnswer = null, files = ['events/xmas-panel.js'] } = {}) {
   const classLists = {};
@@ -93,13 +94,13 @@ console.log('3) result board button returns to the board after the reload');
 
 console.log('4) board tab registration and rows');
 {
-  const visible = makeContext({ files: ['events/xmas-board.js'] });
+  const visible = makeContext({ files: BOARD_FILES });
   ok(visible.tabs.length === 1 && visible.tabs[0].id === 'xmas' && visible.tabs[0].labelKey === 'board.xmas' && visible.tabs[0].shortLabelKey === 'board.xmasShort', 'tab registered while the board is visible');
-  ok(makeContext({ now: Date.UTC(2027, 0, 20), files: ['events/xmas-board.js'] }).tabs.length === 1, 'tab still registered in the January grace window');
-  ok(makeContext({ now: CLOSED_NOW, files: ['events/xmas-board.js'] }).tabs.length === 0, 'tab not registered outside the board window');
+  ok(makeContext({ now: Date.UTC(2027, 0, 20), files: BOARD_FILES }).tabs.length === 1, 'tab still registered in the January grace window');
+  ok(makeContext({ now: CLOSED_NOW, files: BOARD_FILES }).tabs.length === 0, 'tab not registered outside the board window');
 
   const answer = { ok: true, entries: [{ rank: 1, name: 'Bea', value: 2500, meta: { gifts: 14 }, at: EVENT_NOW }, { rank: 2, name: 'Al', value: 900 }], me: { rank: 9, value: 400 } };
-  const board = makeContext({ files: ['events/xmas-board.js'], boardAnswer: answer });
+  const board = makeContext({ files: BOARD_FILES, boardAnswer: answer });
   const view = { children: [], appendChild(node) { this.children.push(node); } };
   board.tabs[0].render(view);
   await settle();
@@ -108,7 +109,7 @@ console.log('4) board tab registration and rows');
   ok(JSON.stringify(board.rows[0].cells.map(cell => cell[1])) === JSON.stringify(['#1', 'Bea', 'S2500', '14', 'D10']), 'row shows rank, name, score, gifts and date');
   ok(board.rows[1].cells[3][1] === '' && board.rows[1].cells[4][1] === '', 'entry without meta shows empty gifts and date');
   ok(board.rows[2].className === 'me' && board.rows[2].cells[0][1] === '#9', 'player row highlighted with its rank');
-  const offline = makeContext({ files: ['events/xmas-board.js'], boardAnswer: null });
+  const offline = makeContext({ files: BOARD_FILES, boardAnswer: null });
   const offlineView = { children: [], appendChild(node) { this.children.push(node); } };
   offline.tabs[0].render(offlineView);
   await settle();
@@ -125,6 +126,8 @@ console.log('5) markup, wiring and strings');
   ok(['id="xmasBack"', 'data-i18n="xmas.title"', 'data-i18n="xmas.rules"', 'id="xmasBest"', 'id="xmasBoard"', 'id="xmasStart"'].every(part => panel.includes(part)), 'xmas panel has back, title, rules, best, board and start');
   ok(/<button id="runBoard" class="mbtn hidden" data-i18n="xmas.board">/.test(html) && html.indexOf('id="runShare"') < html.indexOf('id="runBoard"') && html.indexOf('id="runBoard"') < html.indexOf('id="runMenu"'), 'result board button sits between share and menu');
   ok(html.indexOf('js/race/race-board.js') < html.indexOf('js/events/xmas-board.js') && html.indexOf('js/events/xmas-run.js') < html.indexOf('js/events/xmas-panel.js') && html.indexOf('js/events/xmas-panel.js') < html.indexOf('js/ui/ui-sp-setup.js'), 'scripts load in dependency order');
+  ok(html.indexOf('js/ui/public-board.js') > html.indexOf('js/ui/boards-ui.js') && html.indexOf('js/ui/public-board.js') < html.indexOf('js/runs/survival-board.js') && html.indexOf('js/ui/public-board.js') < html.indexOf('js/events/xmas-board.js'), 'shared public board helper loads before both board tabs');
+  ok(!readSource('ui/public-board.js').includes('innerHTML') && readSource('events/xmas-board.js').split(String.fromCharCode(10)).length <= 180, 'shared helper avoids innerHTML and xmas board stays small');
   ok(readSource('ui/ui-menu.js').includes("'xmasPanel'") && /syncXmasCard\(\);\s*showPanel\('spHubPanel'\)/.test(readSource('ui/ui-menu.js')), 'hub open syncs the card and the panel is registered');
   const setup = readSource('ui/ui-sp-setup.js');
   ok(["onClick('xmasStart', launchXmasRun)", "onClick('xmasBoard', openXmasBoard)", "onClick('xmasBack', openSpHub)", "showPanel('xmasPanel')"].every(call => setup.includes(call)), 'panel buttons are wired');
