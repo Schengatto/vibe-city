@@ -29,6 +29,16 @@ ok(downtownParks.length === 0, `downtown no parks (${downtownPlazas} downtown pl
 const missingLandmarks = Object.entries(loaded).filter(([, { run }]) => run("landmarks.filter(l => l.type !== 'army').length") !== 14).map(([code]) => code);
 ok(missingLandmarks.length === 0, 'all landmarks placed' + (missingLandmarks.length ? ': ' + missingLandmarks.join(', ') : ''));
 
+const LANDMARK_DISTRICTS = `landmarks.map(l => ({ type: l.type, district: districtAt(Math.floor(l.cx / T / PERIOD), Math.floor(l.cy / T / PERIOD)) }))`;
+const landmarkDistricts = Object.values(loaded).map(({ run, districts }) => ({ placed: run(LANDMARK_DISTRICTS), hasDowntown: districts.grid.includes(DOWNTOWN) }));
+const districtsOfType = (placed, type) => placed.filter(l => l.type === type).map(l => l.district);
+const downtownBankDistricts = landmarkDistricts.filter(city => city.hasDowntown).flatMap(city => districtsOfType(city.placed, 'bank'));
+const bankShare = downtownBankDistricts.filter(district => district === DOWNTOWN).length / downtownBankDistricts.length;
+ok(bankShare >= 0.6, `preference: banks in downtown ${bankShare.toFixed(3)} of ${downtownBankDistricts.length}`);
+const pairSpread = (placed, type) => new Set(districtsOfType(placed, type)).size >= 2;
+const spreadShare = landmarkDistricts.filter(city => pairSpread(city.placed, 'police') && pairSpread(city.placed, 'hospital')).length / landmarkDistricts.length;
+ok(spreadShare >= 0.75, `preference: police pair and hospital pair in different districts on ${spreadShare.toFixed(3)} of codes`);
+
 console.log('2) building looks per theme');
 const LOOK_STATS = `(() => {
   const stats = { houses: 0, buildings: 0, apartments: 0, wrongApartments: 0, trees: 0, courts: 0, industrialTrees: 0, wrongIndustrial: 0, industrialBuildings: 0 };
