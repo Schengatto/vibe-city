@@ -17,7 +17,7 @@ const VEHICLE_PROFILES = {
 };
 const FASTEST_VEHICLE_TOP = Math.max(...Object.values(VEHICLE_PROFILES).flatMap(profile => [profile.top].flat()));
 const CAR_STEER_RATE = 0.06, BIKE_STEER_RATE = 0.075, TANK_STEER_RATE = 0.045;
-const STEER_REFERENCE_MASS = 1.15, STEER_MASS_EXPONENT = 0.35;
+const STEER_REFERENCE_MASS = 1.15;
 const MIN_STEER_FACTOR = 0.5, MAX_STEER_FACTOR = 1.1;
 const SHIFT_MASS_CAP = 4.5;
 
@@ -34,7 +34,8 @@ function applyVehicleProfile(car, kind) {
 function vehicleSteerRate(car) {
   if (car.isBike) return BIKE_STEER_RATE;
   if (car.isTank) return TANK_STEER_RATE;
-  const massFactor = Math.pow(STEER_REFERENCE_MASS / (car.mass || 1), STEER_MASS_EXPONENT);
+  const massRatio = STEER_REFERENCE_MASS / (car.mass || 1), fourthRoot = Math.sqrt(Math.sqrt(massRatio));
+  const massFactor = fourthRoot * Math.sqrt(fourthRoot);
   return CAR_STEER_RATE * Math.min(MAX_STEER_FACTOR, Math.max(MIN_STEER_FACTOR, massFactor));
 }
 function gearShiftFrames(car) {
