@@ -610,8 +610,8 @@
   #renameCancel:hover { background:var(--menu-ink-700); }
   #boardPanel { position:relative; margin-top:24px; display:flex; flex-direction:column; gap:16px;
     width:min(560px,100%); min-width:0; padding:24px; }
-  #boardPanel .boardTabs { display:grid; grid-auto-flow:column; grid-auto-columns:auto; }
-  #boardPanel .boardTabs button { min-width:0; padding:0 8px; font-size:13px; white-space:nowrap; }
+  #boardPanel .boardTabs { display:flex; flex-wrap:wrap; }
+  #boardPanel .boardTabs button { flex:1 1 auto; padding:0 8px; font-size:13px; white-space:nowrap; }
   #boardContent, #boardPanel .boardView, #boardPanel .boardArea { display:grid; gap:16px; min-width:0; }
   #boardPanel .boardChips { display:flex; flex-wrap:wrap; }
   #boardPanel .boardChips button { flex:1 1 auto; }
@@ -915,7 +915,6 @@
     #runResultPanel .result-card { padding:16px; }
     .result-card .big { font-size:44px; }
     .result-card .r-badge .ico { font-size:48px; }
-    #boardPanel .boardTabs { grid-auto-columns:minmax(0,1fr); }
     #boardPanel .boardTabs button { font-size:0; }
     #boardPanel .boardTabs button::after { content:attr(data-short); font-size:15px; }
     .you-card { gap:16px; padding:14px 16px; }

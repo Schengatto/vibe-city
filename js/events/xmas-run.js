@@ -2,10 +2,13 @@ const XMAS_HUD_REFRESH_MS = 250;
 const XMAS_BEST_KEY_PREFIX = 'xmasBest:';
 const XMAS_FRAMES_PER_SECOND = 60;
 let xmasHudTimer = null;
+let xmasRunYear = null;
 
 const xmasRunConfig = () => ({ mode: 'xmas', job: XMAS_RULES.job, minutes: XMAS_RULES.minutes, roomCode: XMAS_RULES.roomCode, mutators: [] });
 
-const xmasBestKey = () => XMAS_BEST_KEY_PREFIX + (xmasEventYear(Date.now()) ?? new Date().getUTCFullYear());
+const currentXmasYear = () => xmasEventYear(Date.now()) ?? new Date().getUTCFullYear();
+
+const xmasBestKey = () => XMAS_BEST_KEY_PREFIX + (xmasRunYear ?? currentXmasYear());
 
 function readXmasBest() {
   const best = store.get(xmasBestKey(), null);
@@ -68,6 +71,7 @@ function buildXmasResult(state, outcome) {
 
 runModes.xmas = {
   start(config) {
+    xmasRunYear = currentXmasYear();
     gameMinutes = config.minutes;
     policeOn = false;
     missionsOn = false;
@@ -87,6 +91,8 @@ runModes.xmas = {
 
 gameEvents.on('run:end', payload => {
   if (payload.mode !== 'xmas') return;
+  xmasRunYear = null;
+  gifts.door = null;
   stopXmasHud();
   leaveXmasNight();
 });
