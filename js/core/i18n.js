@@ -913,6 +913,7 @@ const STR = {
 
     // ---- Vehicles ----
     'veh.out': '🚶 Sei sceso',
+    'veh.reclaimed': '😤 Il proprietario ti ha tirato fuori e si è ripreso il veicolo',
     'veh.tankTouch': '🪖 Sei salito sul CARRO ARMATO — stick destro: razzi · passa sopra le auto!',
     'veh.tankKb': '🪖 Sei salito sul CARRO ARMATO — mouse: razzi · passa sopra le auto!',
     'veh.jeep': '🪖 Sei salito sulla jeep militare — l\'esercito non gradisce…',
@@ -1019,6 +1020,7 @@ const STR = {
     'say.stolenPolice': ['Ehi! La volante!'],
     'say.stolenBike': ['Ehi! La mia moto!'],
     'say.stolenCar': ['Ehi! La mia auto!'],
+    'say.carjackGun': ['Scendi dalla mia macchina!', 'Hai scelto l\'auto sbagliata!', 'Adesso ti sistemo io!'],
     'ch.invalid': 'Link sfida non valido o scaduto',
     'ch.targetBeaten': 'Sfida vinta: hai battuto i {score} di {from}',
     'ch.targetMissed': 'Sfida persa: i {score} di {from} resistono',
@@ -2021,6 +2023,7 @@ const STR = {
     'fire.enterKb': '🚒 You got into the FIRE ENGINE — hold the mouse down for the hose!',
 
     'veh.out': '🚶 You got out',
+    'veh.reclaimed': '😤 The owner dragged you out and took the vehicle back',
     'veh.tankTouch': '🪖 You got into the TANK — right stick: rockets · drive over the cars!',
     'veh.tankKb': '🪖 You got into the TANK — mouse: rockets · drive over the cars!',
     'veh.jeep': '🪖 You got into the military jeep — the army will not like this…',
@@ -2120,6 +2123,7 @@ const STR = {
     'say.stolenPolice': ['Hey! The patrol car!'],
     'say.stolenBike': ['Hey! My bike!'],
     'say.stolenCar': ['Hey! My car!'],
+    'say.carjackGun': ['Get out of my car!', 'You picked the wrong car!', 'Now you are in trouble!'],
     'ch.invalid': 'Invalid or expired challenge link',
     'ch.targetBeaten': 'Challenge won: you beat {from}\'s {score}',
     'ch.targetMissed': 'Challenge lost: {from}\'s {score} still stands',

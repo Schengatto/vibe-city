@@ -84,7 +84,7 @@ function tossDriver(c) {
   if (c.riderShirt) p.shirt = c.riderShirt;
   if (c.role === 'police' || c.wasPolice) { p.shirt = '#20407a'; p.hair = '#1a1a2a'; p.copDress = true; }
   if (c.role === 'armycar' || c.livery === 'army') { p.shirt = '#3d5226'; p.hair = '#2a2a1e'; p.soldierDress = true; }
-  p.stolenBike = !!c.isBike;
+  p.stolenCar = c;
   const a = datan2(ey - c.y, ex - c.x);
   p.ko = true; p.getsUp = true; p.koT = rndi(55, 85);
   p.kx = dcos(a) * 3.4; p.ky = dsin(a) * 3.4;
@@ -214,7 +214,7 @@ function drivenCarPayload(c) {
 }
 function pedPayload(p) {
   return { id: p.id, x: R2(p.x), y: R2(p.y), f: p.facing || 0, wk: round2(p.walk || 0),
-           role: p.role, ko: !!p.ko, sh: p.shirt, sk: p.skin, ha: p.hair, dr: p.copDress ? 1 : p.soldierDress ? 2 : 0 };
+           role: p.role, ko: !!p.ko, sh: p.shirt, sk: p.skin, ha: p.hair, dr: p.copDress ? 1 : p.soldierDress ? 2 : 0, ar: !!p.armed };
 }
 function playerSprayAngle(p) {
   const spraying = p.car && p.car.livery === 'fire' && p.input.fireHeld && !(p.downT > 0);
