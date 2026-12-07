@@ -38,6 +38,17 @@ function vehicleSteerRate(car) {
   const massFactor = fourthRoot * Math.sqrt(fourthRoot);
   return CAR_STEER_RATE * Math.min(MAX_STEER_FACTOR, Math.max(MIN_STEER_FACTOR, massFactor));
 }
+function vehicleProfileKind(car) {
+  if (car.isTank) return 'tank';
+  if (car.isBike) return 'moto';
+  if (car.isTaxi) return 'taxi';
+  if (car.wasPolice) return 'police';
+  return VEHICLE_PROFILES[car.livery] ? car.livery : 'saloon';
+}
+function nominalVehicleMass(car) {
+  const mass = VEHICLE_PROFILES[vehicleProfileKind(car)].mass;
+  return Array.isArray(mass) ? (mass[0] + mass[1]) / 2 : mass;
+}
 function gearShiftFrames(car) {
   return Math.round(7 + Math.min(car.mass || 1, SHIFT_MASS_CAP) * 4);
 }
