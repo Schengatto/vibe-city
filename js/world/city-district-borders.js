@@ -34,9 +34,21 @@ function floodDistrictFrom(start, id, reached) {
     stack.push(...districtNeighbours(cell));
   }
 }
+function survivingSeedCell(seed) {
+  let nearest = -1, nearestDistance = Infinity;
+  for (let cell = 0; cell < districtGrid.length; cell++) {
+    if (districtGrid[cell] !== seed.id) continue;
+    const bx = cell % DISTRICT_COLS, dx = bx - seed.bx, dy = (cell - bx) / DISTRICT_COLS - seed.by;
+    if (dx * dx + dy * dy < nearestDistance) { nearest = cell; nearestDistance = dx * dx + dy * dy; }
+  }
+  return nearest;
+}
 function keepSeedRegions() {
   const reached = new Uint8Array(districtGrid.length);
-  for (const seed of districtSeeds) floodDistrictFrom(seed.by * DISTRICT_COLS + seed.bx, seed.id, reached);
+  for (const seed of districtSeeds) {
+    const start = survivingSeedCell(seed);
+    if (start >= 0) floodDistrictFrom(start, seed.id, reached);
+  }
   for (let cell = 0; cell < districtGrid.length; cell++) {
     const id = districtGrid[cell];
     if (!reached[cell] && !arenaPaintedCells[cell] && id !== MIXED && id !== PORT) districtGrid[cell] = MIXED;

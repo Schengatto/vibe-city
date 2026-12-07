@@ -93,6 +93,15 @@ const largeWrong = [...CODES.M, ...CODES.G].filter(code => ![MIXED, RESIDENTIAL,
 ok(largeWrong.length === 0, 'M/G composition: all six themes' + listWrong(largeWrong));
 
 ok(loaded.PHRBR2.districts.portSide >= 0, 'PHRBR2 has a port');
+
+const crowdedSeedCity = readDistricts(loadCity('PV0011').run);
+ok([RESIDENTIAL, INDUSTRIAL, DOWNTOWN].every(id => crowdedSeedCity.grid.includes(id)), 'PV0011 keeps residential, industrial and downtown');
+const crowdedSeeds = [];
+for (const [code, districts] of [['PV0011', crowdedSeedCity], ...Object.entries(loaded).map(([code, { districts }]) => [code, districts])]) districts.seeds.forEach(seed => {
+  const near = districts.seeds.find(other => clash(seed.id, other.id) && Math.hypot(seed.bx - other.bx, seed.by - other.by) < 2);
+  if (near) crowdedSeeds.push(`${code} ${THEME_NAMES[seed.id]}@${seed.bx},${seed.by}-${THEME_NAMES[near.id]}@${near.bx},${near.by}`);
+});
+ok(crowdedSeeds.length === 0, 'incompatible seeds at least 2 cells apart' + listWrong(crowdedSeeds));
 const shortSidePorts = CODES.M.filter(code => ![1, 3].includes(loaded[code].districts.portSide));
 ok(shortSidePorts.length === 0, 'M port on long side' + listWrong(shortSidePorts));
 
@@ -170,6 +179,12 @@ const paintedKept = !!paintedArena && paintedArena(`(() => {
   return districtAt(bx, by) === RESIDENTIAL && arenaPaintedCells[by * DISTRICT_COLS + bx] === 1 && !around.includes(INDUSTRIAL);
 })()`);
 ok(paintedKept, `arena painted cell kept (seed ${arenaSeed}, cell ${paintedCell})`);
+
+const downtownSeed = readDistricts(loadCity('PDST000').run).seeds.find(seed => seed.id === DOWNTOWN);
+const paintedSeedArena = loadArenaCity('PROOM6', JSON.stringify({ v: 1, name: 'Painted seed', size: 'P', seed: 'DST000', edits: { roads: [], blocks: [[downtownSeed.bx, downtownSeed.by, 'mixed']], landmarks: [] } })).run;
+const paintedSeedGrid = paintedSeedArena('Array.from(districtGrid)');
+const downtownCells = paintedSeedGrid.filter(id => id === DOWNTOWN).length;
+ok(paintedSeedArena(`districtAt(${downtownSeed.bx}, ${downtownSeed.by})`) === MIXED && downtownCells >= 2, `downtown survives an arena painting over its seed (${downtownCells} cells)`);
 
 const islandOverlaps = [];
 for (const [code, { districts }] of Object.entries(loaded)) {

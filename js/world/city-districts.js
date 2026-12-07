@@ -52,8 +52,10 @@ function seedableDistrictCells() {
 }
 function addDistrictSeed(cells, id, bx, by) {
   const free = cells.filter(cell => !districtSeeds.some(seed => seed.bx === cell.bx && seed.by === cell.by));
+  const keepsApart = cell => !districtSeeds.some(seed => districtsClash(seed.id, id) && dhypot(cell.bx - seed.bx, cell.by - seed.by) < 2);
+  const spaced = free.filter(keepsApart);
   const distance = cell => dhypot(cell.bx - bx, cell.by - by);
-  const chosen = free.reduce((best, cell) => distance(cell) < distance(best) ? cell : best);
+  const chosen = (spaced.length ? spaced : free).reduce((best, cell) => distance(cell) < distance(best) ? cell : best);
   districtSeeds.push({ id, bx: chosen.bx, by: chosen.by, weight: districtTuning().weights[id] });
   return chosen;
 }
