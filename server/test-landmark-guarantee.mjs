@@ -21,13 +21,20 @@ const parkBlocks = keep => {
   return blocks;
 };
 const arenaJson = blocks => JSON.stringify({ v: 1, name: 'Stress arena', size: 'P', seed: 'S33D01', edits: { roads: [], blocks, landmarks: [] } });
+const PAIR_GAPS = `['police', 'hospital'].map(type => { const pair = landmarks.filter(l => l.type === type); return pair.length > 1 ? Math.round(dist(pair[0].cx, pair[0].cy, pair[1].cx, pair[1].cy)) : 0; })`;
 const loadStress = (roomCode, blocks) => {
-  try { return { counts: countsOf(loadCity(roomCode, arenaJson(blocks)).run) }; } catch (error) { return { error: String(error.message) }; }
+  try {
+    const { run } = loadCity(roomCode, arenaJson(blocks));
+    return { counts: countsOf(run), pairGaps: run(PAIR_GAPS), guaranteed: run('JSON.stringify(GUARANTEED_LANDMARKS)') };
+  } catch (error) { return { error: String(error.message) }; }
 };
 
 const stress = loadStress('PSTRS1', parkBlocks(keptCell));
 ok(!stress.error, 'two building areas load without throwing' + (stress.error ? ': ' + stress.error : ''));
 ok(!!stress.counts && stress.counts.police >= GUARANTEED_COUNT && stress.counts.hospital >= GUARANTEED_COUNT, 'two building areas hold two police stations and two hospitals' + (stress.counts ? ' (' + describeCounts(stress.counts) + ')' : ''));
+ok(stress.guaranteed === JSON.stringify(['police', 'hospital']), `guaranteed landmarks are police and hospital (${stress.guaranteed})`);
+const relaxedGaps = (stress.pairGaps || []).filter(gap => gap >= 900 && gap < 1700);
+ok(relaxedGaps.length > 0, `the stress arena forces the relaxed scan (police and hospital pair gaps ${stress.pairGaps} px)`);
 
 const roomless = loadStress('PSTRS2', parkBlocks(() => false));
 ok(!roomless.error, 'an all-park arena loads without throwing' + (roomless.error ? ': ' + roomless.error : ''));
