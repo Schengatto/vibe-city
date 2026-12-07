@@ -4,7 +4,7 @@ function treeInPlanter(x, y) {
 }
 function drawPlanter(px, py, x, y) {
   const inPlaza = blockCat(Math.floor(x / PERIOD), Math.floor(y / PERIOD)) === PLAZA_CAT;
-  ctx.fillStyle = inPlaza ? '#9aa0a8' : '#7e838c'; ctx.fillRect(px, py, T, T);
+  ctx.fillStyle = inPlaza ? DISTRICT_PALETTE[districtOfTile(x, y)].sidewalk : districtCourtFill('#7e838c', x, y); ctx.fillRect(px, py, T, T);
   drawPavingSlabs(px, py, x, y);
   ctx.fillStyle = 'rgba(0,0,0,.25)'; ctx.fillRect(px + 6, py + 6, T - 8, T - 8);
   ctx.fillStyle = '#868b93'; ctx.fillRect(px + 4, py + 4, T - 8, T - 8);

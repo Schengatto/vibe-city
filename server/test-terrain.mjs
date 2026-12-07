@@ -26,7 +26,7 @@ const EXPORTS = ['T', 'GRASS', 'TREE', 'WATER', 'SIDEWALK', 'DISTRICT_PALETTE', 
   'tileRandom', 'smoothNoise', 'grassColor', 'drawGrass', 'drawWaterTile', 'drawTrees', 'drawPavingSlabs', 'drawAsphaltGrain',
   'drawVehicleShadow', 'bodyPaint', 'drawSaloonCabin', 'drawVanCabin', 'drawCarLights', 'BUILDING', 'solidTile', 'clipOutTiles',
   'COURT', 'RESIDENTIAL', 'INDUSTRIAL', 'MIXED', 'CONTAINER_COLS', 'drawDistrictCourtDetail',
-  'CHINATOWN', 'CHINA_KIND', 'RES_KIND', 'drawTile',
+  'CHINATOWN', 'CHINA_KIND', 'RES_KIND', 'drawTile', 'drawPlanter', 'BUILD_CAT',
   'SAND', 'QUAY', 'PROP', 'AWNING_COLS', 'drawSandTile', 'drawQuayTile', 'drawPortProps'];
 const loadRenderer = new Function('ctx', 'camX', 'camY', 'frame', 'MAP_W', 'MAP_H', 'grid', 'PERIOD', 'blockCat', 'blockKind', 'districtAt',
   `const gi = (x, y) => y * MAP_W + x;
@@ -215,6 +215,14 @@ console.log('9b) palette per district');
   ok(firstFill(5, 'COURT', renderer => renderer.drawTile(renderer.COURT, 0, 0, 2, 2)) === DISTRICT_PALETTE[5].court, 'paved court follows the district');
   ok(firstFill(0, 'COURT', renderer => renderer.drawTile(renderer.COURT, 0, 0, 2, 2)) === '#7e838c', 'Midtown court keeps the block-kind colour');
   ok(readRenderSource().includes('DISTRICT_PALETTE[districtOfTile(x, y)].minimap'), 'minimap building colour follows the district');
+  const planterFill = (cat, district) => {
+    const { recorder, renderer } = createRenderer(() => 0, cat, district, 0);
+    renderer.drawPlanter(0, 0, 2, 2);
+    return fillStyles(recorder.calls)[0];
+  };
+  const { PLAZA_CAT, BUILD_CAT } = createRenderer(() => 0).renderer;
+  ok(planterFill(PLAZA_CAT, 5) === DISTRICT_PALETTE[5].sidewalk && planterFill(PLAZA_CAT, 1) === DISTRICT_PALETTE[1].sidewalk, 'plaza planter sits on the district sidewalk');
+  ok(planterFill(BUILD_CAT, 5) === DISTRICT_PALETTE[5].court && planterFill(BUILD_CAT, 0) === '#7e838c', 'court planter sits on the district court');
 }
 
 console.log('9c) palette complete');
