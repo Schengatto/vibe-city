@@ -59,6 +59,7 @@ function flashSiren() { shake(6, 8); }
 
 function updatePlayerFoot() {
   unstick(player, player.r, player.r);
+  if (updateFallenPlayer()) return;
   const dx = (held('KeyD','ArrowRight') ? 1 : 0) - (held('KeyA','ArrowLeft') ? 1 : 0);
   const dy = (held('KeyS','ArrowDown')  ? 1 : 0) - (held('KeyW','ArrowUp')   ? 1 : 0);
   const sp = 2.6;

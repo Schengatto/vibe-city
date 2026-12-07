@@ -23,7 +23,6 @@ addEventListener('keydown', e => {
   if (e.code === 'KeyE') { initAudio(); queueSimAction(SIM_ACTION.car); }
   if (e.code === 'Space' && !e.repeat) { initAudio(); queueSimAction(SIM_ACTION.horn); }
   if (e.code === 'KeyM' && !e.repeat) { initAudio(); queueSimAction(SIM_ACTION.jobs); }
-  if (e.code === 'KeyH' && !e.repeat) toggleHelp();
 
   if (e.code.startsWith('Digit')) {
     const i = +e.code.slice(5) - 1;
@@ -143,7 +142,7 @@ bindBtn('btnEmote', toggleEmoteBar);
 
 // ---------- Enter / exit a vehicle ----------
 function toggleCar() {
-  if (!started || downT > 0) return;
+  if (!started || downT > 0 || playerIsFallen(player)) return;
   if (player.car && isVehicleLockedRun()) { toast(t('run.lockedIn')); return; }
   if (net.authoritative) { net.enterEdge = true; return; }   // the server decides enter/exit
   if (player.car) {

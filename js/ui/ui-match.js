@@ -22,12 +22,30 @@ if (typeof ResizeObserver === 'function') {
   hudBandObserver.observe($('#hudRight'));
 }
 
+const PAUSE_PAGE_SECTIONS = { controls: '#pauseControls', howto: '#pauseHowto' };
+
+function currentPausePage() {
+  const pauseOverlay = $('#pause');
+  return (pauseOverlay && pauseOverlay.dataset.page) || '';
+}
+
+function showPausePage(page) {
+  const pauseOverlay = $('#pause'); if (!pauseOverlay) return;
+  const closingPage = currentPausePage();
+  if (page) pauseOverlay.dataset.page = page; else delete pauseOverlay.dataset.page;
+  const pageBody = page && $(PAUSE_PAGE_SECTIONS[page] + ' .pause-page-body');
+  if (pageBody) pageBody.scrollTop = 0;
+  const focusTarget = page ? $(PAUSE_PAGE_SECTIONS[page] + ' .pause-page-back') : $(`[data-pause-page="${closingPage}"]`);
+  if (focusTarget) focusTarget.focus({ preventScroll: true });
+}
+
 function togglePause() {
   if (!started) return;
   const openLadder = $('#ladder');
   if (openLadder && !openLadder.classList.contains('hidden')) { openLadder.classList.add('hidden'); return; }
+  if (paused && currentPausePage()) { showPausePage(''); return; }
   paused = !paused;
-  const el = $('#pause'); if (el) el.classList.toggle('hidden', !paused);
+  const el = $('#pause'); if (el) { el.classList.toggle('hidden', !paused); delete el.dataset.page; }
   const pc = $('#pauseShare'); if (pc) pc.classList.toggle('hidden', !netActive());
   const pl = $('#pauseLadder'); if (pl) pl.classList.toggle('hidden', !netActive());
   const pm = $('#pauseMissions'); if (pm) pm.classList.toggle('hidden', netActive() || !!runConfig);

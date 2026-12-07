@@ -131,17 +131,6 @@
     display:flex; align-items:center; justify-content:center; }
   #mapClose:hover { background:rgba(0,0,0,.75); }
 
-  /* ---- Controls help (bottom left): compact; H or a click opens the full guide ---- */
-  #hint { position:absolute; bottom:14px; left:14px; z-index:5; font-size:13px; line-height:1.6;
-    background:rgba(15,15,22,.6); padding:9px 13px; border-radius:11px; opacity:.92;
-    cursor:pointer; max-width:min(600px,calc(100vw - 210px));
-    max-height:calc(100vh - 48px); overflow-y:auto; }
-  #hint b { color:#8fd6ff; }
-  #hintFull { display:none; margin-top:6px; padding-top:6px;
-    border-top:1px solid rgba(255,255,255,.15); }
-  #hint.open #hintFull { display:block; }
-  #hint .hintKey { margin-top:4px; font-size:11px; opacity:.65; letter-spacing:.4px; }
-
   /* ---- Toast ---- */
   #toast { position:absolute; top:58px; left:50%; transform:translateX(-50%); z-index:30;
     background:rgba(0,0,0,.8); padding:9px 20px; border-radius:22px; font-size:15px; font-weight:bold;
@@ -782,7 +771,6 @@
      The top band is split into zones that never overlap: stars on the left · compact status on the right
      (a single wrapping line) · minimap below the status.
      Toasts and the multiplayer badge move to the bottom, where they cover nothing. */
-  body.touch #hint { display:none; }
   body.touch #wantedLabel { display:none; }
   body.touch .star { font-size:17px; }
   body.touch #status { gap:4px; }
@@ -1368,12 +1356,42 @@
     font-size:30px; line-height:1; letter-spacing:0; text-transform:uppercase; color:var(--vc-pink); text-shadow:var(--outline); }
   #pause .mbtn:is(.is-selected, :hover, :focus-visible) { transform:none; background:var(--vc-mint); color:#fff3fb; outline:none;
     box-shadow:0 0 0 3px var(--vc-ink), 0 6px 0 3px var(--vc-ink); }
+  #pause .pause-page { display:none; flex-direction:column; align-items:center; gap:16px; width:min(900px,calc(100vw - 32px));
+    max-height:calc(100% - 150px); margin-top:56px; }
+  #pause[data-page="controls"] #pauseControls, #pause[data-page="howto"] #pauseHowto { display:flex; }
+  #pause[data-page] > :not(.pause-page) { display:none; }
+  #pause .pause-page-body { width:100%; min-height:0; overflow-y:auto; padding:18px 22px; background:rgba(23,10,40,.8); color:#fff3fb;
+    box-shadow:0 0 0 3px var(--vc-ink), 0 6px 0 3px var(--vc-ink); scrollbar-color:var(--vc-pink) transparent; }
+  #pause .pg-row { display:grid; grid-template-columns:minmax(150px,250px) minmax(0,1fr); align-items:center; gap:16px; min-height:44px; padding:4px 0; }
+  #pause .pg-row + .pg-row { border-top:1px dashed rgba(255,158,224,.3); }
+  #pause .pg-keys { display:inline-flex; align-items:center; gap:6px; flex-wrap:wrap; font-size:14px; color:var(--vc-pink); }
+  #pause .keycap { display:inline-flex; align-items:center; justify-content:center; min-width:30px; height:30px; padding:0 9px;
+    background:var(--vc-mint); color:#fff3fb; font:400 13px/1 'Bungee','Trebuchet MS',sans-serif; text-shadow:0 2px 0 var(--vc-ink);
+    box-shadow:0 0 0 2px var(--vc-ink), 0 3px 0 2px var(--vc-ink); }
+  #pause .pg-tb, #pause .pg-tile { display:inline-grid; place-items:center; flex-shrink:0; background:var(--vc-mint); color:#fff3fb;
+    box-shadow:0 0 0 2px var(--vc-ink), 0 3px 0 2px var(--vc-ink); }
+  #pause .pg-tb { width:32px; height:32px; border-radius:50%; font-size:18px; }
+  #pause .pg-act { font-size:17px; line-height:1.35; text-shadow:0 2px 0 var(--vc-ink); }
+  body.touch #pause .pg-kb, body:not(.touch) #pause .pg-touch { display:none; }
+  #pause .pg-lead { margin:0; font-size:18px; line-height:1.45; text-shadow:0 2px 0 var(--vc-ink); }
+  #pause .pg-group { margin:20px 0 10px; font:400 22px/1 'Bungee','Trebuchet MS',sans-serif; text-transform:uppercase;
+    color:var(--vc-pink); text-shadow:var(--outline); }
+  #pause .pg-cards { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:12px; }
+  #pause .pg-card { display:flex; align-items:flex-start; gap:14px; padding:12px 14px; background:rgba(255,158,224,.08); border-left:3px solid var(--vc-pink); }
+  #pause .pg-tile { width:42px; height:42px; font-size:24px; }
+  #pause .pg-card p { margin:0; font-size:15px; line-height:1.45; }
+  #pause .pg-card b { display:block; margin-bottom:4px; font:400 16px/1.1 'Bungee','Trebuchet MS',sans-serif; text-transform:uppercase;
+    color:var(--vc-pink); text-shadow:0 2px 0 var(--vc-ink); }
   @media (max-width:760px) {
     :is(#spHubPanel, #mpPanel, #profileHubPanel) .scr-head h2 { position:static; font-size:28px; }
     :is(#spHubPanel, #mpPanel, #profileHubPanel) .hub-card { padding:8px 14px; }
     :is(#spHubPanel, #mpPanel, #profileHubPanel) .hub-t, #pause .mbtn { font-size:21px; }
     :is(#spHubPanel, #mpPanel, #profileHubPanel) button.hub-card.is-selected .hub-d { font-size:15px; }
     #pause h2 { left:0; right:0; text-align:center; font-size:32px; }
+    #pause .pause-page { max-height:calc(100% - 110px); margin-top:52px; }
+    #pause .pause-page-body { padding:14px; }
+    #pause .pg-row, #pause .pg-cards { grid-template-columns:minmax(0,1fr); }
+    #pause .pg-row { gap:6px; padding:8px 0; }
   }
   #start:has(> #menuPanel:not(.hidden)) #scene::after { content:''; position:absolute; inset:0;
     background:linear-gradient(90deg, rgba(23,10,40,.82) 0%, rgba(23,10,40,.55) 38%, transparent 62%); }
@@ -1468,13 +1486,6 @@
       aria-label="Chiudi mappa" title="Chiudi (Esc)">✕</button>
   </div>
 
-  <!-- The controls guide lives entirely in js/core/i18n.js (hint.short / hint.full / hint.key) -->
-  <div id="hint" data-i18n-title="hint.title" title="Mostra o nascondi la guida completa">
-    <span data-i18n-html="hint.short"></span>
-    <div id="hintFull" data-i18n-html="hint.full"></div>
-    <div class="hintKey" data-i18n-html="hint.key"></div>
-  </div>
-
   <div id="toast"></div>
   <div id="firstHint" class="first-hint" role="status" hidden><span id="firstHintText"></span><button id="firstHintClose" type="button" data-i18n-aria="firstHint.close">×</button></div>
   <div id="achToast" role="status" aria-live="polite">
@@ -1497,7 +1508,65 @@
     <button id="pauseShare" class="mbtn hidden" data-i18n="pause.share">📤 Invita un amico</button>
     <button id="pauseMissions" class="mbtn" data-i18n="pause.missions">📋 Missioni on/off</button>
     <button id="pauseLadder" class="mbtn hidden" data-i18n="pause.ladder">🏆 Classifica</button>
+    <button id="pauseControlsBtn" class="mbtn" data-pause-page="controls" data-i18n="pause.controls">🎮 Comandi</button>
+    <button id="pauseHowtoBtn" class="mbtn" data-pause-page="howto" data-i18n="pause.howto">📖 Come si gioca</button>
     <button id="quitBtn" class="mbtn" data-i18n="pause.quit">🏁 Termina e salva il punteggio</button>
+    <section id="pauseControls" class="pause-page" aria-labelledby="pauseControlsTitle">
+      <h2 id="pauseControlsTitle" data-i18n="howto.controlsTitle">Comandi</h2>
+      <div class="pause-page-body">
+        <div class="pg-rows pg-kb">
+          <div class="pg-row"><span class="pg-keys" data-i18n-html="howto.kb1"><kbd class="keycap">W</kbd><kbd class="keycap">A</kbd><kbd class="keycap">S</kbd><kbd class="keycap">D</kbd> o <kbd class="keycap">frecce</kbd></span><span class="pg-act" data-i18n="howto.kb1v">muovere / guidare</span></div>
+          <div class="pg-row"><span class="pg-keys" data-i18n-html="howto.kb2"><kbd class="keycap">Mouse</kbd></span><span class="pg-act" data-i18n="howto.kb2v">mirare</span></div>
+          <div class="pg-row"><span class="pg-keys" data-i18n-html="howto.kb3"><kbd class="keycap">Click sinistro</kbd></span><span class="pg-act" data-i18n="howto.kb3v">pugni / sparare (a piedi)</span></div>
+          <div class="pg-row"><span class="pg-keys" data-i18n-html="howto.kbHose"><kbd class="keycap">Click tenuto</kbd></span><span class="pg-act" data-i18n="howto.kbHosev">idrante, a bordo dell'autopompa</span></div>
+          <div class="pg-row"><span class="pg-keys" data-i18n-html="howto.kb4"><kbd class="keycap">E</kbd></span><span class="pg-act" data-i18n="howto.kb4v">salire / scendere dall'auto</span></div>
+          <div class="pg-row"><span class="pg-keys" data-i18n-html="howto.kb5"><kbd class="keycap">Spazio</kbd></span><span class="pg-act" data-i18n="howto.kb5v">clacson / sirena</span></div>
+          <div class="pg-row"><span class="pg-keys" data-i18n-html="howto.kb7"><kbd class="keycap">1</kbd> a <kbd class="keycap">7</kbd></span><span class="pg-act" data-i18n="howto.kb7v">cambiare / comprare arma</span></div>
+          <div class="pg-row"><span class="pg-keys" data-i18n-html="howto.kb8"><kbd class="keycap">Q</kbd> / <kbd class="keycap">Maiusc+Q</kbd> / <kbd class="keycap">rotella</kbd></span><span class="pg-act" data-i18n="howto.kb8v">scorrere le armi che possiedi</span></div>
+          <div class="pg-row"><span class="pg-keys" data-i18n-html="howto.kbVest"><kbd class="keycap">8</kbd></span><span class="pg-act" data-i18n="howto.kbVestv">giubbotto antiproiettile (online)</span></div>
+          <div class="pg-row"><span class="pg-keys" data-i18n-html="howto.kb6"><kbd class="keycap">M</kbd></span><span class="pg-act" data-i18n="howto.kb6v">missioni on / off</span></div>
+          <div class="pg-row"><span class="pg-keys" data-i18n-html="howto.kbMap"><kbd class="keycap">Maiusc+M</kbd></span><span class="pg-act" data-i18n="howto.kbMapv">mappa a schermo intero</span></div>
+          <div class="pg-row"><span class="pg-keys" data-i18n-html="howto.kbScore"><kbd class="keycap">Tab</kbd></span><span class="pg-act" data-i18n="howto.kbScorev">classifica della partita (multigiocatore)</span></div>
+          <div class="pg-row"><span class="pg-keys" data-i18n-html="howto.kbEmote"><kbd class="keycap">T</kbd></span><span class="pg-act" data-i18n="howto.kbEmotev">emoji rapida (multigiocatore)</span></div>
+          <div class="pg-row"><span class="pg-keys" data-i18n-html="howto.kb9"><kbd class="keycap">Esc</kbd></span><span class="pg-act" data-i18n="howto.kb9v">menu pausa: missioni e classifica</span></div>
+        </div>
+        <div class="pg-rows pg-touch">
+          <div class="pg-row"><span class="pg-keys"><span class="pg-tb"><svg class="ico" aria-hidden="true"><use href="#ph-joystick"></use></svg></span><span data-i18n="howto.t1">Stick sinistro</span></span><span class="pg-act" data-i18n="howto.t1v">muovere / guidare</span></div>
+          <div class="pg-row"><span class="pg-keys"><span class="pg-tb"><svg class="ico" aria-hidden="true"><use href="#ph-crosshair-simple"></use></svg></span><span data-i18n="howto.t2">Stick destro</span></span><span class="pg-act" data-i18n="howto.t2v">mirare, spingi a fondo per sparare</span></div>
+          <div class="pg-row"><span class="pg-keys"><span class="pg-tb"><svg class="ico" aria-hidden="true"><use href="#ph-car"></use></svg></span><span data-i18n="howto.t3">Tasto auto</span></span><span class="pg-act" data-i18n="howto.t3v">compare vicino a un'auto libera o alla guida: sali / scendi</span></div>
+          <div class="pg-row"><span class="pg-keys"><span class="pg-tb"><svg class="ico" aria-hidden="true"><use href="#ph-megaphone"></use></svg></span><span data-i18n="howto.t4">Tasto clacson</span></span><span class="pg-act" data-i18n="howto.t4v">clacson alla guida (sirena sui mezzi di emergenza)</span></div>
+          <div class="pg-row"><span class="pg-keys"><span class="pg-tb"><svg class="ico" aria-hidden="true"><use href="#ph-sword"></use></svg></span><span data-i18n="howto.t5">Tasto armi</span></span><span class="pg-act" data-i18n="howto.t5v">selettore armi</span></div>
+          <div class="pg-row"><span class="pg-keys"><span class="pg-tb"><svg class="ico" aria-hidden="true"><use href="#ph-pause"></use></svg></span><span data-i18n="howto.t6">Tasto pausa</span></span><span class="pg-act" data-i18n="howto.t6v">menu pausa: missioni e classifica</span></div>
+          <div class="pg-row"><span class="pg-keys"><span class="pg-tb"><svg class="ico" aria-hidden="true"><use href="#ph-chat-circle-dots"></use></svg></span><span data-i18n="howto.t7">Tasto emoji</span></span><span class="pg-act" data-i18n="howto.t7v">emoji (multigiocatore)</span></div>
+        </div>
+      </div>
+      <button class="mbtn pause-page-back" data-i18n="pause.back">◀ Indietro</button>
+    </section>
+    <section id="pauseHowto" class="pause-page" aria-labelledby="pauseHowtoTitle">
+      <h2 id="pauseHowtoTitle" data-i18n="menu.howto">Come si gioca</h2>
+      <div class="pause-page-body">
+        <p class="pg-lead" data-i18n="howto.goal">Fai soldi in una città aperta: lavora, esplora, e quando serve scappa dalla polizia.</p>
+        <h4 class="pg-group" data-i18n="howto.jobsTitle">Lavori</h4>
+        <div class="pg-cards">
+          <div class="pg-card"><span class="pg-tile"><svg class="ico" aria-hidden="true"><use href="#ph-taxi"></use></svg></span><p data-i18n-html="howto.job1"></p></div>
+          <div class="pg-card"><span class="pg-tile"><svg class="ico" aria-hidden="true"><use href="#ph-pizza"></use></svg></span><p data-i18n-html="howto.job2"></p></div>
+          <div class="pg-card"><span class="pg-tile"><svg class="ico" aria-hidden="true"><use href="#ph-ambulance"></use></svg></span><p data-i18n-html="howto.job3"></p></div>
+          <div class="pg-card"><span class="pg-tile"><svg class="ico" aria-hidden="true"><use href="#ph-police-car"></use></svg></span><p data-i18n-html="howto.job4"></p></div>
+          <div class="pg-card"><span class="pg-tile"><svg class="ico" aria-hidden="true"><use href="#ph-fire-truck"></use></svg></span><p data-i18n-html="howto.job5"></p></div>
+        </div>
+        <h4 class="pg-group" data-i18n="howto.cityTitle">In città</h4>
+        <div class="pg-cards">
+          <div class="pg-card"><span class="pg-tile"><svg class="ico" aria-hidden="true"><use href="#ph-car"></use></svg></span><p data-i18n-html="howto.city1"></p></div>
+          <div class="pg-card"><span class="pg-tile"><svg class="ico" aria-hidden="true"><use href="#ph-crosshair"></use></svg></span><p data-i18n-html="howto.city4"></p></div>
+          <div class="pg-card"><span class="pg-tile"><svg class="ico" aria-hidden="true"><use href="#ph-coins"></use></svg></span><p data-i18n-html="howto.city2"></p></div>
+          <div class="pg-card"><span class="pg-tile"><svg class="ico" aria-hidden="true"><use href="#ph-hospital"></use></svg></span><p data-i18n-html="howto.city3"></p></div>
+          <div class="pg-card"><span class="pg-tile"><svg class="ico" aria-hidden="true"><use href="#ph-shield-warning"></use></svg></span><p data-i18n-html="howto.city5"></p></div>
+          <div class="pg-card"><span class="pg-tile"><svg class="ico" aria-hidden="true"><use href="#ph-star"></use></svg></span><p data-i18n-html="howto.city6"></p></div>
+          <div class="pg-card"><span class="pg-tile"><svg class="ico" aria-hidden="true"><use href="#ph-siren"></use></svg></span><p data-i18n-html="howto.cityBust"></p></div>
+        </div>
+      </div>
+      <button class="mbtn pause-page-back" data-i18n="pause.back">◀ Indietro</button>
+    </section>
   </div>
 
   <div id="gameOver" class="hidden">
@@ -2284,7 +2353,7 @@
         <div class="group">
           <h3 class="group-t" data-i18n="set.audio">Audio</h3>
           <div class="field">
-            <span class="lbl" data-i18n="set.audio">Audio</span>
+            <span class="lbl" data-i18n="set.sound">Suoni del gioco</span>
             <div class="seg" data-input="setAudio">
               <button type="button" data-value="on" aria-pressed="true"><svg class="ico" aria-hidden="true"><use href="#ph-speaker-high"></use></svg><span data-i18n="set.audioOn">Attivo</span></button>
               <button type="button" data-value="off" aria-pressed="false"><svg class="ico" aria-hidden="true"><use href="#ph-speaker-slash"></use></svg><span data-i18n="set.audioOff">Disattivato</span></button>
@@ -2301,6 +2370,9 @@
             <input type="hidden" id="setMusic" value="on">
             <p id="setMusicHint" class="hint" data-i18n="set.musicHint">La cambi anche dal tasto in alto a destra</p>
           </div>
+        </div>
+        <div class="group">
+          <h3 class="group-t" data-i18n="set.privacy">Privacy</h3>
           <div id="setStatsField" class="field">
             <span class="lbl" data-i18n="set.stats">Conteggi anonimi</span>
             <div class="seg" data-input="setStats">
@@ -2481,6 +2553,7 @@
   <script src="js/world/army-hostility.js"></script>
   <script src="js/runs/survival.js"></script>
   <script src="js/gameplay/gameplay-player.js"></script>
+  <script src="js/gameplay/gameplay-player-fall.js"></script>
   <script src="js/gameplay/gameplay-driving.js"></script>
   <script src="js/gameplay/gameplay-peds.js"></script>
   <script src="js/gameplay/gameplay-carjack.js"></script>

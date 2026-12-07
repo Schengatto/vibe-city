@@ -90,6 +90,8 @@ onClick('howtoBack', () => showPanel('settingsPanel'));
 onClick('resumeBtn', togglePause);
 onClick('pauseMissions', () => { togglePause(); queueSimAction(SIM_ACTION.jobs); });
 onClick('pauseLadder', () => { togglePause(); toggleLadder(); });
+for (const pageButton of document.querySelectorAll('[data-pause-page]')) pageButton.onclick = () => showPausePage(pageButton.dataset.pausePage);
+for (const backButton of document.querySelectorAll('.pause-page-back')) backButton.onclick = () => showPausePage('');
 onClick('pauseSave', () => {
   const ok = saveGame();
   const ps = $('#pauseSave');

@@ -91,7 +91,9 @@ const reconcileContext = vm.createContext({
   net: reconcileNet, player: { health: 10, weaponIdx: 0, owned: ownedBefore, car: null, x: 0, y: 0 }, cash: 5, wanted: 0, downT: 0,
   $: () => null, dist: () => 0, updateHealth: () => {}, updateCash: () => {}, updateWeapon: () => {}, updateStars: () => {},
 });
-vm.runInContext(extractTopLevel(netSource, 'netReconcileMe') + '\n;globalThis.reconcile = netReconcileMe;', reconcileContext);
+const reconcileSources = [extractTopLevel(readSource('gameplay/gameplay-player-fall.js'), 'playerIsFallen'),
+  extractTopLevel(netSource, 'netReconcileFall'), extractTopLevel(netSource, 'netReconcileMe')];
+vm.runInContext(reconcileSources.join('\n') + '\n;globalThis.reconcile = netReconcileMe;', reconcileContext);
 const reconcileWithOwn = own => {
   reconcileNet.snap = { me: { hp: 10, cash: 5, x: 0, y: 0, own } };
   reconcileContext.reconcile();
@@ -100,6 +102,19 @@ const reconcileWithOwn = own => {
 ok([1, true, {}].every(own => reconcileWithOwn(own) === ownedBefore), 'non-array me.own neither throws nor replaces player.owned');
 const copiedOwned = reconcileWithOwn([false, true]);
 ok(copiedOwned !== ownedBefore && copiedOwned.join() === 'false,true', 'array me.own is copied into player.owned');
+
+console.log('10) the server fall state reaches the client');
+const fallingPlayer = reconcileContext.player;
+reconcileNet.snap = { me: { hp: 10, cash: 5, x: 40, y: 12, fl: 30, fa: 1.5 } };
+reconcileContext.reconcile();
+ok(fallingPlayer.fallT === 30 && fallingPlayer.fallAngle === 1.5, 'the client mirrors the remaining fall frames and the body angle');
+ok(fallingPlayer.x === 40 && fallingPlayer.y === 12, 'a fall that starts moves the client onto the spot where the server threw it');
+fallingPlayer.x = 41;
+reconcileContext.reconcile();
+ok(fallingPlayer.x === 41, 'a fall already under way does not move the client again');
+reconcileNet.snap = { me: { hp: 10, cash: 5, x: 41, y: 12 } };
+reconcileContext.reconcile();
+ok(fallingPlayer.fallT === 0, 'the client stands up when the server does');
 
 console.log(`\n${fail === 0 ? '✅' : '❌'}  ${pass} ok, ${fail} fail`);
 process.exit(fail === 0 ? 0 : 1);

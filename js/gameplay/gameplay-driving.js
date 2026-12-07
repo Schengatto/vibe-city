@@ -84,6 +84,7 @@ function throwRiderOffBike(c) {
   player.x = c.x + nx * 34 * side; player.y = c.y + ny * 34 * side;
   c.driver = null; c.speed = 0; c.role = 'parked'; c.edge = null; netAbandonCar(c);
   player.car = null; engineGain(0);
+  knockPlayerOffVehicle(player, c);
   player.hurtCd = 0; hurtPlayer(BIKE_FALL_DAMAGE);
   pushEvent(player, 'veh.bikeFall');
 }
