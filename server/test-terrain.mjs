@@ -16,7 +16,12 @@ const DECLARATIONS = [
   ['gameplay', 'DENT_ZONE'], ['gameplay', 'dentLevel'], ['gameplay', 'HEADLAMP_BREAK_LEVEL'], ['gameplay', 'headlampBroken'],
   ['render', 'HEADLAMP_LIT_COLOR'], ['render', 'HEADLAMP_BROKEN_COLOR'], ['render', 'drawCarLights'], ['city', 'solidTile'], ['render', 'clipOutTiles'],
   ['city', 'MIXED'], ['render', 'DISTRICT_PALETTE'], ['render', 'districtOfTile'], ['render', 'districtCourtFill'],
-  ['city', 'walkableTile'], ['render', 'CONTAINER_COLS'], ['render', 'drawDistrictCourtDetail'],
+  ['city', 'walkableTile'], ['render', 'CONTAINER_COLS'], ['render', 'drawDistrictCourtDetail'], ['render', 'drawDistrictFurniture'],
+  ['render', 'POOL_SURROUND'], ['render', 'POOL_WATER_COLOR'], ['render', 'POOL_RIM_COLOR'], ['render', 'poolFits'], ['render', 'drawPool'],
+  ['render', 'PALLET_COLOR'], ['render', 'drawPallet'], ['render', 'HEDGE_COLOR'], ['render', 'HEDGE_LIGHT_COLOR'],
+  ['render', 'PICKET_COLOR'], ['render', 'CHAIN_RAIL_COLOR'], ['render', 'CHAIN_POST_COLOR'], ['render', 'LOT_EDGE_DEPTH'],
+  ['render', 'drawLotEdges'], ['render', 'lotEdgeStart'], ['render', 'fillAcross'], ['render', 'drawHedge'],
+  ['render', 'drawPicketFence'], ['render', 'drawChainFence'],
   ['render', 'drawTile'], ['city', 'AWNING_COLS'], ['render', 'drawSandTile'], ['render', 'drawQuayTile'],
   ['render', 'drawPortCrane'], ['render', 'drawContainerStack'], ['render', 'drawBollard'], ['render', 'drawBeachUmbrella'],
   ['render', 'drawBeachTowel'], ['render', 'drawPortProps'],
@@ -158,16 +163,16 @@ console.log('8) dettagli del cortile per distretto');
     const fills = new Set();
     for (let x = 0; x < MAP_SIZE; x++) for (let h = 0; h <= 40; h++) {
       recorder.calls.length = 0;
-      renderer.drawDistrictCourtDetail(0, 0, x, 3, h);
+      renderer.drawDistrictCourtDetail(0, 0, x, 5, h, district);
       for (const [name, args] of recorder.calls) if (name === 'set:fillStyle') fills.add(args[0]);
     }
     return { fills, renderer, recorder };
   };
   const residential = fillsFor(1), industrial = fillsFor(2), mixed = fillsFor(0);
-  ok(residential.fills.has('#3f6b35'), 'RESIDENTIAL: siepe lungo il marciapiede');
+  ok(residential.fills.has('#4fb3d9'), 'RESIDENTIAL: piscina nel cortile interno');
   ok(industrial.renderer.CONTAINER_COLS.some(color => industrial.fills.has(color)) && industrial.fills.has('rgba(10,10,12,.35)'),
     'INDUSTRIAL: container e macchia d\'olio');
-  ok(!industrial.fills.has('#3f6b35') && !residential.renderer.CONTAINER_COLS.some(color => residential.fills.has(color)), 'i dettagli non si mescolano fra distretti');
+  ok(!industrial.fills.has('#4fb3d9') &&!residential.renderer.CONTAINER_COLS.some(color => residential.fills.has(color)), 'i dettagli non si mescolano fra distretti');
   ok(mixed.fills.size === 0, 'MIXED: nessun disegno');
   const chinatown = fillsFor(3);
   ok(chinatown.fills.has('#d8342a') && chinatown.fills.has('#e8c04a'), 'CHINATOWN: lanterne rosse con cappuccio dorato');

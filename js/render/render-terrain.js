@@ -28,8 +28,8 @@ function grassColor(tileX, tileY, [grassDark, grassLight] = DISTRICT_PALETTE[MIX
   const channel = i => Math.round(grassDark[i] + (grassLight[i] - grassDark[i]) * lushness);
   return `rgb(${channel(0)},${channel(1)},${channel(2)})`;
 }
-function drawGrass(px, py, x, y) {
-  const half = T / 2, districtGrass = DISTRICT_PALETTE[districtOfTile(x, y)].grass;
+function drawGrass(px, py, x, y, district = districtOfTile(x, y)) {
+  const half = T / 2, districtGrass = DISTRICT_PALETTE[district].grass;
   for (let quarter = 0; quarter < 4; quarter++) {
     const qx = quarter & 1, qy = quarter >> 1;
     ctx.fillStyle = grassColor(x + qx / 2, y + qy / 2, districtGrass);

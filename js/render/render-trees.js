@@ -2,10 +2,13 @@ function treeInPlanter(x, y) {
   const bx = Math.floor(x / PERIOD), by = Math.floor(y / PERIOD), cat = blockCat(bx, by);
   return x < CITY_W && (cat === PLAZA_CAT || (cat === BUILD_CAT && blockKind(bx, by) === OFF_KIND));
 }
-function drawPlanter(px, py, x, y) {
-  const inPlaza = blockCat(Math.floor(x / PERIOD), Math.floor(y / PERIOD)) === PLAZA_CAT;
-  ctx.fillStyle = inPlaza ? DISTRICT_PALETTE[districtOfTile(x, y)].sidewalk : districtCourtFill('#7e838c', x, y); ctx.fillRect(px, py, T, T);
-  drawPavingSlabs(px, py, x, y);
+function drawPlanter(px, py, x, y, district = districtOfTile(x, y)) {
+  const cat = blockCat(Math.floor(x / PERIOD), Math.floor(y / PERIOD));
+  if (cat === PARK_CAT) drawGrass(px, py, x, y, district);
+  else {
+    ctx.fillStyle = cat === PLAZA_CAT ? DISTRICT_PALETTE[district].sidewalk : districtCourtFill('#7e838c', district); ctx.fillRect(px, py, T, T);
+    drawPavingSlabs(px, py, x, y);
+  }
   ctx.fillStyle = 'rgba(0,0,0,.25)'; ctx.fillRect(px + 6, py + 6, T - 8, T - 8);
   ctx.fillStyle = '#868b93'; ctx.fillRect(px + 4, py + 4, T - 8, T - 8);
   ctx.fillStyle = '#aeb3ba'; ctx.fillRect(px + 4, py + 4, T - 8, 2); ctx.fillRect(px + 4, py + 4, 2, T - 8);
@@ -60,13 +63,14 @@ function drawConifer(cx, cy, radius, rand) {
   fillPolygon(star(0.4, radius * 0.16), CONIFER_PALETTE[2]);
 }
 function drawTreeOnTile(x, y) {
-  const rand = tileRandom(hash2(x * 7 + 1, y * 13 + 4));
+  const rand = tileRandom(hash2(x * 7 + 1, y * 13 + 4)), district = districtOfTile(x, y);
   const px = Math.floor(x * T - camX), py = Math.floor(y * T - camY);
-  if (treeInPlanter(x, y)) { drawBroadleaf(px + T / 2, py + T / 2, 12, BROADLEAF_PALETTES[1], rand); return; }
+  if (district === DOWNTOWN || treeInPlanter(x, y)) { drawBroadleaf(px + T / 2, py + T / 2, 12, BROADLEAF_PALETTES[1], rand); return; }
   const cx = px + T / 2 + (rand() - 0.5) * 6, cy = py + T / 2 + (rand() - 0.5) * 6;
   const species = rand();
-  if (species < 0.2) drawConifer(cx, cy, 10 + rand() * 3, rand);
-  else if (species < 0.28) drawBroadleaf(cx, cy, 9 + rand() * 3, BLOSSOM_PALETTES[Math.floor(rand() * BLOSSOM_PALETTES.length)], rand);
+  if (district === CHINATOWN) drawBroadleaf(cx, cy, 10 + rand() * 3, BLOSSOM_PALETTES[0], rand);
+  else if (species < 0.2 && district !== RESIDENTIAL) drawConifer(cx, cy, 10 + rand() * 3, rand);
+  else if (species < (district === RESIDENTIAL ? 0.35 : 0.28)) drawBroadleaf(cx, cy, 9 + rand() * 3, BLOSSOM_PALETTES[Math.floor(rand() * BLOSSOM_PALETTES.length)], rand);
   else drawBroadleaf(cx, cy, 11 + rand() * 5, BROADLEAF_PALETTES[Math.floor(rand() * BROADLEAF_PALETTES.length)], rand);
 }
 function drawTrees(x0, y0, x1, y1) {

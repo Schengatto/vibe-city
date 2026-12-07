@@ -97,6 +97,7 @@ function createNightWorld(rows, buildingList = []) {
     let vw = 800, vh = 600, camX = 0, camY = 0, frame = 0;
     let matchElapsedFrames = 0, dayNightOn = true;
     const TUNING = { forceNight: false };
+    const CHINATOWN = 3, DISTRICT_PALETTE = { 0: { lamp: '#ffbe6e' }, 3: { lamp: '#ff6a3a' } }, districtOfTile = () => 0, chinaLanternPoints = () => [];
   `, world);
   vm.runInContext(HEADLAMP_DENT_HELPERS, world);
   for (const file of ['net/net-day-clock.js', 'world/daynight.js', 'world/daynight-sources.js', 'world/daynight-headlights.js']) vm.runInContext(readSource(file), world);

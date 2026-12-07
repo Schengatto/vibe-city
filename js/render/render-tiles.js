@@ -17,10 +17,13 @@ function drawTile(t, px, py, x, y) {
       ctx.fillStyle = 'rgba(255,255,255,.10)'; ctx.fillRect(px + 7, py + wy - 3, 3, 2);
     }
   } else if (t === GRASS) {
-    drawGrass(px, py, x, y);
+    const district = districtOfTile(x, y);
+    drawGrass(px, py, x, y, district);
+    drawDistrictFurniture(GRASS, px, py, x, y, district);
   } else if (t === TREE) {
-    if (treeInPlanter(x, y)) drawPlanter(px, py, x, y);
-    else drawGrass(px, py, x, y);
+    const district = districtOfTile(x, y);
+    if (district === DOWNTOWN || treeInPlanter(x, y)) drawPlanter(px, py, x, y, district);
+    else drawGrass(px, py, x, y, district);
   } else if (t === WATER) {
     drawWaterTile(px, py, x, y);
   } else if (t === SAND) {
@@ -29,19 +32,19 @@ function drawTile(t, px, py, x, y) {
     drawQuayTile(px, py, x, y);
   } else if (t === COURT) {
     const k = blockKind(Math.floor(x / PERIOD), Math.floor(y / PERIOD));
-    const h = hash2(x + 9, y + 27);
+    const h = hash2(x + 9, y + 27), district = districtOfTile(x, y);
     if (k === RES_KIND) {
-      drawGrass(px, py, x, y);
+      drawGrass(px, py, x, y, district);
       if (h % 6 === 0) drawBroadleaf(px + 10 + (h & 7), py + 12 + ((h >> 3) & 7), 6, BROADLEAF_PALETTES[2], tileRandom(h));
     } else if (k === OFF_KIND) {
-      ctx.fillStyle = districtCourtFill('#7e838c', x, y); ctx.fillRect(px, py, T, T);
+      ctx.fillStyle = districtCourtFill('#7e838c', district); ctx.fillRect(px, py, T, T);
       ctx.strokeStyle = 'rgba(0,0,0,.10)'; ctx.lineWidth = 1; ctx.strokeRect(px + 0.5, py + 0.5, T - 1, T - 1);
       if (h % 11 === 0) { ctx.fillStyle = 'rgba(255,255,255,.10)'; ctx.fillRect(px + 5, py + 5, 8, 3); }
     } else if (k === CHINA_KIND) {
-      ctx.fillStyle = districtCourtFill('#8a6a5c', x, y); ctx.fillRect(px, py, T, T);
+      ctx.fillStyle = districtCourtFill('#8a6a5c', district); ctx.fillRect(px, py, T, T);
       ctx.strokeStyle = 'rgba(0,0,0,.12)'; ctx.lineWidth = 1; ctx.strokeRect(px + 0.5, py + 0.5, T - 1, T - 1);
     } else {
-      ctx.fillStyle = districtCourtFill('#4d5058', x, y); ctx.fillRect(px, py, T, T);
+      ctx.fillStyle = districtCourtFill('#4d5058', district); ctx.fillRect(px, py, T, T);
       ctx.fillStyle = 'rgba(0,0,0,.22)'; ctx.fillRect(px + (h & 15), py + ((h >> 4) & 15), 5, 3);
       if (h % 9 === 0) {
         ctx.fillStyle = '#7a5c3a'; ctx.fillRect(px + 6, py + 8, 12, 9);
@@ -49,7 +52,7 @@ function drawTile(t, px, py, x, y) {
         ctx.fillStyle = 'rgba(255,255,255,.08)'; ctx.fillRect(px + 6, py + 8, 12, 2);
       }
     }
-    drawDistrictCourtDetail(px, py, x, y, h);
+    drawDistrictFurniture(COURT, px, py, x, y, district, h);
   } else {
     if (lmGrid[gi(x, y)] !== 255) return;
     if (bldgIdx[gi(x, y)] !== 65535) return;
@@ -61,34 +64,6 @@ function drawTile(t, px, py, x, y) {
   }
 }
 
-function districtCourtFill(blockKindFill, x, y) {
-  const district = districtOfTile(x, y);
+function districtCourtFill(blockKindFill, district) {
   return district === MIXED ? blockKindFill : DISTRICT_PALETTE[district].court;
-}
-const CONTAINER_COLS =['#b5452f', '#2f6fa8', '#3f8a4a', '#c99a2e', '#7a4a8a'];
-function drawDistrictCourtDetail(px, py, x, y, h) {
-  const district = districtAt(Math.floor(x / PERIOD), Math.floor(y / PERIOD));
-  if (district === RESIDENTIAL) {
-    if (h % 3 !== 0) return;
-    ctx.fillStyle = '#3f6b35';
-    for (const [dx, dy] of WATER_SIDES) if (walkableTile(tileAt(x + dx, y + dy))) edgeBand(px, py, dx, dy, 5);
-    return;
-  }
-  if (district === CHINATOWN) {
-    if (h % 5 !== 0) return;
-    const lanternX = px + 8 + (h & 15), lanternY = py + 10 + ((h >> 4) & 11);
-    ctx.fillStyle = '#d8342a'; ctx.beginPath(); ctx.arc(lanternX, lanternY, 4, 0, TAU); ctx.fill();
-    ctx.fillStyle = '#e8c04a'; ctx.fillRect(lanternX - 2, lanternY - 5, 4, 2);
-    return;
-  }
-  if (district !== INDUSTRIAL && district !== PORT) return;
-  if (h % 7 === 3) {
-    ctx.fillStyle = 'rgba(10,10,12,.35)'; ctx.beginPath();
-    ctx.ellipse(px + 8 + (h & 15), py + 10 + ((h >> 4) & 11), 6, 4, 0, 0, TAU); ctx.fill();
-  }
-  if (h % 13 !== 0) return;
-  ctx.fillStyle = CONTAINER_COLS[h % 5]; ctx.fillRect(px + 4, py + 10, 24, 12);
-  ctx.fillStyle = 'rgba(0,0,0,.28)';
-  for (let rib = 8; rib < 28; rib += 4) ctx.fillRect(px + rib, py + 10, 1, 12);
-  ctx.fillStyle = 'rgba(255,255,255,.16)'; ctx.fillRect(px + 4, py + 10, 24, 2);
 }

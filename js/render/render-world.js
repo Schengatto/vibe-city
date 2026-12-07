@@ -66,6 +66,7 @@ function drawWorldStatic() {
   }
   drawMarkings();
   drawCrosswalks();
+  drawStreetFurniture();
   ctx.restore();
   ctx.save();
   clipOutTiles((x, y) => tileAt(x, y) === BUILDING);
