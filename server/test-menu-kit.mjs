@@ -149,8 +149,8 @@ console.log('matchSummaryParts');
 
 console.log('index.html guards');
 {
-  const fontsUrl = 'https://fonts.googleapis.com/css2?family=Bungee&family=Rubik:wght@400;500&family=JetBrains+Mono:wght@500&display=swap';
-  ok(html.includes('<link href="' + fontsUrl + '" rel="stylesheet">'), 'fonts link is Bungee, Rubik and JetBrains Mono');
+  const fontsUrl = 'https://fonts.googleapis.com/css2?family=Bungee&family=Mr+Dafoe&family=Rubik:wght@400;500&family=JetBrains+Mono:wght@500&display=swap';
+  ok(html.includes('<link href="' + fontsUrl + '" rel="stylesheet">'), 'fonts link is Bungee, Mr Dafoe, Rubik and JetBrains Mono');
   ok(!html.includes('unpkg.com'), 'no unpkg.com');
   const regularIcons = ['arrow-left', 'caret-right', 'check', 'moon-stars', 'sun', 'key', 'globe-hemisphere-west', 'users-three', 'trophy', 'traffic-signal', 'timer', 'taxi', 'siren', 'shield-chevron', 'question', 'police-car', 'plus', 'pizza', 'lock-simple', 'infinity', 'gear-six', 'fire-truck', 'download-simple', 'door-open', 'clock-counter-clockwise', 'car-profile', 'ambulance', 'medal', 'flag-checkered'];
   const missingIcons = [...regularIcons.map(name => 'ph-' + name), 'ph-medal-fill', 'ph-play-fill'].filter(id => !html.includes('id="' + id + '"'));
