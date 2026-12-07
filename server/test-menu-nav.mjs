@@ -62,6 +62,16 @@ console.log('panel shown selects its first item, not the back arrow');
   nav.mutate();
   ok(nav.document.activeElement === nav.document.byId.other, 'switching panel selects the new first item');
   ok(!nav.play.classList.contains('is-selected'), 'previous selection loses is-selected');
+  ok(nav.api.openMenuContainer() === nav.otherScreen, 'a menu screen inside a closed sheet is never the open container');
+}
+
+console.log('panel shown selects its primary item first');
+{
+  const nav = loadNav();
+  nav.screen.classList.add('hidden');
+  nav.homeScreen.classList.remove('hidden');
+  nav.mutate();
+  ok(nav.document.activeElement === nav.homePlay && nav.homePlay.classList.contains('is-selected'), 'the primary item wins over earlier items');
 }
 
 console.log('panel shown keeps focus already placed inside it');

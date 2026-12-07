@@ -60,8 +60,12 @@ export const buildMenus = dom => {
   const settings = makeElement('button', { id: 'settings' });
   const screen = makeElement('div', { id: 'spPanel', classes: ['menu-screen'] }).append(back, play, hiddenLoad, disabled, card, segment, nameInput, settings);
   const otherScreen = makeElement('div', { id: 'otherPanel', classes: ['menu-screen', 'hidden'] }).append(makeElement('button', { id: 'other' }));
-  start.append(screen, otherScreen);
+  const closedSheetScreen = makeElement('div', { classes: ['menu-screen'] }).append(makeElement('button', { id: 'sheetSave' }));
+  const closedSheet = makeElement('div', { id: 'sheet', classes: ['hidden'] }).append(closedSheetScreen);
+  const homePlay = makeElement('button', { id: 'homePlay', classes: ['big', 'primary'] });
+  const homeScreen = makeElement('div', { id: 'homePanel', classes: ['menu-screen', 'hidden'] }).append(makeElement('button', { id: 'rename' }), homePlay);
+  start.append(screen, closedSheet, otherScreen, homeScreen);
   const resume = makeElement('button', { id: 'resumeBtn' });
   const pause = makeElement('div', { id: 'pause', classes: ['hidden'] }).append(resume, makeElement('button', { id: 'quitBtn' }));
-  return { start, screen, otherScreen, back, play, card, segment, segmentButtons, nameInput, settings, pause, resume };
+  return { start, screen, otherScreen, homeScreen, homePlay, back, play, card, segment, segmentButtons, nameInput, settings, pause, resume };
 };

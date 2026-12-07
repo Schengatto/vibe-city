@@ -42,7 +42,7 @@ function openMenuContainer() {
   if (pauseOverlay && !pauseOverlay.classList.contains('hidden')) return pauseOverlay;
   const startScreen = document.getElementById('start');
   if (!startScreen || startScreen.style.display === 'none') return null;
-  return [...startScreen.querySelectorAll('.menu-screen')].find(screen => !screen.classList.contains('hidden')) || null;
+  return [...startScreen.querySelectorAll('.menu-screen')].find(screen => screen.getClientRects().length > 0) || null;
 }
 
 function markSelectedMenuItem(item) {
@@ -117,7 +117,8 @@ function selectFirstMenuItem() {
   if (!container) { releaseClosedMenuFocus(); return; }
   if (container.contains(document.activeElement)) return;
   const stops = menuStops(container);
-  const firstItem = stops.find(item => !item.classList.contains('back-arrow')) || stops[0];
+  const firstItem = stops.find(item => item.classList.contains('primary'))
+    || stops.find(item => !item.classList.contains('back-arrow')) || stops[0];
   if (firstItem) firstItem.focus({ preventScroll: true });
 }
 
