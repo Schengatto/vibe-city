@@ -52,6 +52,7 @@ function seedableDistrictCells() {
 }
 function addDistrictSeed(cells, id, bx, by) {
   const free = cells.filter(cell => !districtSeeds.some(seed => seed.bx === cell.bx && seed.by === cell.by));
+  if (!free.length) return null;
   const keepsApart = cell => !districtSeeds.some(seed => districtsClash(seed.id, id) && dhypot(cell.bx - seed.bx, cell.by - seed.by) < 2);
   const spaced = free.filter(keepsApart);
   const distance = cell => dhypot(cell.bx - bx, cell.by - by);
@@ -60,6 +61,7 @@ function addDistrictSeed(cells, id, bx, by) {
   return chosen;
 }
 function placeDowntownSeed(cells) {
+  if (!cells.length) return null;
   const centreX = MAP_W / 2 / PERIOD - 0.5, centreY = MAP_H / 2 / PERIOD - 0.5;
   const distance = cell => dhypot(cell.bx - centreX, cell.by - centreY);
   const core = cells.reduce((best, cell) => distance(cell) < distance(best) ? cell : best);
@@ -114,7 +116,7 @@ function pickDistricts() {
   const downtown = placeDowntownSeed(cells);
   placeIndustrialSeeds(cells, industrialSide);
   placeResidentialSeeds(cells, industrialSide);
-  if (cityHasChinatown()) placeChinatownSeed(cells, downtown, industrialSide);
-  placeMidtownSeeds(cells, downtown);
+  if (downtown && cityHasChinatown()) placeChinatownSeed(cells, downtown, industrialSide);
+  if (downtown) placeMidtownSeeds(cells, downtown);
   assignDistrictCells();
 }

@@ -148,4 +148,10 @@ ok(chinaBuildingStats.length > 0 && chinaBuildingStats.every(s => s.buildings > 
   `chinatown buildings are pagoda or chinashop (${chinaBuildingStats.length} codes, ${chinaBuildingStats.reduce((sum, s) => sum + s.buildings, 0)} buildings)`);
 ok(gateWrong.length === 0, 'paifang: present exactly with a chinatown, on the road, pillars on passable sidewalk, junction in chinatown' + (gateWrong.length ? ': ' + gateWrong.slice(0, 4).join('; ') : ''));
 
+console.log('4) district seeds without a free cell');
+const { run: seedRun } = Object.values(loaded)[0];
+const emptySeed = seedRun('(() => { const before = districtSeeds.length; const seed = addDistrictSeed([], MIXED, 0, 0); return { seed, added: districtSeeds.length - before }; })()');
+ok(emptySeed.seed === null && emptySeed.added === 0, 'a district seed with no free cell is skipped');
+ok(seedRun('placeDowntownSeed([])') === null, 'downtown seed with no seedable cell is skipped');
+
 finish();
