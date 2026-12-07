@@ -106,6 +106,7 @@ function updateCar(c) {
   if (yg !== Infinity) cap = Math.min(cap, yg);
   if (trainBlocking(c)) cap = 0;
   if (c.pushT > 0) { c.pushT--; cap = Math.min(cap, 1.0); }
+  if (c.derailT > 0) cap = 0;
   c.speed += clamp(cap - c.speed, -TRAFFIC_BRAKE, c.accel * 1.4);
   if (c.speed < 0) c.speed = 0;
   if (gap < T * 1.6 && c.speed < 0.7 && sg === Infinity) {
@@ -122,6 +123,8 @@ function updateCar(c) {
   runOver(c, false);
 }
 function applyRailKnockback(c) {
+  if (c.derailT > 0) { slideDerailedCar(c); return; }
+  if (c.koa) { c.koa = Math.abs(c.koa) < 0.01 ? 0 : c.koa * 0.9; c.angle += c.koa; }
   if (!(c.kvx || c.kvy || c.kox || c.koy)) return;
   c.kox = (c.kox + c.kvx) * 0.9; c.koy = (c.koy + c.kvy) * 0.9;
   c.kvx *= 0.85; c.kvy *= 0.85;
