@@ -81,6 +81,7 @@ function createNightWorld(rows, buildingList = []) {
     Math,
     Set,
     Int32Array,
+    performance: { now: () => 0 },
   };
   const world = vm.createContext(sandbox);
   vm.runInContext(`
@@ -96,9 +97,10 @@ function createNightWorld(rows, buildingList = []) {
     let vw = 800, vh = 600, camX = 0, camY = 0, frame = 0;
     let matchElapsedFrames = 0, dayNightOn = true;
     const TUNING = { forceNight: false };
+    const CHINATOWN = 3, DISTRICT_PALETTE = { 0: { lamp: '#ffbe6e' }, 3: { lamp: '#ff6a3a' } }, districtOfTile = () => 0, chinaLanternPoints = () => [];
   `, world);
   vm.runInContext(HEADLAMP_DENT_HELPERS, world);
-  for (const file of ['world/daynight.js', 'world/daynight-sources.js', 'world/daynight-headlights.js']) vm.runInContext(readSource(file), world);
+  for (const file of ['net/net-day-clock.js', 'world/daynight.js', 'world/daynight-sources.js', 'world/daynight-headlights.js']) vm.runInContext(readSource(file), world);
   return {
     world,
     canvases,
@@ -339,9 +341,8 @@ const beamOrigins = recording => {
   const hostIntentStore = hostGoBody.match(/store\.set\('hostIntent', \{[^}]*\}/);
   ok(hostGoBody.slice(0, hostGoBody.indexOf('store.set(')).includes("$('#hostDayNight')") && hostIntentStore && /\bdayNight\b/.test(hostIntentStore[0]), 'hostGo stores the day/night pick in hostIntent');
   ok(ui.includes('dayNight: _hostIntent.dayNight !== false'), 'the host intent passes dayNight to netStartHost');
-  const openBody = ui.slice(ui.indexOf("onClick('settingsBtn'"), ui.indexOf("onClick('settingsSave'"));
-  const saveBody = ui.slice(ui.indexOf("onClick('settingsSave'"), ui.indexOf("onClick('settingsBack'"));
-  ok(!openBody.includes('dayNight') && !saveBody.includes('dayNight'), 'settings no longer touch dayNight');
+  const settingsBody = ui.slice(ui.indexOf('const SETTINGS_APPLIERS'), ui.indexOf("onClick('settingsBack'"));
+  ok(settingsBody.length > 0 && !settingsBody.includes('dayNight'), 'settings no longer touch dayNight');
 
   const netSource = readNetSource();
   const joinedStart = netSource.indexOf('function netOnJoined(');

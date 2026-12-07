@@ -7,9 +7,12 @@ function drawNetPlayer(g) {
   if (g.car) { drawCar(g.car); netTag(g, g.car.x - camX, g.car.y - camY - g.car.h / 2 - 6); return; }
   const x = g.x - camX, y = g.y - camY;
   if (x < -60 || y < -60 || x > vw + 60 || y > vh + 60) return;
-  drawShadow(x, y + 6, 8, 3);
-  drawPerson(x, y, g.aim, g.walk, { shirt: g.shirt, skin: g.skin, hair: g.hair,
-                                    gun: g.gun, punch: g.punchT > 0 ? g.punchT / 10 : 0 });
+  const outfit = { shirt: g.shirt, skin: g.skin, hair: g.hair };
+  if (g.fallAngle != null) drawFallenPerson(x, y, g.fallAngle, outfit);
+  else {
+    drawShadow(x, y + 6, 8, 3);
+    drawPerson(x, y, g.aim, g.walk, { ...outfit, gun: g.gun, punch: g.punchT > 0 ? g.punchT / 10 : 0 });
+  }
   if (g.spawnProt) drawSpawnShield(x, y);
   netTag(g, x, y);
 }

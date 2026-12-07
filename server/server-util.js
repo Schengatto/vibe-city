@@ -21,8 +21,12 @@ function acceptEmote(player, index, nowMs) {
   player.lastEmoteAt = nowMs;
   return true;
 }
-function pongFor(ping) {
-  return Number.isFinite(ping.c) ? { t: 'pong', c: ping.c } : { t: 'pong' };
+function roomElapsedFrames(room) {
+  return Math.max(0, Math.round((now() - room.startAt) * 60 / 1000));
+}
+function pongFor(ping, room) {
+  const pong = Number.isFinite(ping.c) ? { t: 'pong', c: ping.c } : { t: 'pong' };
+  return room ? { ...pong, e: roomElapsedFrames(room) } : pong;
 }
 
-module.exports = { clamp, now, log, broadcast, sendRaw, acceptEmote, pongFor };
+module.exports = { clamp, now, log, broadcast, sendRaw, acceptEmote, roomElapsedFrames, pongFor };

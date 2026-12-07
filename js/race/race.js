@@ -9,7 +9,6 @@ const RACE_MEDAL_ORDER = ['gold', 'silver', 'bronze'];
 let raceState = null;
 
 const isRaceRun = () => !!runConfig && runConfig.mode === 'race';
-const raceId = (code, index) => 'race:' + code + ':' + index;
 const raceFramesToMs = frames => Math.round(frames * 1000 / RACE_FPS);
 const raceFrames = () => matchElapsedFrames - raceState.goFrame;
 const formatRaceSeconds = ms => (ms / 1000).toFixed(2);

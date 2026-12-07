@@ -13,7 +13,7 @@ function netWorldBulletsFrom(bul, myId) {
   return worldBullets;
 }
 function netPredictFire() {
-  if (!net.authoritative || downT > 0 || peaceMode()) return;
+  if (!net.authoritative || downT > 0 || playerIsFallen(player) || peaceMode()) return;
   const w = WEAPONS[player.weaponIdx];
   if (!w || !riderCanShoot(player.car, w) || w.rocket || w.grenade || player.shootCd > 0) return;
   if (!(w.auto ? mDownL : mClicked)) return;
@@ -53,6 +53,7 @@ function netInterpWorld() {
   stats.interpDelay = netInterpDelayStep(stats.interpDelay, netInterpDelayTarget(stats.snapshotWindow));
   const renderT = performance.now() - stats.interpDelay;
   for (const c of net.wcars.values()) interpSample(c, renderT);
+  if (net.authoritative) netLeadNearbyTraffic(net.wcars.values(), netTrafficLeadFrames(stats), player);
   for (const p of net.wpeds.values()) interpSample(p, renderT);
   for (const g of net.players.values()) {
     if (g.punchT > 0) g.punchT--;
@@ -106,11 +107,18 @@ function netReconcileMe() {
     if (downT > 0 && bm) bm.classList.add('hidden');
     downT = 0;
   }
+  netReconcileFall(me);
   const tx = me.car ? me.car.x : me.x, ty = me.car ? me.car.y : me.y;
   if (dist(player.x, player.y, tx, ty) > 300) {
     player.x = tx; player.y = ty;
     if (player.car) { player.car.x = tx; player.car.y = ty; }
   }
+}
+
+function netReconcileFall(me) {
+  const fallT = me.fl | 0;
+  if (fallT > 0 && !playerIsFallen(player)) { player.x = me.x; player.y = me.y; }
+  player.fallT = fallT; player.fallAngle = me.fa || 0;
 }
 
 function netSendInput() {

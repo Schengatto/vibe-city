@@ -252,7 +252,7 @@ const resultScreenSetup = `
   document = { createElement: makeElement };
   makeIcon = (name, className) => ({ textContent: '', icon: name, iconClass: className || '' });
   const resultIds = ['#runResultPanel', '#runResultTitle', '#runResultScore', '#runResultUnit', '#runResultMedal', '#runResultTrack', '#runResultBest', '#runResultTarget', '#runResultSub', '#runResultRows',
-    '#runResultStats', '#runResultMutators', '#runResultMutatorChips', '#runResultNote', '#runRetry', '#runShare', '#runMenu', '#shiftHud'];
+    '#runResultStats', '#runResultMutators', '#runResultMutatorChips', '#runResultNote', '#runRetry', '#runShare', '#runBoard', '#runMenu', '#shiftHud'];
   for (const id of resultIds) elements[id] = makeElement();
   for (const id of ['#runResultPanel', '#runResultUnit', '#runResultTrack', '#runResultBest', '#runResultTarget', '#runResultSub', '#runResultRows', '#runResultMutators', '#runResultNote', '#runShare']) elements[id].classList.add('hidden');
   const isHidden = id => elements[id].classList.contains('hidden');

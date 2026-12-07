@@ -8,6 +8,7 @@ const near = (actual, expected, tolerance = 1e-6) => Math.abs(actual - expected)
 const NAMES = [
   'NET_SIM_FRAME_MS', 'NET_TRAFFIC_LEAD_MAX_MS', 'NET_TRAFFIC_LEAD_EASE', 'NET_TRAFFIC_STILL_SPEED',
   'netTrafficLeadFrames', 'netTrafficCollider', 'netSolidCars',
+  'NET_TRAFFIC_DRAW_LEAD_NEAR', 'NET_TRAFFIC_DRAW_LEAD_FAR', 'netTrafficDrawLeadWeight', 'netLeadNearbyTraffic',
 ];
 const netSource = readNetSource();
 const context = vm.createContext({});
@@ -48,17 +49,34 @@ let maxStep = 0, previous = after;
 for (let i = 0; i < 60; i++) { const x = api.netTrafficCollider(steady, 12).x; maxStep = Math.max(maxStep, x - previous); previous = x; }
 ok(near(previous, 72, 1e-3) && maxStep <= jump * api.NET_TRAFFIC_LEAD_EASE + 1e-3,'it eases into the new lead without overshoot');
 
-console.log('4) netSolidCars hands collision the extrapolated traffic');
+console.log('4) traffic near the local player is drawn where it collides');
+const leadFrames = api.netTrafficLeadFrames({ rtt: 60, interpDelay: 70 });
+const expectedLead = 3 * (70 + 30) / api.NET_SIM_FRAME_MS;
+const drawAfterSettling = (interpolatedX, viewer) => {
+  const car = makeCar(interpolatedX, 300, 0, 3);
+  for (let i = 0; i < 60; i++) { car.x = interpolatedX; car.y = 300; api.netLeadNearbyTraffic([car], leadFrames, viewer); }
+  return car;
+};
+const nearCar = drawAfterSettling(300, { x: 300 - 60, y: 300 });
+ok(near(nearCar.x, nearCar.collider.x, 1e-9) && near(nearCar.y, nearCar.collider.y, 1e-9), 'a car next to the player is drawn exactly at its collider');
+ok(near(nearCar.x, 300 + expectedLead, 1e-3), `that is ${expectedLead.toFixed(1)} px ahead of its interpolated position`);
+const farCar = drawAfterSettling(300, { x: 300 - api.NET_TRAFFIC_DRAW_LEAD_FAR - 10, y: 300 });
+ok(farCar.x === 300 && near(farCar.collider.x, 300 + expectedLead, 1e-3), 'a far car keeps its interpolated position, its collider still leads');
+const midDistance = (api.NET_TRAFFIC_DRAW_LEAD_NEAR + api.NET_TRAFFIC_DRAW_LEAD_FAR) / 2;
+const midCar = drawAfterSettling(300, { x: 300 - midDistance, y: 300 });
+ok(near(midCar.x, 300 + expectedLead / 2, 0.5), `half way out the drawn lead fades to half (${(midCar.x - 300).toFixed(1)} px)`);
+
+console.log('5) netSolidCars hands collision the collider of this frame');
 const traffic = makeCar(300, 300, 0, 3);
 api.setNet({
   players: new Map(), looseCars: new Map(), remoteCops: new Map(), authoritative: true,
-  wcars: new Map([[1, traffic]]), stats: { rtt: 60, interpDelay: 70 },
+  wcars: new Map([[1, traffic], [2, makeCar(900, 300, 0, 3)]]), stats: { rtt: 60, interpDelay: 70 },
 });
-let solid;
-for (let i = 0; i < 60; i++) solid = api.netSolidCars([]);
-const expectedLead = 3 * (70 + 30) / api.NET_SIM_FRAME_MS;
-ok(solid.length === 1 && solid[0] === traffic.collider, 'traffic enters collision through its collider');
-ok(near(solid[0].x, 300 + expectedLead, 1e-3), `collider sits ${expectedLead.toFixed(1)} px ahead of the drawn car`);
+api.netLeadNearbyTraffic([traffic], leadFrames, { x: 240, y: 300 });
+const colliderX = traffic.collider.x;
+const solid = api.netSolidCars([]);
+ok(solid.length === 1 && solid[0] === traffic.collider, 'traffic enters collision through its collider, cars without one are skipped');
+ok(solid[0].x === colliderX, 'collecting solids does not push the lead a second time');
 
 console.log(`\n${pass} ok, ${fail} failed`);
 process.exit(fail ? 1 : 0);

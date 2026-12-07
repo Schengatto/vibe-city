@@ -16,6 +16,7 @@ function ejectRivalDriver(car, thief) {
   const victim = rivalDriverOf(car, thief);
   if (!victim) return;
   stepOutBesideCar(victim, car);
+  knockPlayerOffVehicle(victim, car);
   pushEvent(victim, 'pvp.carStolen', { name: thief.name });
   pushEvent(thief, 'pvp.stoleCar', { name: victim.name });
 }

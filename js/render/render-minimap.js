@@ -6,7 +6,7 @@ function bakeCityMinimap() {
     const t = grid[gi(x, y)];
     m.fillStyle = t === ROAD ? '#3a3d45' : t === SIDEWALK ? '#8a9098' : t === ALLEY ? '#2b2d33'
                 : t === GRASS || t === TREE ? '#3f8a3a' : t === WATER ? '#2f6b9e'
-                : t === COURT ? '#79807a' : t === SAND ? '#d8c48a' : t === QUAY ? '#9a958a' : t === PROP ? '#b8642e' : '#6a5a4a';
+                : t === COURT ? '#79807a' : t === SAND ? '#d8c48a' : t === QUAY ? '#9a958a' : t === PROP ? '#b8642e' : DISTRICT_PALETTE[districtOfTile(x, y)].minimap;
     m.fillRect(x, y, 1, 1);
   }
   for (const lm of landmarks) {
@@ -35,6 +35,7 @@ function paintMinimap(el, g) {
   for (const p of peds) if (p.role === 'soldier') dot(p.x, p.y, '#7da03e', 1.8);
   if (taxiActive()) { const t = taxiTarget(); if (t) dot(t.x, t.y, taxi.phase === 'pickup' ? '#ffd23a' : '#5ee06a', 2.6); }
   if (pizzaActive()) { const t = pizzaTarget(); if (t) dot(t.x, t.y, pizza.phase === 'pickup' ? '#ff8a3a' : '#ff5a5a', 2.6); }
+  if (typeof gifts !== 'undefined' && gifts.door) dot(gifts.door.x, gifts.door.y, '#ffd23a', 2.6);
   if (rescueActive()) { const t = rescueTarget(); if (t) dot(t.x, t.y, rescue.phase === 'pickup' ? '#ff6a6a' : '#6ad0ff', 2.6); }
   if (patrolActive()) for (const target of patrolTargets()) dot(target.x, target.y, '#4a8aff', 2.6);
   for (const f of fires) dot(f.x, f.y, frame % 20 < 10 ? '#ff8a2a' : '#ffd23a', 2.6);

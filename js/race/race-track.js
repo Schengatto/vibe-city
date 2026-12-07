@@ -4,6 +4,9 @@ const RACE_CATALOGUE = [
   { code: 'GRNG72', time: 'night' },
   { code: 'MBRDG9', time: 'night' },
 ];
+const CITY_GEN_VERSION = 2;
+const raceId = (code, index) => `race:${code}:${index}:v${CITY_GEN_VERSION}`;
+const legacyRaceId = (code, index) => `race:${code}:${index}`;
 const RACE_TIME_FRAMES = { day: 0, sunset: 16200, night: 22500 };
 const RACE_CHECKPOINTS_MIN = 8, RACE_CHECKPOINTS_MAX = 12;
 const RACE_LEG_MIN = 900, RACE_LEG_MAX = 3500;

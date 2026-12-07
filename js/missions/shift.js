@@ -1,14 +1,11 @@
 const SHIFT_ROOM_CODE = 'PSHIFT';
 const SHIFT_JOBS = ['taxi', 'pizza', 'ambulance', 'patrol', 'fire'];
 const SHIFT_SPAWN_MAX_DISTANCE = 400 - HALF_ROAD;
-const SHIFT_WRECK_END_FRAMES = 60;
-const SHIFT_EARLY_END_TITLES = { wrecked: 'shift.wrecked', dead: 'shift.dead', busted: 'shift.busted' };
+const SHIFT_EARLY_END_TITLES = { wrecked: 'shift.wrecked', dead: 'shift.dead', busted: 'shift.busted', onFoot: 'shift.onFoot' };
 const SHIFT_GO_MESSAGE_MS = 2000;
 const SHIFT_MEDAL_ORDER = ['bronze', 'silver', 'gold'];
 const SHIFT_JOB_ICONS = { taxi: 'taxi', pizza: 'pizza', ambulance: 'ambulance', patrol: 'police-car', fire: 'fire-truck' };
 const SHIFT_SERVICE_TYPES = { pizza: 'pizzeria', ambulance: 'hospital', patrol: 'police', fire: 'fire' };
-
-let shiftWreckFrames = 0;
 
 const isShiftRun = () => !!runConfig && SHIFT_SCORED_MODES.includes(runConfig.mode);
 
@@ -99,17 +96,12 @@ function updateShiftHud() {
   if (active) el.textContent = runModes.shift.hud(runState);
 }
 
-function endShiftOnVehicleLoss() {
-  if (player.car || isPatrolShiftRun()) { shiftWreckFrames = 0; return; }
-  if (++shiftWreckFrames >= SHIFT_WRECK_END_FRAMES) endGame('wrecked');
-}
-
 runModes.shift = {
   start(config) {
     gameMinutes = config.minutes;
     missionsOn = true;
-    shiftWreckFrames = 0;
     const car = shiftVehicleFor(config.job, shiftSpawnSpot() || { x: player.x, y: player.y, angle: 0 });
+    resetShiftVehicle(car);
     cars.push(car);
     seatPlayerIn(car);
     if (config.job === 'patrol') grantPistol();
@@ -135,7 +127,7 @@ runModes.shift = {
       job: t('shift.job.' + state.job).toUpperCase(), score: formatRunScore(state.score), done: state.jobsDone, failed: state.jobsFailed,
     });
     const next = nextShiftMedal(state.job, state.score);
-    return next ? head + '   ' + t('shift.hudNext', { medal: RUN_MEDAL_GLYPHS[next.medal], score: formatRunScore(next.threshold) }) : head;
+    return shiftOnFootHud() + (next ? head + '   ' + t('shift.hudNext', { medal: RUN_MEDAL_GLYPHS[next.medal], score: formatRunScore(next.threshold) }) : head);
   },
 };
 

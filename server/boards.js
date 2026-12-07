@@ -18,10 +18,12 @@ const BOARD_ID_PATTERNS = {
   daily: /^daily:\d{4}-\d{2}-\d{2}$/,
   weekly: /^weekly:\d{4}-W\d{2}$/,
   survival: /^survival:all$/,
-  race: /^race:[A-Z0-9]{4,12}:\d{1,2}$/,
+  race: /^race:[A-Z0-9]{4,12}:\d{1,2}(:v\d{1,3})?$/,
+  xmas: /^xmas:\d{4}(:v\d{1,3})?$/,
 };
 const WEEK_PERIOD = /^(\d{4})-W(\d{2})$/;
 const DAY_PERIOD = /^(\d{4})-(\d{2})-(\d{2})$/;
+const YEAR_PERIOD = /^(\d{4})$/;
 
 const log = (...parts) => console.log(new Date().toISOString(), '[boards]', ...parts);
 
@@ -64,7 +66,7 @@ function isoWeekId(ms) {
   return `${year}-W${pad2(week)}`;
 }
 function periodEndOf(boardId) {
-  const period = String(boardId).split(':').pop();
+  const period = String(boardId).split(':').filter(part => !/^v\d+$/.test(part)).pop();
   const week = WEEK_PERIOD.exec(period);
   if (week) {
     const january4 = Date.UTC(Number(week[1]), 0, 4);
@@ -73,7 +75,8 @@ function periodEndOf(boardId) {
   }
   const day = DAY_PERIOD.exec(period);
   if (day) return Date.UTC(Number(day[1]), Number(day[2]) - 1, Number(day[3])) + DAY_MS;
-  return null;
+  const year = YEAR_PERIOD.exec(period);
+  return year ? Date.UTC(Number(year[1]) + 1, 0, 7) : null;
 }
 
 function cleanMeta(meta) {

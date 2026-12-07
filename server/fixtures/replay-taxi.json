@@ -4,7 +4,7 @@
     "build": "fixture-libre116",
     "frames": 3600,
     "boot": {
-      "roomCode": "TAXI01",
+      "roomCode": "TAXI02",
       "peace": false,
       "minutes": 5,
       "police": true,
@@ -19,18 +19,18 @@
       ],
       "touch": 0
     },
-    "inputs": "xZVNctswDIX5QQRF0mpTZ5I6zmTRRadddtVFDpB79QrtDXqrHqdDirYlS3akseJo8YY_AggCD4-qK1WJSpQKATGecAcrAulzAQUnGemgjI1rbF45xgh_84SbwzEGqCZga0hvJd4SAmxHTPxEty1KuqcB9wlpMPnSxhW07bk1YtHbyVm48u6UGshu3KSfNF_frd8mmHpw9Aqe86HulVrEu1zWx-XKeqNSoSGtpwA-T_ZwFjUfMSRqXBMibC71H074dyAfcY_X5diwoPuxcb_8v7LSR1OV3kmo6X9TITXmD-gWnnISf8zMTvY-uuUadJPD3abo2nwZ20F3COUwbRu-QjR3-Lt39SkF3etoy-OfGusLBPRCok9HyjOySNe94bmCkcKEI7T7qS38OWZUfUwnCxIwv0Hv3_VxeJVMTRHFYMff0kVwXMzmoO_U1X1FH7C5Dax2Um_H61eQ5MQwGEt2nn8LHZPQN_fs-OGKVdGLK5T1fBH7ehx9ijzmnEfpjIcri-_WKUuBAa7hQ-bAy_K0sUOF-qaVnS4TWnVtzwulI1qC5Cs3nQuu0oOfov0-Q27C9TVxLgoxKl92Vd7gqxK237eb7ymg-Kx64X4mjU5RB_x_",
+    "inputs": "zVbLUtwwEHSPNLKkDXiXIgSSqlTlQEHllFNOySW_wo_wDXwdn5NSW87Kr-AFL3Dp1Y5G0mimpy3VjapEhSpUDASQyiMIEBAA_CFeogJgCrQji9ATe4vbQnewgAJWiEAl9DEF2gJbn9auHdq0FoYYif9mfV4lCq27-AMcj3MoUGbGSyyD2bq71ADPgDsmoSF-Jt4SBe4EGoAvXfyTORzjnA-Kff7vuWS3dX2AuEMI6W-6-8cXHEFSLY2EZZp2q1SOkO1oIBYRkO-oHgC9WINnlbv3j3Z17s6xdg4NXCAeGsORumsD_GAZtgsK2RZMOjqek45XQ4V6gog_oVvgNOvOtGZdck9L3OTjPPIgo4wEyyXehDNE8juiQJkZL7EcOguEOkUbMMJdijj-5t3rnPb9uCnGbX5aXbuCa2BNofid7ift-0af80V9aN-JlvV9kq7FlKDnbDupZVOnx2bVuj-DJ1-BG4qpI13rTGDxlLlwcbTj5-g4xg8poZ4LEwbgmk24RB36Sff92fgpPX-GfXJQL_G75ykK3uUIcyo7dRBl_79-zz_p7_uplvkSCBzU-IM-NmoCfwD8GtZlL9lv3ecT7drwfRcYpOs_UV2h7HW2VoYvWbxCz6y1m19QcnZd9KNG_Qs",
     "hashes": [
-      2362616198,
-      2707313402,
-      1705696460,
-      545573415,
-      941159631,
-      2153530099
+      1178508960,
+      2591149019,
+      1061879855,
+      2494200319,
+      1907467813,
+      4118148047
     ]
   },
   "expect": {
-    "score": 648,
+    "score": 491,
     "jobsDone": 3,
     "maxMultiplier": 2
   }

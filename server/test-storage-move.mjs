@@ -105,6 +105,8 @@ const validRaceBest = { ms: 118400, splits: [512, 1104, 7104], medal: 'gold', at
 const decodeRaceBests = value => decodeEntries({ 'vibeCity.raceBests': JSON.stringify(value) })['vibeCity.raceBests'];
 ok(decodeRaceBests({ 'race:PHRBR2:0': validRaceBest, 'race:MBRDG9:3': { ...validRaceBest, medal: null } }) === JSON.stringify({ 'race:PHRBR2:0': validRaceBest, 'race:MBRDG9:3': { ...validRaceBest, medal: null } }), 'valid raceBests imported');
 ok(decodeRaceBests({}) === '{}', 'empty raceBests imported');
+ok(decodeRaceBests({ 'race:PHRBR2:0:v2': validRaceBest }) === JSON.stringify({ 'race:PHRBR2:0:v2': validRaceBest }), 'raceBests keyed by the current city version imported');
+ok(decodeRaceBests({ 'race:PHRBR2:0:v9': validRaceBest }) === undefined, 'raceBests keyed by an unknown city version dropped');
 ok(decodeRaceBests({ 'race:XRACE1:0': validRaceBest }) === undefined, 'raceBests with an unknown city dropped');
 ok(decodeRaceBests({ 'race:PHRBR2:4': validRaceBest }) === undefined, 'raceBests with a track index over 3 dropped');
 ok(decodeRaceBests({ 'race:PHRBR2:1': validRaceBest }) === undefined, 'raceBests whose code does not match the catalogue index dropped');

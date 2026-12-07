@@ -1,7 +1,7 @@
 import vm from 'node:vm';
 import runtime from './sim-runtime.js';
 import stubs from '../js/sim/sim-stubs.js';
-import { readRenderSource, extractTopLevel } from './render-test-kit.mjs';
+import { readRenderSource, readNetSource, readSource, extractTopLevel } from './render-test-kit.mjs';
 const { BUNDLE } = runtime;
 let pass = 0, fail = 0;
 const ok = (cond, msg) => { if (cond) { pass++; console.log('  OK ', msg); } else { fail++; console.log('  XX FAIL:', msg); } };
@@ -81,6 +81,46 @@ console.log('5) the authoritative client asks the server to throw it off');
   run('delete globalThis.net;');
   run(`__sim.applyInput(${JSON.stringify(id)}, { b: 16 }); __sim.tick();`);
   ok(run('rider.car === null && rider.health === 90'), 'input bit 16 throws the rider off on the server');
+}
+
+console.log('6) the fallen rider lies on the ground for 0.6 s, then stands up');
+{
+  const { run, id } = loadRiderSim();
+  run(`bike.angle = 0; crashBikeRider(bike, 9);`);
+  ok(run('PLAYER_FALL_FRAMES === 36 && rider.fallT === PLAYER_FALL_FRAMES'), 'the rider falls for 36 frames (0.6 s)');
+  ok(run('Math.abs(Math.abs(rider.fallAngle) - Math.PI / 2) < 0.01'), 'the body lies pointing away from the bike');
+  const fallX = run('rider.x'), fallY = run('rider.y');
+  run(`__sim.applyInput(${JSON.stringify(id)}, { b: 4, ax: 1, px: bike.x, py: bike.y });`);
+  for (let i = 0; i < 10; i++) run('__sim.tick()');
+  ok(run(`rider.x === ${fallX} && rider.y === ${fallY}`), 'the fallen rider neither walks nor takes the reported position');
+  ok(run('rider.car === null'), 'the fallen rider cannot climb back on');
+  const snap = run(`__sim.snapshotFor(${JSON.stringify(id)})`);
+  ok(snap.me.fl === 26 && Math.abs(snap.me.x - fallX) < 0.1, 'the snapshot sends the remaining fall frames and the fall spot');
+  for (let i = 0; i < 26; i++) run('__sim.tick()');
+  ok(run('rider.fallT === 0'), 'the rider stands up after 36 frames');
+  run(`__sim.applyInput(${JSON.stringify(id)}, { ax: 1, px: rider.x + 5, py: rider.y });`);
+  run('__sim.tick()');
+  ok(run(`rider.x > ${fallX}`), 'once standing the rider moves again');
+}
+
+console.log('7) fallen players are drawn lying on the ground');
+{
+  const drawn = [];
+  const context = vm.createContext({
+    camX: 0, camY: 0, vw: 800, vh: 600, playerName: 'Me', WEAPONS: [{ melee: true }],
+    ctx: { fillText() {}, set font(v) {}, set textAlign(v) {}, set fillStyle(v) {} },
+    drawShadow() {}, drawSpawnShield() {}, netTag() {}, drawCar() {}, playerOutfit: () => ({ shirt: '#fff' }),
+    drawPerson: () => drawn.push('standing'), drawFallenPerson: (x, y, angle) => drawn.push('lying ' + angle),
+  });
+  vm.runInContext([extractTopLevel(readSource('gameplay/gameplay-player-fall.js'), 'playerIsFallen'),
+    extractTopLevel(readRenderSource(), 'drawPlayer'), extractTopLevel(readNetSource(), 'drawNetPlayer')].join('\n'), context);
+  context.player = { x: 10, y: 10, weaponIdx: 0, fallT: 12, fallAngle: 2 };
+  context.drawPlayer();
+  context.player.fallT = 0;
+  context.drawPlayer();
+  context.drawNetPlayer({ x: 10, y: 10, fallAngle: 1 });
+  context.drawNetPlayer({ x: 10, y: 10 });
+  ok(drawn.join() === 'lying 2,standing,lying 1,standing', 'the local and the remote fallen player lie down, then stand');
 }
 
 console.log(`\n${pass} ok, ${fail} failed`);

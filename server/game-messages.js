@@ -37,7 +37,7 @@ function onGameMessage(ws, m) {
       if (acceptEmote(p, m.e, now())) broadcast(room, { t: 'emo', e: m.e, id: p.id }, p.id);
       break;
     case 'ping':
-      sendRaw(ws, pongFor(m));
+      sendRaw(ws, pongFor(m, room));
       break;
     case 'hping':
       forwardHostPing(room, p, m);

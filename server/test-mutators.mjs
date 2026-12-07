@@ -18,7 +18,7 @@ const evaluate = expression => JSON.parse(vm.runInContext(`JSON.stringify(${expr
 const EXPECTED_DEFAULTS = {
   civilianCap: 26, civilianSpawnEvery: 8, trafficCap: 14, trafficSpawnEvery: 12,
   copRange: 330, copFireCdMin: 42, copFireCdMax: 66, copsPerStar: 1, crimeHeatScale: 1,
-  heatDecay: 0.0016, carDamageScale: 1, jobTimerScale: 1, forceNight: false,
+  heatDecay: 0.0016, carDamageScale: 1, jobTimerScale: 1, forceNight: false, snow: false,
 };
 
 ok(JSON.stringify(evaluate('TUNING_DEFAULTS')) === JSON.stringify(EXPECTED_DEFAULTS), 'TUNING_DEFAULTS equals the spec table');

@@ -6,6 +6,7 @@ const arenas = require('./arenas');
 require('./http-api');
 const ghostStore = require('./ghost-store');
 const { buildRaceCities } = require('./race-cities');
+const { warmXmasHouseDoors } = require('./xmas-city');
 require('./public-arena');
 require('./validators');
 require('./arena-api');
@@ -27,6 +28,7 @@ server.listen(PORT, HOST, () => {
   log(`Vibe City server in ascolto su ${HOST}:${PORT}`
     + (STATIC_DIR ? ` · serve i file statici da ${STATIC_DIR}` : ' · solo WebSocket'));
   buildRaceCities();
+  setImmediate(warmXmasHouseDoors);
 });
 
 for (const sig of ['SIGTERM', 'SIGINT']) {

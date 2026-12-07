@@ -71,9 +71,15 @@ function drawSawtoothRoof(b, x, y, w, h, color) {
   });
   drawRoofEdge(x, y, w, h, color);
 }
+function isDowntownTower(b) {
+  return b.style === 'tower' && b.district === DOWNTOWN;
+}
 function buildingRoofColor(b) {
-  const palette = STYLE_ROOF[b.style].colors;
+  const palette = isDowntownTower(b) ? DOWNTOWN_TOWER_ROOF.colors : STYLE_ROOF[b.style].colors;
   return palette[(b.h >>> 7) % palette.length];
+}
+function buildingTrimColor(b) {
+  return isDowntownTower(b) ? DOWNTOWN_TOWER_ROOF.trim : b.col;
 }
 function drawVolume(b, volume, wall, ox, oy, roofMaterial, roofShape) {
   const x = ox + volume.x, y = oy + volume.y, roofW = volume.w - wall, roofH = volume.h - wall;
@@ -85,7 +91,7 @@ function drawVolume(b, volume, wall, ox, oy, roofMaterial, roofShape) {
   if (roofShape === 'pagoda') return drawPagodaRoof(x, y, roofW, roofH, roofColor);
   const tone = (volume.lift - b.lift) * 0.015 + (MATERIAL_TONES[roofMaterial] || 0);
   drawRoofSurface(x, y, roofW, roofH, shade(roofColor, tone), roofMaterial);
-  drawCornice(x, y, roofW, roofH, b.col);
+  drawCornice(x, y, roofW, roofH, buildingTrimColor(b));
 }
 function drawVolumeShadow(child, wall, parentRoof, ox, oy) {
   ctx.save();

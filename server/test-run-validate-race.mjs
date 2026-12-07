@@ -46,7 +46,7 @@ console.log('1) wiring');
 ok(PURE_FILES.includes('race/ghost.js') && PURE_FILES.includes('race/race-track.js'), 'ghost.js and race-track.js are pure files');
 ok(validatorFor('race').maxLogBytes === 20000, 'race log capped at 20000 bytes');
 ok(api.BUCKET_RATES.ghosts.perMinute === 20 && api.BUCKET_RATES.ghosts.burst === 5, 'ghosts bucket 20 per minute, burst 5');
-ok(RACE_CODES.length === 4 && RACE_BOARD_IDS[0] === `race:${RACE_CODES[0]}:0`, 'one board id per catalogue race');
+ok(RACE_CODES.length === 4 && RACE_BOARD_IDS[0] === `race:${RACE_CODES[0]}:0:v2`, 'one board id per catalogue race');
 
 console.log('2) city build');
 ok(checkStart({ roomCode: RACE_CODES[0], race: 0, mutators: [] }).error === 'race_unknown', 'race_unknown before the build');
@@ -76,7 +76,7 @@ RACE_CODES.forEach((code, index) => {
   const startedAt = Date.UTC(2026, 11, 1);
   const verdict = validateRace({ run: raceRun(index, startedAt), log, name: 'Probe', now: finishAt(startedAt, log) });
   ok(verdict.ok === true, `${code}: ghost driven along the track accepted (${verdict.reason || 'ok'})`);
-  ok(verdict.value === Math.round(framesToMs(log.frames)) && verdict.boards[0] === `race:${code}:${index}`, `${code}: value in ms on race:${code}:${index}`);
+  ok(verdict.value === Math.round(framesToMs(log.frames)) && verdict.boards[0] === `race:${code}:${index}:v2`, `${code}: value in ms on race:${code}:${index}:v2`);
   ok(JSON.stringify(verdict.meta) === JSON.stringify({ splits: log.splits }), `${code}: meta carries the splits`);
 });
 {

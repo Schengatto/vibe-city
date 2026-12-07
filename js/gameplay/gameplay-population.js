@@ -15,7 +15,7 @@ function managePopulation() {
   }
   for (let i = cars.length - 1; i >= 0; i--) {
     const c = cars[i];
-    if (c.driver === 'player') continue;
+    if (c.driver === 'player' || c.runVehicle) continue;
     if (c.role === 'getaway') continue;
     if (c.role === 'police' && (wanted < 2 || distToNearestPlayer(c.x, c.y) > despawnR * 1.5)) cars.splice(i, 1);
     else if (c.role === 'armycar' && armyAlertT === 0) cars.splice(i, 1);

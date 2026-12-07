@@ -1,52 +1,8 @@
-import { readSource, readCitySource, readRenderSource, readGameplaySource, extractTopLevel, createRecordingContext } from './render-test-kit.mjs';
-
-const SOURCES = { core: readSource('core/core.js'), city: readCitySource(), render: readRenderSource(), gameplay: readGameplaySource() };
-const DECLARATIONS = [
-  ['core', 'TAU'], ['city', 'T'], ['city', 'hash2'], ['city', 'ROAD'], ['city', 'RES_KIND'], ['city', 'BUILD_CAT'],
-  ['render', 'shade'], ['render', 'tracePolygon'], ['render', 'fillPolygon'], ['render', 'roundRect'],
-  ['render', 'GRASS_DARK'], ['render', 'FLOWER_COLS'], ['render', 'BROADLEAF_PALETTES'], ['render', 'BLOSSOM_PALETTES'],
-  ['render', 'CONIFER_PALETTE'], ['render', 'WATER_SIDES'], ['render', 'SOFT_SHORES'],
-  ['render', 'tileRandom'], ['render', 'smoothNoise'], ['render', 'grassColor'], ['render', 'drawGrass'],
-  ['render', 'drawPavingSlabs'], ['render', 'drawAsphaltGrain'], ['render', 'edgeBand'], ['render', 'fadeFromEdge'],
-  ['render', 'drawWaterTile'], ['render', 'treeInPlanter'], ['render', 'drawPlanter'], ['render', 'drawTreeShadow'],
-  ['render', 'canopyLobes'], ['render', 'fillLobes'], ['render', 'drawBroadleaf'], ['render', 'drawConifer'],
-  ['render', 'drawTreeOnTile'], ['render', 'drawTrees'],
-  ['render', 'GLASS_COLOR'], ['render', 'BRAKE_DECELERATION'], ['render', 'drawVehicleShadow'], ['render', 'bodyPaint'],
-  ['render', 'drawTyres'], ['render', 'drawGlassGlint'], ['render', 'drawSaloonCabin'], ['render', 'drawVanCabin'],
-  ['gameplay', 'DENT_ZONE'], ['gameplay', 'dentLevel'], ['gameplay', 'HEADLAMP_BREAK_LEVEL'], ['gameplay', 'headlampBroken'],
-  ['render', 'HEADLAMP_LIT_COLOR'], ['render', 'HEADLAMP_BROKEN_COLOR'], ['render', 'drawCarLights'], ['city', 'solidTile'], ['render', 'clipOutTiles'],
-  ['city', 'MIXED'], ['city', 'walkableTile'], ['render', 'CONTAINER_COLS'], ['render', 'drawDistrictCourtDetail'],
-  ['render', 'drawTile'], ['city', 'AWNING_COLS'], ['render', 'drawSandTile'], ['render', 'drawQuayTile'],
-  ['render', 'drawPortCrane'], ['render', 'drawContainerStack'], ['render', 'drawBollard'], ['render', 'drawBeachUmbrella'],
-  ['render', 'drawBeachTowel'], ['render', 'drawPortProps'],
-];
-const moduleSource = DECLARATIONS.map(([file, name]) => extractTopLevel(SOURCES[file], name)).join('\n');
-const EXPORTS = ['T', 'GRASS', 'TREE', 'WATER', 'SIDEWALK', 'GRASS_DARK', 'GRASS_LIGHT', 'PARK_CAT', 'PLAZA_CAT',
-  'tileRandom', 'smoothNoise', 'grassColor', 'drawGrass', 'drawWaterTile', 'drawTrees', 'drawPavingSlabs', 'drawAsphaltGrain',
-  'drawVehicleShadow', 'bodyPaint', 'drawSaloonCabin', 'drawVanCabin', 'drawCarLights', 'BUILDING', 'solidTile', 'clipOutTiles',
-  'COURT', 'RESIDENTIAL', 'INDUSTRIAL', 'MIXED', 'CONTAINER_COLS', 'drawDistrictCourtDetail',
-  'CHINATOWN', 'CHINA_KIND', 'RES_KIND', 'drawTile',
-  'SAND', 'QUAY', 'PROP', 'AWNING_COLS', 'drawSandTile', 'drawQuayTile', 'drawPortProps'];
-const loadRenderer = new Function('ctx', 'camX', 'camY', 'frame', 'MAP_W', 'MAP_H', 'grid', 'PERIOD', 'blockCat', 'blockKind', 'districtAt',
-  `const gi = (x, y) => y * MAP_W + x;
-   const CITY_W = MAP_W;
-   const tileAt = (x, y) => x < 0 || y < 0 || x >= MAP_W || y >= MAP_H ? GRASS : grid[gi(x, y)];
-   ${moduleSource}
-   const vw = MAP_W * T, vh = MAP_H * T;
-   return { ${EXPORTS.join(', ')} };`);
+import { readRenderSource, extractTopLevel } from './render-test-kit.mjs';
+import { SOURCES, MAP_SIZE, createRenderer, fillStyles, hasBadNumber } from './terrain-test-kit.mjs';
 
 let pass = 0, fail = 0;
 const ok = (cond, msg) => { if (cond) { pass++; console.log('  OK ', msg); } else { fail++; console.log('  XX FAIL:', msg); } };
-const hasBadNumber = calls => calls.some(([, args]) => args.some(arg => typeof arg === 'number' && !Number.isFinite(arg)));
-const fillStyles = calls => calls.filter(([name]) => name === 'set:fillStyle').map(([, [value]]) => value);
-
-const MAP_SIZE = 8;
-function createRenderer(tileTypes, cat = 1, district = 0, kind = 0) {
-  const recorder = createRecordingContext();
-  const probe = loadRenderer(createRecordingContext().context, 0, 0, 0, MAP_SIZE, MAP_SIZE, [], 16, () => cat, () => kind, () => district);
-  const grid = Array.from({ length: MAP_SIZE * MAP_SIZE }, (_, i) => tileTypes(i % MAP_SIZE, Math.floor(i / MAP_SIZE), probe));
-  return { recorder, renderer: loadRenderer(recorder.context, 0, 0, 0, MAP_SIZE, MAP_SIZE, grid, 16, () => cat, () => kind, () => district) };
-}
 
 console.log('1) casualità per tile deterministica');
 {
@@ -70,7 +26,8 @@ console.log('2) rumore morbido dell\'erba');
   ok(inRange, 'rumore sempre in [0, 1]');
   ok(maxStep < 0.05, `rumore continuo (salto massimo ${maxStep.toFixed(4)})`);
   const channels = renderer.grassColor(13.5, 7).match(/^rgb\((\d+),(\d+),(\d+)\)$/).slice(1).map(Number);
-  ok(channels.every((value, i) => value >= renderer.GRASS_DARK[i] && value <= renderer.GRASS_LIGHT[i]), 'colore erba fra scuro e chiaro');
+  const [grassDark, grassLight] = renderer.DISTRICT_PALETTE[0].grass;
+  ok(channels.every((value, i) => value >= grassDark[i] && value <= grassLight[i]), 'colore erba fra scuro e chiaro');
 }
 
 console.log('3) alberi oltre il bordo del chunk');
@@ -156,16 +113,16 @@ console.log('8) dettagli del cortile per distretto');
     const fills = new Set();
     for (let x = 0; x < MAP_SIZE; x++) for (let h = 0; h <= 40; h++) {
       recorder.calls.length = 0;
-      renderer.drawDistrictCourtDetail(0, 0, x, 3, h);
+      renderer.drawDistrictCourtDetail(0, 0, x, 5, h, district);
       for (const [name, args] of recorder.calls) if (name === 'set:fillStyle') fills.add(args[0]);
     }
     return { fills, renderer, recorder };
   };
   const residential = fillsFor(1), industrial = fillsFor(2), mixed = fillsFor(0);
-  ok(residential.fills.has('#3f6b35'), 'RESIDENTIAL: siepe lungo il marciapiede');
+  ok(residential.fills.has('#4fb3d9'), 'RESIDENTIAL: piscina nel cortile interno');
   ok(industrial.renderer.CONTAINER_COLS.some(color => industrial.fills.has(color)) && industrial.fills.has('rgba(10,10,12,.35)'),
     'INDUSTRIAL: container e macchia d\'olio');
-  ok(!industrial.fills.has('#3f6b35') && !residential.renderer.CONTAINER_COLS.some(color => residential.fills.has(color)), 'i dettagli non si mescolano fra distretti');
+  ok(!industrial.fills.has('#4fb3d9') &&!residential.renderer.CONTAINER_COLS.some(color => residential.fills.has(color)), 'i dettagli non si mescolano fra distretti');
   ok(mixed.fills.size === 0, 'MIXED: nessun disegno');
   const chinatown = fillsFor(3);
   ok(chinatown.fills.has('#d8342a') && chinatown.fills.has('#e8c04a'), 'CHINATOWN: lanterne rosse con cappuccio dorato');

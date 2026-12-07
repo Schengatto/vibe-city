@@ -15,6 +15,7 @@ function netMyState() {
   return {
     t: 's', x: player.x, y: player.y, a: player.aim, w: player.walk, m: player.moving,
     g: !WEAPONS[player.weaponIdx].melee, hp: player.health, dn: downT > 0,
+    fa: playerIsFallen(player) ? player.fallAngle : undefined,
     st: { k: net.kills, d: net.deaths, c: cash, s: net.score, b: net.bounty },
     c: c ? carNetPayload(c) : null,
     pol: netCopPayloads(),
@@ -45,7 +46,7 @@ function netApplyRemote(id, m) {
   if (!g) return;
   if (m.t === 's') {
     g.tx = m.x; g.ty = m.y; g.aim = m.a; g.walk = m.w || 0; g.moving = !!m.m;
-    g.gun = !!m.g; g.hp = m.hp; g.down = !!m.dn;
+    g.gun = !!m.g; g.hp = m.hp; g.down = !!m.dn; g.fallAngle = m.fa;
     if (m.st) g.stats = m.st;
     if (m.c) {
       if (!g.car) g.car = { role: 'traffic', driver: 'net', speed: 0, gear: 1,
@@ -105,10 +106,7 @@ function netSolidCars(out) {
   for (const g of net.players.values()) if (g.car && !g.down) out.push(g.car);
   for (const c of net.looseCars.values()) out.push(c);
   for (const c of net.remoteCops.values()) out.push(c);
-  if (net.authoritative) {
-    const leadFrames = netTrafficLeadFrames(net.stats);
-    for (const c of net.wcars.values()) out.push(netTrafficCollider(c, leadFrames));
-  }
+  if (net.authoritative) for (const c of net.wcars.values()) if (c.collider) out.push(c.collider);
   return out;
 }
 function netDropCarsOf(id) {

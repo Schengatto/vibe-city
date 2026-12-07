@@ -48,14 +48,12 @@ function updatePed(p) {
     if (p.koT <= 0) {
       if (p.getsUp) {
         p.ko = false; p.getsUp = false; p.panic = 0;
-        p.angryT = 60 * 6;
-        pedSay(p, p.copDress ? 'say.stolenPolice' : p.stolenBike ? 'say.stolenBike' : 'say.stolenCar', '#c22822', true);
-        sfx.yell(hear(p.x, p.y, 700));
+        startCarjackReaction(p);
       } else p.dead = true;
     }
     return;
   }
-  if (p.angryT > 0) { updateAngryDriver(p); return; }
+  if (p.angryT > 0) { updateCarjackedOwner(p); return; }
   if (p.role === 'fare' || p.role === 'hungry') {
     p.walk = 0; p.speed = 0;
     p.facing = datan2(player.y - p.y, player.x - p.x);
@@ -95,22 +93,6 @@ function updatePed(p) {
   if (p.hitX || p.hitY) p.dir = { x: p.hitX ? -p.dir.x : p.dir.x, y: p.hitY ? -p.dir.y : p.dir.y };
   const mv = Math.abs(p.dir.x) + Math.abs(p.dir.y);
   if (mv > 0.01 && p.speed > 0.1) { p.walk += 0.25; p.facing = datan2(p.dir.y, p.dir.x); } else p.walk = 0;
-}
-function updateAngryDriver(p) {
-  p.angryT--;
-  const tp = nearestPlayer(p.x, p.y);
-  const tx = tp.car ? tp.car.x : tp.x;
-  const ty = tp.car ? tp.car.y : tp.y;
-  const d = dist(p.x, p.y, tx, ty);
-  if (p.angryT <= 0 || d > 620) { p.angryT = 0; p.speed = 0; p.thinkCd = 0; return; }
-  const a = datan2(ty - p.y, tx - p.x);
-  p.facing = a;
-  if (d > 40) {
-    p.dir = { x: dcos(a), y: dsin(a) }; p.speed = 2.1;
-    moveBox(p, p.dir.x * p.speed, p.dir.y * p.speed, p.r, p.r);
-    p.walk += 0.3;
-  } else { p.speed = 0; p.walk += 0.45; }
-  if (p.sayT === 0 && fxRandom() < 0.03) pedSay(p, SAY_CARJACK, '#c22822', true);
 }
 function nearestThreatCar(x, y, range) {
   let best = null, bestDistSq = range * range;

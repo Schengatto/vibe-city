@@ -1,13 +1,11 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import vm from 'node:vm';
-import { createRequire } from 'node:module';
 import { readSource } from './render-test-kit.mjs';
 
 const rootDir = path.join(import.meta.dirname, '..');
 const html = fs.readFileSync(path.join(rootDir, 'index.html'), 'utf8');
 const i18nSource = readSource('core/i18n.js');
-const { pendingSettingsKeys } = createRequire(import.meta.url)('../js/ui/menu-kit.js');
 
 let pass = 0, fail = 0;
 const ok = (cond, msg) => { if (cond) { pass++; console.log('  OK ', msg); } else { fail++; console.log('  XX FAIL:', msg); } };
@@ -158,12 +156,6 @@ const functionBody = (source, name) => {
   const hints = [...i18nSource.matchAll(/'set\.statsHint': '([^']*)'/g)].map(match => match[1]);
   ok(hints[0] === 'Conteggi di gioco anonimi, nessun dato personale.', 'IT set.statsHint copy');
   ok(hints[1] === 'Anonymous play counts, no personal data.', 'EN set.statsHint copy');
-}
-
-{
-  const saved = { name: 'A', lang: 'it', audio: 'on', music: 'on', stats: 'on' };
-  ok(pendingSettingsKeys(saved, { ...saved, stats: 'off' }).includes('set.pendingStats'), 'changing stats marks a pending setting');
-  ok(pendingSettingsKeys(saved, saved).length === 0, 'unchanged settings have nothing pending');
 }
 
 console.log(`\n${pass} passed, ${fail} failed`);

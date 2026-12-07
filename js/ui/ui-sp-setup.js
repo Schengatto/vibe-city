@@ -84,6 +84,10 @@ onClick('survBtn', () => { renderSurvivalPanel(); showPanel('survPanel'); });
 onClick('survStart', launchSurvivalRun);
 onClick('survBoard', openSurvivalBoard);
 onClick('survBack', openSpHub);
+onClick('xmasBtn', () => { renderXmasPanel(); showPanel('xmasPanel'); });
+onClick('xmasStart', launchXmasRun);
+onClick('xmasBoard', openXmasBoard);
+onClick('xmasBack', openSpHub);
 onClick('spGo', () => {
   const mins = $('#spDuration') ? +$('#spDuration').value : 0;
   const viol = $('#spViolence') ? $('#spViolence').value === 'on' : true;

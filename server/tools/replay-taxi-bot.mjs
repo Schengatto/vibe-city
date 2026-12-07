@@ -43,7 +43,7 @@ const angleDiff = (from, to) => { let d = (to - from) % (2 * Math.PI); if (d > M
 
 export function createTaxiBot(client) {
   const held = new Set();
-  let path = [], targetKey = '', stuck = 0, reverse = 0;
+  let path = [], targetKey = '', stuck = 0, reverse = 0, previousPosition = null;
   const setKeys = wanted => {
     for (const key of DRIVE_KEYS) {
       if (wanted.has(key) && !held.has(key)) { client.press(key); held.add(key); }
@@ -63,7 +63,9 @@ export function createTaxiBot(client) {
     const distance = Math.hypot(waypoint.x - car.x, waypoint.y - car.y);
     const turn = angleDiff(car.angle, Math.atan2(waypoint.y - car.y, waypoint.x - car.x));
     if (reverse > 0) { reverse--; setKeys(new Set(['KeyS', turn > 0 ? 'KeyA' : 'KeyD'])); return; }
-    stuck = Math.abs(car.speed) < 0.3 && !(waypoint.final && distance < 60) ? stuck + 1 : 0;
+    const moved = previousPosition ? Math.hypot(car.x - previousPosition.x, car.y - previousPosition.y) : Infinity;
+    previousPosition = { x: car.x, y: car.y };
+    stuck = moved < 0.3 && !(waypoint.final && distance < 60) ? stuck + 1 : 0;
     if (stuck > 90) { stuck = 0; reverse = 40; targetKey = ''; return; }
     const limit = waypoint.final ? Math.min(7.5, distance / 40) : (Math.abs(turn) > 0.6 ? 2.5 : 7.5);
     const wanted = new Set();

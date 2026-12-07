@@ -36,6 +36,9 @@ ok(victim.car === null, 'the victim is on foot');
 ok(victim.downT === 0 && victim.health === 100, 'the victim is thrown out unhurt');
 ok(dist(victim, stolenCar) > 20, 'the victim lands beside the car');
 ok(sim.snapshotFor(victimId).me.car === null, 'the victim snapshot reports no driven car');
+ok(victim.fallT > 0, 'the victim is thrown to the ground');
+const victimView = sim.snapshotFor(thiefId).players.find(p => p.id === victimId);
+ok(victimView && typeof victimView.fa === 'number', 'rivals see the victim lying on the ground');
 
 console.log('both players are told who stole what');
 const sim2 = createRoomSim('STEAL2');
@@ -52,7 +55,10 @@ pressEnter(sim2, robberId);
 ok(eventKeys(sim2, ownerId).includes('pvp.carStolen'), 'the owner gets the car-stolen toast');
 ok(eventKeys(sim2, robberId).includes('pvp.stoleCar'), 'the robber gets the stole-car toast');
 
-console.log('the victim can take the car back, and a driver pressing E just exits');
+console.log('the victim can take the car back once standing, and a driver pressing E just exits');
+pressEnter(sim2, ownerId);
+ok(owner.car === null && robber.car === car2, 'the owner cannot grab the car while lying on the ground');
+for (let i = 0; i < 36; i++) sim2.tick();
 pressEnter(sim2, ownerId);
 ok(owner.car === car2 && robber.car === null && car2.owner === ownerId, 'the owner steals the car back');
 pressEnter(sim2, ownerId);

@@ -49,9 +49,6 @@ function updateGear() {
 let toastT = 0;
 function toast(msg) { const el = $('#toast'); if (!el) return; el.textContent = msg; el.classList.add('show'); toastT = 150; }
 function updateToast() { if (toastT > 0 && --toastT === 0) $('#toast').classList.remove('show'); }
-function toggleHelp() { const el = $('#hint'); if (el) el.classList.toggle('open'); }
-const hintBox = $('#hint');
-if (hintBox) hintBox.onclick = toggleHelp;
 
 const LOGIC_STEP = 1000 / 60;
 const LOGIC_MAX = 5;

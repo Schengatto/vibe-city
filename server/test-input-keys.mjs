@@ -7,7 +7,7 @@ const ok = (cond, msg) => { if (cond) { pass++; console.log('  OK ', msg); } els
 function fakeElement() {
   const classes = new Set(['hidden']);
   return {
-    textContent: '', disabled: false,
+    textContent: '', disabled: false, dataset: {},
     classList: {
       contains: name => classes.has(name),
       add: name => classes.add(name),
@@ -51,7 +51,7 @@ vm.runInContext(
   'const keys = {};\n' +
   extractTopLevel(readNetSource(), 'ladderEl') + '\n' +
   extractTopLevel(readNetSource(), 'toggleLadder') + '\n' +
-  extractTopLevel(readUiSource(), 'togglePause') + '\n' +
+  ['PAUSE_PAGE_SECTIONS', 'currentPausePage', 'showPausePage', 'togglePause'].map(name => extractTopLevel(readUiSource(), name)).join('\n') + '\n' +
   keydownHandlerSource(readSource('ui/input.js')) + '\n' +
   'this.gameState = () => ({ paused });',
   context,

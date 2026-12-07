@@ -3,7 +3,7 @@ const NIGHT_WINDOWS_PER_BUILDING = 3;
 const NIGHT_WINDOW_LIT_PERCENT = 60;
 const NIGHT_WINDOW_EDGE_INSET = 8;
 
-const nightLightSources = { lamps: null, windows: null };
+const nightLightSources = { lamps: null, lampGroups: null, lanterns: null, windows: null };
 
 function nightLightHash(index, slot) {
   let hash = Math.imul(index + 1, 0x9E3779B1) ^ Math.imul(slot + 1, 0x85EBCA6B);
@@ -31,10 +31,25 @@ function nightLightLampBucket() {
   for (let ty = 0; ty < MAP_H; ty++) for (let tx = 0; tx < MAP_W; tx++) {
     if ((tx + ty) % NIGHT_LAMP_SPACING !== 0 || tileAt(tx, ty) !== SIDEWALK) continue;
     if (tileAt(tx - 1, ty) === ROAD || tileAt(tx + 1, ty) === ROAD || tileAt(tx, ty - 1) === ROAD || tileAt(tx, ty + 1) === ROAD) {
-      lamps.push({ x: tx * T + T / 2, y: ty * T + T / 2 });
+      lamps.push({ x: tx * T + T / 2, y: ty * T + T / 2, color: DISTRICT_PALETTE[districtOfTile(tx, ty)].lamp });
     }
   }
   return nightLightSources.lamps = nightLightBucketByRow(lamps);
+}
+
+function nightLightLampGroups() {
+  if (nightLightSources.lampGroups) return nightLightSources.lampGroups;
+  const pointsByColor = new Map();
+  for (const lamp of nightLightLampBucket().points) {
+    if (!pointsByColor.has(lamp.color)) pointsByColor.set(lamp.color, []);
+    pointsByColor.get(lamp.color).push(lamp);
+  }
+  return nightLightSources.lampGroups = [...pointsByColor].map(([color, points]) => ({ color, bucket: nightLightBucketByRow(points) }));
+}
+
+function nightLightLanternBucket() {
+  if (nightLightSources.lanterns) return nightLightSources.lanterns;
+  return nightLightSources.lanterns = nightLightBucketByRow(chinaLanternPoints().map(({ x, y }) => ({ x, y })));
 }
 
 function nightLightWindowBucket() {

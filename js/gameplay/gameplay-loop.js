@@ -47,6 +47,7 @@ function update() {
   updateFirejob();
   if (inShiftRun()) endShiftOnVehicleLoss();
   if (typeof runConfig !== 'undefined' && runConfig && runConfig.mode === 'race') updateRace();
+  if (typeof runConfig !== 'undefined' && runConfig && runConfig.mode === 'xmas') updateGiftRun();
   if (survivalRun) survivalTick();
   updateArmy();
   updateFires();

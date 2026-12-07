@@ -70,7 +70,7 @@ const ACH_RULES = {
   patrol25: { 'job:complete': achJobCounter('patrol') },
   fire25: { 'job:complete': achJobCounter('fire') },
   jobs200: { 'job:complete': (payload, ctx, session, current) => current + 1 },
-  allRounder: { 'job:complete': payload => payload.job },
+  allRounder: { 'job:complete': payload => payload.job !== 'gifts' && payload.job },
   cleanTaxi10: {
     'job:complete': (payload, ctx, session, current) => {
       if (payload.job !== 'taxi') return current;
@@ -87,9 +87,9 @@ const ACH_RULES = {
   silverAny: { 'run:end': achShiftMedalAtLeast(2) },
   goldAny: { 'run:end': achShiftMedalAtLeast(3) },
   goldAll: { 'run:end': payload => (achShiftComplete(payload) && payload.medal === 'gold' ? payload.job : null) },
-  personalBest5: { 'run:end': (payload, ctx, session, current) => (payload.newBest === true ? current + 1 : current) },
+  personalBest5: { 'run:end': (payload, ctx, session, current) => (payload.newBest === true && payload.mode !== 'xmas' ? current + 1 : current) },
   tankDriver: { 'vehicle:enter': payload => payload.vehicleKind === 'tank' },
-  garage: { 'vehicle:enter': payload => payload.vehicleKind },
+  garage: { 'vehicle:enter': payload => payload.vehicleKind !== 'sleigh' && payload.vehicleKind },
   slippery: {
     'wanted:change': (payload, ctx, session) => payload.to === 0 && payload.from === 1 && session.slipperyArmed && !!ctx.vehicleKind,
   },

@@ -11,7 +11,7 @@ const { challengeFor } = loadPureScript('challenges/challenge-def.js', ['challen
 
 const tap = code => client => { client.press(code); client.release(code); };
 const SCRIPT = new Map([
-  [5, [tap('Digit2')]], [10, [tap('Space')]], [20, [tap('KeyE')]],
+  [5, [tap('Digit2')]], [10, [tap('Space')]], [20, [tap('KeyE')]], [25, [tap('KeyE')]],
   [30, [client => client.aim(0.5), client => client.mouseDown()]], [32, [client => client.mouseUp()]],
   [300, [client => client.aim(1.1), client => client.mouseDown()]], [302, [client => client.mouseUp()]],
   [900, [tap('Space')]], [1200, [client => client.resize(1024, 600)]], [1800, [tap('Digit1')]],

@@ -17,27 +17,24 @@ const gi = (x, y) => y * MAP_W + x;
 
 const RES_COLORS = ['#7d5b46','#8a6d52','#89746a','#9a8466','#8f6f5a','#96826f','#7a5a5a','#847b6a'];
 const OFF_COLORS = ['#5d6b78','#6b6f7a','#4f5a68','#556170','#5f7a72','#7a6a86','#665a72','#5a6d6b'];
+const TOWER_COLORS = ['#6f93ad','#7d9bb0','#5f88a8','#8a9aa8','#9aa6b0','#6a8fa0','#7fa3bf','#8c98a4'];
 const IND_COLORS = ['#5f6b5a','#736256','#6d5f6b','#82755a','#6a7d6a','#8a8478'];
 const CHINA_COLORS = ['#9e2b25', '#b8352c', '#2f7d62', '#3a8f70', '#c9a23a', '#8c2a2a'];
 const hash2 = (a, b) => (((a | 0) * 73856093) ^ ((b | 0) * 19349663)) >>> 0;
 const RES_KIND = 0, OFF_KIND = 1, IND_KIND = 2, CHINA_KIND = 3;
-const MIXED = 0, RESIDENTIAL = 1, INDUSTRIAL = 2, CHINATOWN = 3, PORT = 4;
-const DISTRICT_KINDS = [-1, RES_KIND, IND_KIND, CHINA_KIND, IND_KIND];
-const DISTRICT_COUNTS = { P: 2, M: 3, G: 4 };
-const DISTRICT_RADIUS_SHARE = 0.22;
+const MIXED = 0, RESIDENTIAL = 1, INDUSTRIAL = 2, CHINATOWN = 3, PORT = 4, DOWNTOWN = 5;
+const DISTRICT_KINDS = [-1, RES_KIND, IND_KIND, CHINA_KIND, IND_KIND, OFF_KIND];
 const DISTRICT_COLS = Math.ceil(MAP_W / PERIOD), DISTRICT_ROWS = Math.ceil(MAP_H / PERIOD);
 const districtGrid = new Uint8Array(DISTRICT_COLS * DISTRICT_ROWS);
+const arenaPaintedCells = new Uint8Array(DISTRICT_COLS * DISTRICT_ROWS);
 const districtAt = (bx, by) => bx >= 0 && by >= 0 && bx < DISTRICT_COLS && by < DISTRICT_ROWS ? districtGrid[by * DISTRICT_COLS + bx] : MIXED;
-const districtCentres = [];
+const districtSeeds = [];
 let portSide = -1, portHarbourFirst = false;
 const districtRandom = mulberry32(hashStr(CITY_CODE + ':DISTRICTS'));
 const blockKind = (bx, by) => {
   const district = districtAt(bx, by);
-  return district === MIXED ? hash2(bx + 13, by + 29) % 3 : DISTRICT_KINDS[district];
-};
-const blockColor = (bx, by) => {
-  const pal = [RES_COLORS, OFF_COLORS, IND_COLORS, CHINA_COLORS][blockKind(bx, by)];
-  return pal[hash2(bx, by) % pal.length];
+  if (district !== MIXED) return DISTRICT_KINDS[district];
+  return hash2(bx + 13, by + 29) % 2 ? RES_KIND : OFF_KIND;
 };
 const LOTX = new Uint8Array(MAP_W), LOTY = new Uint8Array(MAP_H);
 (function bakeLots() {
@@ -56,8 +53,10 @@ const BUILD_CAT = 0, PARK_CAT = 1, PLAZA_CAT = 2;
 function blockCat(bx, by) {
   const arenaCat = arenaBlockCat(bx, by); if (arenaCat !== undefined) return arenaCat;
   const h = hash2(bx + 7, by + 3) % 9, district = cellTouchesRail(bx, by) ? MIXED : districtAt(bx, by);
-  if (h === 0 || h === 6 || (h === 8 && district === RESIDENTIAL)) return PARK_CAT;
-  if (h === 3 && district !== INDUSTRIAL && district !== PORT) return PLAZA_CAT;
+  const industrial = district === INDUSTRIAL || district === PORT;
+  const park = h === 0 || (h === 6 && !industrial) || (h === 8 && district === RESIDENTIAL);
+  if (park) return district === DOWNTOWN ? PLAZA_CAT : PARK_CAT;
+  if (h === 3 && !industrial) return PLAZA_CAT;
   return BUILD_CAT;
 }
 const blockHasPond  = (bx, by) => hash2(bx + 1, by + 8) % 3 === 0;

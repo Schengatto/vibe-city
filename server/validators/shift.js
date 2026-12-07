@@ -163,4 +163,7 @@ function checkShiftStart({ roomCode, mutators }) {
 
 registerValidator('shift', { validate: validateShift, checkStart: checkShiftStart });
 
-module.exports = { checkShiftLog, shiftScoreExtras, SHIFT_RULES_VERSIONS, JOB_RULES, SHIFT_ROOM_CODE };
+module.exports = {
+  checkShiftLog, shiftScoreExtras, SHIFT_RULES_VERSIONS, JOB_RULES, SHIFT_ROOM_CODE,
+  parseEvents, walkJobs, sameMutators, LOG_VERSION, FRAMES_PER_MINUTE, FRAME_SLACK, MAX_EVENTS,
+};

@@ -15,7 +15,7 @@ const CHALLENGE_ID_PATTERN = /^(daily:\d{4}-\d{2}-\d{2}|weekly:\d{4}-W\d{2})$/;
 const MUTATOR_ID_PATTERN = /^[a-zA-Z0-9]{1,24}$/;
 const NAME_PATTERN = /^[\p{L}\p{N} ._'-]{1,14}$/u;
 const FORMAT_CHARS_PATTERN = /\p{Cf}/u;
-const START_CHECK_ERRORS = new Set(['challenge_mismatch', 'challenge_not_current', 'mutators_not_allowed', 'race_unknown']);
+const START_CHECK_ERRORS = new Set(['challenge_mismatch', 'challenge_not_current', 'mutators_not_allowed', 'race_unknown', 'event_closed']);
 const BAD_REQUEST = Object.freeze({ ok: false, error: 'bad_request' });
 const VALIDATOR_FAILURE = Object.freeze({ ok: false, reason: 'validator_error' });
 

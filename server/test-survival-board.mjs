@@ -61,6 +61,7 @@ function makeContext({ fetchHandler = () => Promise.reject(new Error('offline'))
     ${extractTopLevel(survivalRunSource, 'formatSurvivalTime')}
   `, context);
   for (const file of ['runs/survival.js', 'ui/board-tabs.js', 'ui/boards-ui.js']) vm.runInContext(readSource(file), context, { filename: file });
+  vm.runInContext(readSource('ui/public-board.js'), context, { filename: 'ui/public-board.js' });
   vm.runInContext(survivalBoardSource, context, { filename: 'runs/survival-board.js' });
   const run = source => vm.runInContext(source, context);
   return { run, elements, fetchCalls };

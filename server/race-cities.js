@@ -75,4 +75,4 @@ function buildRaceCities(schedule = setImmediate) {
 
 function raceCity(index) { return builtCities.get(index) || null; }
 
-module.exports = { buildRaceCities, buildRaceCity, raceCity, RACE_CODES };
+module.exports = { buildRaceCities, buildRaceCity, raceCity, bundleContext, RACE_CODES };

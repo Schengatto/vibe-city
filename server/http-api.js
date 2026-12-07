@@ -13,7 +13,7 @@ const ID_SEGMENT_SUFFIX = '/:id';
 
 const ERROR_STATUS = {
   bad_request: 400, unsupported_mode: 400, bad_name: 400, challenge_mismatch: 400, mutators_not_allowed: 400,
-  race_unknown: 400, bad_token: 401, not_found: 404, method_not_allowed: 405, timeout: 408, challenge_not_current: 409,
+  race_unknown: 400, bad_token: 401, not_found: 404, method_not_allowed: 405, timeout: 408, challenge_not_current: 409, event_closed: 409,
   id_collision: 409, token_expired: 410, too_large: 413, unsupported_type: 415, rejected: 422, invalid_arena: 422,
   rate_limited: 429, owner_full: 429, server_error: 500, store_full: 507, busy: 503, check_failed: 503,
 };

@@ -64,7 +64,7 @@ wss.on('connection', (ws, req) => {
     let m;
     try { m = JSON.parse(data); } catch { return; }
     if (!m || typeof m !== 'object') return;
-    if (m.t === 'ping') { sendRaw(ws, pongFor(m)); return; }
+    if (m.t === 'ping') { sendRaw(ws, pongFor(m, ws._room)); return; }
     if (!ws._pid) {
       if (m.t === 'create') handleCreate(ws, m);
       else if (m.t === 'join') handleJoin(ws, m);

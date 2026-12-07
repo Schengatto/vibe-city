@@ -33,6 +33,7 @@ function render() {
   drawWater();
   drawParts();
   drawDayNight();
+  drawSnowfall();
   drawEmoteBubbles();
   drawDockCarRing();
   drawPops();
@@ -41,6 +42,7 @@ function render() {
   drawRescueGuide();
   drawPatrolGuide();
   drawFireGuide();
+  if (typeof drawGiftGuide === 'function') drawGiftGuide();
   setMissionLine(missionLineFrameText);
   missionLineFrameText = '';
   if (typeof drawRace === 'function') drawRace();

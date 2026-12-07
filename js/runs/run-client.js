@@ -6,10 +6,11 @@ const RUN_FRAME_MS = 1000 / 60;
 const RUN_BOARD_STATUS_KEYS = {
   sending: 'board.status.sending', offline: 'board.status.offline', pausedTooLong: 'board.status.pausedTooLong',
   noName: 'board.status.noName', badName: 'board.status.badName', serverRestarted: 'board.status.serverRestarted', tooLong: 'board.status.tooLong',
-  rejected: 'board.status.rejected', practice: 'chal.practiceUnranked',
+  rejected: 'board.status.rejected', practice: 'chal.practiceUnranked', closed: 'xmas.closed',
 };
 const RUN_BOARD_ERROR_STATUS = {
   bad_name: 'badName', bad_token: 'serverRestarted', token_expired: 'pausedTooLong', too_large: 'tooLong', rejected: 'rejected',
+  event_closed: 'closed',
 };
 
 let runBoardSession = null;
@@ -45,7 +46,7 @@ function postRunApi(path, body) {
 const runClient = {
   async start({ mode, job, roomCode, challengeId, race, mutators }) {
     const answer = await postRunApi('/runs/start', { mode, job, roomCode, challengeId, race, mutators });
-    return answer.ok ? { token: answer.token, startedAt: answer.startedAt } : null;
+    return answer.ok ? { ok: true, token: answer.token, startedAt: answer.startedAt } : { ok: false, error: answer.error };
   },
   submit(token, log) {
     return postRunApi('/runs/submit', { token, name: playerName, log });
@@ -67,6 +68,7 @@ function rankedRunRequest(config) {
   if (config.mode === 'shift') return mutators.length ? null : { mode: 'shift', job: config.job, roomCode: config.roomCode };
   if (config.mode === 'race') return mutators.length ? null : { mode: 'race', roomCode: config.roomCode, race: config.race, mutators: [] };
   if (config.mode === 'survival') return mutators.length ? null : { mode: 'survival', roomCode: config.roomCode, mutators: [] };
+  if (config.mode === 'xmas') return mutators.length ? null : { mode: 'xmas', roomCode: config.roomCode, mutators: [] };
   if (!CHALLENGE_RANK_KEYS[config.mode] || config.practice || !config.challengeId) return null;
   return { mode: config.mode, job: config.job, roomCode: config.roomCode, challengeId: config.challengeId, mutators: mutators.slice() };
 }
@@ -74,6 +76,7 @@ function rankedRunRequest(config) {
 function runBoardRankKey(boardId) {
   if (boardId.startsWith('race:')) return 'race.rankWorld';
   if (boardId === 'survival:all') return 'surv.rankAll';
+  if (boardId.startsWith('xmas:')) return 'xmas.rank';
   return boardId.endsWith(':all') ? 'board.rankAll' : 'board.rankWeek';
 }
 
@@ -113,7 +116,7 @@ async function submitRankedRun(session, log, job) {
   showRunBoardStatus('sending');
   try {
     const started = await session.tokenRequest;
-    if (!started) return showRunBoardStatus('offline');
+    if (!started.ok) return showRunBoardStatus(runBoardStatusFor(started));
     await waitRunApi(Math.max(0, log.frames * RUN_FRAME_MS - (Date.now() - session.tokenReadyAt)));
     const answer = await runClient.submit(started.token, log);
     showRunBoardStatus(runBoardStatusFor(answer), { boards: answer.boards, job });
@@ -140,6 +143,7 @@ gameEvents.on('run:end', payload => {
   if (payload.complete !== true) return;
   if (session && runConfig.mode === 'race') return submitRankedRun(session, raceRunLog(raceState), null);
   if (session && runConfig.mode === 'survival') return submitSurvivalRun(session);
+  if (session && runConfig.mode === 'xmas') return submitShiftRun(session, encodeShiftLog(runState, payload.frame - runState.startFrame, runConfig), null);
   if (session) return submitShiftRun(session, encodeShiftLog(runState, payload.frame - runState.startFrame, runConfig), payload.job);
   if (runConfig && runConfig.practice) showRunBoardStatus('practice');
 });

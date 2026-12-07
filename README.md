@@ -67,8 +67,7 @@ and mouse. Both schemes are always live, so a laptop with a touchscreen can use 
 | <kbd>M</kbd> | Turn vehicle jobs on / off |
 | <kbd>Shift</kbd>+<kbd>M</kbd> | Full-screen map |
 | <kbd>Tab</kbd> | Match scoreboard (multiplayer) |
-| <kbd>H</kbd> | Full in-game guide |
-| <kbd>Esc</kbd> | Pause (or close the full-screen map) |
+| <kbd>Esc</kbd> | Pause (or close the full-screen map) · the pause menu holds *Controls & how to play* |
 
 ### Mobile
 
