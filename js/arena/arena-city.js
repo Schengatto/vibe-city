@@ -11,7 +11,7 @@ function arenaStreetOverride(a, b) {
 }
 
 function arenaDistrictId(kind) {
-  return { mixed: MIXED, residential: RESIDENTIAL, industrial: INDUSTRIAL, chinatown: CHINATOWN, port: PORT }[kind];
+  return { mixed: MIXED, residential: RESIDENTIAL, industrial: INDUSTRIAL, chinatown: CHINATOWN, port: PORT, downtown: DOWNTOWN }[kind];
 }
 
 function arenaKindCat(kind) {
@@ -23,7 +23,7 @@ function applyArenaBlocks() {
   arenaBlockCats = new Uint8Array(DISTRICT_COLS * DISTRICT_ROWS).fill(ARENA_NO_BLOCK_CAT);
   for (const [bx, by, kind] of ACTIVE_ARENA.edits.blocks) {
     const cell = by * DISTRICT_COLS + bx, district = arenaDistrictId(kind);
-    if (district !== undefined) districtGrid[cell] = district;
+    if (district !== undefined) { districtGrid[cell] = district; arenaPaintedCells[cell] = 1; }
     arenaBlockCats[cell] = arenaKindCat(kind);
   }
 }
