@@ -18,7 +18,7 @@ const DECLARATIONS = [
   ['render', 'drawCornice'], ['render', 'drawVolume'], ['render', 'drawVolumeShadow'], ['render', 'drawPlannedBuilding'],
   ['render', 'WORLD_CHUNK'], ['render', 'transposedPainter'], ['render', 'planRoofShape'], ['render', 'sawtoothTeeth'],
   ['render', 'drawSawtoothRoof'], ['render', 'ROOF_PLANE_TONES'], ['render', 'gableRoofPlanes'], ['render', 'axisFiller'],
-  ['render', 'drawRoofEdge'], ['render', 'drawMetalRoof'], ['render', 'FACADE_MATERIALS'],
+  ['render', 'drawRoofEdge'], ['render', 'drawMetalRoof'], ['render', 'FACADE_MATERIALS'], ['render', 'STORAGE_TANK_MIN_SIZE'],
   ['city', 'MIXED'],
 ];
 const moduleSource = DECLARATIONS.map(([file, name]) => extractTopLevel(SOURCES[file], name)).join('\n');

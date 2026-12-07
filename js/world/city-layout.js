@@ -17,7 +17,8 @@ const gi = (x, y) => y * MAP_W + x;
 
 const RES_COLORS = ['#7d5b46','#8a6d52','#89746a','#9a8466','#8f6f5a','#96826f','#7a5a5a','#847b6a'];
 const OFF_COLORS = ['#5d6b78','#6b6f7a','#4f5a68','#556170','#5f7a72','#7a6a86','#665a72','#5a6d6b'];
-const IND_COLORS = ['#5f6b5a','#736256','#6d5f6b','#82755a','#6a7d6a','#8a8478'];
+const TOWER_COLORS = ['#6f93ad','#7d9bb0','#5f88a8','#8a9aa8','#9aa6b0','#6a8fa0','#7fa3bf','#8c98a4'];
+const IND_COLORS =['#5f6b5a','#736256','#6d5f6b','#82755a','#6a7d6a','#8a8478'];
 const CHINA_COLORS = ['#9e2b25', '#b8352c', '#2f7d62', '#3a8f70', '#c9a23a', '#8c2a2a'];
 const hash2 = (a, b) => (((a | 0) * 73856093) ^ ((b | 0) * 19349663)) >>> 0;
 const RES_KIND = 0, OFF_KIND = 1, IND_KIND = 2, CHINA_KIND = 3;
