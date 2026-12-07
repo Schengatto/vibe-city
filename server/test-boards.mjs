@@ -40,6 +40,9 @@ console.log('# board id grammar and kinds');
   boards.defineBoardKind('race', { order: 'asc', maxEntries: 3, retainDays: null });
   ok(boards.submit('race:ABCD:1', { name: 'A', value: 1 }) !== null, 'race id accepted once defined');
   ok(boards.submit('race:abcd:1', { name: 'A', value: 1 }) === null, 'race code must be uppercase');
+  ok(boards.submit('race:PHRBR2:0:v2', { name: 'A', value: 1 }) !== null, 'race id with a city version accepted');
+  ok(boards.submit('race:PHRBR2:0', { name: 'A', value: 1 }) !== null, 'race id without a city version still accepted');
+  ok(boards.submit('race:PHRBR2:0:x', { name: 'A', value: 1 }) === null, 'race id with a malformed version suffix refused');
   boards._reset();
 }
 

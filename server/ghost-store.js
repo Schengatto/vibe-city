@@ -5,7 +5,7 @@ const path = require('node:path');
 
 const FILE = process.env.GHOSTS_FILE || path.join(__dirname, 'data', 'ghosts.json');
 const SAVE_DEBOUNCE_MS = 5_000;
-const BOARD_ID_PATTERN = /^race:[A-Z0-9]{4,12}:\d{1,2}$/;
+const BOARD_ID_PATTERN = /^race:[A-Z0-9]{4,12}:\d{1,2}(:v\d{1,3})?$/;
 
 const log = (...parts) => console.log(new Date().toISOString(), '[ghosts]', ...parts);
 

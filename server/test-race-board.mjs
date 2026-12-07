@@ -55,7 +55,6 @@ function makeContext({ fetchHandler = () => Promise.reject(new Error('offline'))
   vm.runInContext(`
     ${extractTopLevel(readSource('missions/shift.js'), 'SHIFT_JOBS')}
     ${extractTopLevel(survivalRunSource, 'formatSurvivalTime')}
-    ${extractTopLevel(raceSource, 'raceId')}
     ${extractTopLevel(raceSource, 'formatRaceTime')}
   `, context);
   for (const file of ['runs/survival.js', 'ui/board-tabs.js', 'ui/boards-ui.js', 'runs/survival-board.js', 'race/race-track.js', 'race/race-panel.js']) {
@@ -91,7 +90,7 @@ console.log('2) track choice and rows');
   ok(buttons.length === 4, 'four track choices');
   ok(buttons[0].textContent === 'race.track.0 · race.time.day' && buttons[2].textContent === 'race.track.2 · race.time.night', `choices show track name and time of day (${buttons[0].textContent})`);
   ok(buttons[0].attributes['aria-pressed'] === 'true' && buttons[1].attributes['aria-pressed'] === 'false', 'the first track starts selected');
-  ok(fetchCalls[0] === 'http://board.test/boards?id=race:PHRBR2:0&limit=10&name=Cy', `reads the first track board with limit 10 (${fetchCalls[0]})`);
+  ok(fetchCalls[0] === 'http://board.test/boards?id=race:PHRBR2:0:v2&limit=10&name=Cy', `reads the first track board with limit 10 (${fetchCalls[0]})`);
   const table = byTag(elements['#boardContent'], 'table')[0];
   const headers = byTag(table, 'th').map(cell => cell.textContent);
   ok(JSON.stringify(headers) === JSON.stringify(['#', 'race.col.name', 'race.col.time']), `columns #, Name, Time (${headers})`);
@@ -101,11 +100,11 @@ console.log('2) track choice and rows');
   ok(byTag(byTag(table, 'tbody')[0], 'tr')[2].className === 'me', 'the player row is highlighted');
   buttons[2].onclick();
   await settle();
-  ok(fetchCalls[1] === 'http://board.test/boards?id=race:GRNG72:2&limit=10&name=Cy', `picking a track reads its board (${fetchCalls[1]})`);
+  ok(fetchCalls[1] === 'http://board.test/boards?id=race:GRNG72:2:v2&limit=10&name=Cy', `picking a track reads its board (${fetchCalls[1]})`);
   ok(trackButtons(elements)[2].attributes['aria-pressed'] === 'true', 'the picked track is marked');
   run("renderBoardPanel('races')");
   await settle();
-  ok(fetchCalls[2].includes('id=race:GRNG72:2') && trackButtons(elements)[2].attributes['aria-pressed'] === 'true', 'the choice is kept when the tab is rendered again');
+  ok(fetchCalls[2].includes('id=race:GRNG72:2:v2') && trackButtons(elements)[2].attributes['aria-pressed'] === 'true', 'the choice is kept when the tab is rendered again');
 }
 
 console.log('3) player outside the top 10, empty and offline states');

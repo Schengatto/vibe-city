@@ -18,7 +18,7 @@ const BOARD_ID_PATTERNS = {
   daily: /^daily:\d{4}-\d{2}-\d{2}$/,
   weekly: /^weekly:\d{4}-W\d{2}$/,
   survival: /^survival:all$/,
-  race: /^race:[A-Z0-9]{4,12}:\d{1,2}$/,
+  race: /^race:[A-Z0-9]{4,12}:\d{1,2}(:v\d{1,3})?$/,
 };
 const WEEK_PERIOD = /^(\d{4})-W(\d{2})$/;
 const DAY_PERIOD = /^(\d{4})-(\d{2})-(\d{2})$/;

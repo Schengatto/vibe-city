@@ -70,13 +70,13 @@ const results = evaluate(context, `(() => {
   const line = runBestLine(finished);
   gameEvents.enabled = true;
   gameEvents.emit('run:end', { mode: 'race', score: finished.score, medal: finished.medal, complete: true });
-  const saved = store.data.raceBests['race:PRACE1:0'];
+  const saved = store.data.raceBests['race:PRACE1:0:v2'];
   raceState.phase = 'racing'; raceState.dnf = 'left'; matchElapsedFrames = 600;
   const dnf = runModes.race.result({ mode: 'race' }, 'dnf');
   gameEvents.emit('run:end', { mode: 'race', score: dnf.score, medal: null, complete: false });
-  const afterDnf = store.data.raceBests['race:PRACE1:0'].ms;
-  recordRaceBest('race:PRACE1:0', 70000, [1, 2, 3], 'silver');
-  const afterSlower = store.data.raceBests['race:PRACE1:0'].ms;
+  const afterDnf = store.data.raceBests['race:PRACE1:0:v2'].ms;
+  recordRaceBest('race:PRACE1:0:v2', 70000, [1, 2, 3], 'silver');
+  const afterSlower = store.data.raceBests['race:PRACE1:0:v2'].ms;
   raceState.best = null; raceState.dnf = null; matchElapsedFrames = 4000;
   const first = runModes.race.result({ mode: 'race' }, 'finish');
   return { finished, line, saved, dnf, afterDnf, afterSlower, first, firstLine: runBestLine(first) };
