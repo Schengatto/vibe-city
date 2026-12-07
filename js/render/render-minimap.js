@@ -6,7 +6,7 @@ function bakeCityMinimap() {
     const t = grid[gi(x, y)];
     m.fillStyle = t === ROAD ? '#3a3d45' : t === SIDEWALK ? '#8a9098' : t === ALLEY ? '#2b2d33'
                 : t === GRASS || t === TREE ? '#3f8a3a' : t === WATER ? '#2f6b9e'
-                : t === COURT ? '#79807a' : t === SAND ? '#d8c48a' : t === QUAY ? '#9a958a' : t === PROP ? '#b8642e' : '#6a5a4a';
+                : t === COURT ? '#79807a' : t === SAND ? '#d8c48a' : t === QUAY ? '#9a958a' : t === PROP ? '#b8642e' : DISTRICT_PALETTE[districtOfTile(x, y)].minimap;
     m.fillRect(x, y, 1, 1);
   }
   for (const lm of landmarks) {

@@ -1,4 +1,3 @@
-const GRASS_DARK = [58, 116, 52], GRASS_LIGHT = [102, 160, 72];
 const FLOWER_COLS = ['#f2ecf6', '#ffd23a', '#e86a8a', '#b48cf0'];
 const BROADLEAF_PALETTES = [['#24562a', '#367a36', '#5c9e48'], ['#2a6130', '#3f893c', '#6dab52'], ['#33592a', '#4f7f34', '#86a84c']];
 const BLOSSOM_PALETTES = [['#9c4a68', '#cf7898', '#f2bcd0'], ['#8f8a9c', '#d6d0e0', '#f7f3fb']];
@@ -24,16 +23,16 @@ function smoothNoise(x, y) {
   const bottom = corner(ix, iy + 1) + (corner(ix + 1, iy + 1) - corner(ix, iy + 1)) * sx;
   return top + (bottom - top) * sy;
 }
-function grassColor(tileX, tileY) {
+function grassColor(tileX, tileY, [grassDark, grassLight] = DISTRICT_PALETTE[MIXED].grass) {
   const lushness = 0.7 * smoothNoise(tileX / 7, tileY / 7) + 0.3 * smoothNoise(tileX / 2.3 + 50, tileY / 2.3 + 50);
-  const channel = i => Math.round(GRASS_DARK[i] + (GRASS_LIGHT[i] - GRASS_DARK[i]) * lushness);
+  const channel = i => Math.round(grassDark[i] + (grassLight[i] - grassDark[i]) * lushness);
   return `rgb(${channel(0)},${channel(1)},${channel(2)})`;
 }
 function drawGrass(px, py, x, y) {
-  const half = T / 2;
+  const half = T / 2, districtGrass = DISTRICT_PALETTE[districtOfTile(x, y)].grass;
   for (let quarter = 0; quarter < 4; quarter++) {
     const qx = quarter & 1, qy = quarter >> 1;
-    ctx.fillStyle = grassColor(x + qx / 2, y + qy / 2);
+    ctx.fillStyle = grassColor(x + qx / 2, y + qy / 2, districtGrass);
     ctx.fillRect(px + qx * half, py + qy * half, half, half);
   }
   const rand = tileRandom(hash2(x * 3 + 1, y * 5 + 2));
@@ -66,9 +65,9 @@ function drawPavingSlabs(px, py, x, y) {
   }
 }
 function drawAsphaltGrain(px, py, x, y) {
-  const rand = tileRandom(hash2(x * 5 + 3, y * 9 + 1));
+  const rand = tileRandom(hash2(x * 5 + 3, y * 9 + 1)), roadWear = DISTRICT_PALETTE[districtOfTile(x, y)].roadWear;
   for (let speck = 0; speck < 10; speck++) {
-    ctx.fillStyle = speck & 1 ? 'rgba(255,255,255,.05)' : 'rgba(0,0,0,.16)';
+    ctx.fillStyle = speck & 1 ? roadWear : 'rgba(0,0,0,.16)';
     ctx.fillRect(px + rand() * T, py + rand() * T, 1 + rand() * 1.5, 1);
   }
   if (rand() < 0.04) {

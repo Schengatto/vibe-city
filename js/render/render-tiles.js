@@ -1,12 +1,12 @@
 function drawTile(t, px, py, x, y) {
   if (t === ROAD) {
-    ctx.fillStyle = '#33363d'; ctx.fillRect(px, py, T, T);
+    ctx.fillStyle = DISTRICT_PALETTE[districtOfTile(x, y)].road; ctx.fillRect(px, py, T, T);
     if ((hash2(x, y) & 7) === 0) { ctx.fillStyle = 'rgba(255,255,255,.03)'; ctx.fillRect(px + 6, py + 8, 6, 4); }
   } else if (t === SIDEWALK) {
-    ctx.fillStyle = '#9aa0a8'; ctx.fillRect(px, py, T, T);
+    ctx.fillStyle = DISTRICT_PALETTE[districtOfTile(x, y)].sidewalk; ctx.fillRect(px, py, T, T);
     drawPavingSlabs(px, py, x, y);
   } else if (t === ALLEY) {
-    ctx.fillStyle = '#2b2d33'; ctx.fillRect(px, py, T, T);
+    ctx.fillStyle = DISTRICT_PALETTE[districtOfTile(x, y)].alley; ctx.fillRect(px, py, T, T);
     const h = hash2(x, y);
     ctx.fillStyle = 'rgba(0,0,0,.30)'; ctx.fillRect(px + (h & 15), py + ((h >> 4) & 15), 3, 3);
     ctx.fillStyle = 'rgba(255,255,255,.04)'; ctx.fillRect(px + ((h >> 8) & 15), py + ((h >> 12) & 11), 2, 2);
@@ -34,14 +34,14 @@ function drawTile(t, px, py, x, y) {
       drawGrass(px, py, x, y);
       if (h % 6 === 0) drawBroadleaf(px + 10 + (h & 7), py + 12 + ((h >> 3) & 7), 6, BROADLEAF_PALETTES[2], tileRandom(h));
     } else if (k === OFF_KIND) {
-      ctx.fillStyle = '#7e838c'; ctx.fillRect(px, py, T, T);
+      ctx.fillStyle = districtCourtFill('#7e838c', x, y); ctx.fillRect(px, py, T, T);
       ctx.strokeStyle = 'rgba(0,0,0,.10)'; ctx.lineWidth = 1; ctx.strokeRect(px + 0.5, py + 0.5, T - 1, T - 1);
       if (h % 11 === 0) { ctx.fillStyle = 'rgba(255,255,255,.10)'; ctx.fillRect(px + 5, py + 5, 8, 3); }
     } else if (k === CHINA_KIND) {
-      ctx.fillStyle = '#8a6a5c'; ctx.fillRect(px, py, T, T);
+      ctx.fillStyle = districtCourtFill('#8a6a5c', x, y); ctx.fillRect(px, py, T, T);
       ctx.strokeStyle = 'rgba(0,0,0,.12)'; ctx.lineWidth = 1; ctx.strokeRect(px + 0.5, py + 0.5, T - 1, T - 1);
     } else {
-      ctx.fillStyle = '#4d5058'; ctx.fillRect(px, py, T, T);
+      ctx.fillStyle = districtCourtFill('#4d5058', x, y); ctx.fillRect(px, py, T, T);
       ctx.fillStyle = 'rgba(0,0,0,.22)'; ctx.fillRect(px + (h & 15), py + ((h >> 4) & 15), 5, 3);
       if (h % 9 === 0) {
         ctx.fillStyle = '#7a5c3a'; ctx.fillRect(px + 6, py + 8, 12, 9);
@@ -61,7 +61,11 @@ function drawTile(t, px, py, x, y) {
   }
 }
 
-const CONTAINER_COLS = ['#b5452f', '#2f6fa8', '#3f8a4a', '#c99a2e', '#7a4a8a'];
+function districtCourtFill(blockKindFill, x, y) {
+  const district = districtOfTile(x, y);
+  return district === MIXED ? blockKindFill : DISTRICT_PALETTE[district].court;
+}
+const CONTAINER_COLS =['#b5452f', '#2f6fa8', '#3f8a4a', '#c99a2e', '#7a4a8a'];
 function drawDistrictCourtDetail(px, py, x, y, h) {
   const district = districtAt(Math.floor(x / PERIOD), Math.floor(y / PERIOD));
   if (district === RESIDENTIAL) {
