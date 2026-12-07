@@ -75,10 +75,10 @@ const pulled = run(`(() => {
   thiefDrives(car);
   const owner = ownerBeside(car, 'reclaim', 20);
   updatePed(owner);
-  return { thiefOut: thief.car === null, role: car.role, driver: car.driver, ownerGone: peds.indexOf(owner) < 0,
+  return { thiefOut: thief.car === null && thief.fallT === PLAYER_FALL_FRAMES, role: car.role, driver: car.driver, ownerGone: peds.indexOf(owner) < 0,
            toast: thief.events.some(event => event.k === 'veh.reclaimed') };
 })()`);
-ok(pulled.thiefOut && pulled.toast, 'the thief lands on foot and is told why');
+ok(pulled.thiefOut && pulled.toast, 'the thief is thrown to the ground and is told why');
 ok(pulled.role === 'traffic' && pulled.driver === null && pulled.ownerGone, 'the owner gets back in and the car rejoins traffic');
 
 console.log('4) a fast car cannot be reclaimed');
