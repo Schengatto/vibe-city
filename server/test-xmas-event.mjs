@@ -28,8 +28,8 @@ ok(isXmasOpen(Date.UTC(2027, 0, 6, 23, 59, 59, 999)) === true, 'isXmasOpen true 
 ok(isXmasOpen(Date.UTC(2027, 0, 7)) === false, 'isXmasOpen false on 7 Jan');
 
 console.log('# board id');
-ok(xmasBoardId(2026) === 'xmas:2026', 'board id is xmas:<year>');
-ok(/^xmas:\d{4}$/.test(xmasBoardId(2026)), 'board id matches the public pattern');
+ok(xmasBoardId(2026) === 'xmas:2026:v2', 'board id is xmas:<year>:v<city generation>');
+ok(/^xmas:\d{4}:v\d{1,3}$/.test(xmasBoardId(2026)), 'board id matches the public pattern');
 
 console.log('# board visibility');
 ok(xmasBoardYear(Date.UTC(2027, 0, 20)) === 2026, '20 Jan still shows the 2026 board');

@@ -6,7 +6,7 @@ const vm = require('node:vm');
 
 const PURE_DIRS = [path.resolve(__dirname, 'sim'), path.resolve(__dirname, '..', 'js')];
 const PURE_FILES = ['missions/job-score.js', 'challenges/challenge-def.js', 'race/ghost.js', 'race/race-track.js', 'runs/combo.js', 'race/replay-codec.js', 'race/replay-pack.js', 'arena/arena-def.js', 'arena/arena-rules.js', 'runs/survival.js', 'missions/career-rewards.js', 'world/vehicle-profiles.js', 'events/xmas-event.js'];
-const PURE_DEPENDENCIES = { 'race/replay-pack.js': ['race/replay-codec.js'], 'arena/arena-rules.js': ['arena/arena-def.js'] };
+const PURE_DEPENDENCIES = { 'race/replay-pack.js': ['race/replay-codec.js'], 'arena/arena-rules.js': ['arena/arena-def.js'], 'events/xmas-event.js': ['race/race-track.js'] };
 const RUN_TIMEOUT_MS = 1000;
 
 const contexts = new Map();

@@ -17,7 +17,7 @@ const { validatorFor, framesToMs } = require('./run-validate.js');
 require('./validators');
 const { xmasHouseDoors } = require('./xmas-city.js');
 
-const XMAS_ANSWER = { ok: true, value: 207, boards: [{ id: 'xmas:2026', rank: 3, best: 207, improved: true }] };
+const XMAS_ANSWER = { ok: true, value: 207, boards: [{ id: 'xmas:2026:v2', rank: 3, best: 207, improved: true }] };
 const STARTED_AT = Date.UTC(2026, 11, 10);
 
 const START_ANSWER = { ok: true, token: 'tok', startedAt: 1 };
@@ -49,7 +49,7 @@ console.log('# ranked request and status keys');
   const request = vm.runInContext('rankedRunRequest(xmasRunConfig())', harness.context);
   ok(JSON.stringify(request) === JSON.stringify({ mode: 'xmas', roomCode: 'PXMAS', mutators: [] }), `xmas request carries no job (${JSON.stringify(request)})`);
   ok(vm.runInContext("rankedRunRequest({ ...xmasRunConfig(), mutators: ['night'] })", harness.context) === null, 'xmas with mutators asks no token');
-  ok(vm.runInContext("runBoardRankKey('xmas:2026')", harness.context) === 'xmas.rank', 'xmas board rank key is xmas.rank');
+  ok(vm.runInContext("runBoardRankKey('xmas:2026:v2')", harness.context) === 'xmas.rank', 'xmas board rank key is xmas.rank');
   ok(vm.runInContext('RUN_BOARD_ERROR_STATUS.event_closed', harness.context) === 'closed', 'event_closed maps to the closed status');
   ok(vm.runInContext("runBoardStatusFor({ ok: false, error: 'event_closed' })", harness.context) === 'closed', 'an event_closed answer shows closed');
   ok(vm.runInContext('RUN_BOARD_STATUS_KEYS.closed', harness.context) === 'xmas.closed', 'closed status reads xmas.closed');
@@ -67,7 +67,7 @@ console.log('# ranked submit round trip');
   ok(log.events[0][1] === 0 && log.events[1][0] === 'jf' && log.events[2][1] === log.events[1][1], 'first js at frame 0, next js on the jf frame');
   const run = { mode: 'xmas', job: null, roomCode: 'PXMAS', mutators: [], startedAt: STARTED_AT, nonce: 'n' };
   const verdict = validatorFor('xmas').validate({ run, log, now: STARTED_AT + framesToMs(log.frames) + 500 });
-  ok(verdict.ok && verdict.value === 207 && verdict.boards.join() === 'xmas:2026', `the client log passes the server validator (${JSON.stringify(verdict)})`);
+  ok(verdict.ok && verdict.value === 207 && verdict.boards.join() === 'xmas:2026:v2', `the client log passes the server validator (${JSON.stringify(verdict)})`);
   ok(harness.element.textContent === 'board.status.label  xmas.rank:3,shift.job.null', `result shows the xmas rank (${harness.element.textContent})`);
 }
 
