@@ -1,9 +1,9 @@
 function savedSettings() {
   return { name: playerName, lang: LANG, audio: audioOn ? 'on' : 'off', music: musicOn ? 'on' : 'off', stats: statsSendingOn() ? 'on' : 'off' };
 }
-function settingsDraft() {
-  const field = id => { const input = $('#' + id); return input ? input.value : ''; };
-  return { name: field('setName'), lang: field('setLang'), audio: field('setAudio'), music: field('setMusic'), stats: field('setStats') };
+function settingsFieldValue(id) {
+  const input = $('#' + id);
+  return input ? input.value : '';
 }
 function refreshStatsField() {
   const statsField = $('#setStatsField');
@@ -16,10 +16,9 @@ function refreshStatsField() {
   statsHint.textContent = t(statsHint.getAttribute('data-i18n'));
 }
 function refreshSettingsForm() {
-  const draft = settingsDraft();
   const preview = $('#setNamePreview');
-  if (preview) preview.textContent = validatePlayerName(draft.name).name;
-  const audioOff = draft.audio === 'off';
+  if (preview) preview.textContent = validatePlayerName(settingsFieldValue('setName')).name;
+  const audioOff = settingsFieldValue('setAudio') === 'off';
   const musicField = $('#setMusicField');
   if (musicField) {
     musicField.classList.toggle('dim', audioOff);
@@ -31,22 +30,24 @@ function refreshSettingsForm() {
     musicHint.textContent = t(musicHint.getAttribute('data-i18n'));
   }
   refreshStatsField();
-  const summary = $('#settingsSummary');
-  if (!summary) return;
-  const pendingKeys = pendingSettingsKeys(savedSettings(), draft);
-  if (!pendingKeys.length) { summary.textContent = t('set.noChanges'); return; }
-  const parts = [t('set.pendingLead') + ' '];
-  pendingKeys.forEach((key, index) => {
-    const item = document.createElement('b');
-    item.textContent = t(key);
-    parts.push(item);
-    if (index < pendingKeys.length - 1) parts.push(', ');
-  });
-  summary.replaceChildren(...parts);
 }
-for (const id of ['setLang', 'setAudio', 'setMusic', 'setStats']) { const input = $('#' + id); if (input) input.addEventListener('change', refreshSettingsForm); }
-{ const settingsNameInput = $('#setName'); if (settingsNameInput) settingsNameInput.addEventListener('input', refreshSettingsForm); }
+const SETTINGS_APPLIERS = {
+  setLang: value => { if (value !== LANG) setLang(value); },
+  setAudio: value => { audioOn = value === 'on'; store.set('audio', audioOn); applyAudioSetting(); },
+  setMusic: value => { if ((value === 'on') !== musicOn) toggleMenuMusic(); },
+  setStats: value => { if (navigator.doNotTrack !== '1') store.set('statsOff', value === 'off'); },
+};
+function applySettingsName() {
+  const validation = validatePlayerName(settingsFieldValue('setName'));
+  if (!validation.ok) { showNameError('setName', 'setNameError', validation.errorKey); return; }
+  storePlayerName(validation.name);
+}
+for (const [id, applySetting] of Object.entries(SETTINGS_APPLIERS)) {
+  const input = $('#' + id);
+  if (input) input.addEventListener('change', () => { applySetting(input.value); refreshSettingsForm(); });
+}
 bindNameField('setName', 'setNameCount', 'setNameError');
+{ const settingsNameInput = $('#setName'); if (settingsNameInput) settingsNameInput.addEventListener('input', () => { applySettingsName(); refreshSettingsForm(); }); }
 onClick('settingsBtn', () => {
   const settings = savedSettings();
   const settingsNameInput = $('#setName');
@@ -58,19 +59,6 @@ onClick('settingsBtn', () => {
   setSegmentValue('setStats', settings.stats);
   refreshSettingsForm();
   showPanel('settingsPanel');
-});
-onClick('settingsSave', () => {
-  const draft = settingsDraft();
-  const validation = validatePlayerName(draft.name);
-  if (!validation.ok) { showNameError('setName', 'setNameError', validation.errorKey); $('#setName').focus(); return; }
-  const name = validation.name;
-  storePlayerName(name);
-  if (draft.lang !== LANG) setLang(draft.lang);
-  audioOn = draft.audio === 'on'; store.set('audio', audioOn);
-  applyAudioSetting();
-  if ((draft.music === 'on') !== musicOn) toggleMenuMusic();
-  if (navigator.doNotTrack !== '1') store.set('statsOff', draft.stats === 'off');
-  showMenu();
 });
 onClick('settingsBack', showMenu);
 onClick('boardBtn', () => { showPanel('boardPanel'); renderBoardPanel(); });

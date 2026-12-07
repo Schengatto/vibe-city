@@ -17,22 +17,54 @@ const sliceBetween = (source, from, to) => {
   return start < 0 ? '' : source.slice(start, source.indexOf(to, start + from.length));
 };
 const settingsMarkup = sliceBetween(html, '<div id="settingsPanel"', '<div id="boardPanel"');
-const openBody = sliceBetween(uiSource, "onClick('settingsBtn'", "onClick('settingsSave'");
-const saveBody = sliceBetween(uiSource, "onClick('settingsSave'", "onClick('settingsBack'");
+const applyBody = sliceBetween(uiSource, 'const SETTINGS_APPLIERS', "onClick('settingsBtn'");
+const openBody = sliceBetween(uiSource, "onClick('settingsBtn'", "onClick('settingsBack'");
 const backLine = sliceBetween(uiSource, "onClick('settingsBack'", '\n');
 
 const context = { document: { getElementById: () => null, querySelectorAll: () => [] }, t: key => key };
 vm.createContext(context);
 vm.runInContext(kitSource, context);
-const pendingSettingsKeys = (saved, draft) => [...context.pendingSettingsKeys(saved, draft)];
 
-console.log('1) pending settings');
+console.log('1) settings apply as soon as a field changes');
 {
-  const saved = { name: 'Ada', lang: 'it', audio: 'on', music: 'on' };
-  ok(JSON.stringify(pendingSettingsKeys(saved, { ...saved })) === '[]', 'no change gives no pending key');
-  ok(JSON.stringify(pendingSettingsKeys(saved, { ...saved, lang: 'en', audio: 'off' })) === JSON.stringify(['set.pendingLang', 'set.pendingAudio']), 'language and audio changed, in order');
-  ok(JSON.stringify(pendingSettingsKeys(saved, { ...saved, name: 'Ada ' })) === '[]', 'the name compares trimmed values');
-  ok(JSON.stringify(pendingSettingsKeys(saved, { name: 'Bob', lang: 'en', audio: 'off', music: 'off' })) === JSON.stringify(['set.pendingName', 'set.pendingLang', 'set.pendingAudio', 'set.pendingMusic']), 'every field changed, in form order');
+  const inputs = {};
+  const element = id => inputs[id] || (inputs[id] = { value: '', listeners: {}, addEventListener(type, handler) { (this.listeners[type] ||= []).push(handler); } });
+  const calls = [];
+  const stored = {};
+  const applyContext = {
+    $: selector => element(selector.slice(1)),
+    settingsFieldValue: id => element(id).value,
+    LANG: 'en', setLang: lang => calls.push('lang:' + lang),
+    audioOn: true, applyAudioSetting: () => calls.push('audio'),
+    musicOn: true, toggleMenuMusic: () => calls.push('music'),
+    store: { set: (key, value) => { stored[key] = value; } },
+    navigator: { doNotTrack: null },
+    validatePlayerName: context.validatePlayerName,
+    showNameError: (inputId, errorId, key) => calls.push('nameError:' + key),
+    storePlayerName: name => calls.push('name:' + name),
+    refreshSettingsForm: () => calls.push('refresh'),
+    bindNameField: () => {},
+  };
+  vm.createContext(applyContext);
+  vm.runInContext(applyBody, applyContext);
+  const fire = (id, type, value) => {
+    element(id).value = value;
+    calls.length = 0;
+    for (const handler of element(id).listeners[type] || []) handler();
+    return calls.join();
+  };
+  ok(fire('setLang', 'change', 'it') === 'lang:it,refresh', 'a new language applies at once');
+  ok(fire('setLang', 'change', 'en') === 'refresh', 'the current language is not set again');
+  ok(fire('setAudio', 'change', 'off') === 'audio,refresh' && applyContext.audioOn === false && stored.audio === false, 'audio off applies and is stored at once');
+  ok(fire('setMusic', 'change', 'off') === 'music,refresh', 'music off goes through the corner button handler');
+  ok(fire('setMusic', 'change', 'on') === 'refresh', 'music already on is left alone');
+  fire('setStats', 'change', 'off');
+  ok(stored.statsOff === true, 'stats off is stored at once');
+  applyContext.navigator.doNotTrack = '1';
+  fire('setStats', 'change', 'on');
+  ok(stored.statsOff === true, 'do not track keeps stats off');
+  ok(fire('setName', 'input', '  Bob ') === 'name:Bob,refresh', 'a valid name is stored while typing');
+  ok(fire('setName', 'input', '   ') === 'nameError:name.required,refresh', 'an empty name shows the error and keeps the stored name');
 }
 
 console.log('2) settings markup');
@@ -44,19 +76,17 @@ console.log('2) settings markup');
     ok(settingsMarkup.includes(`<div class="seg" data-input="${inputId}"`) && settingsMarkup.includes(`<input type="hidden" id="${inputId}"`), `${inputId} is a hidden input behind a segmented control`);
   }
   ok(['id="setName"', 'id="setNameCount"', 'id="setNameError"'].every(id => settingsMarkup.includes(id)), 'name field with counter and inline error');
-  ok(/<footer class="setup-foot">[^]*id="settingsSummary"[^]*id="settingsSave" class="btn-gold"/.test(settingsMarkup), 'footer holds the summary and the gold save button');
+  ok(!settingsMarkup.includes('setup-foot') && !html.includes('settingsSave'), 'no save footer: fields apply on change');
 }
 
 console.log('3) settings wiring');
 {
   ok(['setLang', 'setAudio', 'setMusic'].every(id => openBody.includes(`setSegmentValue('${id}'`)), 'opening settings syncs the three segments');
   ok(openBody.includes("refreshNameField('setName', 'setNameCount', 'setNameError')"), 'opening settings refreshes the name field');
-  ok(saveBody.includes('validatePlayerName(') && saveBody.includes("showNameError('setName', 'setNameError'"), 'save validates the name with an inline error');
   const musicHandler = /musicButton\.addEventListener\('click', (\w+)\)/.exec(musicSource);
-  ok(musicHandler && saveBody.includes(musicHandler[1] + '()'), 'save applies music through the corner button handler');
+  ok(musicHandler && applyBody.includes(musicHandler[1] + '()'), 'music applies through the corner button handler');
   ok(/function toggleMenuMusic\(\)[^]*?store\.set\('music', musicOn\)/.test(musicSource), 'that handler stores the music key');
-  ok(/storePlayerName\(name\)[^]*setLang\([^]*applyAudioSetting\(\)[^]*toggleMenuMusic\(\)[^]*showMenu\(\)/.test(saveBody), 'save order: name, language, audio, music, home');
-  ok(backLine.trim() === "onClick('settingsBack', showMenu);", 'back stores nothing');
+  ok(backLine.trim() === "onClick('settingsBack', showMenu);", 'back only closes the panel');
 }
 
 const howtoMarkup = sliceBetween(html, '<div id="howtoPanel"', '<div id="credits"');

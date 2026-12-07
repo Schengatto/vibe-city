@@ -81,6 +81,7 @@ function createNightWorld(rows, buildingList = []) {
     Math,
     Set,
     Int32Array,
+    performance: { now: () => 0 },
   };
   const world = vm.createContext(sandbox);
   vm.runInContext(`
@@ -98,7 +99,7 @@ function createNightWorld(rows, buildingList = []) {
     const TUNING = { forceNight: false };
   `, world);
   vm.runInContext(HEADLAMP_DENT_HELPERS, world);
-  for (const file of ['world/daynight.js', 'world/daynight-sources.js', 'world/daynight-headlights.js']) vm.runInContext(readSource(file), world);
+  for (const file of ['net/net-day-clock.js', 'world/daynight.js', 'world/daynight-sources.js', 'world/daynight-headlights.js']) vm.runInContext(readSource(file), world);
   return {
     world,
     canvases,
@@ -339,9 +340,8 @@ const beamOrigins = recording => {
   const hostIntentStore = hostGoBody.match(/store\.set\('hostIntent', \{[^}]*\}/);
   ok(hostGoBody.slice(0, hostGoBody.indexOf('store.set(')).includes("$('#hostDayNight')") && hostIntentStore && /\bdayNight\b/.test(hostIntentStore[0]), 'hostGo stores the day/night pick in hostIntent');
   ok(ui.includes('dayNight: _hostIntent.dayNight !== false'), 'the host intent passes dayNight to netStartHost');
-  const openBody = ui.slice(ui.indexOf("onClick('settingsBtn'"), ui.indexOf("onClick('settingsSave'"));
-  const saveBody = ui.slice(ui.indexOf("onClick('settingsSave'"), ui.indexOf("onClick('settingsBack'"));
-  ok(!openBody.includes('dayNight') && !saveBody.includes('dayNight'), 'settings no longer touch dayNight');
+  const settingsBody = ui.slice(ui.indexOf('const SETTINGS_APPLIERS'), ui.indexOf("onClick('settingsBack'"));
+  ok(settingsBody.length > 0 && !settingsBody.includes('dayNight'), 'settings no longer touch dayNight');
 
   const netSource = readNetSource();
   const joinedStart = netSource.indexOf('function netOnJoined(');

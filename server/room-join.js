@@ -5,7 +5,7 @@ module.exports = { addPlayer, handleCreate, handleJoin };
 const crypto = require('node:crypto');
 const { MAX_ROOMS, SHIRTS } = require('./server-config');
 const { serverBuild } = require('./server-build');
-const { now, log, broadcast, sendRaw } = require('./server-util');
+const { now, log, broadcast, sendRaw, roomElapsedFrames } = require('./server-util');
 const { rooms, queue } = require('./room-state');
 const { normalizedBuild, deviceOf, clampRank, clampLook, playerEntry, normalizedPlayerName } = require('./player-fields');
 const { handshakeSimFields, ensureHost } = require('./host-election');
@@ -43,7 +43,7 @@ function addPlayer(ws, room, hello) {
   bindWs(ws, room, p);
   sendRaw(ws, {
     t: 'ok', id: p.id, shirtIdx: p.shirtIdx, minutes: room.minutes, police: room.police, dayNight: room.dayNight,
-    left: roomLeftFrames(room), players: roster(room, p.id), token: p.token, ...handshakeSimFields(room),
+    left: roomLeftFrames(room), elapsed: roomElapsedFrames(room), players: roster(room, p.id), token: p.token, ...handshakeSimFields(room),
     build: serverBuild(), ...arenaIdField(room),
   });
   broadcast(room, { t: 'join', ...playerEntry(p) }, p.id);
@@ -104,7 +104,7 @@ function handleJoin(ws, m) {
       bindWs(ws, room, p);
       sendRaw(ws, {
         t: 'ok', id: p.id, shirtIdx: p.shirtIdx, minutes: room.minutes, police: room.police, dayNight: room.dayNight,
-        left: roomLeftFrames(room), players: roster(room, p.id), token: p.token, resumed: true, ...handshakeSimFields(room),
+        left: roomLeftFrames(room), elapsed: roomElapsedFrames(room), players: roster(room, p.id), token: p.token, resumed: true, ...handshakeSimFields(room),
         build: serverBuild(), ...arenaIdField(room),
       });
       if (wasGone) broadcast(room, { t: 'join', ...playerEntry(p) }, p.id);

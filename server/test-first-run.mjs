@@ -174,7 +174,7 @@ console.log('8) rename wiring');
   ok(saveBody.includes('validatePlayerName(') && saveBody.includes("showNameError('renameInput', 'renameError'"), 'Salva validates and shows the inline error');
   ok(saveBody.includes('storePlayerName(') && saveBody.includes('#menuName') && saveBody.includes('closeRenameSheet()'), 'Salva stores the name like Settings, updates the home and closes');
   ok(functionBody(uiSource, 'storePlayerName').includes("store.set('name', playerName)"), 'storePlayerName is the shared save path');
-  ok(/onClick\('settingsSave'[^]*?storePlayerName\(name\)/.test(uiSource), 'Settings saves the name through storePlayerName');
+  ok(functionBody(uiSource, 'applySettingsName').includes('storePlayerName(validation.name)'), 'Settings stores the name through storePlayerName');
   ok(uiSource.includes("bindNameField('renameInput', 'renameCount', 'renameError')"), 'rename counter is bound');
 }
 

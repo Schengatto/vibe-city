@@ -198,8 +198,8 @@ function toggleCar() {
 
 // ---------- Carjacking: the driver goes flying ----------
 // When the player steals an occupied vehicle the driver is flung out on the far side:
-// they lie stunned for a moment, then get up angry and chase after them with fists
-// flying (see updateAngryDriver).
+// they lie stunned for a moment, then get up and flee, try to take the vehicle back or,
+// rarely, pull a pistol (see startCarjackReaction).
 function tossDriver(c) {
   const nx = Math.cos(c.angle + Math.PI / 2), ny = Math.sin(c.angle + Math.PI / 2);
   // Land on the opposite side from the one the player gets in from (if it is free).
@@ -211,7 +211,7 @@ function tossDriver(c) {
   if (c.riderShirt) p.shirt = c.riderShirt;                        // same shirt as the rider in the saddle
   if (c.role === 'police' || c.wasPolice) { p.shirt = '#20407a'; p.hair = '#1a1a2a'; p.copDress = true; }
   if (c.role === 'armycar' || c.livery === 'army') { p.shirt = '#3d5226'; p.hair = '#2a2a1e'; p.soldierDress = true; }
-  p.stolenBike = !!c.isBike;                                       // for the first outburst ("My bike!")
+  p.stolenCar = c;                                                 // the owner may come back for it
   const a = Math.atan2(ey - c.y, ex - c.x);                        // flung away from the vehicle
   p.ko = true; p.getsUp = true; p.koT = rndi(55, 85);              // stunned, but they will get up
   p.kx = Math.cos(a) * 3.4; p.ky = Math.sin(a) * 3.4;
