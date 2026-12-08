@@ -21,7 +21,7 @@ function loadChunkCache(viewWidth, viewHeight) {
   };
   vm.createContext(sandbox);
   vm.runInContext(readSource('render/render-world.js'), sandbox);
-  vm.runInContext('drawGroundTiles = drawBuildings = drawStreetLayer = drawTreeLayer = drawWorldOverlays = () => null; this.chunkCache = worldChunks; this.chunkSide = WORLD_CHUNK;', sandbox);
+  vm.runInContext('drawGroundTiles = drawBuildings = drawStreetLayer = drawTreeLayer = drawRailway = drawWorldProps = drawLandmarks = drawWorldFrost = () => null; this.chunkCache = worldChunks; this.chunkSide = WORLD_CHUNK;', sandbox);
   return { sandbox, drawn };
 }
 

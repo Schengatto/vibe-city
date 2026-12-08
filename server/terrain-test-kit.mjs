@@ -14,7 +14,7 @@ const DECLARATIONS = [
   ['render', 'GLASS_COLOR'], ['render', 'BRAKE_DECELERATION'], ['render', 'drawVehicleShadow'], ['render', 'bodyPaint'],
   ['render', 'drawTyres'], ['render', 'drawGlassGlint'], ['render', 'drawSaloonCabin'], ['render', 'drawVanCabin'],
   ['gameplay', 'DENT_ZONE'], ['gameplay', 'dentLevel'], ['gameplay', 'HEADLAMP_BREAK_LEVEL'], ['gameplay', 'headlampBroken'],
-  ['render', 'HEADLAMP_LIT_COLOR'], ['render', 'HEADLAMP_BROKEN_COLOR'], ['render', 'drawCarLights'], ['city', 'solidTile'], ['render', 'clipOutTiles'],
+  ['render', 'HEADLAMP_LIT_COLOR'], ['render', 'HEADLAMP_BROKEN_COLOR'], ['render', 'drawBrakeLights'], ['city', 'solidTile'], ['render', 'clipOutTiles'],
   ['city', 'MIXED'], ['render', 'DISTRICT_PALETTE'], ['render', 'districtOfTile'], ['render', 'districtCourtFill'],
   ['city', 'walkableTile'], ['render', 'CONTAINER_COLS'], ['render', 'drawDistrictCourtDetail'], ['render', 'drawDistrictFurniture'],
   ['render', 'POOL_SURROUND'], ['render', 'POOL_WATER_COLOR'], ['render', 'POOL_RIM_COLOR'], ['render', 'poolFits'], ['render', 'drawPool'],
@@ -29,7 +29,7 @@ const DECLARATIONS = [
 const moduleSource = DECLARATIONS.map(([file, name]) => extractTopLevel(SOURCES[file], name)).join('\n');
 const EXPORTS = ['T', 'GRASS', 'TREE', 'WATER', 'SIDEWALK', 'DISTRICT_PALETTE', 'PARK_CAT', 'PLAZA_CAT',
   'tileRandom', 'smoothNoise', 'grassColor', 'drawGrass', 'drawWaterTile', 'drawTrees', 'drawPavingSlabs', 'drawAsphaltGrain',
-  'drawVehicleShadow', 'bodyPaint', 'drawSaloonCabin', 'drawVanCabin', 'drawCarLights', 'BUILDING', 'solidTile', 'clipOutTiles',
+  'drawVehicleShadow', 'bodyPaint', 'drawSaloonCabin', 'drawVanCabin', 'drawBrakeLights', 'BUILDING', 'solidTile', 'clipOutTiles',
   'COURT', 'RESIDENTIAL', 'INDUSTRIAL', 'MIXED', 'CONTAINER_COLS', 'drawDistrictCourtDetail',
   'CHINATOWN', 'CHINA_KIND', 'RES_KIND', 'drawTile', 'drawPlanter', 'BUILD_CAT',
   'SAND', 'QUAY', 'PROP', 'AWNING_COLS', 'drawSandTile', 'drawQuayTile', 'drawPortProps'];

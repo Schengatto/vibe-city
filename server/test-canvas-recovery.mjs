@@ -22,6 +22,7 @@ function loadRecovery() {
     canvas: mainCanvas, cityMini: minimapCanvas, document: page,
     worldChunks: new Map([['0,0', {}], ['1,0', {}]]),
     materialPatterns: new Map([['brick', {}]]),
+    carSprites: new Map([['car|0', {}]]),
     minimapBakes: 0,
   };
   sandbox.bakeCityMinimap = () => { sandbox.minimapBakes++; };
@@ -30,13 +31,13 @@ function loadRecovery() {
   return { sandbox, mainCanvas, minimapCanvas, page };
 }
 
-const recovered = sandbox => sandbox.worldChunks.size === 0 && sandbox.materialPatterns.size === 0 && sandbox.minimapBakes === 1;
+const recovered = sandbox => sandbox.worldChunks.size === 0 && sandbox.materialPatterns.size === 0 && sandbox.carSprites.size === 0 && sandbox.minimapBakes === 1;
 
 console.log('Cached canvas recovery');
 {
   const { sandbox, mainCanvas } = loadRecovery();
   mainCanvas.fire('contextrestored');
-  ok(recovered(sandbox), 'main canvas context restore drops world chunks and patterns, rebakes the minimap');
+  ok(recovered(sandbox), 'main canvas context restore drops world chunks, patterns and car sprites, rebakes the minimap');
 }
 {
   const { sandbox, minimapCanvas } = loadRecovery();
@@ -52,7 +53,7 @@ console.log('Cached canvas recovery');
   const { sandbox, page } = loadRecovery();
   page.hidden = true;
   page.fire('visibilitychange');
-  ok(sandbox.worldChunks.size === 2 && sandbox.materialPatterns.size === 1 && sandbox.minimapBakes === 0, 'hiding the page keeps the caches');
+  ok(sandbox.worldChunks.size === 2 && sandbox.materialPatterns.size === 1 && sandbox.carSprites.size === 1 && sandbox.minimapBakes === 0, 'hiding the page keeps the caches');
 }
 {
   const html = fs.readFileSync(path.join(import.meta.dirname, '..', 'index.html'), 'utf8');

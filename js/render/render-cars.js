@@ -42,12 +42,27 @@ function drawCar(c) {
   if (c.isSleigh) { drawSleigh(c); return; }
   if (c.isTank) { drawTank(c); return; }
   const x = c.x - camX, y = c.y - camY;
-  drawVehicleShadow(x, y, c.angle, c.w / 2, c.h / 2, 6);
+  drawCarSprite(c, x, y);
   ctx.save();
   ctx.translate(x, y); ctx.rotate(c.angle);
+  drawBrakeLights(c, c.w / 2, c.h / 2);
+  drawCarSiren(c, c.h / 2);
+  ctx.restore();
+  if (c.burning) drawCarFlames(c);
+}
+function drawCarSiren(c, hh) {
+  if (c.role !== 'police' && !playerSirenOn(c)) return;
+  const on = c.role === 'police' ? Math.floor(c.lightPhase) % 2 === 0 : Math.floor(frame / 7) % 2 === 0;
+  ctx.fillStyle = on ? '#ff3030' : '#3050ff'; ctx.fillRect(-3, -hh + 4, 6, 5);
+  ctx.fillStyle = on ? '#3050ff' : '#ff3030'; ctx.fillRect(-3, hh - 9, 6, 5);
+}
+function drawCarBody(c, angle) {
   const hw = c.w / 2, hh = c.h / 2;
+  drawVehicleShadow(0, 0, angle, hw, hh, 6);
+  ctx.save();
+  ctx.rotate(angle);
   drawTyres(hw, hh, c.livery === 'bus' || c.livery === 'lorry');
-  const paint = bodyPaint(c.color, c.angle, hw, hh);
+  const paint = bodyPaint(c.color, angle, hw, hh);
   ctx.fillStyle = paint; roundRect(-hw, -hh, c.w, c.h, DENT_CORNER_RADIUS); ctx.fill();
   ctx.strokeStyle = 'rgba(0,0,0,.55)'; ctx.lineWidth = 1.2; roundRect(-hw, -hh, c.w, c.h, DENT_CORNER_RADIUS); ctx.stroke();
   if (c.livery === 'bus') drawBusCabin(c, hw, hh);
@@ -55,7 +70,7 @@ function drawCar(c) {
   else if (c.livery === 'spider') drawSpiderCockpit(c, hw, hh);
   else if (c.livery && c.livery !== 'army' && c.livery !== 'race') drawVanCabin(c, hw, hh);
   else drawSaloonCabin(c, hw, hh, (c.role === 'police' || c.wasPolice) ? '#20407a' : paint);
-  drawCarLights(c, hw, hh);
+  drawHeadlamps(c, hw, hh);
   if (c.isTaxi) {
     for (let i = 0; i < 5; i++) {
       const sx = -hw + 7 + i * 7;
@@ -98,11 +113,5 @@ function drawCar(c) {
     ctx.fillText('★', -1, 0.5); ctx.textAlign = 'left'; ctx.textBaseline = 'alphabetic';
   }
   drawCarDents(c, hw, hh);
-  if (c.role === 'police' || playerSirenOn(c)) {
-    const on = c.role === 'police' ? Math.floor(c.lightPhase) % 2 === 0 : Math.floor(frame / 7) % 2 === 0;
-    ctx.fillStyle = on ? '#ff3030' : '#3050ff'; ctx.fillRect(-3, -hh + 4, 6, 5);
-    ctx.fillStyle = on ? '#3050ff' : '#ff3030'; ctx.fillRect(-3, hh - 9, 6, 5);
-  }
   ctx.restore();
-  if (c.burning) drawCarFlames(c);
 }

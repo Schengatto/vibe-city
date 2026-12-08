@@ -99,3 +99,48 @@ function drawTurrets() {
     if (tp) { ctx.fillStyle = '#ffd24a'; ctx.beginPath(); ctx.arc(sx + Math.cos(a) * 20, sy + Math.sin(a) * 20, 2.2, 0, TAU); ctx.fill(); }
   }
 }
+function drawArmyFence(lm) {
+  ctx.strokeStyle = '#9aa0a8'; ctx.lineWidth = 2;
+  for (let tx = lm.x0; tx <= lm.x1; tx++) for (const ty of [lm.y0, lm.y1]) {
+    if (grid[gi(tx, ty)] !== BUILDING) continue;
+    const sx = tx * T - camX, sy = ty * T - camY + T / 2;
+    ctx.beginPath(); ctx.moveTo(sx, sy - 3); ctx.lineTo(sx + T, sy - 3);
+    ctx.moveTo(sx, sy + 3); ctx.lineTo(sx + T, sy + 3); ctx.stroke();
+    ctx.fillStyle = '#5a5f66'; ctx.fillRect(sx + T / 2 - 2, sy - 6, 4, 12);
+  }
+  for (let ty = lm.y0; ty <= lm.y1; ty++) for (const tx of [lm.x0, lm.x1]) {
+    if (grid[gi(tx, ty)] !== BUILDING) continue;
+    const sx = tx * T - camX + T / 2, sy = ty * T - camY;
+    ctx.beginPath(); ctx.moveTo(sx - 3, sy); ctx.lineTo(sx - 3, sy + T);
+    ctx.moveTo(sx + 3, sy); ctx.lineTo(sx + 3, sy + T); ctx.stroke();
+    ctx.fillStyle = '#5a5f66'; ctx.fillRect(sx - 6, sy + T / 2 - 2, 12, 4);
+  }
+}
+function drawArmyGate(lm) {
+  const gateTileX = Math.floor(lm.gate.x / T), gateTileY = Math.floor(lm.gate.y / T);
+  const horizontalFence = gateTileY === lm.y0 || gateTileY === lm.y1;
+  const alongFence = horizontalFence ? { x: 1, y: 0 } : { x: 0, y: 1 };
+  const inward = horizontalFence ? { x: 0, y: gateTileY === lm.y0 ? 1 : -1 } : { x: gateTileX === lm.x0 ? 1 : -1, y: 0 };
+  const halfOpening = 2.5 * T, leafLength = halfOpening - 6, swing = 0.21 * TAU, railOffset = 3;
+  const pavingHalfX = horizontalFence ? HALF_ROAD : T / 2, pavingHalfY = horizontalFence ? T / 2 : HALF_ROAD;
+  ctx.fillStyle = '#33363d';
+  ctx.fillRect(lm.gate.x - camX - pavingHalfX, lm.gate.y - camY - pavingHalfY, 2 * pavingHalfX, 2 * pavingHalfY);
+  for (const end of [-1, 1]) {
+    const hingeX = lm.gate.x - camX + alongFence.x * end * halfOpening, hingeY = lm.gate.y - camY + alongFence.y * end * halfOpening;
+    const leafX = -alongFence.x * end * Math.cos(swing) + inward.x * Math.sin(swing);
+    const leafY = -alongFence.y * end * Math.cos(swing) + inward.y * Math.sin(swing);
+    const railX = -leafY * railOffset, railY = leafX * railOffset;
+    ctx.strokeStyle = '#9aa0a8'; ctx.lineWidth = 2; ctx.beginPath();
+    for (const rail of [-1, 1]) {
+      ctx.moveTo(hingeX + railX * rail, hingeY + railY * rail);
+      ctx.lineTo(hingeX + leafX * leafLength + railX * rail, hingeY + leafY * leafLength + railY * rail);
+    }
+    for (let bar = 8; bar <= leafLength; bar += 8) {
+      const barX = hingeX + leafX * bar, barY = hingeY + leafY * bar;
+      ctx.moveTo(barX - railX, barY - railY); ctx.lineTo(barX + railX, barY + railY);
+    }
+    ctx.stroke();
+    ctx.fillStyle = '#3e4247'; ctx.fillRect(hingeX - 5, hingeY - 5, 10, 10);
+    ctx.fillStyle = '#c9b458'; ctx.fillRect(hingeX - 5, hingeY - 5, 10, 3);
+  }
+}

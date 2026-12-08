@@ -150,7 +150,7 @@ function loadDentRenderer() {
     t: key => key, playerSirenOn: () => false, drawVehicleShadow: () => {}, drawCarFlames: () => {}, drawBike: () => {}, drawTank: () => {},
   });
   const renderNames = ['shade', 'roundRect', 'bodyPaint', 'drawTyres', 'drawGlassGlint', 'GLASS_COLOR', 'fillPolygon', 'tracePolygon',
-    'drawSaloonCabin', 'drawVanCabin', 'drawBusCabin', 'drawLorryCabin', 'drawSpiderCockpit', 'HEADLAMP_LIT_COLOR', 'HEADLAMP_BROKEN_COLOR', 'drawCarLights', 'BRAKE_DECELERATION', 'DENT_NOTCH_POINTS', 'DENT_DEPTH_PER_LEVEL', 'DENT_CORNER_RADIUS', 'dentNotchPoint', 'drawCarDents', 'drawCar'];
+    'drawSaloonCabin', 'drawVanCabin', 'drawBusCabin', 'drawLorryCabin', 'drawSpiderCockpit', 'HEADLAMP_LIT_COLOR', 'HEADLAMP_BROKEN_COLOR', 'drawHeadlamps', 'drawBrakeLights', 'BRAKE_DECELERATION', 'DENT_NOTCH_POINTS', 'DENT_DEPTH_PER_LEVEL', 'DENT_CORNER_RADIUS', 'dentNotchPoint', 'drawCarDents', 'drawCarBody'];
   const declarations = [
     ...['TAU', 'hashStr'].map(name => extractTopLevel(readSource('core/core.js'), name)),
     ...['DENT_ZONE', 'dentLevel', 'HEADLAMP_BREAK_LEVEL', 'headlampBroken'].map(name => extractTopLevel(gameplaySource, name)),
@@ -166,8 +166,8 @@ function loadDentRenderer() {
   };
   return {
     dents: (car, hw = 23, hh = 12) => { context.car = car; return record(`drawCarDents(car, ${hw}, ${hh})`); },
-    lights: (car, hw = 23, hh = 12) => { context.car = car; return record(`drawCarLights(car, ${hw}, ${hh})`); },
-    drawCar: car => { context.car = car; return record('drawCar(car)'); },
+    lights: (car, hw = 23, hh = 12) => { context.car = car; return record(`drawHeadlamps(car, ${hw}, ${hh})`); },
+    drawCar: car => { context.car = car; return record('drawCarBody(car, 0)'); },
   };
 }
 const dentRenderer = loadDentRenderer();
