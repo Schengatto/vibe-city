@@ -1,4 +1,4 @@
-const MAP_DIMS = { P: [184, 184], M: [184, 368], G: [368, 368] };
+const MAP_DIMS = { P: [184, 184], M: [184, 368], G: [368, 368], I: [1536, 1536] };
 const LM_DEFS = [
   { type: 'police',   w: 7, h: 5, count: 2 },
   { type: 'hospital', w: 8, h: 6, count: 2 },

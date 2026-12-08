@@ -50,9 +50,9 @@ const ROOM_FROM_URL = (() => {
 })();
 const ROOM_CODE = ROOM_FROM_URL || (() => {
   const A = 'ABCDEFGHJKMNPQRSTUVWXYZ23456789';        // no ambiguous glyphs (0/O, 1/I/L)
-  // The 1st letter encodes map size (P/M/G, see city-layout.js). Anonymous rooms
+  // The 1st letter encodes map size (P/M/G/I, see city-layout.js). Anonymous rooms
   // (single-player, no host) skip those letters so they stay Small.
-  const A1 = A.replace(/[PMG]/g, '');
+  const A1 = A.replace(/[PMGI]/g, '');
   let c = A1[Math.floor(Math.random() * A1.length)];
   for (let i = 1; i < 6; i++) c += A[Math.floor(Math.random() * A.length)];
   return c;

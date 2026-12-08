@@ -75,7 +75,7 @@ for (const [x, y] of queryPoints(worldInfo)) {
 ok(sameNearest, 'islandNearestRoadSpot equals the full scan { edgeIndex, t, distance }');
 
 console.log('--- sim runs with IS_ISLAND switched on');
-const islandBundle = BUNDLE.replace('const IS_ISLAND = false;', 'const IS_ISLAND = true;');
+const islandBundle = BUNDLE.replace("const IS_ISLAND = String(CITY_CODE).charAt(0) === 'I';", 'const IS_ISLAND = true;').replace('if (IS_ISLAND) genIsland(); else genCity();', 'genCity();');
 ok(islandBundle !== BUNDLE, 'bundle carries the IS_ISLAND switch');
 const islandSim = tickedSim('GABC12', islandBundle);
 ok(islandSim.counts().cars > 10, `island spawn path populates traffic (${islandSim.counts().cars} cars)`);

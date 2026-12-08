@@ -385,7 +385,7 @@ var __sim = {
     let sig = 0;
     for (let i = 0; i < grid.length; i++) sig = (sig * 31 + grid[i]) | 0;
     for (const l of landmarks) sig = (sig * 31 + l.x0 * 7 + l.y0 * 13 + l.type.charCodeAt(0)) | 0;
-    return { room: ROOM_CODE, worldW: WORLD_W, worldH: WORLD_H, nodes: nodes.length, edges: edges.length, landmarks: landmarks.length, sig };
+    return { room: ROOM_CODE, worldW: WORLD_W, worldH: WORLD_H, isIsland: IS_ISLAND, nodes: nodes.length, edges: edges.length, landmarks: landmarks.length, sig };
   },
   _worldDigest() { return computeWorldDigest(); },
   _spawnBuckets() { return { edgesNear, islandSpawnTrafficNear, islandRandomParkingNear, islandNearestRoadSpot, nearestRoadSpot, edgeBucketRect }; },
