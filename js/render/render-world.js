@@ -3,11 +3,14 @@ const WORLD_CHUNKS_X = Math.ceil(WORLD_W / WORLD_CHUNK);
 const WORLD_CHUNKS_Y = Math.ceil(WORLD_H / WORLD_CHUNK);
 const WORLD_PREFETCH_BUDGET_MS = 4;
 const WORLD_BAKE_STEPS = [
-  () => drawGroundTiles(),
+  (resumeAt, hasTime) => drawGroundTiles(resumeAt, hasTime),
   (resumeAt, hasTime) => drawBuildings(resumeAt, hasTime),
   () => drawStreetLayer(),
   () => drawTreeLayer(),
-  () => drawWorldOverlays(),
+  () => drawRailway(),
+  () => drawWorldProps(),
+  (resumeAt, hasTime) => drawLandmarks(resumeAt, hasTime),
+  () => drawWorldFrost(),
 ];
 const worldChunks = new Map();
 const unlimitedBakeTime = () => true;
@@ -42,9 +45,18 @@ function worldChunkAt(cx, cy) {
   if (!worldChunkBaked(chunk)) advanceWorldChunkBake(chunk, cx, cy, unlimitedBakeTime);
   return chunk;
 }
+function bakeTimeBudget(budgetMs) {
+  let previousCheck = performance.now(), expired = false;
+  const deadline = previousCheck + budgetMs;
+  return () => {
+    const now = performance.now(), lastUnitMs = now - previousCheck;
+    previousCheck = now;
+    expired = expired || now + lastUnitMs >= deadline;
+    return !expired;
+  };
+}
 function prefetchWorldChunks(cx0, cy0, cx1, cy1) {
-  const deadline = performance.now() + WORLD_PREFETCH_BUDGET_MS;
-  const hasTime = () => performance.now() < deadline;
+  const hasTime = bakeTimeBudget(WORLD_PREFETCH_BUDGET_MS);
   for (let cy = Math.max(0, cy0 - 1); cy <= Math.min(WORLD_CHUNKS_Y - 1, cy1 + 1); cy++)
     for (let cx = Math.max(0, cx0 - 1); cx <= Math.min(WORLD_CHUNKS_X - 1, cx1 + 1); cx++) {
       const chunk = worldChunkEntry(cx, cy);
@@ -79,12 +91,18 @@ function visibleTileRange() {
 function isRoadSurfaceTile(tile, x, y) {
   return tile === ROAD || (tile === SIDEWALK && roadAdjacent(x, y));
 }
-function drawGroundTiles() {
+function drawGroundTiles(firstRow = 0, hasTime = unlimitedBakeTime) {
   const { x0, y0, x1, y1 } = visibleTileRange();
-  for (let y = y0; y <= y1; y++) for (let x = x0; x <= x1; x++) {
+  for (let y = Math.max(y0, firstRow); y <= y1; y++) {
+    drawGroundRow(y, x0, x1);
+    if (y < y1 && !hasTime()) return y + 1;
+  }
+  return null;
+}
+function drawGroundRow(y, x0, x1) {
+  for (let x = x0; x <= x1; x++) {
     const t = grid[gi(x, y)];
-    if (isRoadSurfaceTile(t, x, y)) continue;
-    drawTile(t, Math.floor(x * T - camX), Math.floor(y * T - camY), x, y);
+    if (!isRoadSurfaceTile(t, x, y)) drawTile(t, Math.floor(x * T - camX), Math.floor(y * T - camY), x, y);
   }
 }
 function drawRoadSurfaceTile(t, x, y) {
@@ -117,12 +135,12 @@ function drawTreeLayer() {
   drawTrees(x0, y0, x1, y1);
   ctx.restore();
 }
-function drawWorldOverlays() {
-  drawRailway();
+function drawWorldProps() {
   drawBuildingShadows();
   drawPortProps(portProps);
   if (chinaGate) drawChinaGatePillars(chinaGate);
-  drawLandmarks();
+}
+function drawWorldFrost() {
   if (TUNING.snow) frostCanvas(ctx, vw, vh);
 }
 function roadAdjacent(x, y) {
@@ -131,19 +149,6 @@ function roadAdjacent(x, y) {
     if (tileAt(x + dx, y + dy) === ROAD) return true;
   }
   return false;
-}
-function traceEdge(e) {
-  const A = nodes[e.a], B = nodes[e.b], steps = Math.max(6, Math.ceil(e.len / (T * 0.7)));
-  for (let s = 0; s <= steps; s++) {
-    const p = bez(A, B, e.cx, e.cy, s / steps);
-    if (s === 0) ctx.moveTo(p.x - camX, p.y - camY); else ctx.lineTo(p.x - camX, p.y - camY);
-  }
-}
-function edgeVisible(e, pad) {
-  const A = nodes[e.a], B = nodes[e.b];
-  const minx = Math.min(A.x, B.x, e.cx) - pad, maxx = Math.max(A.x, B.x, e.cx) + pad;
-  const miny = Math.min(A.y, B.y, e.cy) - pad, maxy = Math.max(A.y, B.y, e.cy) + pad;
-  return !(maxx < camX || minx > camX + vw || maxy < camY || miny > camY + vh);
 }
 const SW_BAND = 1.65 * T;
 function clipOutTiles(isClippedOut) {
@@ -155,23 +160,4 @@ function clipOutTiles(isClippedOut) {
     if (isClippedOut(x, y)) ctx.rect(x * T - camX, y * T - camY, T, T);
   }
   ctx.clip('evenodd');
-}
-function drawRoads() {
-  const pad = HALF_ROAD + SW_BAND + 6, visibleEdges = edgesInView(pad);
-  ctx.save();
-  ctx.lineJoin = 'miter'; ctx.lineCap = 'square';
-  paintByDistrict(district => strokeRoadLayers(visibleEdges, district));
-  ctx.restore();
-}
-function roadLayers(district) {
-  const palette = DISTRICT_PALETTE[district], kerbWidth = 2 * HALF_ROAD + 7;
-  const verge = district === RESIDENTIAL ? [[RESIDENTIAL_VERGE_COLOR, kerbWidth + 24]] : [];
-  return [[palette.sidewalk, 2 * (HALF_ROAD + SW_BAND)], ...verge, ['#767d87', kerbWidth], [palette.road, 2 * HALF_ROAD]];
-}
-function strokeRoadLayers(visibleEdges, district) {
-  ctx.beginPath();
-  for (const e of visibleEdges) traceEdge(e);
-  for (const [colour, width] of roadLayers(district)) {
-    ctx.strokeStyle = colour; ctx.lineWidth = width; ctx.stroke();
-  }
 }

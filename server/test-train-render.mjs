@@ -179,7 +179,7 @@ ok(renderBody.includes('pushTrainSegments(ents);'), 'render() pushes one sort en
 ok(shadowsAt >= 0 && shadowsAt < entityLoopAt, 'train shadows are drawn in one pass before the sorted entity loop');
 ok(renderBody.includes('else if (e.isTrainSegment) drawTrainSegment(e);'), 'a train sort entry draws only its own segment');
 const gateSource = extractTopLevel(RENDER_SOURCE, 'drawArmyGate');
-ok(extractTopLevel(RENDER_SOURCE, 'drawLandmarks').includes('drawArmyGate(lm);'), 'the baked landmark pass draws the army gate');
+ok(extractTopLevel(RENDER_SOURCE, 'drawLandmark').includes('drawArmyGate(lm);'), 'the baked landmark pass draws the army gate');
 ok(!/\bframe\b|Date|performance|Math\.random/.test(gateSource), 'the gate drawing is static (no clock or randomness)');
 
 for (const code of CODES) {

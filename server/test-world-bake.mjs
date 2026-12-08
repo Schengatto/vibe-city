@@ -7,47 +7,57 @@ const ok = (cond, msg) => { if (cond) { pass++; console.log('  OK ', msg); } els
 const TILE = 32;
 const WORLD_SIDE = 368 * TILE;
 const BUILDING_SPACING_TILES = 4;
-const UNIT_COST_MS = { ground: 2, building: 1, street: 1.5, trees: 1, overlays: 0.5 };
-const MAX_UNIT_COST_MS = Math.max(...Object.values(UNIT_COST_MS));
+const TILES_PER_SIDE = WORLD_SIDE / TILE;
+const TILES_PER_CHUNK_ROW = 512 / TILE + 1;
+const UNIT_COST_MS = { tile: 0.1, building: 1, street: 1.5, trees: 1, railway: 1, props: 0.5, landmark: 1, frost: 0.5 };
+const MAX_UNIT_COST_MS = Math.max(...Object.values(UNIT_COST_MS), UNIT_COST_MS.tile * TILES_PER_CHUNK_ROW);
 const PREFETCH_RING = [0, 1, 2].flatMap(cy => [0, 1, 2].map(cx => [cx, cy]));
 const BUILDINGS_SOURCE = ['drawBuildingIfVisible', 'drawBuildings']
   .map(name => extractTopLevel(readSource('render/render-buildings.js'), name)).join('\n');
+const LANDMARKS_SOURCE = ['drawLandmarks', 'drawLandmarkIfVisible']
+  .map(name => extractTopLevel(readSource('render/render-landmarks.js'), name)).join('\n');
 const BUCKETS_SOURCE = ['WORLD_BUCKET_TILES', 'WORLD_BUCKET_PX', 'EMPTY_BUCKET', 'makeSpatialBuckets', 'clampBucketCell', 'bucketCellRange', 'appendToBucketCell', 'bucketInsertRect', 'bucketQueryRect', 'bucketWorldItems', 'buildingBucketRect']
   .map(name => extractTopLevel(readSource('world/spatial-buckets.js'), name)).join('\n') + '\nconst worldBldgBuckets = bucketWorldItems(bldgs, buildingBucketRect);';
 
 function gridOfBuildings() {
   const buildings = [];
-  const tilesPerSide = WORLD_SIDE / TILE;
-  for (let y0 = 0; y0 + 1 < tilesPerSide; y0 += BUILDING_SPACING_TILES)
-    for (let x0 = 0; x0 + 1 < tilesPerSide; x0 += BUILDING_SPACING_TILES)
+  for (let y0 = 0; y0 + 1 < TILES_PER_SIDE; y0 += BUILDING_SPACING_TILES)
+    for (let x0 = 0; x0 + 1 < TILES_PER_SIDE; x0 += BUILDING_SPACING_TILES)
       buildings.push({ id: buildings.length, x0, y0, x1: x0 + 1, y1: y0 + 1 });
   return buildings;
 }
 const BUILDINGS = gridOfBuildings();
+const LANDMARKS = [2, 20, 38].flatMap(y0 => [1, 6, 11, 16, 21, 26, 31, 36, 41].map(x0 => ({ x0, y0, x1: x0 + 1, y1: y0 + 1 })))
+  .map((landmark, id) => ({ id, ...landmark }));
 
 function loadBakeWorld(viewWidth = 393, viewHeight = 851) {
   const clock = { now: 0 };
   const bakeLog = [], drawnBakeSteps = [];
   const sandbox = {
     Math, Map, performance: { now: () => clock.now },
-    T: TILE, WORLD_W: WORLD_SIDE, WORLD_H: WORLD_SIDE, bldgs: BUILDINGS,
+    T: TILE, WORLD_W: WORLD_SIDE, WORLD_H: WORLD_SIDE, bldgs: BUILDINGS, landmarks: LANDMARKS,
+    MAP_W: TILES_PER_SIDE, MAP_H: TILES_PER_SIDE, ROAD: 1, SIDEWALK: 2, grid: new Uint8Array(TILES_PER_SIDE * TILES_PER_SIDE),
+    gi: (x, y) => y * TILES_PER_SIDE + x,
     ctx: { drawImage: chunk => drawnBakeSteps.push(chunk.bakeStep) }, camX: 0, camY: 0, vw: viewWidth, vh: viewHeight,
     document: { createElement: () => ({ getContext: () => ({}) }) },
   };
   vm.createContext(sandbox);
-  vm.runInContext(readSource('render/render-world.js') + '\n' + BUCKETS_SOURCE + '\n' + BUILDINGS_SOURCE, sandbox);
+  vm.runInContext(readSource('render/render-world.js') + '\n' + BUCKETS_SOURCE + '\n' + BUILDINGS_SOURCE + '\n' + LANDMARKS_SOURCE, sandbox);
   const drawUnit = (kind, detail = []) => {
     bakeLog.push([kind, sandbox.camX, sandbox.camY, ...detail]);
     clock.now += UNIT_COST_MS[kind];
   };
   Object.assign(sandbox, {
-    drawGroundTiles: () => drawUnit('ground'),
+    drawTile: (tile, px, py, x, y) => drawUnit('tile', [x, y]),
     drawStreetLayer: () => drawUnit('street'),
     drawTreeLayer: () => drawUnit('trees'),
-    drawWorldOverlays: () => drawUnit('overlays'),
+    drawRailway: () => drawUnit('railway'),
+    drawWorldProps: () => drawUnit('props'),
+    drawLandmark: landmark => drawUnit('landmark', [landmark.id]),
+    drawWorldFrost: () => drawUnit('frost'),
     drawPlannedBuilding: (building, px, py) => drawUnit('building', [building.id, px, py]),
   });
-  const world = vm.runInContext('({ WORLD_BAKE_STEPS, WORLD_PREFETCH_BUDGET_MS, worldChunks, worldChunkAt, prefetchWorldChunks, drawWorld })', sandbox);
+  const world = vm.runInContext('({ WORLD_BAKE_STEPS, WORLD_PREFETCH_BUDGET_MS, worldChunks, worldChunkAt, prefetchWorldChunks, drawWorld, bakeTimeBudget })', sandbox);
   return { sandbox, clock, bakeLog, drawnBakeSteps, world };
 }
 
@@ -88,11 +98,23 @@ console.log('World chunk bake in slices');
 const atOnceLog = bakeRingAtOnce();
 const sliced = bakeRingByPrefetch();
 ok(atOnceLog.some(([kind]) => kind === 'building'), 'the ring bake draws buildings through the real drawBuildings');
+ok(atOnceLog.some(([kind]) => kind === 'tile'), 'the ring bake draws ground tiles through the real drawGroundTiles');
+ok(atOnceLog.some(([kind]) => kind === 'landmark'), 'the ring bake draws landmarks through the real drawLandmarks');
+ok(sliced.bakeLog.filter(([kind]) => kind === 'tile').length === PREFETCH_RING.length * TILES_PER_CHUNK_ROW ** 2, 'every ground tile of the ring is drawn exactly once');
 ok(sliced.ringBaked, 'prefetch completes every chunk of the ring');
 ok(JSON.stringify(sliced.bakeLog) === JSON.stringify(atOnceLog), 'sliced bake repeats the exact call sequence of the unlimited bake');
 ok(sliced.frameCosts.length > PREFETCH_RING.length, `a chunk bake spans more than one frame (${sliced.frameCosts.length} frames for ${PREFETCH_RING.length} chunks)`);
 const worstFrame = Math.max(...sliced.frameCosts);
 ok(worstFrame <= sliced.budget + MAX_UNIT_COST_MS, `every prefetch frame stays within ${sliced.budget} ms + one unit (worst ${worstFrame} ms)`);
+
+function budgetAnswersForUnits(unitCosts) {
+  const { world, clock } = loadBakeWorld();
+  const hasTime = world.bakeTimeBudget(4);
+  return unitCosts.map(unitCost => { clock.now += unitCost; return hasTime(); });
+}
+ok(budgetAnswersForUnits([1, 1, 1]).join() === 'true,true,false', 'the budget stops before a unit as long as the last one would overrun it');
+ok(budgetAnswersForUnits([0.5, 3, 0, 0]).join() === 'true,false,false,false', 'once the budget answers no it keeps answering no');
+ok(budgetAnswersForUnits([0, 0.1, 0.1]).every(Boolean), 'cheap units keep running inside the budget');
 
 for (const [viewWidth, viewHeight] of [[393, 851], [851, 393]]) {
   const { drawnBakeSteps, fullBake } = driveAcrossWorld(viewWidth, viewHeight);

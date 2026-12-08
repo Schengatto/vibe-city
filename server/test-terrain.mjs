@@ -76,7 +76,7 @@ console.log('6) auto: ombra ruotata, luce da nord-ovest, luci di stop');
   }
   const brakeColor = car => {
     recorder.calls.length = 0;
-    renderer.drawCarLights(car, 23, 12);
+    renderer.drawBrakeLights(car, 23, 12);
     return fillStyles(recorder.calls).at(-1);
   };
   ok(brakeColor({ role: 'parked', speed: 0 }) === '#9a1a1e', 'auto parcheggiata vuota: stop spenti');
