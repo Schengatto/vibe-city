@@ -116,11 +116,16 @@ function drawPlannedBuilding(b, px, py, W, H) {
   drawFacade(b, px, py, W, H, volumes[0].lift);
 }
 
-function drawBuildings() {
-  for (const b of bldgs) {
-    const px = b.x0 * T - camX, py = b.y0 * T - camY;
-    const W = (b.x1 - b.x0 + 1) * T, H = (b.y1 - b.y0 + 1) * T;
-    if (px + W < 0 || py + H < 0 || px > vw || py > vh) continue;
-    drawPlannedBuilding(b, px, py, W, H);
+function drawBuildingIfVisible(b) {
+  const px = b.x0 * T - camX, py = b.y0 * T - camY;
+  const W = (b.x1 - b.x0 + 1) * T, H = (b.y1 - b.y0 + 1) * T;
+  if (px + W < 0 || py + H < 0 || px > vw || py > vh) return false;
+  drawPlannedBuilding(b, px, py, W, H);
+  return true;
+}
+function drawBuildings(firstIndex = 0, hasTime = () => true) {
+  for (let index = firstIndex; index < bldgs.length; index++) {
+    if (drawBuildingIfVisible(bldgs[index]) && !hasTime()) return index + 1;
   }
+  return null;
 }

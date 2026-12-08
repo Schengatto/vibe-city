@@ -40,7 +40,7 @@ ok(frosted([40, 90, 170]).join() === '40,90,170,77', 'water is unchanged');
 const worldSandbox = { calls: [], vw: 800, vh: 600, TUNING: { snow: false } };
 const worldContext = vm.createContext(worldSandbox);
 const stubNames = ['drawBuildings', 'drawRoads', 'drawRoadDecals', 'drawMarkings', 'drawCrosswalks', 'drawStreetFurniture', 'drawRailway', 'drawBuildingShadows', 'drawLandmarks', 'clipOutTiles', 'drawTrees', 'drawPortProps'];
-const staticBody = extractTopLevel(worldSource, 'drawWorldStatic');
+const staticBody = extractTopLevel(worldSource, 'drawWorldOverlays');
 vm.runInContext(`
   const ctx = { save() {}, restore() {}, fillRect() {} };
   const T = 32, MAP_W = 0, MAP_H = 0, camX = 0, camY = 0, chinaGate = null, portProps = [], solidTile = () => false;
@@ -51,13 +51,13 @@ vm.runInContext(`
 const runTail = snow => {
   worldSandbox.calls.length = 0;
   worldSandbox.TUNING.snow = snow;
-  vm.runInContext('drawWorldStatic()', worldContext);
+  vm.runInContext('drawWorldOverlays()', worldContext);
   return worldSandbox.calls.slice();
 };
 ok(runTail(false).length === 0, 'frostCanvas not called when snow is off');
 const frostCalls = runTail(true);
 ok(frostCalls.length === 1 && frostCalls[0][1] === 800 && frostCalls[0][2] === 600, 'frostCanvas called once with the view size when snow is on');
-ok(staticBody.trimEnd().split('\n').slice(-2, -1)[0].trim() === 'if (TUNING.snow) frostCanvas(ctx, vw, vh);', 'frost pass is the last statement of drawWorldStatic');
+ok(staticBody.trimEnd().split('\n').slice(-2, -1)[0].trim() === 'if (TUNING.snow) frostCanvas(ctx, vw, vh);', 'frost pass is the last statement of drawWorldOverlays');
 ok(frostCalls[0][0] !== undefined, 'frostCanvas receives the baking context');
 
 function snowfall({ snow, frame, vw = 800, vh = 600 }) {

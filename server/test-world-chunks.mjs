@@ -14,14 +14,14 @@ function loadChunkCache(viewWidth, viewHeight) {
   const drawn = [];
   const screenContext = { drawImage: (canvas, x, y) => drawn.push({ canvas, x, y }) };
   const sandbox = {
-    Math, Map,
+    Math, Map, performance,
     T: TILE, WORLD_W: WORLD_SIDE, WORLD_H: WORLD_SIDE,
     ctx: screenContext, camX: 0, camY: 0, vw: viewWidth, vh: viewHeight,
     document: { createElement: () => ({ width: 0, height: 0, getContext: () => ({}) }) },
   };
   vm.createContext(sandbox);
   vm.runInContext(readSource('render/render-world.js'), sandbox);
-  vm.runInContext('drawWorldStatic = () => {}; this.chunkCache = worldChunks; this.chunkSide = WORLD_CHUNK;', sandbox);
+  vm.runInContext('drawGroundTiles = drawBuildings = drawStreetLayer = drawTreeLayer = drawWorldOverlays = () => null; this.chunkCache = worldChunks; this.chunkSide = WORLD_CHUNK;', sandbox);
   return { sandbox, drawn };
 }
 
