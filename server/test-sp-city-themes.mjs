@@ -104,6 +104,17 @@ const lawn = read(`(() => {
 ok(lawn.hedgeTiles > 0 && lawn.poolTiles > 0, `villa lots have hedges (${lawn.hedgeTiles}) and drawn pools (${lawn.poolTiles})`);
 ok(lawn.coralWaterTiles === 0, `no Coral villa lot tile is water terrain (${lawn.coralWaterTiles})`);
 
+const hotelGrounds = read(`(() => {
+  let treeTiles = 0, courtTiles = 0;
+  for (let y = 0; y < MAP_H; y++) for (let x = 0; x < MAP_W; x++) {
+    if (blockKind(Math.floor(x / PERIOD), Math.floor(y / PERIOD)) !== HOTEL_KIND) continue;
+    if (grid[gi(x, y)] === TREE) treeTiles++;
+    if (grid[gi(x, y)] === COURT) courtTiles++;
+  }
+  return { treeTiles, courtTiles };
+})()`);
+ok(hotelGrounds.treeTiles > 0 && hotelGrounds.courtTiles > 0, `hotel lots have trees (${hotelGrounds.treeTiles}) among courts (${hotelGrounds.courtTiles})`);
+
 console.log('--- other districts');
 const othersUnthemed = read(`bldgs.filter(b => b.district !== HOTEL && b.district !== VILLA && (b.kind === HOTEL_KIND || b.kind === VILLA_KIND)).length`);
 ok(othersUnthemed === 0, 'hotel and villa kinds appear only in their districts');
