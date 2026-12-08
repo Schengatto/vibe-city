@@ -24,6 +24,7 @@ function captureSave() {
     v: SAVE_VERSION,
     date: Date.now(),
     code: ROOM_CODE,                       // city seed: regenerates it identically on reload
+    seedNonce: ISLAND_SEED_NONCE || null,
     name: playerName,
     minutes: gameMinutes,
     violence: violenceOn,

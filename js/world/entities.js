@@ -505,6 +505,8 @@ function spawnAlleyCoin(cx, cy, rmax) {
   if (p) coins.push({ x: p.x + rnd(-7, 7), y: p.y + rnd(-7, 7), spin: fxRnd(0, TAU), bob: fxRnd(0, TAU), val: 25 });
 }
 
+if (IS_ISLAND && ISLAND_SEED_NONCE) reseedGameplayRandom(ISLAND_SEED_NONCE);
+
 // Initial population + a starter vehicle next to the player.
 (function seedWorld() {
   for (let i = 0; i < 16; i++) { const c = spawnTrafficNear(player.x, player.y, 200, 2200); if (c) cars.push(c); }

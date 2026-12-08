@@ -83,6 +83,20 @@ const PEACE_CITY = (() => {
   return false;
 })();
 
+if (typeof globalThis.ISLAND_SEED_NONCE === 'undefined') {
+  globalThis.ISLAND_SEED_NONCE = (() => {
+    try {
+      const read = k => { const v = localStorage.getItem('vibeCity.' + k); return v === null ? null : JSON.parse(v); };
+      const sp = read('spIntent');
+      if (sp && sp.code === ROOM_FROM_URL) return sp.seedNonce || null;
+      const sv = read('save');
+      if (sv && sv.code === ROOM_FROM_URL) return sv.seedNonce || null;
+    } catch {}
+    return null;
+  })();
+}
+function reseedGameplayRandom(salt) { random.reset(hashStr(ROOM_CODE + ':' + salt)); }
+
 const rnd  = (a, b) => a + random() * (b - a);
 const rndi = (a, b) => Math.floor(rnd(a, b + 1));
 const pick = arr => arr[rndi(0, arr.length - 1)];

@@ -34,7 +34,7 @@ function bindSegmentedControls() {
   }
 }
 
-const SUMMARY_SIZE_KEYS = { P: 'sum.sizeP', M: 'sum.sizeM', G: 'sum.sizeG' };
+const SUMMARY_SIZE_KEYS = { P: 'sum.sizeP', M: 'sum.sizeM', G: 'sum.sizeG', I: 'sum.sizeI' };
 
 function matchSummaryParts(options) {
   const parts = [];

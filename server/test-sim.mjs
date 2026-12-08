@@ -81,7 +81,7 @@ ok((sc.find(s => s.id === X) || {}).k >= 1, 'la stesa è accreditata a X (kill)'
 ok((sc.find(s => s.id === Y) || {}).d >= 1, 'a Y è contata la morte');
 
 console.log('6) PvP: un giocatore INVESTE un rivale a piedi (kill credit)');
-const sim3 = createRoomSim('INVEST1');
+const sim3 = createRoomSim('PINVST1');
 const D = sim3.addPlayer('Pirata', 0), V = sim3.addPlayer('Pedone', 1);
 const pd = sim3._player(D), pv = sim3._player(V);
 // The driver gets into a car parked right on top of them (button 4 = enter/exit).

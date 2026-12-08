@@ -9,7 +9,7 @@ function renderFreePlaySummary() {
   summary.textContent = matchSummaryParts({
     violence: $('#spViolence').value === 'on',
     minutes: +$('#spDuration').value,
-    size: $('#spSize').value,
+    size: ISLAND_CODE.charAt(0),
     dayNight: $('#spDayNight').value !== 'off',
     mutatorCount: readSpMutatorPick().length
   }).join(' · ');
@@ -92,11 +92,11 @@ onClick('spGo', () => {
   const mins = $('#spDuration') ? +$('#spDuration').value : 0;
   const viol = $('#spViolence') ? $('#spViolence').value === 'on' : true;
   const dayNight = $('#spDayNight') ? $('#spDayNight').value !== 'off' : true;
-  const size = $('#spSize') ? $('#spSize').value : 'P';
-  const code = makeSizedRoomCode(size);
+  const code = ISLAND_CODE;
+  const seedNonce = Math.random().toString(36).slice(2, 10);
   const mutators = readSpMutatorPick();
   store.set('mutatorsPick', mutators);
-  store.set('spIntent', { code, mins, violence: viol, dayNight, name: playerName, mutators });
+  store.set('spIntent', { code, seedNonce, mins, violence: viol, dayNight, name: playerName, mutators });
   location.hash = 'room=' + code;
   location.reload();
 });
