@@ -13,7 +13,7 @@ vm.runInContext(readSource('render/minimap-pixels.js'), context);
 
 const palette = [0x000000, 0x0a141e, 0x28323c, 0x46505a];
 const channelsOf = rgb => [rgb >> 16 & 255, rgb >> 8 & 255, rgb & 255];
-const colorOf = tile => palette[tile];
+const colorOf = (tile, tileX, tileY) => palette[tile];
 const channelsAt = (pixels, x, y) => Array.from(pixels.data.slice((y * pixels.w + x) * 4, (y * pixels.w + x) * 4 + 4));
 
 console.log('--- minimap pixel equals the tile colour');
@@ -35,6 +35,49 @@ ok(channelsAt(half, 0, 0).join() === [0, 0, 0, 255].join(), 'block (0,0) takes t
 ok(channelsAt(half, 1, 0).join() === [40, 50, 60, 255].join(), 'block (1,0) takes tile (2,0)');
 ok(channelsAt(half, 0, 1).join() === [10, 20, 30, 255].join(), 'block (0,1) takes tile (0,2)');
 ok(channelsAt(half, 1, 1).join() === [40, 50, 60, 255].join(), 'block (1,1) takes tile (2,2)');
+
+console.log('--- render-minimap colours against the real district palette');
+const layoutSource = readSource('world/city-layout.js');
+const declaration = pattern => layoutSource.match(pattern)[0];
+const MAP_WIDTH = 84, MAP_HEIGHT = 2;
+const bakedImages = [];
+const canvasStub = { width: 0, height: 0, addEventListener() {}, getContext: () => new Proxy({ putImageData: (image, x, y) => bakedImages.push(image) }, { get: (target, name) => target[name] ?? (() => {}) }) };
+const minimapContext = vm.createContext({
+  Uint8ClampedArray, Object, Map, Math, parseInt,
+  document: { createElement: () => canvasStub, getElementById: () => null },
+  ImageData: class { constructor(data, w, h) { this.data = data; this.w = w; this.h = h; } },
+  addEventListener() {},
+  MAP_W: MAP_WIDTH, MAP_H: MAP_HEIGHT, T: 32, IS_ISLAND: false, landmarks: [], RAIL_LOOP_LEN: 0, railPointAt: () => ({ x: 0, y: 0 }),
+  districtAt: (blockX, blockY) => blockX,
+});
+vm.runInContext(declaration(/const PERIOD = \d+;/), minimapContext);
+vm.runInContext(declaration(/const MIXED = 0[^;]*;/), minimapContext);
+vm.runInContext(declaration(/const ROAD = 0[^;]*;/), minimapContext);
+vm.runInContext('const gi = (x, y) => y * MAP_W + x;', minimapContext);
+const tileGrid = new Uint8Array(MAP_WIDTH * MAP_HEIGHT);
+for (let x = 0; x < MAP_WIDTH; x++) { tileGrid[x] = x % 11; tileGrid[MAP_WIDTH + x] = 2; }
+minimapContext.grid = tileGrid;
+vm.runInContext(readSource('render/render-district-palette.js'), minimapContext);
+vm.runInContext(readSource('render/minimap-pixels.js'), minimapContext);
+let loadError = null;
+try { vm.runInContext(readSource('render/render-minimap.js'), minimapContext); } catch (error) { loadError = error; }
+ok(loadError === null, 'render-minimap.js evaluates at load ' + (loadError ? loadError.message : ''));
+const OLD_TILE_COLOURS = { 0: '#3a3d45', 1: '#8a9098', 3: '#3f8a3a', 4: '#3f8a3a', 5: '#2f6b9e', 6: '#2b2d33', 7: '#79807a', 8: '#d8c48a', 9: '#9a958a', 10: '#b8642e' };
+const baked = bakedImages[0];
+ok(baked && baked.w === MAP_WIDTH && baked.h === MAP_HEIGHT, 'bake paints one full-size image');
+const hexAt = (x, y) => '#' + Array.from(baked.data.slice((y * MAP_WIDTH + x) * 4, (y * MAP_WIDTH + x) * 4 + 3)).map(channel => channel.toString(16).padStart(2, '0')).join('');
+const paletteHex = district => vm.runInContext(`DISTRICT_PALETTE[${district}].minimap`, minimapContext);
+let tilesMatch = true;
+for (let x = 0; x < MAP_WIDTH && baked; x++) {
+  const tile = x % 11;
+  if (tile !== 2 && hexAt(x, 0) !== OLD_TILE_COLOURS[tile]) tilesMatch = false;
+}
+ok(tilesMatch, 'every non-building tile id keeps its old colour');
+let districtsMatch = true;
+for (let district = 0; district < 6 && baked; district++) {
+  if (hexAt(district * 14, 1) !== paletteHex(district)) districtsMatch = false;
+}
+ok(districtsMatch, 'building tiles take the minimap colour of all six districts');
 
 console.log('--- wide indices');
 const jsFiles = dir => fs.readdirSync(path.join(JS_DIR, dir)).filter(name => name.endsWith('.js')).map(name => path.join(dir, name));

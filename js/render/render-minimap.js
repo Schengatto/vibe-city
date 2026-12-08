@@ -4,7 +4,7 @@ cityMini.width = Math.ceil(MAP_W / MINIMAP_STEP); cityMini.height = Math.ceil(MA
 const hexToRgb = hex => parseInt(hex.slice(1), 16);
 const MINIMAP_TILE_RGB = new Map([[ROAD, '#3a3d45'], [SIDEWALK, '#8a9098'], [ALLEY, '#2b2d33'], [GRASS, '#3f8a3a'], [TREE, '#3f8a3a'], [WATER, '#2f6b9e'],
   [COURT, '#79807a'], [SAND, '#d8c48a'], [QUAY, '#9a958a'], [PROP, '#b8642e']].map(([tile, hex]) => [tile, hexToRgb(hex)]));
-const minimapDistrictRgb = DISTRICT_PALETTE.map(entry => hexToRgb(entry.minimap));
+const minimapDistrictRgb = Object.fromEntries(Object.entries(DISTRICT_PALETTE).map(([district, entry]) => [district, hexToRgb(entry.minimap)]));
 const minimapTileRgb = (tile, x, y) => MINIMAP_TILE_RGB.get(tile) ?? minimapDistrictRgb[districtOfTile(x, y)];
 function bakeCityMinimap() {
   const m = cityMini.getContext('2d');
