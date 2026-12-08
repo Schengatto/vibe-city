@@ -89,7 +89,7 @@ const buildingCheck = read(`(() => {
     districtsSeen.add(b.district);
     if (b.district !== expected) wrong++;
   }
-  return { wrong, count: bldgs.length, kinds: districtsSeen.size, invalidKind: bldgs.filter(b => !(b.kind >= 0 && b.kind <= 3)).length };
+  return { wrong, count: bldgs.length, kinds: districtsSeen.size, invalidKind: bldgs.filter(b => !(b.kind >= 0 && b.kind <= 5)).length };
 })()`);
 ok(buildingCheck.count > 1000, `buildings exist (${buildingCheck.count})`);
 ok(buildingCheck.wrong === 0, `every building district equals the zone of its cell (${buildingCheck.wrong} mismatches)`);

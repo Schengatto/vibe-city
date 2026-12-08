@@ -59,6 +59,20 @@ const STYLE_ROOF = {
     material: 'tilesH', upperMaterial: 'tilesH', propDensity: 0, colors: ROOF_COLS,
     pool: [{ type: 'chimney', w: [5, 7], h: [5, 7], height: 6 }],
   },
+  hotel: {
+    material: 'gravel', upperMaterial: 'gravel', propDensity: 0.3,
+    colors: ['#e9ded0', '#dfd3c4', '#eadfc8', '#d9d4cc'],
+    pool: [
+      { type: 'stairHut', w: [20, 25], h: [17, 21], height: 9, max: 1 },
+      { type: 'hvac', w: [14, 19], h: [10, 12], height: 5 },
+      { type: 'tank', w: [15, 19], h: [15, 19], height: 10, max: 1 },
+      { type: 'skylight', w: [8, 14], h: [6, 8], height: 1, max: 2 },
+    ],
+  },
+  villa: {
+    material: 'tilesH', upperMaterial: 'tilesH', propDensity: 0, colors: ['#c8745a', '#d0805f', '#bf6a50', '#d68b66'],
+    pool: [{ type: 'chimney', w: [5, 7], h: [5, 7], height: 6 }],
+  },
   pagoda: {
     material: 'tilesH', upperMaterial: 'tilesH', propDensity: 0, colors: ['#a3322a', '#b23a2e', '#2f7a5c', '#348a66'],
     pool: [],

@@ -67,6 +67,7 @@ const FACADE_MATERIALS = {
   house: ['brick', 'brickV'], apartment: ['brick', 'brickV'], shop: ['brick', 'brickV'],
   tower: ['panel', 'panelV'], warehouse: ['metal', 'metalH'], workshop: ['metal', 'metalH'],
   pagoda: ['brick', 'brickV'], chinashop: ['brick', 'brickV'],
+  hotel: ['panel', 'panelV'], villa: ['brick', 'brickV'],
 };
 function drawBuildingWalls(b, px, py, W, H, L) {
   const rw = W - L, rh = H - L;

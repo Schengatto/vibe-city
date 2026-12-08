@@ -22,10 +22,12 @@ const OFF_COLORS = ['#5d6b78','#6b6f7a','#4f5a68','#556170','#5f7a72','#7a6a86',
 const TOWER_COLORS = ['#6f93ad','#7d9bb0','#5f88a8','#8a9aa8','#9aa6b0','#6a8fa0','#7fa3bf','#8c98a4'];
 const IND_COLORS = ['#5f6b5a','#736256','#6d5f6b','#82755a','#6a7d6a','#8a8478'];
 const CHINA_COLORS = ['#9e2b25', '#b8352c', '#2f7d62', '#3a8f70', '#c9a23a', '#8c2a2a'];
+const HOTEL_COLORS = ['#e8b7b0', '#f0cf9e', '#a9d6c8', '#b9c8ea', '#f2e1a6', '#e3a9c4', '#9fd0d8', '#f0b99a'];
+const VILLA_COLORS = ['#f0e4cc', '#efd9c0', '#e6ddd0', '#f3e8d2', '#dfe6d4', '#efd6cf'];
 const hash2 = (a, b) => (((a | 0) * 73856093) ^ ((b | 0) * 19349663)) >>> 0;
-const RES_KIND = 0, OFF_KIND = 1, IND_KIND = 2, CHINA_KIND = 3;
+const RES_KIND = 0, OFF_KIND = 1, IND_KIND = 2, CHINA_KIND = 3, HOTEL_KIND = 4, VILLA_KIND = 5;
 const MIXED = 0, RESIDENTIAL = 1, INDUSTRIAL = 2, CHINATOWN = 3, PORT = 4, DOWNTOWN = 5, HOTEL = 6, VILLA = 7, GOLF_COURSE = 8;
-const DISTRICT_KINDS = [-1, RES_KIND, IND_KIND, CHINA_KIND, IND_KIND, OFF_KIND, RES_KIND, RES_KIND, -1];
+const DISTRICT_KINDS = [-1, RES_KIND, IND_KIND, CHINA_KIND, IND_KIND, OFF_KIND, HOTEL_KIND, VILLA_KIND, -1];
 const DISTRICT_COLS = Math.ceil(MAP_W / PERIOD), DISTRICT_ROWS = Math.ceil(MAP_H / PERIOD);
 const districtGrid = new Uint8Array(DISTRICT_COLS * DISTRICT_ROWS);
 const arenaPaintedCells = new Uint8Array(DISTRICT_COLS * DISTRICT_ROWS);

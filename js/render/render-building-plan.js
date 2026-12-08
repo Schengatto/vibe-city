@@ -1,7 +1,7 @@
 function planVolumes(b, W, H, random) {
   const single = [{ x: 0, y: 0, w: W, h: H, lift: b.lift, parent: -1 }];
   let volumes = single;
-  if (b.style === 'apartment' && random() < 0.6) {
+  if ((b.style === 'apartment' || b.style === 'hotel') && random() < 0.6) {
     const step = 3 + Math.floor(random() * 3), baseLift = b.lift - step;
     const roofW = W - baseLift, roofH = H - baseLift;
     const coverage = 0.55 + random() * 0.25, side = Math.floor(random() * 4);
@@ -55,7 +55,7 @@ function planVolumes(b, W, H, random) {
 function planRoofShape(b, random) {
   if (b.style === 'workshop') return random() < 0.5 ? 'sawtooth' : 'flat';
   if (b.style === 'warehouse') return 'metalGable';
-  if (b.style === 'house') return random() < 0.55 ? 'hip' : 'gable';
+  if (b.style === 'house' || b.style === 'villa') return random() < 0.55 ? 'hip' : 'gable';
   if (b.style === 'pagoda') return 'pagoda';
   return 'flat';
 }
@@ -78,7 +78,7 @@ function planBuilding(b, W, H) {
       reserved[index].push(prop);
     }
   };
-  if (b.style === 'house') {
+  if (b.style === 'house' || b.style === 'villa') {
     const zone = southRoofZone(roofShape, roofs[0]);
     if (zone && random() < 0.2) placeOn(0, [{ type: 'dormer', w: [9, 12], h: [8, 10], height: 3 }], 1, zone);
     if (zone && random() < 0.25) placeOn(0, [{ type: 'solar', w: [12, 18], h: [8, 11], height: 1 }], 1, zone);

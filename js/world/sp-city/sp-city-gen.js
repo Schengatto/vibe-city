@@ -7,5 +7,7 @@ function genSpCity() {
   bakeRoads();
   bakeSidewalksAndBlocks();
   spCityBakeVerge();
+  spCityBakeGolf();
+  spCityBuildVillaLots();
   carveAlleys();
 }
