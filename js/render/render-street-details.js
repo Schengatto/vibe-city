@@ -49,14 +49,12 @@ function drawFacade(b, px, py, W, H, L) {
     else if (b.face === 1) ctx.fillRect(px + W - L + 1, py + H / 2 - 4, L - 2, 8);
   }
 }
+const CENTRE_LINE_VIEW_PAD = 40;
 function drawMarkings() {
   ctx.save();
   ctx.strokeStyle = '#e8c84a'; ctx.lineWidth = 2; ctx.setLineDash([12, 14]); ctx.lineCap = 'butt';
-  for (const e of edges) {
+  for (const e of edgesInView(CENTRE_LINE_VIEW_PAD)) {
     const A = nodes[e.a], B = nodes[e.b];
-    const minx = Math.min(A.x, B.x, e.cx) - 40, maxx = Math.max(A.x, B.x, e.cx) + 40;
-    const miny = Math.min(A.y, B.y, e.cy) - 40, maxy = Math.max(A.y, B.y, e.cy) + 40;
-    if (maxx < camX || minx > camX + vw || maxy < camY || miny > camY + vh) continue;
     const steps = Math.max(8, Math.ceil(e.len / (T * 0.6)));
     ctx.beginPath();
     for (let s = 0; s <= steps; s++) {
@@ -69,7 +67,7 @@ function drawMarkings() {
   ctx.restore();
 }
 function drawRoadDecals() {
-  for (const d of roadDeco) {
+  for (const d of bucketItemsInView(worldDecoBuckets, roadDeco, 40)) {
     const sx = d.x - camX, sy = d.y - camY;
     if (sx < -40 || sy < -40 || sx > vw + 40 || sy > vh + 40) continue;
     if (d.kind === 0) {
@@ -91,7 +89,7 @@ function drawRoadDecals() {
 }
 function drawCrosswalks() {
   ctx.fillStyle = 'rgba(226,232,238,.75)';
-  for (const c of crosswalks) {
+  for (const c of bucketItemsInView(worldCrosswalkBuckets, crosswalks, 90)) {
     const sx = c.x - camX, sy = c.y - camY;
     if (sx < -90 || sy < -90 || sx > vw + 90 || sy > vh + 90) continue;
     ctx.save(); ctx.translate(sx, sy); ctx.rotate(c.a);

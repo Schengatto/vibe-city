@@ -14,7 +14,7 @@ const CORNER_QUADRANTS = [[1, 1, 5], [-1, 1, 6], [1, -1, 9], [-1, -1, 10]];
 const streetFurnitureCache = { lanternStrings: null };
 
 function drawStreetFurniture() {
-  const visibleEdges = edges.filter(e => edgeVisible(e, HALF_ROAD + SW_BAND + 6));
+  const visibleEdges = edgesInView(HALF_ROAD + SW_BAND + 6);
   paintByDistrict(district => {
     if (district === PORT) drawPortKerbLines(visibleEdges);
     else if (district === DOWNTOWN) drawDowntownCorners();
@@ -40,7 +40,7 @@ function traceKerbLines(A, B) {
 }
 function drawDowntownCorners() {
   const reach = HALF_ROAD + SW_BAND;
-  for (const node of nodes) if (nearView(node.x, node.y, reach)) drawNodeCorners(node, nodeDirectionMask(node));
+  for (const node of bucketItemsInView(worldNodeBuckets, nodes, reach)) if (nearView(node.x, node.y, reach)) drawNodeCorners(node, nodeDirectionMask(node));
 }
 function nodeDirectionMask(node) {
   let mask = 0;

@@ -388,5 +388,11 @@ var __sim = {
     return { room: ROOM_CODE, worldW: WORLD_W, worldH: WORLD_H, nodes: nodes.length, edges: edges.length, landmarks: landmarks.length, sig };
   },
   _worldDigest() { return computeWorldDigest(); },
+  _spatialBuckets() {
+    return {
+      bldgs, nodes, edges, roadDeco, crosswalks, maxBuildingLift: worldBuildingMaxLift, query: bucketQueryRect, makeBuckets: makeSpatialBuckets, insertRect: bucketInsertRect,
+      bldgBuckets: worldBldgBuckets, edgeBuckets: worldEdgeBuckets, nodeBuckets: worldNodeBuckets, decoBuckets: worldDecoBuckets, crosswalkBuckets: worldCrosswalkBuckets,
+    };
+  },
   counts() { return { frame, cars: cars.length, peds: peds.length, coins: coins.length, bullets: bullets.length, players: players.length }; },
 };

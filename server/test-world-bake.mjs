@@ -12,6 +12,8 @@ const MAX_UNIT_COST_MS = Math.max(...Object.values(UNIT_COST_MS));
 const PREFETCH_RING = [0, 1, 2].flatMap(cy => [0, 1, 2].map(cx => [cx, cy]));
 const BUILDINGS_SOURCE = ['drawBuildingIfVisible', 'drawBuildings']
   .map(name => extractTopLevel(readSource('render/render-buildings.js'), name)).join('\n');
+const BUCKETS_SOURCE = ['WORLD_BUCKET_TILES', 'WORLD_BUCKET_PX', 'EMPTY_BUCKET', 'makeSpatialBuckets', 'clampBucketCell', 'bucketCellRange', 'appendToBucketCell', 'bucketInsertRect', 'bucketQueryRect', 'bucketWorldItems', 'buildingBucketRect']
+  .map(name => extractTopLevel(readSource('world/spatial-buckets.js'), name)).join('\n') + '\nconst worldBldgBuckets = bucketWorldItems(bldgs, buildingBucketRect);';
 
 function gridOfBuildings() {
   const buildings = [];
@@ -33,7 +35,7 @@ function loadBakeWorld(viewWidth = 393, viewHeight = 851) {
     document: { createElement: () => ({ getContext: () => ({}) }) },
   };
   vm.createContext(sandbox);
-  vm.runInContext(readSource('render/render-world.js') + '\n' + BUILDINGS_SOURCE, sandbox);
+  vm.runInContext(readSource('render/render-world.js') + '\n' + BUCKETS_SOURCE + '\n' + BUILDINGS_SOURCE, sandbox);
   const drawUnit = (kind, detail = []) => {
     bakeLog.push([kind, sandbox.camX, sandbox.camY, ...detail]);
     clock.now += UNIT_COST_MS[kind];
