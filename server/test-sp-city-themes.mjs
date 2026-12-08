@@ -105,15 +105,23 @@ ok(lawn.hedgeTiles > 0 && lawn.poolTiles > 0, `villa lots have hedges (${lawn.he
 ok(lawn.coralWaterTiles === 0, `no Coral villa lot tile is water terrain (${lawn.coralWaterTiles})`);
 
 const hotelGrounds = read(`(() => {
-  let treeTiles = 0, courtTiles = 0;
-  for (let y = 0; y < MAP_H; y++) for (let x = 0; x < MAP_W; x++) {
-    if (blockKind(Math.floor(x / PERIOD), Math.floor(y / PERIOD)) !== HOTEL_KIND) continue;
-    if (grid[gi(x, y)] === TREE) treeTiles++;
-    if (grid[gi(x, y)] === COURT) courtTiles++;
+  const segmentAround = (segments, value) => segments.find(([from, to]) => value >= from && value <= to);
+  const rowSegments = lotSegments(LOTY), columnSegments = lotSegments(LOTX);
+  let treeTiles = 0, courtTiles = 0, bareTreeSlots = 0;
+  for (const b of bldgs) {
+    if (b.kind !== HOTEL_KIND) continue;
+    const [ya, yb] = segmentAround(rowSegments, b.y0), [xa, xb] = segmentAround(columnSegments, b.x0);
+    for (let y = ya; y <= yb; y++) for (let x = xa; x <= xb; x++) {
+      if (blockKind(Math.floor(x / PERIOD), Math.floor(y / PERIOD)) !== HOTEL_KIND) continue;
+      const treeSlot = hash2(x + 21, y + 33) % 6 === 0;
+      if (grid[gi(x, y)] === TREE && treeSlot) treeTiles++;
+      if (grid[gi(x, y)] === COURT) courtTiles++;
+      if (grid[gi(x, y)] === COURT && treeSlot) bareTreeSlots++;
+    }
   }
-  return { treeTiles, courtTiles };
+  return { treeTiles, courtTiles, bareTreeSlots };
 })()`);
-ok(hotelGrounds.treeTiles > 0 && hotelGrounds.courtTiles > 0, `hotel lots have trees (${hotelGrounds.treeTiles}) among courts (${hotelGrounds.courtTiles})`);
+ok(hotelGrounds.treeTiles > 0 && hotelGrounds.courtTiles > 0 && hotelGrounds.bareTreeSlots === 0, `hotel lot tree slots are all trees (${hotelGrounds.treeTiles} trees, ${hotelGrounds.bareTreeSlots} bare slots, ${hotelGrounds.courtTiles} courts)`);
 
 console.log('--- other districts');
 const othersUnthemed = read(`bldgs.filter(b => b.district !== HOTEL && b.district !== VILLA && (b.kind === HOTEL_KIND || b.kind === VILLA_KIND)).length`);
