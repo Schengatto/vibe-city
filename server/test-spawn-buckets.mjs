@@ -1,7 +1,5 @@
-import vm from 'node:vm';
 import runtime from './sim-runtime.js';
-import stubs from '../js/sim/sim-stubs.js';
-const { createRoomSim, BUNDLE } = runtime;
+const { createRoomSim } = runtime;
 
 let pass = 0, fail = 0;
 const ok = (cond, msg) => { if (cond) { pass++; console.log('  OK ', msg); } else { fail++; console.log('  XX FAIL:', msg); } };
@@ -18,18 +16,11 @@ function snapshotHash(sim) {
   return hash;
 }
 
-function tickedSim(code, bundle) {
-  const sim = bundle ? createBundleSim(code, bundle) : createRoomSim(code);
+function tickedSim(code, options) {
+  const sim = createRoomSim(code, options);
   sim.addPlayer('Tester', 0, 'p1');
   for (let i = 0; i < SNAPSHOT_TICKS; i++) sim.tick();
   return sim;
-}
-
-function createBundleSim(code, bundle) {
-  const context = stubs.makeSimStubs(code, 900, { setTimeout, clearTimeout, setInterval, clearInterval });
-  vm.createContext(context);
-  vm.runInContext(bundle, context, { timeout: 5000 });
-  return context.__sim;
 }
 
 function queryPoints(world) {
@@ -74,13 +65,9 @@ for (const [x, y] of queryPoints(worldInfo)) {
 }
 ok(sameNearest, 'islandNearestRoadSpot equals the full scan { edgeIndex, t, distance }');
 
-console.log('--- sim runs with IS_ISLAND switched on');
-const flagSwitched = BUNDLE.replace("const IS_ISLAND = String(CITY_CODE).charAt(0) === 'I';", 'const IS_ISLAND = true;');
-const islandBundle = flagSwitched.replace('if (IS_ISLAND) genIsland(); else genCity();', 'genCity();');
-ok(flagSwitched !== BUNDLE, 'bundle carries the IS_ISLAND switch');
-ok(islandBundle !== flagSwitched, 'bundle carries the genIsland swap');
-const islandSim = tickedSim('GABC12', islandBundle);
-ok(islandSim.counts().cars > 10, `island spawn path populates traffic (${islandSim.counts().cars} cars)`);
+console.log('--- real ISLAND sim spawn path');
+const islandSim = tickedSim('ISLAND', { timeout: 30000 });
+ok(islandSim.counts().cars > 10, `island spawn path populates traffic on the real land world (${islandSim.counts().cars} cars)`);
 
 console.log('--- P/M/G spawn path untouched');
 for (const [code, expected] of Object.entries(PINNED_SNAPSHOTS)) {

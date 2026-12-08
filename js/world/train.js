@@ -29,6 +29,7 @@ const railWrap = along => ((along % RAIL_LOOP_LEN) + RAIL_LOOP_LEN) % RAIL_LOOP_
 // cars and players have moved so the wall is solid (no one-frame overlap). A client
 // rendering an authoritative server calls only this one (the server rules on impacts).
 function updateTrainKinematics(trainClock = frame) {
+  if (!RAIL_ENABLED) return;
   const headS = railWrap(trainClock * TRAIN_SPEED), head = railPointAt(headS);
   train.s = headS; train.x = head.x; train.y = head.y;
   train.segs.length = 0;
@@ -127,6 +128,7 @@ function railAlongSpans(rx0, ry0, rx1, ry1) {
   return spans;
 }
 function drawRailway() {
+  if (!RAIL_ENABLED) return;
   const { x0, y0, x1, y1 } = railLoop, r = RAIL_CORNER_R, b = RAIL_BALLAST;
   const touches = (ax0, ay0, ax1, ay1) => camX < ax1 && camX + vw > ax0 && camY < ay1 && camY + vh > ay0;
   if (!touches(x0 - b, y0 - b, x1 + b, y0 + r + b) && !touches(x0 - b, y1 - r - b, x1 + b, y1 + b)

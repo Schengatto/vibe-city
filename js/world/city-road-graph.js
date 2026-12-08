@@ -24,30 +24,39 @@ function addRoadEdge(a, b) {
   const e = { a, b, cx: (A.x + B.x) / 2, cy: (A.y + B.y) / 2, len: dhypot(B.x - A.x, B.y - A.y) };
   const idx = edges.length; edges.push(e); A.edges.push(idx); B.edges.push(idx);
 }
-function buildGraph() {
-  const idOf = (i, j) => j * NX + i;
-  for (let j = 0; j < NY; j++) for (let i = 0; i < NX; i++) nodes.push({ x: colX[i], y: rowY[j], edges: [], signal: false, live: true });
-  const island = PEACE_CITY ? null : pickArmyIsland();
-  const armyNode = island ? idOf(island.i, island.j) : -1;
+const latticeIdOf = (i, j) => j * NX + i;
+function buildLatticeStreets() {
   const streets = [];
   for (let j = 0; j < NY; j++) for (let i = 0; i < NX; i++) {
-    if (i < NX - 1) streets.push({ a: idOf(i, j), b: idOf(i + 1, j), ring: j === 0 || j === NY - 1, roll: hash2(i * 3 + 1, (j * 7 + 2) ^ ROAD_SEED) % 3 === 0 });
-    if (j < NY - 1) streets.push({ a: idOf(i, j), b: idOf(i, j + 1), ring: i === 0 || i === NX - 1, roll: hash2(i * 9 + 4, (j * 5 + 6) ^ ROAD_SEED) % 3 === 0 });
+    if (i < NX - 1) streets.push({ a: latticeIdOf(i, j), b: latticeIdOf(i + 1, j), ring: j === 0 || j === NY - 1, roll: hash2(i * 3 + 1, (j * 7 + 2) ^ ROAD_SEED) % 3 === 0 });
+    if (j < NY - 1) streets.push({ a: latticeIdOf(i, j), b: latticeIdOf(i, j + 1), ring: i === 0 || i === NX - 1, roll: hash2(i * 9 + 4, (j * 5 + 6) ^ ROAD_SEED) % 3 === 0 });
   }
-  const candidates = streets.filter(s => s.a !== armyNode && s.b !== armyNode);
-  const degree = new Uint8Array(nodes.length);
+  return streets;
+}
+function thinLatticeStreets(candidates, nodeCount, keepStreet) {
+  const degree = new Uint8Array(nodeCount);
   for (const s of candidates) { degree[s.a]++; degree[s.b]++; }
   for (const s of candidates) {
     const override = arenaStreetOverride(s.a, s.b);
     if (override === false || (override === undefined && !s.ring && s.roll && degree[s.a] >= 4 && degree[s.b] >= 4)) { degree[s.a]--; degree[s.b]--; continue; }
-    addRoadEdge(s.a, s.b);
+    keepStreet(s);
   }
-  if (island) reserveArmyIsland(island, armyNode);
+}
+function assignRoadSignals(canSignal) {
   for (let n = 0; n < nodes.length; n++) {
     const node = nodes[n];
     if (node.sharesSignalOf !== undefined) node.signal = nodes[node.sharesSignalOf].signal;
-    else if (node.edges.length >= 3 && hash2(n * 3 + 2, n + 5) % 3 === 0) node.signal = true;
+    else if (canSignal(node) && node.edges.length >= 3 && hash2(n * 3 + 2, n + 5) % 3 === 0) node.signal = true;
   }
+}
+function buildGraph() {
+  for (let j = 0; j < NY; j++) for (let i = 0; i < NX; i++) nodes.push({ x: colX[i], y: rowY[j], edges: [], signal: false, live: true });
+  const island = PEACE_CITY ? null : pickArmyIsland();
+  const armyNode = island ? latticeIdOf(island.i, island.j) : -1;
+  const candidates = buildLatticeStreets().filter(s => s.a !== armyNode && s.b !== armyNode);
+  thinLatticeStreets(candidates, nodes.length, s => addRoadEdge(s.a, s.b));
+  if (island) reserveArmyIsland(island, armyNode);
+  assignRoadSignals(() => true);
 }
 
 function stampRoadRect(x0, y0, x1, y1) {
@@ -56,7 +65,7 @@ function stampRoadRect(x0, y0, x1, y1) {
   for (let ty = ty0; ty <= ty1; ty++) for (let tx = tx0; tx <= tx1; tx++) grid[gi(tx, ty)] = ROAD;
 }
 function bakeRoads() {
-  grid.fill(BUILDING);
+  if (IS_ISLAND) spCityBakeTiles(); else grid.fill(BUILDING);
   for (const e of edges) {
     const A = nodes[e.a], B = nodes[e.b];
     stampRoadRect(Math.min(A.x, B.x) - HALF_ROAD, Math.min(A.y, B.y) - HALF_ROAD, Math.max(A.x, B.x) + HALF_ROAD, Math.max(A.y, B.y) + HALF_ROAD);

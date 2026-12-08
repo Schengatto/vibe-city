@@ -1,3 +1,4 @@
+const RAIL_ENABLED = !IS_ISLAND;
 const RAIL_INSET = Math.floor((MARGIN + Math.min(colX[1], rowY[1], MAP_W * T - colX[NX - 2], MAP_H * T - rowY[NY - 2]) / T) / 2);
 const RAIL_CORNER_R = Math.min(6 * T, (RAIL_INSET - MARGIN) * T / 2);
 const railLoop = (() => {
@@ -34,6 +35,7 @@ function railCentrelineDistance(x, y) {
   return Math.abs(dhypot(Math.max(qx, 0), Math.max(qy, 0)) + Math.min(Math.max(qx, qy), 0) - r);
 }
 function bakeRailCorridor() {
+  if (!RAIL_ENABLED) return;
   for (let y = 0; y < MAP_H; y++) for (let x = 0; x < MAP_W; x++) {
     const t = grid[gi(x, y)];
     if (t !== ROAD && t !== SIDEWALK && railCentrelineDistance((x + 0.5) * T, (y + 0.5) * T) <= 1.5 * T) grid[gi(x, y)] = GRASS;
@@ -53,5 +55,5 @@ function bakeRailCorridor() {
   }
 }
 function cellTouchesRail(bx, by) {
-  return railCentrelineDistance((bx + 0.5) * PERIOD * T, (by + 0.5) * PERIOD * T) <= 1.5 * T + PERIOD * T * Math.SQRT1_2;
+  return RAIL_ENABLED && railCentrelineDistance((bx + 0.5) * PERIOD * T, (by + 0.5) * PERIOD * T) <= 1.5 * T + PERIOD * T * Math.SQRT1_2;
 }

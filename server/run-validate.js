@@ -2,7 +2,7 @@
 
 const FRAME_MS = 1000 / 60;
 const TILE_PX = 32;
-const MAP_TILES = { P: [184, 184], M: [184, 368], G: [368, 368], I: [1536, 1536] };
+const MAP_TILES = { P: [184, 184], M: [184, 368], G: [368, 368], I: [736, 896] };
 
 const validators = new Map();
 
