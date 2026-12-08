@@ -65,7 +65,7 @@ function stampRoadRect(x0, y0, x1, y1) {
   for (let ty = ty0; ty <= ty1; ty++) for (let tx = tx0; tx <= tx1; tx++) grid[gi(tx, ty)] = ROAD;
 }
 function bakeRoads() {
-  grid.fill(BUILDING);
+  if (IS_ISLAND) spCityBakeTiles(); else grid.fill(BUILDING);
   for (const e of edges) {
     const A = nodes[e.a], B = nodes[e.b];
     stampRoadRect(Math.min(A.x, B.x) - HALF_ROAD, Math.min(A.y, B.y) - HALF_ROAD, Math.max(A.x, B.x) + HALF_ROAD, Math.max(A.y, B.y) + HALF_ROAD);

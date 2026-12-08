@@ -17,7 +17,7 @@ function bakeCityMinimap() {
     m.fillRect(lm.x0, lm.y0, lm.x1 - lm.x0 + 1, lm.y1 - lm.y0 + 1);
   }
   m.fillStyle = '#c9a24a';
-  for (let along = 0; along < RAIL_LOOP_LEN; along += T / 2) {
+  for (let along = 0; RAIL_ENABLED && along < RAIL_LOOP_LEN; along += T / 2) {
     const p = railPointAt(along);
     m.fillRect(Math.floor(p.x / T), Math.floor(p.y / T), 1, 1);
   }

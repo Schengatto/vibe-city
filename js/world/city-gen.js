@@ -19,7 +19,7 @@ function bakePortEdge() {
   }
 }
 function genCity() { buildGraph(); pickDistricts(); applyArenaBlocks(); settleDistrictBorders(); bakeRoads(); bakeSidewalksAndBlocks(); bakeRailCorridor(); bakeArmyIsland(); bakePortEdge(); carveAlleys(); }
-if (IS_ISLAND) genIsland(); else genCity();
+if (IS_ISLAND) genSpCity(); else genCity();
 
 const tileAt = (tx, ty) => (tx < 0 || ty < 0 || tx >= MAP_W || ty >= MAP_H) ? BUILDING : grid[gi(tx, ty)];
 const solidTile = (tx, ty) => { const t = tileAt(tx, ty); return t === BUILDING || t === TREE || t === WATER || t === PROP; };

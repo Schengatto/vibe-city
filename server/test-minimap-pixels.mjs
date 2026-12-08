@@ -47,7 +47,7 @@ const minimapContext = vm.createContext({
   document: { createElement: () => canvasStub, getElementById: () => null },
   ImageData: class { constructor(data, w, h) { this.data = data; this.w = w; this.h = h; } },
   addEventListener() {},
-  MAP_W: MAP_WIDTH, MAP_H: MAP_HEIGHT, T: 32, IS_ISLAND: false, landmarks: [], RAIL_LOOP_LEN: 0, railPointAt: () => ({ x: 0, y: 0 }),
+  MAP_W: MAP_WIDTH, MAP_H: MAP_HEIGHT, T: 32, IS_ISLAND: false, landmarks: [], RAIL_ENABLED: true, RAIL_LOOP_LEN: 0, railPointAt: () => ({ x: 0, y: 0 }),
   districtAt: (blockX, blockY) => blockX,
 });
 vm.runInContext(declaration(/const PERIOD = \d+;/), minimapContext);

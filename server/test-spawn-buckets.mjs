@@ -76,9 +76,9 @@ ok(sameNearest, 'islandNearestRoadSpot equals the full scan { edgeIndex, t, dist
 
 console.log('--- sim runs with IS_ISLAND switched on');
 const flagSwitched = BUNDLE.replace("const IS_ISLAND = String(CITY_CODE).charAt(0) === 'I';", 'const IS_ISLAND = true;');
-const islandBundle = flagSwitched.replace('if (IS_ISLAND) genIsland(); else genCity();', 'genCity();');
+const islandBundle = flagSwitched.replace('if (IS_ISLAND) genSpCity(); else genCity();', 'genCity();');
 ok(flagSwitched !== BUNDLE, 'bundle carries the IS_ISLAND switch');
-ok(islandBundle !== flagSwitched, 'bundle carries the genIsland swap');
+ok(islandBundle !== flagSwitched, 'bundle carries the genSpCity swap');
 const islandSim = tickedSim('GABC12', islandBundle);
 ok(islandSim.counts().cars > 10, `island spawn path populates traffic (${islandSim.counts().cars} cars)`);
 

@@ -8,29 +8,18 @@ const { createRoomSim } = runtime;
 let pass = 0, fail = 0;
 const ok = (cond, msg) => { if (cond) { pass++; console.log('  OK ', msg); } else { fail++; console.log('  XX FAIL:', msg); } };
 
-const T = 32, ISLAND_TILES = 1536, WATER = 5, ROAD = 0, GRASS = 3, ISLAND_CODE = 'ISLAND';
+const T = 32, ISLAND_W = 736, ISLAND_H = 896, WATER = 5, ISLAND_CODE = 'ISLAND';
 const islandOptions = { timeout: 30000 };
 
 const island = createRoomSim(ISLAND_CODE, islandOptions);
 const info = island.worldInfo();
-ok(info.worldW === ISLAND_TILES * T && info.worldH === ISLAND_TILES * T, 'island map is 1536x1536');
+ok(info.worldW === ISLAND_W * T && info.worldH === ISLAND_H * T, 'island map is 736x896');
 ok(info.isIsland === true, 'the island code turns island mode on');
 
 let borderIsSea = true;
-for (let i = 0; i < ISLAND_TILES; i++) {
-  const last = ISLAND_TILES - 1;
-  if (island._tileAt(i, 0) !== WATER || island._tileAt(i, last) !== WATER || island._tileAt(0, i) !== WATER || island._tileAt(last, i) !== WATER) borderIsSea = false;
-}
+for (let x = 0; x < ISLAND_W; x++) if (island._tileAt(x, 0) !== WATER || island._tileAt(x, ISLAND_H - 1) !== WATER) borderIsSea = false;
+for (let y = 0; y < ISLAND_H; y++) if (island._tileAt(0, y) !== WATER || island._tileAt(ISLAND_W - 1, y) !== WATER) borderIsSea = false;
 ok(borderIsSea, 'the map border is sea');
-
-const centre = ISLAND_TILES / 2;
-ok(island._tileAt(centre, centre) === GRASS, 'the centre of the island is land');
-ok(island._tileAt(centre + 590, centre) !== WATER && island._tileAt(centre + 610, centre) === WATER, 'the land disc has a radius of 600 tiles');
-
-const { nodes, edges } = island._roadGraph();
-ok(nodes.length === 4 && edges.length === 4, 'the placeholder loop has 4 junctions and 4 streets');
-ok(edges.every(e => nodes[e.a].x === nodes[e.b].x || nodes[e.a].y === nodes[e.b].y), 'every loop street is axis-aligned');
-ok(island._tileAt(centre + 300, centre) === ROAD && island._tileAt(centre, centre - 300) === ROAD, 'the loop is paved at radius 300');
 
 const again = createRoomSim(ISLAND_CODE, islandOptions);
 ok(island._worldDigest() === again._worldDigest(), 'island generation is deterministic');
@@ -57,7 +46,7 @@ const generatorSource = coreSource.slice(generatorStart, coreSource.indexOf(';\n
 const anonymousStartsWithIsland = Array.from({ length: 500 }, () => vm.runInContext(generatorSource, vm.createContext({ Math }))).some(code => code[0] === 'I');
 ok(!anonymousStartsWithIsland, 'anonymous codes never start with I');
 
-ok(worldSize(ISLAND_CODE).w === ISLAND_TILES * T && worldSize(ISLAND_CODE).h === ISLAND_TILES * T, 'world size I is known to the server');
+ok(worldSize(ISLAND_CODE).w === ISLAND_W * T && worldSize(ISLAND_CODE).h === ISLAND_H * T, 'world size I is known to the server');
 
 console.log(`\n${pass} passed, ${fail} failed`);
 process.exit(fail ? 1 : 0);
