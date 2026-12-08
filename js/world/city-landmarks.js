@@ -97,7 +97,7 @@ const LANDMARK_RANDOM_TRIES = 500, LANDMARK_PREFERRED_TRIES = 300;
 const GUARANTEED_LANDMARKS = ['police', 'hospital'];
 const LANDMARK_DISTRICT_PREFERENCE = { bank: [DOWNTOWN], market: [CHINATOWN, MIXED], gunshop: [MIXED, INDUSTRIAL] };
 function fitsLandmark(def, x0, y0, spacing) {
-  return rectAllBuilding(x0 - 1, y0 - 1, def.w + 2, def.h + 2) && sameTypeClearance(def, x0, y0) >= spacing;
+  return rectAllBuilding(x0 - 1, y0 - 1, def.w + 2, def.h + 2) && spCityLandmarkSiteAllowed(def, x0, y0) && sameTypeClearance(def, x0, y0) >= spacing;
 }
 function landmarkDistrictAt(def, x0, y0) {
   return districtAt(Math.floor((x0 + def.w / 2) / PERIOD), Math.floor((y0 + def.h / 2) / PERIOD));
@@ -135,8 +135,8 @@ function fallbackLandmarkSpot(def) {
 }
 function placeLandmarks() {
   const placed = placeArenaLandmarks();
-  for (const def of LM_DEFS) for (let k = placed[def.type] || 0; k < def.count; k++) {
-    const spot = randomLandmarkSpot(def) || fallbackLandmarkSpot(def);
+  for (const def of LM_DEFS) for (let k = placed[def.type] || 0; k < spCityScaledLandmarkCount(def.count); k++) {
+    const spot = (k === 0 && spCityEastLandmarkSpot(def)) || randomLandmarkSpot(def) || fallbackLandmarkSpot(def);
     if (spot) registerLandmark(def, spot.x0, spot.y0);
   }
 }

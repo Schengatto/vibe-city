@@ -12,6 +12,14 @@ const short = SWEEP_CODES.map(code => ({ code, counts: countsOf(loadCity(code).r
   .filter(({ counts }) => counts.police < GUARANTEED_COUNT || counts.hospital < GUARANTEED_COUNT);
 ok(short.length === 0, `${SWEEP_CODES.length} codes have at least two police stations and two hospitals` + short.map(({ code, counts }) => ` ${code} (${describeCounts(counts)})`).join(','));
 
+console.log('1b) greater Libre City');
+const island = loadCity('ISLAND').run;
+const islandCounts = countsOf(island);
+ok(islandCounts.police >= 2 * GUARANTEED_COUNT && islandCounts.hospital >= 2 * GUARANTEED_COUNT, 'ISLAND doubles the guaranteed police and hospitals (' + describeCounts(islandCounts) + ')');
+const eastCountOf = type => island(`landmarks.filter(l => l.type === '${type}' && spCityLandmassAt(l.x0, l.y0) === SP_CITY_LANDMASS.east).length`);
+const eastCounts = { police: eastCountOf('police'), hospital: eastCountOf('hospital') };
+ok(eastCounts.police >= 1 && eastCounts.hospital >= 1, 'ISLAND has a police station and a hospital on the east island (' + describeCounts(eastCounts) + ')');
+
 console.log('2) stress arena');
 const KEPT_AREAS = [[6, 9], [3, 7]];
 const keptCell = (bx, by) => KEPT_AREAS.some(([ax, ay]) => bx >= ax && bx <= ax + 1 && by >= ay && by <= ay + 1);

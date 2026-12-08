@@ -19,9 +19,9 @@ const SP_CITY_LANDS = {
 };
 
 const SP_CITY_BRIDGES = [
-  [0.15, 0.40, 0.565],
+  [0.15, 0.40, 0.565, true],
   [0.38, 0.40, 0.72],
   [0.57, 0.40, 0.72],
   [0.72, 0.40, 0.72],
   [0.86, 0.40, 0.70],
-].map(([fy, fromFx, toFx]) => ({ fy: fy * MAP_H, fromFx: fromFx * MAP_W, toFx: toFx * MAP_W }));
+].map(([fy, fromFx, toFx, pelican]) => ({ fy: fy * MAP_H, fromFx: fromFx * MAP_W, toFx: toFx * MAP_W, pelican: pelican === true }));

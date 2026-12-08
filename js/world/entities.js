@@ -373,7 +373,7 @@ function makeServiceCar(type, p) {
 }
 const SERVICE_PROFILE = { police: 'police', hospital: 'ambulance', fire: 'fire', bank: 'armored', market: 'market', gunshop: 'gunshop', army: 'tank' };
 // How many vehicles to park in front of each building (at least 1).
-const SERVICE_COUNT = { police: 2, hospital: 2, pizzeria: 2, fire: 2, bank: 1, market: 1, gunshop: 1, army: 1 };
+const SERVICE_COUNT = spCityScaleServiceCounts({ police: 2, hospital: 2, pizzeria: 2, fire: 2, bank: 1, market: 1, gunshop: 1, army: 1 });
 // A free spot in the barracks yard (for parked vehicles and guards).
 function armySpotIn(area, clear) {
   for (let i = 0; i < 40; i++) {

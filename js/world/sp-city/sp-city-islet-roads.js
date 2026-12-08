@@ -22,9 +22,8 @@ function spCityBridgeSpan(draft, bridge, j) {
     if (spCityKeptColumn(draft, i, j, SP_CITY_LANDMASS.west)) westI = i;
   }
   for (let i = westI + 1; i < NX && eastI < 0; i++) if (spCityKeptColumn(draft, i, j, SP_CITY_LANDMASS.east)) eastI = i;
-  const endsAtGate = spCityLandmassAt(Math.floor(bridge.toFx), Math.floor(bridge.fy)) === SP_CITY_LANDMASS.pelican;
-  const closesOnEast = !endsAtGate && eastI >= 0;
-  return { j, westI, endI: closesOnEast ? eastI : gateI, closesOnEast };
+  const closesOnEast = !bridge.pelican && eastI >= 0;
+  return { j, westI, endI: closesOnEast ? eastI : gateI, closesOnEast, pelican: bridge.pelican };
 }
 
 function spCityStreetUnderBridge(street, spans) {
@@ -67,6 +66,7 @@ function spCityAddBridgeRow(draft, span, extraXs) {
   const rowIds = [draft.latticeDraftId[latticeIdOf(span.westI, span.j)], ...xs.map(x => idByX.get(x))];
   if (span.closesOnEast) rowIds.push(draft.latticeDraftId[latticeIdOf(span.endI, span.j)]);
   for (let k = 1; k < rowIds.length; k++) spCityAddDraftEdge(draft, rowIds[k - 1], rowIds[k], true);
+  span.lastRowDraftId = rowIds[rowIds.length - 1];
   return idByX;
 }
 
