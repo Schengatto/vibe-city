@@ -24,8 +24,8 @@ const IND_COLORS = ['#5f6b5a','#736256','#6d5f6b','#82755a','#6a7d6a','#8a8478']
 const CHINA_COLORS = ['#9e2b25', '#b8352c', '#2f7d62', '#3a8f70', '#c9a23a', '#8c2a2a'];
 const hash2 = (a, b) => (((a | 0) * 73856093) ^ ((b | 0) * 19349663)) >>> 0;
 const RES_KIND = 0, OFF_KIND = 1, IND_KIND = 2, CHINA_KIND = 3;
-const MIXED = 0, RESIDENTIAL = 1, INDUSTRIAL = 2, CHINATOWN = 3, PORT = 4, DOWNTOWN = 5;
-const DISTRICT_KINDS = [-1, RES_KIND, IND_KIND, CHINA_KIND, IND_KIND, OFF_KIND];
+const MIXED = 0, RESIDENTIAL = 1, INDUSTRIAL = 2, CHINATOWN = 3, PORT = 4, DOWNTOWN = 5, HOTEL = 6, VILLA = 7, GOLF_COURSE = 8;
+const DISTRICT_KINDS = [-1, RES_KIND, IND_KIND, CHINA_KIND, IND_KIND, OFF_KIND, RES_KIND, RES_KIND, -1];
 const DISTRICT_COLS = Math.ceil(MAP_W / PERIOD), DISTRICT_ROWS = Math.ceil(MAP_H / PERIOD);
 const districtGrid = new Uint8Array(DISTRICT_COLS * DISTRICT_ROWS);
 const arenaPaintedCells = new Uint8Array(DISTRICT_COLS * DISTRICT_ROWS);
@@ -35,7 +35,7 @@ let portSide = -1, portHarbourFirst = false;
 const districtRandom = mulberry32(hashStr(CITY_CODE + ':DISTRICTS'));
 const blockKind = (bx, by) => {
   const district = districtAt(bx, by);
-  if (district !== MIXED) return DISTRICT_KINDS[district];
+  if (DISTRICT_KINDS[district] >= 0) return DISTRICT_KINDS[district];
   return hash2(bx + 13, by + 29) % 2 ? RES_KIND : OFF_KIND;
 };
 const LOTX = new Uint16Array(MAP_W), LOTY = new Uint16Array(MAP_H);

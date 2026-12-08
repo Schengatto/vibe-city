@@ -1,6 +1,7 @@
 function genSpCity() {
   spCityBuildLand();
   spCityBuildSeaDistance();
+  spCityBuildBeachDistance();
   spCityBuildGraph();
   pickDistricts();
   bakeRoads();

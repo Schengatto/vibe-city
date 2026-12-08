@@ -5,6 +5,9 @@ const DISTRICT_PALETTE = {
   [CHINATOWN]: { road: '#36353a', roadWear: 'rgba(255,255,255,.05)', sidewalk: '#a4584a', alley: '#33282a', grass: [[58, 116, 52], [102, 160, 72]], court: '#8a6a5c', minimap: '#a8352e', lamp: '#ff6a3a' },
   [PORT]: { road: '#3e4043', roadWear: 'rgba(210,205,190,.16)', sidewalk: '#848c88', alley: '#2e3233', grass: [[70, 110, 72], [104, 146, 100]], court: '#62666a', minimap: '#2f7368', lamp: '#ffa040' },
   [DOWNTOWN]: { road: '#2a2c31', roadWear: 'rgba(255,255,255,.03)', sidewalk: '#5e6168', alley: '#24262b', grass: [[48, 104, 50], [88, 146, 72]], court: '#55585f', minimap: '#5a7894', lamp: '#e8f0ff' },
+  [HOTEL]: { road: '#3b3d44', roadWear: 'rgba(255,255,255,.05)', sidewalk: '#e6d9c4', alley: '#34363c', grass: [[96, 160, 92], [150, 208, 124]], court: '#d4c7ae', minimap: '#e8a9b8', lamp: '#ffe2b0' },
+  [VILLA]: { road: '#3d3f43', roadWear: 'rgba(255,255,255,.05)', sidewalk: '#dcd2bc', alley: '#37383c', grass: [[104, 170, 84], [162, 216, 110]], court: '#c9be9f', minimap: '#9bd07a', lamp: '#fff2d6' },
+  [GOLF_COURSE]: { road: '#3a3d40', roadWear: 'rgba(255,255,255,.04)', sidewalk: '#bcc7a4', alley: '#33373a', grass: [[84, 156, 74], [140, 204, 96]], court: '#9fb584', minimap: '#6fbf5a', lamp: '#f4f0d0' },
 };
 const RESIDENTIAL_VERGE_COLOR = '#6d9a4c';
 const districtOfTile = (x, y) => districtAt(Math.floor(x / PERIOD), Math.floor(y / PERIOD));
