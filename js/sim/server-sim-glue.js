@@ -388,6 +388,7 @@ var __sim = {
     return { room: ROOM_CODE, worldW: WORLD_W, worldH: WORLD_H, nodes: nodes.length, edges: edges.length, landmarks: landmarks.length, sig };
   },
   _worldDigest() { return computeWorldDigest(); },
+  _spawnBuckets() { return { edgesNear, islandSpawnTrafficNear, islandRandomParkingNear, islandNearestRoadSpot, nearestRoadSpot, edgeBucketRect }; },
   _spatialBuckets() {
     return {
       bldgs, nodes, edges, roadDeco, crosswalks, maxBuildingLift: worldBuildingMaxLift, query: bucketQueryRect, makeBuckets: makeSpatialBuckets, insertRect: bucketInsertRect,

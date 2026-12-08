@@ -17,6 +17,7 @@ function closestSampleOnEdge(edge, x, y) {
 }
 
 function nearestRoadSpot(x, y) {
+  if (IS_ISLAND) return islandNearestRoadSpot(x, y);
   let best = null;
   edges.forEach((edge, edgeIndex) => {
     const sample = closestSampleOnEdge(edge, x, y);
