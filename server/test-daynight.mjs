@@ -333,7 +333,7 @@ const beamOrigins = recording => {
 
   const ui = readUiSource();
   const spGoBody = ui.slice(ui.indexOf("onClick('spGo'"), ui.indexOf('function onClick('));
-  ok(spGoBody.includes("$('#spDayNight')") && /store\.set\('spIntent', \{[^}]*\bdayNight\b/.test(spGoBody), 'spGo stores the day/night pick in spIntent');
+  ok(spGoBody.includes("$('#spDayNight')") && /const intent = \{[^}]*\bdayNight\b[^}]*\};[\s\S]*store\.set\('spIntent', intent\)/.test(spGoBody), 'spGo stores the day/night pick in spIntent');
   const spIntentBranch = ui.slice(ui.indexOf('if (_spIntent && ROOM_FROM_URL'));
   const applyIndex = spIntentBranch.indexOf('dayNightOn = _spIntent.dayNight !== false;');
   ok(applyIndex !== -1 && applyIndex < spIntentBranch.indexOf('startMatch(false);'), 'the SP intent applies the day/night pick before starting');

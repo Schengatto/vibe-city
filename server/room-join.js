@@ -67,7 +67,7 @@ function bindWs(ws, room, p) {
 function handleCreate(ws, m) {
   if (ws._q) return;
   const code = String(m.code || '').toUpperCase();
-  if (!/^[A-Z0-9]{4,12}$/.test(code)) { sendRaw(ws, { t: 'no', r: 'badcode' }); return; }
+  if (!/^[A-Z0-9]{4,12}$/.test(code) || code.charAt(0) === 'I') { sendRaw(ws, { t: 'no', r: 'badcode' }); return; }
   if (m.qtoken) {
     const e = queue.find(x => x.qtoken === m.qtoken);
     if (e) {

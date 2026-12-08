@@ -1,4 +1,5 @@
 import vm from 'node:vm';
+import { createRequire } from 'node:module';
 import runtime from './sim-runtime.js';
 import stubs from '../js/sim/sim-stubs.js';
 import { readSource } from './render-test-kit.mjs';
@@ -45,7 +46,30 @@ ok(sameList(savedPlain._drawGameplayRandom(DRAWS), createRoomSim('PABC12')._draw
 const freePlaySource = readSource('ui/ui-sp-setup.js');
 const goStart = freePlaySource.indexOf("onClick('spGo'");
 const goBody = freePlaySource.slice(goStart, freePlaySource.indexOf('\n});', goStart));
-ok(goBody.includes('const code = ISLAND_CODE;') && goBody.includes('seedNonce') && !goBody.includes("$('#spSize')") && !goBody.includes('makeSizedRoomCode'), 'free play intent uses the island code');
+ok(goBody.includes('islandFreePlayEnabled()') && goBody.includes('code: ISLAND_CODE') && goBody.includes('seedNonce: islandMakeSeedNonce()'), 'free play intent uses the island code and a nonce behind the preview flag');
+ok(goBody.includes("makeSizedRoomCode($('#spSize')") && goBody.includes('else intent.code'), 'free play keeps the sized room code when the preview flag is off');
+ok(freePlaySource.includes("localStorage.getItem('vibeCity.islandPreview') === '1'"), 'the island preview flag reads vibeCity.islandPreview');
+ok(freePlaySource.includes("sizeField.hidden = islandFreePlayEnabled()"), 'the size field is hidden only behind the preview flag');
+ok(freePlaySource.includes("size: islandFreePlayEnabled() ? ISLAND_CODE.charAt(0) : $('#spSize').value"), 'the summary names the island only behind the preview flag');
+ok(!readSource('../index.html').includes('id="spSizeField" hidden'), 'the size field is visible in the markup');
+ok((freePlaySource.match(/Math\.random\(\)\.toString\(36\)/g) || []).length === 1, 'the seed nonce generator lives in one helper');
+
+const replaySource = readSource('ui/result-screen.js');
+const replayStart = replaySource.indexOf('function replayFreePlay');
+const replayBody = replaySource.slice(replayStart, replaySource.indexOf('\n}', replayStart));
+ok(replayBody.includes('if (IS_ISLAND) intent.seedNonce = islandMakeSeedNonce();') && !replayBody.includes('Math.random'), 'play again re-salts an island game with a fresh nonce');
+
+const gameplaySeedSource = readSource('world/island/island-gameplay-seed.js');
+ok(gameplaySeedSource.includes('reseedGameplayRandom(ISLAND_SEED_NONCE)') && !readSource('world/entities.js').includes('reseedGameplayRandom'), 'the gameplay reseed lives in its own file, not in entities.js');
+const scriptOrder = file => readSource('../index.html').indexOf('js/' + file);
+ok(scriptOrder('world/island/island-gameplay-seed.js') > 0 && scriptOrder('world/island/island-gameplay-seed.js') < scriptOrder('world/entities.js'), 'index.html loads the gameplay reseed before entities.js');
+
+const { handleCreate } = createRequire(import.meta.url)('./room-join');
+for (const code of ['ISLAND', 'iabc12']) {
+  const replies = [];
+  handleCreate({ readyState: 1, send: raw => replies.push(JSON.parse(raw)) }, { code });
+  ok(replies.length === 1 && replies[0].t === 'no' && replies[0].r === 'badcode', `the server refuses to create a room coded ${code}`);
+}
 
 const startupSource = readSource('ui/ui-startup.js');
 ok(startupSource.includes('ROOM_FROM_URL === _save.code') && !startupSource.includes('ISLAND_CODE'), 'a P save keeps its city: the load path compares save.code unchanged');

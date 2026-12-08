@@ -108,7 +108,9 @@ function renderFreePlayNeighbours(rank) {
 }
 
 function replayFreePlay() {
-  store.set('spIntent', { code: ROOM_CODE, mins: gameMinutes, violence: violenceOn, dayNight: dayNightOn, name: playerName, mutators: activeMutatorIds.slice() });
+  const intent = { code: ROOM_CODE, mins: gameMinutes, violence: violenceOn, dayNight: dayNightOn, name: playerName, mutators: activeMutatorIds.slice() };
+  if (IS_ISLAND) intent.seedNonce = islandMakeSeedNonce();
+  store.set('spIntent', intent);
   arenaRoomReload(ROOM_CODE, ACTIVE_ARENA_ID);
 }
 
