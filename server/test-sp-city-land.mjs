@@ -89,6 +89,8 @@ for (let index = 0; index < land.length; index++) {
   if (insideEastShape(index % MAP_W, Math.floor(index / MAP_W))) beachInsideEast++;
 }
 ok(counts.beach > 0 && beachInsideEast === 0, 'beach tiles never overlap east');
+const beachSampleX = 640, beachSampleY = Math.floor(0.25 * MAP_H);
+ok(land[beachSampleY * MAP_W + beachSampleX] === SP_CITY_LANDMASS.beach, `the sand strip east of the east landmass at (${beachSampleX}, ${beachSampleY}) reads beach`);
 
 let noiseMin = Infinity, noiseMax = -Infinity, noiseRepeatable = true;
 for (let y = -50; y < 900; y += 7) {

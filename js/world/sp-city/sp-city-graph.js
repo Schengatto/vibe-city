@@ -59,6 +59,5 @@ function spCityBuildGraph() {
   spCityAddLatticeStreets(draft, street => spCityStreetUnderBridge(street, spans));
   for (const span of spans) spCityAddBridgeWithIslets(draft, span);
   spCityEmitDraft(draft, spCityMainComponent(draft));
-  const bridgeRowYs = new Set(spCityBridgeRows.map(j => rowY[j]));
-  assignRoadSignals(node => !bridgeRowYs.has(node.y));
+  assignRoadSignals(node => !node.edges.some(edgeIndex => spCityBridgeEdgeSet.has(edgeIndex)));
 }

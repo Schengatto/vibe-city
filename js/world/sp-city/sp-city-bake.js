@@ -1,7 +1,7 @@
 const SP_CITY_BASE_TILES = [WATER, BUILDING, BUILDING, SAND, GRASS, GRASS, BUILDING];
 
 function spCityBakeTiles() {
-  for (let index = 0; index < grid.length; index++) grid[index] = SP_CITY_BASE_TILES[spCityLand ? spCityLand[index] : 0];
+  for (let index = 0; index < grid.length; index++) grid[index] = SP_CITY_BASE_TILES[spCityLand[index]];
 }
 
 const spCityVergeKeepsTile = tile => tile === ROAD || tile === SIDEWALK || tile === SAND;

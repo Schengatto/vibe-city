@@ -1,5 +1,6 @@
 const SP_CITY_BRIDGE_BAND = 4;
 const SP_CITY_CORAL_ROW_OFFSET = 13;
+const SP_CITY_MIN_EDGE_TILES = 4;
 
 const spCityBridgeRows = [];
 
@@ -58,9 +59,9 @@ function spCityCoralLoop(span) {
 
 function spCityAddBridgeRow(draft, span, extraXs) {
   const y = rowY[span.j], lastI = span.closesOnEast ? span.endI - 1 : span.endI;
-  const xs = [];
-  for (let i = span.westI + 1; i <= lastI; i++) xs.push(colX[i]);
-  for (const x of extraXs) if (!xs.includes(x)) xs.push(x);
+  const clearOfExtras = x => extraXs.every(extraX => Math.abs(extraX - x) >= SP_CITY_MIN_EDGE_TILES * T);
+  const xs = [...extraXs];
+  for (let i = span.westI + 1; i <= lastI; i++) if (clearOfExtras(colX[i])) xs.push(colX[i]);
   xs.sort((left, right) => left - right);
   const idByX = new Map(xs.map(x => [x, spCityAddDraftNode(draft, x, y)]));
   const rowIds = [draft.latticeDraftId[latticeIdOf(span.westI, span.j)], ...xs.map(x => idByX.get(x))];

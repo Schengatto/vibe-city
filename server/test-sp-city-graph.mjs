@@ -45,9 +45,19 @@ for (const name of ['west', 'east', 'pelican', 'golf', 'coral']) {
   ok(nodeLandmass.some(landmass => landmass === LANDMASS[name]), `the component reaches ${name}`);
 }
 
+console.log('--- edge lengths and signals');
+const minEdgeLength = Math.min(...edges.map(edge => edge.len));
+ok(minEdgeLength >= 4 * T, `every edge is at least 4 tiles long (min ${(minEdgeLength / T).toFixed(2)} tiles)`);
+const coastalStubs = edges.filter(edge => nodes[edge.a].edges.length === 1 || nodes[edge.b].edges.length === 1);
+const shortestStub = Math.min(...coastalStubs.map(edge => edge.len));
+ok(coastalStubs.length > 0 && shortestStub >= 8 * T, `coastal stub edges are at least 8 tiles long (${coastalStubs.length} stubs, min ${(shortestStub / T).toFixed(2)} tiles)`);
+const touchesBridge = node => node.edges.some(index => bridgeEdgeSet.has(index));
+ok(nodes.filter(touchesBridge).every(node => !node.signal), 'no node touching a bridge edge has a signal');
+ok(nodes.some(node => onBridgeRow(node) && !touchesBridge(node) && node.edges.length >= 3 && node.signal === true), 'a land junction on a bridge row keeps its signal');
+console.log(`  signals: ${nodes.filter(node => node.signal).length}`);
+
 console.log('--- bridges');
 ok(bridgeRows.length === 5 && new Set(bridgeRows).size === 5, `five distinct bridge rows (${bridgeRows.join(', ')})`);
-ok(nodes.filter(onBridgeRow).every(node => node.signal === false), 'bridge-row nodes carry no signal');
 ok(bridgeEdgeSet.size > 0 && [...bridgeEdgeSet].every(index => onBridgeRow(nodes[edges[index].a]) && nodes[edges[index].a].y === nodes[edges[index].b].y), 'bridge edges lie on bridge rows');
 for (const j of bridgeRows) {
   const overSea = [...bridgeEdgeSet].some(index => {
