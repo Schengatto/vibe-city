@@ -43,10 +43,10 @@ function checkQuery(label, queryIndices, scanIndices, rect) {
   const candidates = new Set(queried);
   const survivors = queried.filter(index => scanIndices.has(index));
   ok(isAscendingAndUnique(queried), `${label}: indices ascending and unique ${JSON.stringify(rect.map(Math.round))}`);
-  ok(survivors.length === scanIndices.size && [...scanIndices].every(index => candidates.has(index)), `${label}: query covers exactly the full-scan cull set (${scanIndices.size} items)`);
+  ok(survivors.length === scanIndices.size && [...scanIndices].every(index => candidates.has(index)), `${label}: query is a superset of the full-scan cull set (${scanIndices.size} items)`);
 }
 
-console.log('buckets return exactly the full-scan cull set, in array order');
+console.log('buckets return a superset of the full-scan cull set, in array order');
 const sim = createRoomSim('GABC12');
 const world = sim.worldInfo(), data = sim._spatialBuckets();
 const { bldgs, nodes, edges, roadDeco, crosswalks, query } = data;

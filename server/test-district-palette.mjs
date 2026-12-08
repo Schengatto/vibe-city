@@ -25,7 +25,9 @@ console.log('9b) palette per district');
   ok(residentialGrass.every((value, i) => value >= grassDark[i] && value <= grassLight[i]), 'grass tint follows the district');
   ok(firstFill(5, 'COURT', renderer => renderer.drawTile(renderer.COURT, 0, 0, 2, 2)) === DISTRICT_PALETTE[5].court, 'paved court follows the district');
   ok(firstFill(0, 'COURT', renderer => renderer.drawTile(renderer.COURT, 0, 0, 2, 2)) === '#7e838c', 'Midtown court keeps the block-kind colour');
-  ok(readRenderSource().includes('DISTRICT_PALETTE[districtOfTile(x, y)].minimap'), 'minimap building colour follows the district');
+  const minimapSource = readRenderSource();
+  ok(minimapSource.includes('minimapDistrictRgb[districtOfTile(x, y)]') && minimapSource.includes('Object.entries(DISTRICT_PALETTE)')
+    && minimapSource.includes('hexToRgb(entry.minimap)'), 'minimap building colour follows the district');
   const planterFill = (cat, district) => {
     const { recorder, renderer } = createRenderer(() => 0, cat, district, 0);
     renderer.drawPlanter(0, 0, 2, 2);
