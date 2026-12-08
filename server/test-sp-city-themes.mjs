@@ -90,17 +90,19 @@ ok(villas.smallestLot >= 3 * villas.residentialLotArea, `lots are at least 3x a 
 ok(villas.outsideLot === 0 && villas.sharedLots === 0, 'one house per lot, inside its lot');
 ok(villas.colours === 0, 'villa colours come from VILLA_COLORS');
 const lawn = read(`(() => {
-  let hedgeTiles = 0, poolTiles = 0;
+  let hedgeTiles = 0, poolTiles = 0, coralWaterTiles = 0;
   for (const b of bldgs) {
     if (!b.lot) continue;
     for (let y = b.lot.y0; y <= b.lot.y1; y++) for (let x = b.lot.x0; x <= b.lot.x1; x++) {
       if (spCityVillaLawnGrid[gi(x, y)] === SP_CITY_HEDGE) hedgeTiles++;
-      if (grid[gi(x, y)] === WATER) poolTiles++;
+      if (spCityVillaLawnGrid[gi(x, y)] === SP_CITY_POOL) poolTiles++;
+      if (spCityLand[gi(x, y)] === SP_CITY_LANDMASS.coral && grid[gi(x, y)] === WATER) coralWaterTiles++;
     }
   }
-  return { hedgeTiles, poolTiles };
+  return { hedgeTiles, poolTiles, coralWaterTiles };
 })()`);
-ok(lawn.hedgeTiles > 0 && lawn.poolTiles > 0, `villa lots have hedges (${lawn.hedgeTiles}) and pools (${lawn.poolTiles})`);
+ok(lawn.hedgeTiles > 0 && lawn.poolTiles > 0, `villa lots have hedges (${lawn.hedgeTiles}) and drawn pools (${lawn.poolTiles})`);
+ok(lawn.coralWaterTiles === 0, `no Coral villa lot tile is water terrain (${lawn.coralWaterTiles})`);
 
 console.log('--- other districts');
 const othersUnthemed = read(`bldgs.filter(b => b.district !== HOTEL && b.district !== VILLA && (b.kind === HOTEL_KIND || b.kind === VILLA_KIND)).length`);

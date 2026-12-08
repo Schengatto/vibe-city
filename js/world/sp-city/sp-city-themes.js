@@ -2,7 +2,7 @@ const SP_CITY_VILLA_MIN_AREA = 76;
 const SP_CITY_VILLA_MIN_SIDE = 6;
 const SP_CITY_VILLA_HOUSE_SHARE = 0.6;
 const SP_CITY_VILLA_POOL_MARGIN = 2;
-const SP_CITY_LAWN = 1, SP_CITY_HEDGE = 2;
+const SP_CITY_LAWN = 1, SP_CITY_HEDGE = 2, SP_CITY_POOL = 3;
 
 let spCityVillaBox = null;
 let spCityVillaLots = [];
@@ -60,7 +60,7 @@ function spCityBakePool(house) {
   ];
   const widest = sides.reduce((best, side) => (side.margin > best.margin ? side : best));
   if (widest.margin < SP_CITY_VILLA_POOL_MARGIN || hash2(house.x0, house.y0) % 4 === 0) return;
-  for (let y = widest.y0; y <= widest.y1; y++) for (let x = widest.x0; x <= widest.x1; x++) grid[gi(x, y)] = WATER;
+  for (let y = widest.y0; y <= widest.y1; y++) for (let x = widest.x0; x <= widest.x1; x++) spCityVillaLawnGrid[gi(x, y)] = SP_CITY_POOL;
 }
 
 function spCityBakeVilla(x0, y0, x1, y1) {
