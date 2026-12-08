@@ -157,7 +157,7 @@ ok(!extractTopLevel(netSource, 'netApplyRemote').includes('colH: 13'), 'netApply
 
 const renderSource = readRenderSource();
 const RENDER_DECLARATIONS = ['shade', 'roundRect', 'bodyPaint', 'drawTyres', 'drawGlassGlint', 'GLASS_COLOR', 'fillPolygon', 'tracePolygon',
-  'drawSaloonCabin', 'drawVanCabin', 'drawBusCabin', 'drawLorryCabin', 'drawSpiderCockpit', 'HEADLAMP_LIT_COLOR', 'HEADLAMP_BROKEN_COLOR', 'drawCarLights', 'BRAKE_DECELERATION', 'DENT_CORNER_RADIUS', 'drawCarDents', 'drawCar'];
+  'drawSaloonCabin', 'drawVanCabin', 'drawBusCabin', 'drawLorryCabin', 'drawSpiderCockpit', 'HEADLAMP_LIT_COLOR', 'HEADLAMP_BROKEN_COLOR', 'drawHeadlamps', 'drawBrakeLights', 'BRAKE_DECELERATION', 'DENT_CORNER_RADIUS', 'drawCarDents', 'drawCarBody'];
 const HEADLAMP_DECLARATIONS = ['DENT_ZONE', 'dentLevel', 'HEADLAMP_BREAK_LEVEL', 'headlampBroken'];
 function loadCarRenderer() {
   const recorder = createRecordingContext();
@@ -174,7 +174,7 @@ function loadCarRenderer() {
     recorder.calls.length = 0;
     vm.runInContext('cabinsRun.length = 0', context);
     context.car = car;
-    vm.runInContext('drawCar(car)', context);
+    vm.runInContext('drawCarBody(car, car.angle)', context);
     const fills = recorder.calls.filter(([name]) => name === 'set:fillStyle').map(([, args]) => args[0]);
     const tyreRects = recorder.calls.filter(([name, args]) => name === 'fillRect' && args[2] === 8 && args[3] === 3).length;
     return { cabins: [...vm.runInContext('cabinsRun', context)], fills, tyreRects };

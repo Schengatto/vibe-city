@@ -124,11 +124,13 @@ function drawSpiderCockpit(c, hw, hh) {
 }
 const HEADLAMP_LIT_COLOR = '#fff4cc';
 const HEADLAMP_BROKEN_COLOR = '#3a3832';
-function drawCarLights(c, hw, hh) {
+function drawHeadlamps(c, hw, hh) {
   ctx.fillStyle = headlampBroken(c.dents, DENT_ZONE.left) ? HEADLAMP_BROKEN_COLOR : HEADLAMP_LIT_COLOR;
   roundRect(hw - 3, -hh + 2.5, 3, 5, 1.2); ctx.fill();
   ctx.fillStyle = headlampBroken(c.dents, DENT_ZONE.right) ? HEADLAMP_BROKEN_COLOR : HEADLAMP_LIT_COLOR;
   roundRect(hw - 3, hh - 7.5, 3, 5, 1.2); ctx.fill();
+}
+function drawBrakeLights(c, hw, hh) {
   const speed = Math.abs(c.speed || 0);
   const occupied = c.driver || c.role !== 'parked';
   const braking = occupied && (speed < 0.05 || speed < (c.lastDrawnSpeed ?? speed) - BRAKE_DECELERATION);
