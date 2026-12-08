@@ -10,7 +10,7 @@ const ok = (cond, msg) => { if (cond) { pass++; console.log('  OK ', msg); } els
 const SEEDS_PER_SIZE = 30;
 const CODES = ['P', 'M', 'G'].flatMap(size => Array.from({ length: SEEDS_PER_SIZE }, (_, k) => `${size}JOG${k}`));
 const LEAVING_CARS_PER_SEED = 200;
-const DRAW_TRAFFIC_LIGHTS = extractTopLevel(readRenderSource(), 'drawTrafficLights');
+const DRAW_TRAFFIC_LIGHTS = ['bucketItemsInView', 'drawTrafficLights'].map(name => extractTopLevel(readRenderSource(), name)).join('\n');
 
 function loadCity(code) {
   const sandbox = stubs.makeSimStubs(code, 900, { setTimeout, clearTimeout, setInterval, clearInterval });

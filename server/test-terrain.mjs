@@ -204,8 +204,9 @@ console.log('10) port');
   inlandQuay.renderer.drawPortProps([]);
   ok(inlandQuay.recorder.calls.length === 0, 'no bollards away from the water');
 
-  ok(readRenderSource().includes('t === SAND ? \'#d8c48a\'') && readRenderSource().includes('t === QUAY ? \'#9a958a\'')
-    && readRenderSource().includes('t === PROP ? \'#b8642e\''), 'minimap knows the port tiles');
+  const minimapSource = readRenderSource();
+  ok(minimapSource.includes("[SAND, '#d8c48a']") && minimapSource.includes("[QUAY, '#9a958a']")
+    && minimapSource.includes("[PROP, '#b8642e']"), 'minimap knows the port tiles');
 }
 
 console.log(`\n${pass} ok, ${fail} falliti`);

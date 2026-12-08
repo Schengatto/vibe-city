@@ -27,6 +27,7 @@ function createWorld({ rows = [[3]], districtOf = () => 0, rowY = [], colX = [],
     const blockCat = () => cat, blockKind = () => RES_KIND;
     const paintByDistrict = paint => paint(paintDistrict);
     const edgeVisible = () => true;
+    const edgesInView = () => edges, bucketItemsInView = (buckets, items) => items, worldNodeBuckets = null;
     let camX = 0, camY = 0, vw = 1200, vh = 1200;`, world);
   for (const file of FURNITURE_FILES) vm.runInContext(readSource(file), world);
   return { recorder, run: code => vm.runInContext(code, world) };

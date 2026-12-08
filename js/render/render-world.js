@@ -157,7 +157,7 @@ function clipOutTiles(isClippedOut) {
   ctx.clip('evenodd');
 }
 function drawRoads() {
-  const pad = HALF_ROAD + SW_BAND + 6, visibleEdges = edges.filter(e => edgeVisible(e, pad));
+  const pad = HALF_ROAD + SW_BAND + 6, visibleEdges = edgesInView(pad);
   ctx.save();
   ctx.lineJoin = 'miter'; ctx.lineCap = 'square';
   paintByDistrict(district => strokeRoadLayers(visibleEdges, district));

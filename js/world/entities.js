@@ -443,6 +443,7 @@ function makeTrafficCar(edge, ed, t) {
   return c;
 }
 function spawnTrafficNear(cx, cy, rmin, rmax) {
+  if (IS_ISLAND) return islandSpawnTrafficNear(cx, cy, rmin, rmax);
   for (let i = 0; i < 40; i++) {
     const ei = rndi(0, edges.length - 1), mp = edgePos(edges[ei], 0.5);
     const d = dist(mp.x, mp.y, cx, cy);
@@ -464,6 +465,7 @@ function makeParked(x, y, angle) {
   return c;
 }
 function randomParkingNear(cx, cy, rmin, rmax) {
+  if (IS_ISLAND) return islandRandomParkingNear(cx, cy, rmin, rmax);
   // Only consider edges that actually pass within the requested radius, so a spot can be
   // found even next to an out-of-the-way building.
   const near = [];

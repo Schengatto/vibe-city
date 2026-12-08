@@ -2,7 +2,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { readSource, readCitySource, readRenderSource, extractTopLevel, createRecordingContext } from './render-test-kit.mjs';
 
-const SOURCES = { core: readSource('core/core.js'), city: readCitySource(), render: readRenderSource() };
+const SOURCES = { core: readSource('core/core.js'), city: readCitySource(), render: readRenderSource(), buckets: readSource('world/spatial-buckets.js') };
 
 const DECLARATIONS = [
   ['core', 'TAU'], ['city', 'T'], ['city', 'hash2'], ['city', 'ROOF_COLS'], ['city', 'AWNING_COLS'],
@@ -20,8 +20,17 @@ const DECLARATIONS = [
   ['render', 'drawSawtoothRoof'], ['render', 'ROOF_PLANE_TONES'], ['render', 'gableRoofPlanes'], ['render', 'axisFiller'],
   ['render', 'drawRoofEdge'], ['render', 'drawMetalRoof'], ['render', 'FACADE_MATERIALS'], ['render', 'STORAGE_TANK_MIN_SIZE'],
   ['city', 'MIXED'],
+  ['buckets', 'WORLD_BUCKET_TILES'], ['buckets', 'WORLD_BUCKET_PX'], ['buckets', 'EMPTY_BUCKET'], ['buckets', 'makeSpatialBuckets'], ['buckets', 'clampBucketCell'],
+  ['buckets', 'bucketCellRange'], ['buckets', 'appendToBucketCell'], ['buckets', 'bucketInsertRect'], ['buckets', 'bucketQueryRect'], ['buckets', 'bucketWorldItems'],
+  ['buckets', 'buildingBucketRect'], ['render', 'bucketItemsInView'],
 ];
-const moduleSource = DECLARATIONS.map(([file, name]) => extractTopLevel(SOURCES[file], name)).join('\n');
+const BUCKET_WORLD_SIDE = 100000;
+const moduleSource = [
+  `const WORLD_W = ${BUCKET_WORLD_SIDE}, WORLD_H = ${BUCKET_WORLD_SIDE};`,
+  ...DECLARATIONS.map(([file, name]) => extractTopLevel(SOURCES[file], name)),
+  'const worldBldgBuckets = bucketWorldItems(bldgs, buildingBucketRect);',
+  'const worldBuildingMaxLift = bldgs.reduce((maxLift, b) => Math.max(maxLift, b.lift || 0), 0);',
+].join('\n');
 
 const loadRenderer = new Function('ctx', 'bldgs', 'camX', 'camY', 'vw', 'vh', 'frame', 'document',
   `${moduleSource}\nreturn { buildingShadowPolygon, hipRoofPlanes, drawBuildings, drawBuildingShadows, buildingRandom, rectsOverlap,

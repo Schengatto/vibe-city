@@ -42,7 +42,7 @@ function drawBuildingShadows() {
   ctx.save();
   ctx.beginPath();
   ctx.rect(0, 0, vw, vh);
-  for (const b of bldgs) {
+  for (const b of bucketItemsInView(worldBldgBuckets, bldgs, worldBuildingMaxLift * SHADOW_LENGTH_PER_LIFT)) {
     const px = b.x0 * T - camX, py = b.y0 * T - camY;
     const W = (b.x1 - b.x0 + 1) * T, H = (b.y1 - b.y0 + 1) * T;
     const length = b.lift * SHADOW_LENGTH_PER_LIFT;

@@ -6,6 +6,7 @@ const CITY_CODE = ACTIVE_ARENA ? ACTIVE_ARENA.size + ACTIVE_ARENA.seed : ROOM_CO
 if (ACTIVE_ARENA) random.reset(hashStr(CITY_CODE));
 const _mapDims = MAP_DIMS[String(CITY_CODE).charAt(0)] || MAP_DIMS.P;
 const MAP_W = _mapDims[0], MAP_H = _mapDims[1];
+const IS_ISLAND = false;
 const CITY_W = MAP_W;
 const WORLD_W = MAP_W * T, WORLD_H = MAP_H * T;
 const HALF_ROAD = 2.1 * T;
@@ -36,7 +37,7 @@ const blockKind = (bx, by) => {
   if (district !== MIXED) return DISTRICT_KINDS[district];
   return hash2(bx + 13, by + 29) % 2 ? RES_KIND : OFF_KIND;
 };
-const LOTX = new Uint8Array(MAP_W), LOTY = new Uint8Array(MAP_H);
+const LOTX = new Uint16Array(MAP_W), LOTY = new Uint16Array(MAP_H);
 (function bakeLots() {
   const bake = (arr, len, salt) => {
     let seg = 0, end = -1;

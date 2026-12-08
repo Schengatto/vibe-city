@@ -124,8 +124,8 @@ function drawBuildingIfVisible(b) {
   return true;
 }
 function drawBuildings(firstIndex = 0, hasTime = () => true) {
-  for (let index = firstIndex; index < bldgs.length; index++) {
-    if (drawBuildingIfVisible(bldgs[index]) && !hasTime()) return index + 1;
+  for (const index of bucketQueryRect(worldBldgBuckets, camX, camY, camX + vw, camY + vh)) {
+    if (index >= firstIndex && drawBuildingIfVisible(bldgs[index]) && !hasTime()) return index + 1;
   }
   return null;
 }

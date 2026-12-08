@@ -55,7 +55,7 @@ function drawTile(t, px, py, x, y) {
     drawDistrictFurniture(COURT, px, py, x, y, district, h);
   } else {
     if (lmGrid[gi(x, y)] !== 255) return;
-    if (bldgIdx[gi(x, y)] !== 65535) return;
+    if (bldgIdx[gi(x, y)] !== NO_BLDG) return;
     ctx.fillStyle = '#565049'; ctx.fillRect(px, py, T, T);
   }
   if (t !== BUILDING) {
