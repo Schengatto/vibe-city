@@ -138,7 +138,7 @@ console.log('6) wiring');
 const netSource = readSource('net/net-connect.js');
 ok(/if \(m\.t === 'ok' && arenaRoomMismatch\(m\)\) \{ settled = true; clearTimeout\(timer\); netQueueEnd\(\); arenaRoomRedirect\(m\); return; \}\n\s*if \(m\.t === 'ok'\)/.test(netSource), 'a mismatching ok redirects before joining');
 ok(/function inviteLink\(\) \{ return location\.href\.split\('#'\)\[0\] \+ '#' \+ arenaRoomHash\(ROOM_CODE, ACTIVE_ARENA_ID\); \}/.test(readSource('net/net-hud.js')), 'invite link keeps the arena');
-ok(/function replayFreePlay\(\) \{[^}]*\}\);\n\s*arenaRoomReload\(ROOM_CODE, ACTIVE_ARENA_ID\);\n\}/.test(readSource('ui/result-screen.js')), 'replay keeps the arena');
+ok(/function replayFreePlay\(\) \{[\s\S]*?store\.set\('spIntent', intent\);\n\s*arenaRoomReload\(ROOM_CODE, ACTIVE_ARENA_ID\);\n\}/.test(readSource('ui/result-screen.js')), 'replay keeps the arena');
 const startupSource = readSource('ui/ui-startup.js');
 ok(/^else if \(ARENA_ROOM_BOOT\.state === 'missing' \|\| ARENA_ROOM_BOOT\.state === 'bad'\) arenaRoomBoot\(\);\nelse if \(_spIntent/m.test(startupSource), 'startup resolves the arena before any intent and keeps intents for the next reload');
 ok(/netJoin\(_joinIntent\.code, _joinIntent\.pass \|\| '', /.test(startupSource), 'auto join uses the stored password');

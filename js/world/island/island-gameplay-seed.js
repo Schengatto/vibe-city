@@ -1,0 +1,1 @@
+if (IS_ISLAND && ISLAND_SEED_NONCE) reseedGameplayRandom(ISLAND_SEED_NONCE);

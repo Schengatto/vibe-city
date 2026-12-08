@@ -64,7 +64,7 @@ if (!fs.existsSync(I18N) || !fs.existsSync(HTML)) {
 // ---- 2. Match events that are language-neutral ----------------------------
 console.log('2) gli eventi PvP dello snapshot sono chiavi + parametri, non testo');
 {
-  const sim = createRoomSim('I18NEV');
+  const sim = createRoomSim('P18NEV');
   const X = sim.addPlayer('Alice', 0), Y = sim.addPlayer('Bob', 1);
   const px = sim._player(X), py = sim._player(Y);
   px.owned[1] = true; px.ammo[1] = 36; px.weaponIdx = 1;            // pistol

@@ -50,9 +50,9 @@ const ROOM_FROM_URL = (() => {
 })();
 const ROOM_CODE = ROOM_FROM_URL || (() => {
   const A = 'ABCDEFGHJKMNPQRSTUVWXYZ23456789';        // no ambiguous glyphs (0/O, 1/I/L)
-  // The 1st letter encodes map size (P/M/G, see city-layout.js). Anonymous rooms
+  // The 1st letter encodes map size (P/M/G/I, see city-layout.js). Anonymous rooms
   // (single-player, no host) skip those letters so they stay Small.
-  const A1 = A.replace(/[PMG]/g, '');
+  const A1 = A.replace(/[PMGI]/g, '');
   let c = A1[Math.floor(Math.random() * A1.length)];
   for (let i = 1; i < 6; i++) c += A[Math.floor(Math.random() * A.length)];
   return c;
@@ -82,6 +82,20 @@ const PEACE_CITY = (() => {
   } catch {}
   return false;
 })();
+
+if (typeof globalThis.ISLAND_SEED_NONCE === 'undefined') {
+  globalThis.ISLAND_SEED_NONCE = (() => {
+    try {
+      const read = k => { const v = localStorage.getItem('vibeCity.' + k); return v === null ? null : JSON.parse(v); };
+      const sp = read('spIntent');
+      if (sp && sp.code === ROOM_FROM_URL) return sp.seedNonce || null;
+      const sv = read('save');
+      if (sv && sv.code === ROOM_FROM_URL) return sv.seedNonce || null;
+    } catch {}
+    return null;
+  })();
+}
+function reseedGameplayRandom(salt) { random.reset(hashStr(ROOM_CODE + ':' + salt)); }
 
 const rnd  = (a, b) => a + random() * (b - a);
 const rndi = (a, b) => Math.floor(rnd(a, b + 1));

@@ -22,6 +22,8 @@ function makeContext() {
     var $ = selector => elements[selector] || null;
     var t = key => key;
     var ACTIVE_ARENA_ID = null;
+    var IS_ISLAND = false;
+    var islandMakeSeedNonce = () => 'unused';
     var ARENA_ROOM_HASH_KEY = 'arena';
     var renderWhatNext = () => {};
   `, context);
@@ -368,7 +370,12 @@ const freePlay = evaluate(makeContext(), `(() => {
   showFreePlayResult('quit', 0);
   const unranked = panelState();
   elements['#runMenu'].onclick();
-  return { ranked, replay, unranked, reloads: location.reloads };
+  const reloads = location.reloads;
+  IS_ISLAND = true; ROOM_CODE = 'ISLAND'; islandMakeSeedNonce = () => 'fresh1';
+  showFreePlayResult('quit', 0);
+  elements['#runRetry'].onclick();
+  const islandReplay = store.data.spIntent;
+  return { ranked, replay, unranked, reloads, islandReplay };
 })()`);
 ok(freePlay.ranked.title === 'result.timeUp' && freePlay.ranked.titleIcon === 'timer' && freePlay.ranked.score === '$500' && !freePlay.ranked.panelHidden, 'free play time up: timer title and the cash as the big number');
 ok(freePlay.ranked.unit === 'result.freeUnitTimed|1,234|5' && freePlay.ranked.medal === 'result.rank|3' && freePlay.ranked.medalIcon === 'trophy ' && !freePlay.ranked.medalMissing, 'points and minutes under the cash, trophy badge with the local rank');
@@ -379,6 +386,7 @@ ok(JSON.stringify(freePlay.replay.intent.mutators) === '["lowGravity"]' && freeP
 ok(freePlay.unranked.title === 'result.gameOver' && freePlay.unranked.titleIcon === 'flag-checkered' && freePlay.unranked.unit === 'result.freeUnit|1,234', 'free play quit: flag title, points without minutes in open games');
 ok(freePlay.unranked.medal === 'result.unranked' && freePlay.unranked.medalMissing && freePlay.unranked.sub === 'result.noRankLine' && freePlay.unranked.rowsHidden && freePlay.unranked.mutatorsHidden, 'outside the top 10: muted badge, no neighbour rows, no mutators');
 ok(freePlay.reloads === 2, 'Menu reloads to the menu');
+ok(freePlay.replay.intent.seedNonce === undefined && freePlay.islandReplay.code === 'ISLAND' && freePlay.islandReplay.seedNonce === 'fresh1', 'Play again salts an island game with a fresh nonce and leaves other sizes unsalted');
 
 ok(!read('runs/run.js').includes('showRunFallbackResult') && !read('runs/run.js').includes('#gameOver'), 'the game over fallback is gone');
 

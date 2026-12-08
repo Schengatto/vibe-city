@@ -10,7 +10,8 @@ const arenaIsTriple = (entry, kinds) => Array.isArray(entry) && entry.length ===
 const arenaIsInteger = value => Number.isInteger(value);
 const arenaIsText = value => typeof value === 'string';
 const arenaIsSwitch = value => value === 0 || value === 1;
-const arenaHasSize = def => arenaIsText(def.size) && Object.prototype.hasOwnProperty.call(MAP_DIMS, def.size);
+const ARENA_ALLOWED_SIZES = ['P', 'M', 'G'];
+const arenaHasSize = def => arenaIsText(def.size) && ARENA_ALLOWED_SIZES.includes(def.size);
 
 const ARENA_ENTRY_KINDS = {
   roads: [arenaIsInteger, arenaIsInteger, arenaIsSwitch],

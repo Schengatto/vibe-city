@@ -65,6 +65,7 @@ ok(codesOf(withField('name', '\u{1F600}'.repeat(33))).includes('bad-name'), '33 
 ok(codesOf(withField('name', 'evil\u202Ename')).includes('bad-name'), 'bidi override is bad-name');
 ok(codesOf(withField('name', 'zero\u200Bwidth')).includes('bad-name'), 'zero-width space is bad-name');
 ok(codesOf(withField('size', 'X')).includes('bad-size'), 'size X is bad-size');
+ok(codesOf(withField('size', 'I')).includes('bad-size'), 'island size I is bad-size');
 ok(codesOf(withField('size', ['P'])).includes('bad-size'), 'array size is bad-size');
 ok(codesOf(withField('seed', 'ab')).includes('bad-seed'), 'seed ab is bad-seed');
 ok(codesOf(withField('seed', 'abcd12')).includes('bad-seed'), 'lowercase seed is bad-seed');
