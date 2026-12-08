@@ -37,7 +37,7 @@ const blockKind = (bx, by) => {
   if (district !== MIXED) return DISTRICT_KINDS[district];
   return hash2(bx + 13, by + 29) % 2 ? RES_KIND : OFF_KIND;
 };
-const LOTX = new Uint8Array(MAP_W), LOTY = new Uint8Array(MAP_H);
+const LOTX = new Uint16Array(MAP_W), LOTY = new Uint16Array(MAP_H);
 (function bakeLots() {
   const bake = (arr, len, salt) => {
     let seg = 0, end = -1;

@@ -1,5 +1,6 @@
 const bldgs = [];
-const bldgIdx = new Uint16Array(MAP_W * MAP_H).fill(65535);
+const NO_BLDG = 0xFFFFFFFF;
+const bldgIdx = new Uint32Array(MAP_W * MAP_H).fill(NO_BLDG);
 function bakeBuildings() {
   const isB = (x, y) => tileAt(x, y) === BUILDING && lmGrid[gi(x, y)] === 255;
   const segs = arr => {
@@ -30,7 +31,7 @@ function bakeBuildings() {
       for (let y = y0; y <= y1; y++) for (let x = x0; x <= x1; x++) bldgIdx[gi(x, y)] = id;
     }
     for (let y = ya; y <= yb; y++) for (let x = xa; x <= xb; x++) {
-      if (!isB(x, y) || bldgIdx[gi(x, y)] !== 65535) continue;
+      if (!isB(x, y) || bldgIdx[gi(x, y)] !== NO_BLDG) continue;
       const cellX = Math.floor(x / PERIOD), cellY = Math.floor(y / PERIOD);
       const k = blockKind(cellX, cellY), hh = hash2(x + 21, y + 33);
       const residentialTreeStep = districtAt(cellX, cellY) === RESIDENTIAL ? 4 : 7;

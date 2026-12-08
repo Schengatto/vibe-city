@@ -1,14 +1,17 @@
+const MINIMAP_STEP = IS_ISLAND ? 2 : 1;
 const cityMini = document.createElement('canvas');
-cityMini.width = MAP_W; cityMini.height = MAP_H;
+cityMini.width = Math.ceil(MAP_W / MINIMAP_STEP); cityMini.height = Math.ceil(MAP_H / MINIMAP_STEP);
+const hexToRgb = hex => parseInt(hex.slice(1), 16);
+const MINIMAP_TILE_RGB = new Map([[ROAD, '#3a3d45'], [SIDEWALK, '#8a9098'], [ALLEY, '#2b2d33'], [GRASS, '#3f8a3a'], [TREE, '#3f8a3a'], [WATER, '#2f6b9e'],
+  [COURT, '#79807a'], [SAND, '#d8c48a'], [QUAY, '#9a958a'], [PROP, '#b8642e']].map(([tile, hex]) => [tile, hexToRgb(hex)]));
+const minimapDistrictRgb = DISTRICT_PALETTE.map(entry => hexToRgb(entry.minimap));
+const minimapTileRgb = (tile, x, y) => MINIMAP_TILE_RGB.get(tile) ?? minimapDistrictRgb[districtOfTile(x, y)];
 function bakeCityMinimap() {
   const m = cityMini.getContext('2d');
-  for (let y = 0; y < MAP_H; y++) for (let x = 0; x < MAP_W; x++) {
-    const t = grid[gi(x, y)];
-    m.fillStyle = t === ROAD ? '#3a3d45' : t === SIDEWALK ? '#8a9098' : t === ALLEY ? '#2b2d33'
-                : t === GRASS || t === TREE ? '#3f8a3a' : t === WATER ? '#2f6b9e'
-                : t === COURT ? '#79807a' : t === SAND ? '#d8c48a' : t === QUAY ? '#9a958a' : t === PROP ? '#b8642e' : DISTRICT_PALETTE[districtOfTile(x, y)].minimap;
-    m.fillRect(x, y, 1, 1);
-  }
+  const pixels = minimapPixels(grid, MAP_W, MAP_H, MINIMAP_STEP, minimapTileRgb);
+  m.putImageData(new ImageData(pixels.data, pixels.w, pixels.h), 0, 0);
+  m.save();
+  m.scale(1 / MINIMAP_STEP, 1 / MINIMAP_STEP);
   for (const lm of landmarks) {
     m.fillStyle = { police: '#4a6fd2', hospital: '#e84a4a', fire: '#e07a2a', bank: '#e0c04a', market: '#3ab0a0', pizzeria: '#ff8a3a', gunshop: '#c04ad2', army: '#6a8a3a' }[lm.type];
     m.fillRect(lm.x0, lm.y0, lm.x1 - lm.x0 + 1, lm.y1 - lm.y0 + 1);
@@ -18,6 +21,7 @@ function bakeCityMinimap() {
     const p = railPointAt(along);
     m.fillRect(Math.floor(p.x / T), Math.floor(p.y / T), 1, 1);
   }
+  m.restore();
 }
 bakeCityMinimap();
 const miniEl = document.getElementById('mini');
@@ -27,7 +31,7 @@ function paintMinimap(el, g) {
   const ox = (W - MAP_W * sc) / 2, oy = (H - MAP_H * sc) / 2;
   const rk = sc / (160 / Math.max(MAP_W, MAP_H));
   g.clearRect(0, 0, W, H);
-  g.drawImage(cityMini, 0, 0, MAP_W, MAP_H, ox, oy, MAP_W * sc, MAP_H * sc);
+  g.drawImage(cityMini, 0, 0, cityMini.width, cityMini.height, ox, oy, MAP_W * sc, MAP_H * sc);
   const dot = (wx, wy, col, r) => { g.fillStyle = col; g.beginPath(); g.arc(ox + wx / T * sc, oy + wy / T * sc, r * rk, 0, TAU); g.fill(); };
   for (const c of cars) if (c.role === 'police') dot(c.x, c.y, '#3a7bff', 2.2);
   for (const p of peds) if (p.role === 'cop') dot(p.x, p.y, '#3a7bff', 1.8);
