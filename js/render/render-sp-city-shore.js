@@ -31,8 +31,10 @@ function spCityBoxMean(sums, x0, y0, x1, y1, outside) {
   return (sum + outside * (area - inside)) / area;
 }
 
+const spCityLandSums = () => spCitySummedArea(index => spCityLand[index] ? 1 : 0);
+
 function spCityShoreField(vx, vy) {
-  if (!spCityShoreSums) spCityShoreSums = spCitySummedArea(index => spCityLand[index] ? 1 : 0);
+  if (!spCityShoreSums) spCityShoreSums = spCityLandSums();
   const reach = SP_CITY_SHORE_REACH;
   return spCityBoxMean(spCityShoreSums, vx - reach, vy - reach, vx + reach - 1, vy + reach - 1, 0);
 }

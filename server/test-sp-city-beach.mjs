@@ -13,8 +13,16 @@ const island = stubs.makeSimStubs('ISLAND', 900, { setTimeout, clearTimeout, set
 vm.createContext(island);
 vm.runInContext(BUNDLE, island, { timeout: 30000 });
 vm.runInContext('globalThis.smoothNoise = () => 0.5;', island);
+vm.runInContext(`globalThis.Image = class { };
+  const seaContext = { createImageData: (width, height) => ({ data: new Uint8ClampedArray(width * height * 4) }), putImageData: image => { globalThis.preparedSeaImage = image; } };
+  document.createElement = () => ({ getContext: () => seaContext });`, island);
 vm.runInContext(readSource('render/render-sp-city-shore.js') + '\n' + readSource('render/render-sp-city-sea.js'), island);
 const read = expression => vm.runInContext(expression, island);
+
+console.log('sea render prepared at load');
+ok(read('spCitySeaState.canvas !== null && spCityShoreSums !== null'), 'sea canvas and shore sums are built when the render scripts load');
+ok(read('spCitySeaState.sandRequested'), 'sand texture starts loading when the render scripts load');
+ok(read('preparedSeaImage.data[3] === 255 && preparedSeaImage.data[preparedSeaImage.data.length - 1] === 255'), 'sea pixels are written opaque into the image buffer');
 
 const MAP_W = read('MAP_W'), MAP_H = read('MAP_H'), SAND = read('SAND'), WATER = read('WATER');
 const grid = read('grid'), land = read('spCityLand'), LANDMASS = read('SP_CITY_LANDMASS');
@@ -82,7 +90,7 @@ ok(golfSand > 0 && props.every(prop => land[index(prop.x, prop.y)] !== LANDMASS.
 console.log('sea tint and coast corners');
 const depthSums = read('spCitySummedArea(index => spCityShoreDepth[index])');
 island.depthSums = depthSums;
-const brightness = (x, y) => read(`spCitySeaRgb(${x}, ${y}, depthSums)`).reduce((sum, channel) => sum + channel, 0);
+const brightness = (x, y) => read(`(() => { const pixel = new Uint8ClampedArray(4); spCityWriteSeaPixel(pixel, 0, ${x}, ${y}, depthSums); return pixel[0] + pixel[1] + pixel[2]; })()`);
 const shallowSea = [];
 for (let y = 100; y < 800 && shallowSea.length < 40; y += 17) {
   const x = [...Array(MAP_W).keys()].reverse().find(column => isLand(column, y));

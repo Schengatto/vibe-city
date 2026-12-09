@@ -8,28 +8,25 @@ const SP_CITY_SAND_TEXTURE = 'icons/terrain-beach.png';
 const SP_CITY_SAND_TEXTURE_TILES = 4;
 const spCitySeaState = { canvas: null, sandImage: null, sandRequested: false };
 
-const spCityMixRgb = (from, to, amount) => from.map((channel, k) => channel + (to[k] - channel) * amount);
-
-function spCitySeaRgb(x, y, depthSums) {
+function spCityWriteSeaPixel(data, offset, x, y, depthSums) {
   const blur = SP_CITY_SEA_BLUR;
   const depth = spCityBoxMean(depthSums, x - blur, y - blur, x + blur, y + blur, SP_CITY_SHORE_DEPTH_CAP) / SP_CITY_SHORE_DEPTH_CAP;
-  const shade = depth < SP_CITY_SEA_MID_DEPTH
-    ? spCityMixRgb(SP_CITY_SEA_SHALLOW, SP_CITY_SEA_MID, depth / SP_CITY_SEA_MID_DEPTH)
-    : spCityMixRgb(SP_CITY_SEA_MID, SP_CITY_SEA_DEEP, (depth - SP_CITY_SEA_MID_DEPTH) / (1 - SP_CITY_SEA_MID_DEPTH));
+  const deep = depth >= SP_CITY_SEA_MID_DEPTH;
+  const from = deep ? SP_CITY_SEA_MID : SP_CITY_SEA_SHALLOW, to = deep ? SP_CITY_SEA_DEEP : SP_CITY_SEA_MID;
+  const amount = deep ? (depth - SP_CITY_SEA_MID_DEPTH) / (1 - SP_CITY_SEA_MID_DEPTH) : depth / SP_CITY_SEA_MID_DEPTH;
   const swell = (smoothNoise(x / 9, y / 9) - 0.5) * SP_CITY_SEA_SWELL * depth;
-  return shade.map(channel => channel + swell);
+  data[offset] = from[0] + (to[0] - from[0]) * amount + swell;
+  data[offset + 1] = from[1] + (to[1] - from[1]) * amount + swell;
+  data[offset + 2] = from[2] + (to[2] - from[2]) * amount + swell;
+  data[offset + 3] = 255;
 }
 
 function spCityBuildSeaCanvas() {
   const depthSums = spCitySummedArea(index => spCityShoreDepth[index]);
   const canvas = document.createElement('canvas');
   canvas.width = MAP_W; canvas.height = MAP_H;
-  const context = canvas.getContext('2d'), image = context.createImageData(MAP_W, MAP_H);
-  for (let y = 0; y < MAP_H; y++) for (let x = 0; x < MAP_W; x++) {
-    const offset = (y * MAP_W + x) * 4;
-    image.data.set(spCitySeaRgb(x, y, depthSums), offset);
-    image.data[offset + 3] = 255;
-  }
+  const context = canvas.getContext('2d'), image = context.createImageData(MAP_W, MAP_H), data = image.data;
+  for (let y = 0; y < MAP_H; y++) for (let x = 0; x < MAP_W; x++) spCityWriteSeaPixel(data, (y * MAP_W + x) * 4, x, y, depthSums);
   context.putImageData(image, 0, 0);
   return canvas;
 }
@@ -83,3 +80,12 @@ function drawSpCitySandTile(px, py, x, y) {
   if (h % 9 === 0) { ctx.fillStyle = 'rgba(255,252,240,.8)'; ctx.fillRect(px + (h & 15) + 6, py + ((h >> 4) & 15) + 6, 3, 2); }
   if (h % 13 === 1) { ctx.fillStyle = 'rgba(96,80,60,.35)'; ctx.fillRect(px + ((h >> 8) & 15) + 4, py + ((h >> 12) & 15) + 4, 2, 2); }
 }
+
+function spCityPrepareSeaRender() {
+  if (!IS_ISLAND || typeof Image === 'undefined') return;
+  spCityShoreSums = spCityLandSums();
+  spCitySeaState.canvas = spCityBuildSeaCanvas();
+  spCitySandImage();
+}
+
+spCityPrepareSeaRender();
