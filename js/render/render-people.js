@@ -57,7 +57,7 @@ function drawPed(p) {
     ctx.fillStyle = p.skin; ctx.beginPath(); ctx.arc(-9, 0, 5, 0, TAU); ctx.fill();
     ctx.restore();
     if (p.sayT > 0) sayBubble(x, y, p.say, p.sayCol, p.sayT);
-    else pedBubble(x, y, 'AIUTO!', '#ff5a5a');
+    else pedBubble(x, y, tList('say.injured')[0], '#ff5a5a');
     return;
   }
   drawShadow(x, y + 6, 8, 3);
