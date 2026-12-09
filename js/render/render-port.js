@@ -61,6 +61,7 @@ function drawPortProps(props) {
     if (t !== SAND && t !== QUAY) continue;
     const h = hash2(x, y), px = x * T - camX, py = y * T - camY;
     if (t === SAND) {
+      if (IS_ISLAND) continue;
       if (h % 4 === 0) drawBeachUmbrella(px, py, h); else if (h % 4 === 1) drawBeachTowel(px, py, h);
     } else if (h % 3 === 0) {
       const waterSide = WATER_SIDES.find(([dx, dy]) => tileAt(x + dx, y + dy) === WATER);
