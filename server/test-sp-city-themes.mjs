@@ -103,6 +103,43 @@ const lawn = read(`(() => {
 })()`);
 ok(lawn.hedgeTiles > 0 && lawn.poolTiles > 0, `villa lots have hedges (${lawn.hedgeTiles}) and drawn pools (${lawn.poolTiles})`);
 ok(lawn.coralWaterTiles === 0, `no Coral villa lot tile is water terrain (${lawn.coralWaterTiles})`);
+const markedTrees = read(`(() => {
+  let trees = 0;
+  for (let index = 0; index < grid.length; index++) {
+    const lawn = spCityVillaLawnGrid[index];
+    if ((lawn === SP_CITY_POOL || lawn === SP_CITY_HEDGE) && grid[index] === TREE) trees++;
+  }
+  return trees;
+})()`);
+ok(markedTrees === 0, `no pool or hedge tile is a tree (${markedTrees})`);
+const pools = read(`(() => {
+  const report = { count: 0, undersized: 0, notRectangle: 0, besideHouse: 0, onHedge: 0, sizes: [] };
+  const steps = [[0, -1], [1, 0], [0, 1], [-1, 0]];
+  for (const b of bldgs) {
+    if (!b.lot) continue;
+    const tiles = [];
+    for (let y = b.lot.y0; y <= b.lot.y1; y++) for (let x = b.lot.x0; x <= b.lot.x1; x++) if (spCityVillaLawnGrid[gi(x, y)] === SP_CITY_POOL) tiles.push([x, y]);
+    if (!tiles.length) continue;
+    report.count++;
+    const xs = tiles.map(([x]) => x), ys = tiles.map(([, y]) => y);
+    const width = Math.max(...xs) - Math.min(...xs) + 1, height = Math.max(...ys) - Math.min(...ys) + 1;
+    report.sizes.push(width + 'x' + height);
+    if (Math.min(width, height) < 2 || Math.max(width, height) < 3) report.undersized++;
+    if (width * height !== tiles.length) report.notRectangle++;
+    report.besideHouse += tiles.filter(([x, y]) => steps.some(([dx, dy]) => grid[gi(x + dx, y + dy)] === BUILDING)).length;
+    report.onHedge += tiles.filter(([x, y]) => x <= b.lot.x0 || x >= b.lot.x1 || y <= b.lot.y0 || y >= b.lot.y1).length;
+  }
+  return report;
+})()`);
+ok(pools.count > 0 && pools.undersized === 0 && pools.notRectangle === 0, `every villa pool is one rectangle of at least 2x3 tiles (${pools.sizes.join(', ')})`);
+ok(pools.besideHouse === 0, `no pool tile touches a building (${pools.besideHouse})`);
+ok(pools.onHedge === 0, `every pool tile lies inside its lot hedge (${pools.onHedge})`);
+const lotNumbers = read(`bldgs.filter(b => b.lot).map(b => {
+  const numbers = new Set();
+  for (let y = b.lot.y0; y <= b.lot.y1; y++) for (let x = b.lot.x0; x <= b.lot.x1; x++) numbers.add(spCityVillaLotGrid[gi(x, y)]);
+  return numbers.size === 1 ? [...numbers][0] : -1;
+})`);
+ok(lotNumbers.every(number => number > 0) && new Set(lotNumbers).size === lotNumbers.length, 'each villa lot carries its own lot number');
 
 const hotelGrounds = read(`(() => {
   const segmentAround = (segments, value) => segments.find(([from, to]) => value >= from && value <= to);
