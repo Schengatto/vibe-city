@@ -120,7 +120,7 @@ function drawRoadSurfaceTile(t, x, y) {
 function drawStreetLayer() {
   const { x0, y0, x1, y1 } = visibleTileRange();
   ctx.save();
-  clipOutTiles(solidTile);
+  clipOutTiles(IS_ISLAND ? spCityStreetLayerClipsOut : solidTile);
   drawRoads();
   drawRoadDecals();
   for (let y = y0; y <= y1; y++) for (let x = x0; x <= x1; x++) {
