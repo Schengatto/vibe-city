@@ -1,4 +1,5 @@
 const spCityBridgeEdgeSet = new Set();
+let spCityPelicanGateNode = -1;
 
 function spCityNewDraft() {
   return { nodes: [], edges: [], latticeDraftId: new Int32Array(NX * NY).fill(-1) };
@@ -49,6 +50,7 @@ function spCityEmitDraft(draft, keep) {
     if (edge.onBridgeRow) spCityBridgeEdgeSet.add(edges.length);
     addRoadEdge(remap[edge.a], remap[edge.b]);
   }
+  return remap;
 }
 
 function spCityBuildGraph() {
@@ -58,6 +60,8 @@ function spCityBuildGraph() {
   const spans = SP_CITY_BRIDGES.map((bridge, index) => spCityBridgeSpan(draft, bridge, spCityBridgeRows[index])).filter(span => span.westI >= 0);
   spCityAddLatticeStreets(draft, street => spCityStreetUnderBridge(street, spans));
   for (const span of spans) spCityAddBridgeWithIslets(draft, span);
-  spCityEmitDraft(draft, spCityMainComponent(draft));
+  const remap = spCityEmitDraft(draft, spCityMainComponent(draft));
+  const pelicanSpan = spans.find(span => span.pelican);
+  spCityPelicanGateNode = pelicanSpan ? remap[pelicanSpan.lastRowDraftId] : -1;
   assignRoadSignals(node => !node.edges.some(edgeIndex => spCityBridgeEdgeSet.has(edgeIndex)));
 }

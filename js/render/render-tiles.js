@@ -36,6 +36,12 @@ function drawTile(t, px, py, x, y) {
     if (k === RES_KIND) {
       drawGrass(px, py, x, y, district);
       if (h % 6 === 0) drawBroadleaf(px + 10 + (h & 7), py + 12 + ((h >> 3) & 7), 6, BROADLEAF_PALETTES[2], tileRandom(h));
+    } else if (k === HOTEL_KIND) {
+      ctx.fillStyle = districtCourtFill('#dccfb4', district); ctx.fillRect(px, py, T, T);
+      ctx.strokeStyle = 'rgba(160,120,90,.18)'; ctx.lineWidth = 1; ctx.strokeRect(px + 0.5, py + 0.5, T - 1, T - 1);
+      if (h % 5 === 0) drawBroadleaf(px + 10 + (h & 7), py + 12 + ((h >> 3) & 7), 6, BROADLEAF_PALETTES[2], tileRandom(h));
+    } else if (k === VILLA_KIND) {
+      drawVillaLawnTile(px, py, x, y, district);
     } else if (k === OFF_KIND) {
       ctx.fillStyle = districtCourtFill('#7e838c', district); ctx.fillRect(px, py, T, T);
       ctx.strokeStyle = 'rgba(0,0,0,.10)'; ctx.lineWidth = 1; ctx.strokeRect(px + 0.5, py + 0.5, T - 1, T - 1);

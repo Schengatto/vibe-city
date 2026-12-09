@@ -96,6 +96,7 @@ function placeMidtownSeeds(cells, downtown) {
   }
 }
 function districtOfCell(bx, by) {
+  if (IS_ISLAND) return spCityZoneAtCell(bx, by);
   if (onArmyIsland(bx, by)) return MIXED;
   if (inPortBand(bx, by)) return PORT;
   let nearestId = MIXED, nearestScore = Infinity;
@@ -110,6 +111,7 @@ function assignDistrictCells() {
   for (const seed of districtSeeds) districtGrid[seed.by * DISTRICT_COLS + seed.bx] = seed.id;
 }
 function pickDistricts() {
+  if (IS_ISLAND) return assignDistrictCells();
   if (cityHasPort()) setUpPort();
   const cells = seedableDistrictCells();
   const industrialSide = portSide >= 0 ? portSide : Math.floor(districtRandom() * 4);

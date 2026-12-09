@@ -9,6 +9,8 @@ const WALL_LAYOUT = {
   workshop:  { floorHeight: 99, bay: 12, windowWidth: 8 },
   pagoda:    { floorHeight: 99, bay: 10, windowWidth: 4 },
   chinashop: { floorHeight: 5, bay: 8, windowWidth: 4 },
+  hotel:     { floorHeight: 5, bay: 6, windowWidth: 3 },
+  villa:     { floorHeight: 99, bay: 11, windowWidth: 4 },
 };
 function buildingRandom(seed) {
   return tileRandom(seed);
