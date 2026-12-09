@@ -78,6 +78,13 @@ for (let district = 0; district < 6 && baked; district++) {
   if (hexAt(district * 14, 1) !== paletteHex(district)) districtsMatch = false;
 }
 ok(districtsMatch, 'building tiles take the minimap colour of all six districts');
+const DISTRICT_IDS = [0, 1, 2, 3, 4, 5, 6, 7, 8];
+ok(DISTRICT_IDS.every(district => /^#[0-9a-f]{6}$/i.test(paletteHex(district))), 'DISTRICT_PALETTE has a minimap hex for every district id 0..8');
+
+console.log('--- Greater Libre City minimap size');
+const cityMapPixels = context.minimapPixels(new Uint8Array(736 * 896), 736, 896, 2, () => 0x2f6b9e);
+ok(cityMapPixels.w === 368 && cityMapPixels.h === 448, '736x896 at step 2 gives a 368x448 minimap');
+ok(channelsAt(cityMapPixels, 367, 447).join() === [0x2f, 0x6b, 0x9e, 255].join(), 'last block of the sea map is opaque sea colour');
 
 console.log('--- wide indices');
 const jsFiles = dir => fs.readdirSync(path.join(JS_DIR, dir)).filter(name => name.endsWith('.js')).map(name => path.join(dir, name));

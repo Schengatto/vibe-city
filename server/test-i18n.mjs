@@ -59,6 +59,7 @@ if (!fs.existsSync(I18N) || !fs.existsSync(HTML)) {
   ok(!missIt.length, 'nessuna chiave usata manca dal catalogo italiano');
   ok(!missEn.length, 'nessuna chiave usata manca dal catalogo inglese');
   ok(!onlyIt.length && !onlyEn.length, 'i due cataloghi hanno le stesse chiavi');
+  ok(STR.it['sum.sizeI'] === 'Greater Libre City' && STR.en['sum.sizeI'] === 'Greater Libre City', 'sum.sizeI is Greater Libre City in it and en');
 }
 
 // ---- 2. Match events that are language-neutral ----------------------------
