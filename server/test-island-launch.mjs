@@ -46,12 +46,11 @@ ok(sameList(savedPlain._drawGameplayRandom(DRAWS), createRoomSim('PABC12')._draw
 const freePlaySource = readSource('ui/ui-sp-setup.js');
 const goStart = freePlaySource.indexOf("onClick('spGo'");
 const goBody = freePlaySource.slice(goStart, freePlaySource.indexOf('\n});', goStart));
-ok(goBody.includes('islandFreePlayEnabled()') && goBody.includes('code: ISLAND_CODE') && goBody.includes('seedNonce: islandMakeSeedNonce()'), 'free play intent uses the island code and a nonce behind the preview flag');
-ok(goBody.includes("makeSizedRoomCode($('#spSize')") && goBody.includes('else intent.code'), 'free play keeps the sized room code when the preview flag is off');
-ok(freePlaySource.includes("localStorage.getItem('vibeCity.islandPreview') === '1'"), 'the island preview flag reads vibeCity.islandPreview');
-ok(freePlaySource.includes("sizeField.hidden = islandFreePlayEnabled()"), 'the size field is hidden only behind the preview flag');
-ok(freePlaySource.includes("size: islandFreePlayEnabled() ? ISLAND_CODE.charAt(0) : $('#spSize').value"), 'the summary names the island only behind the preview flag');
-ok(!readSource('../index.html').includes('id="spSizeField" hidden'), 'the size field is visible in the markup');
+ok(goBody.includes('code: ISLAND_CODE, seedNonce: islandMakeSeedNonce()') && goBody.includes("location.hash = 'room=' + ISLAND_CODE"), 'free play always starts the island with a fresh nonce');
+ok(!goBody.includes('makeSizedRoomCode') && !goBody.includes('else intent.code'), 'free play no longer builds a sized room code');
+ok(!freePlaySource.includes('islandPreview') && !freePlaySource.includes('islandFreePlayEnabled'), 'the island preview flag is gone');
+ok(!freePlaySource.includes('spSize') && !readSource('../index.html').includes('spSize'), 'the free play size field is gone');
+ok(freePlaySource.includes('size: ISLAND_CODE.charAt(0)'), 'the summary always names the island');
 ok((freePlaySource.match(/Math\.random\(\)\.toString\(36\)/g) || []).length === 1, 'the seed nonce generator lives in one helper');
 
 const replaySource = readSource('ui/result-screen.js');

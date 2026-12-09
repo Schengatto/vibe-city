@@ -117,7 +117,7 @@ ok(/function showMenu\(\) \{[\s\S]*?resetMutators\(\);[\s\S]*?\n\}/.test(ui), 's
 ok(/if \(netActive\(\)\) resetMutators\(\);/.test(ui), 'startMatch resets the mutators when multiplayer starts');
 ok(ui.indexOf('applyMutators(runConfig ? (runConfig.mutators || []) : (_spIntent.mutators || []));') > 0
   && ui.indexOf('applyMutators(runConfig') < ui.indexOf('startMatch(false);\n}\nelse if (_loadIntent'), 'the boot path applies the intent mutators before startMatch(false)');
-ok(ui.includes("store.set('mutatorsPick', mutators);") && ui.includes('name: playerName, mutators }'), 'spGo stores the pick and the intent mutators');
+ok(ui.includes("store.set('mutatorsPick', mutators);") && ui.includes('name: playerName, mutators, code: ISLAND_CODE'), 'spGo stores the pick and the intent mutators');
 ok(ui.includes("onClick('spFreeBtn', () => openSpPanel(store.get('mutatorsPick', [])));") && ui.includes('fillSpMutatorPick(mutatorIds);'), 'the SP panel restores the last pick');
 ok(/activeMutatorIds\.length > 0 && !netActive\(\)/.test(ui), 'badges are hidden when empty or in multiplayer');
 ok(ui.includes("badges.title = t('hud.mutators');"), 'the badge row is labelled with hud.mutators');

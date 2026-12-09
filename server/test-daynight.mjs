@@ -300,8 +300,8 @@ const beamOrigins = recording => {
       && buttons[1].includes('data-value="off"') && buttons[1].includes('aria-pressed="false"') && buttons[1].includes('data-i18n="sp.dayNightOff"')
       && html.includes(`<input type="hidden" id="${panel}DayNight" value="on">`)
       && !html.includes(`<select id="${panel}DayNight">`), `${panel} panel has a day/night segmented control defaulting to on`);
-    const fieldOrder = [`id="${panel}Duration"`, `data-input="${panel}Size"`, `data-input="${panel}DayNight"`].map(marker => html.indexOf(marker));
-    ok(fieldOrder.every(position => position > 0) && fieldOrder[0] < fieldOrder[1] && fieldOrder[1] < fieldOrder[2], `${panel}DayNight sits after the duration and map fields`);
+    const fieldOrder = [`id="${panel}Duration"`, `data-input="${panel}DayNight"`].map(marker => html.indexOf(marker));
+    ok(fieldOrder.every(position => position > 0) && fieldOrder[0] < fieldOrder[1], `${panel}DayNight sits after the duration field`);
   }
 
   {
