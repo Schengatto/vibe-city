@@ -13,8 +13,8 @@ function spCityBridgeRowExtents() {
   return extents;
 }
 
-function spCityDeckRows(rowY) {
-  return { y0: Math.ceil((rowY - HALF_ROAD) / T - 0.5) - 1, y1: Math.floor((rowY + HALF_ROAD) / T - 0.5) + 1 };
+function spCityDeckRows(centreY) {
+  return { y0: Math.ceil((centreY - HALF_ROAD) / T - 0.5) - 1, y1: Math.floor((centreY + HALF_ROAD) / T - 0.5) + 1 };
 }
 
 function spCityDeckColumnHasWater(tx, rows) {

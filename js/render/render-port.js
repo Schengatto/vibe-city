@@ -58,10 +58,9 @@ function drawPortProps(props) {
   const y0 = Math.max(0, Math.floor((camY - margin) / T)), y1 = Math.min(MAP_H - 1, Math.ceil((camY + vh + margin) / T));
   for (let y = y0; y <= y1; y++) for (let x = x0; x <= x1; x++) {
     const t = grid[gi(x, y)];
-    if (t !== SAND && t !== QUAY) continue;
+    if (t !== QUAY && (t !== SAND || IS_ISLAND)) continue;
     const h = hash2(x, y), px = x * T - camX, py = y * T - camY;
     if (t === SAND) {
-      if (IS_ISLAND) continue;
       if (h % 4 === 0) drawBeachUmbrella(px, py, h); else if (h % 4 === 1) drawBeachTowel(px, py, h);
     } else if (h % 3 === 0) {
       const waterSide = WATER_SIDES.find(([dx, dy]) => tileAt(x + dx, y + dy) === WATER);
