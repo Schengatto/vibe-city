@@ -64,6 +64,15 @@ function spCityVillaTileTakesTree(x, y) {
   return lawn !== SP_CITY_POOL && lawn !== SP_CITY_HEDGE;
 }
 
+function spCityPedBoxOnVillaFeature(cx, cy, radius) {
+  const x0 = Math.floor((cx - radius) / T), x1 = Math.floor((cx + radius) / T);
+  const y0 = Math.floor((cy - radius) / T), y1 = Math.floor((cy + radius) / T);
+  for (let ty = y0; ty <= y1; ty++) for (let tx = x0; tx <= x1; tx++) {
+    if (tx >= 0 && ty >= 0 && tx < MAP_W && ty < MAP_H && !spCityVillaTileTakesTree(tx, ty)) return true;
+  }
+  return false;
+}
+
 function spCityVillaPoolSide(lot, width) {
   const roomForHouse = width - SP_CITY_VILLA_POOL_CLEARANCE >= SP_CITY_VILLA_MIN_HOUSE_SIDE;
   if (!roomForHouse || hash2(lot.x0, lot.y0) % 4 === 0) return 0;
