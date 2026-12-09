@@ -135,7 +135,7 @@ function triggerArmyAlert(lm, intruder = player) {
         const sp = armySpotIn(lm.layout.musterYard, 40);
         if (sp) { const s = makeSoldier(sp.x, sp.y); s.shootCd = rndi(45, 100); peds.push(s); }
       }
-      const rp = randomRoadNear(lm.door.x, lm.door.y, 80, 520);
+      const rp = randomArmyRoadNear(lm.door.x, lm.door.y, 80, 520);
       if (rp) cars.push(makeArmyCar(rp.x, rp.y));
     }
   }

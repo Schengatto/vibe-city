@@ -48,3 +48,5 @@ function spCityEdgeIsHostile(edgeIndex) {
   if (edge.a === spCityPelicanGateNode || edge.b === spCityPelicanGateNode) return false;
   return [nodes[edge.a], nodes[edge.b]].some(spCityNodeOnPelican);
 }
+
+const spCityEdgeBlocksSpawn = edgeIndex => IS_ISLAND && (spCityEdgeIsHostile(edgeIndex) || spCityBridgeEdgeSet.has(edgeIndex));

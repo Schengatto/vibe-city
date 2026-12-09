@@ -98,6 +98,21 @@ const trafficEdges = run(`(() => { const used = new Set(); for (let i = 0; i < $
 ok(trafficEdges.length > 20 && trafficEdges.every(index => !hostileEdges.includes(index)), `traffic spawned on ${trafficEdges.length} edges, none hostile`);
 ok(runCity('edges.every((edge, index) => !spCityEdgeIsHostile(index))'), 'P/M/G worlds have no hostile edges');
 
+console.log('--- no traffic or parking spawn on a bridge deck');
+const bridgeEdges = run('[...spCityBridgeEdgeSet]');
+const bridgeHeadSpots = run(`(() => { const spots = []; for (const index of spCityBridgeEdgeSet) { const head = edgePos(edges[index], 0); const reach = edgesNear(head.x, head.y, 1500); if (reach.some(other => !spCityBridgeEdgeSet.has(other) && !spCityEdgeIsHostile(other))) spots.push({ x: head.x, y: head.y }); } return spots; })()`);
+ok(bridgeEdges.length > 0 && bridgeHeadSpots.length > 0, `the sample centres include bridge heads (${bridgeHeadSpots.length} of ${bridgeEdges.length} bridge edges)`);
+const spawnsNearBridges = run(`(() => { const centres = ${JSON.stringify(bridgeHeadSpots)}; const traffic = [], parked = []; for (const centre of centres) for (let i = 0; i < 20; i++) { const car = islandSpawnTrafficNear(centre.x, centre.y, 0, 600); if (car) traffic.push(car.edge); const spot = islandRandomParkingNear(centre.x, centre.y, 0, 600); if (spot) parked.push(spCityOnBridge(Math.floor(spot.x / T), Math.floor(spot.y / T))); } return { traffic, parked }; })()`);
+ok(spawnsNearBridges.traffic.length > 50, `traffic spawns happen around bridge heads (${spawnsNearBridges.traffic.length})`);
+ok(spawnsNearBridges.traffic.every(index => !bridgeEdges.includes(index)), 'traffic never spawns on a bridge edge');
+ok(spawnsNearBridges.parked.length > 20 && spawnsNearBridges.parked.every(onBridge => !onBridge), `parking never spawns on a bridge deck (${spawnsNearBridges.parked.length})`);
+
+console.log('--- army spawns stay available at the Pelican base');
+const armyRing = run(`(() => { const door = landmarks.find(lm => lm.type === 'army').door; let hits = 0, onPelican = 0; for (let i = 0; i < 300; i++) { const spot = randomArmyRoadNear(door.x, door.y, 80, 520); if (!spot) continue; hits++; if (spCityOnPelican(spot.tx, spot.ty)) onPelican++; } return { hits, onPelican }; })()`);
+ok(armyRing.hits > 100 && armyRing.onPelican === armyRing.hits, `randomArmyRoadNear around the army door finds Pelican roads (${armyRing.hits}/300)`);
+const civilianRing = run(`(() => { const door = landmarks.find(lm => lm.type === 'army').door; let pelican = 0; for (let i = 0; i < 300; i++) { const spot = randomRoadNear(door.x, door.y, 80, 520); if (spot && spCityOnPelican(spot.tx, spot.ty)) pelican++; } return pelican; })()`);
+ok(civilianRing === 0, 'randomRoadNear (police) still skips Pelican');
+
 console.log('--- taxi from the spawn');
 const ride = run(`(() => { player.x = ${spawn.x}; player.y = ${spawn.y}; taxi.phase = 'idle'; spawnFare(); const fared = taxi.phase === 'pickup'; startRide(); return { fared, phase: taxi.phase, dest: taxi.dest }; })()`);
 const destination = ride.dest && classifyIsland(ride.dest);

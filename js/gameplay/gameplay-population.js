@@ -65,7 +65,7 @@ function managePopulation() {
   if (armyAlertT > 0) {
     const nHostile = countArmyHostile();
     if (nSoldier < 3 * nHostile && frame % 40 === 0) { const centre = spawnCentre(armySpawnFocus()); const p = randomWalkNear(centre.x, centre.y, inMin, inMax); if (p) peds.push(makeSoldier(p.x, p.y)); }
-    if (nArmy < 2 * nHostile && frame % 60 === 0) { const centre = spawnCentre(armySpawnFocus()); const p = randomRoadNear(centre.x, centre.y, inMin, inMax); if (p) cars.push(makeArmyCar(p.x, p.y)); }
+    if (nArmy < 2 * nHostile && frame % 60 === 0) { const centre = spawnCentre(armySpawnFocus()); const p = randomArmyRoadNear(centre.x, centre.y, inMin, inMax); if (p) cars.push(makeArmyCar(p.x, p.y)); }
   }
   const wantCops = Math.floor(Math.ceil(wanted * nP * TUNING.copsPerStar) * survivalFactor('copMul'));
   const wantCopCars = Math.floor(Math.ceil(Math.max(0, wanted - 1) * nP * TUNING.copsPerStar) * survivalFactor('copMul'));
