@@ -3,8 +3,12 @@ const SP_CITY_PORT_PROP_DEPTH = 2;
 const SP_CITY_PORT_APRON_DEPTH = 3;
 const SP_CITY_PORT_SEA_DIRECTIONS = [[0, -1], [1, 0], [0, 1], [-1, 0]];
 
-const spCityIsPortGrass = (x, y) =>
-  spCityLandmassAt(x, y) === SP_CITY_LANDMASS.west && spCityZoneAt(x, y) === PORT && grid[gi(x, y)] === GRASS;
+const spCityOnPortApron = (x, y) => spCityZoneAt(x, y) === PORT && spCitySeaDistanceAt(x, y) <= SP_CITY_PORT_APRON_DEPTH;
+
+const spCityIsPortGreen = (x, y) => {
+  const tile = grid[gi(x, y)];
+  return (tile === GRASS || tile === TREE) && spCityLandmassAt(x, y) === SP_CITY_LANDMASS.west && spCityOnPortApron(x, y);
+};
 
 function spCityPortSeaDirection(x, y) {
   return SP_CITY_PORT_SEA_DIRECTIONS.find(([dx, dy]) => spCityLandmassAt(x + dx, y + dy) === 0) || null;
@@ -12,7 +16,7 @@ function spCityPortSeaDirection(x, y) {
 
 function spCityBakeQuayApron() {
   for (let y = 1; y < MAP_H - 1; y++) for (let x = 1; x < MAP_W - 1; x++) {
-    if (spCityIsPortGrass(x, y) && spCitySeaDistanceAt(x, y) <= SP_CITY_PORT_APRON_DEPTH) grid[gi(x, y)] = QUAY;
+    if (spCityIsPortGreen(x, y)) grid[gi(x, y)] = QUAY;
   }
 }
 
