@@ -376,7 +376,7 @@
   .seg button:hover { color:var(--menu-text); background:var(--menu-ink-800); }
   .seg button[aria-pressed="true"] { background:var(--menu-text); color:var(--menu-ink-900); font-weight:500; }
   @media (prefers-reduced-motion:reduce) {
-    .back-arrow, .seg button, .btn-gold, .btn-ghost, .btn-quiet, .icon-btn, #publicPanel .pubjoin, #nameLangBtn, #menuPanel .who-edit, #renameCancel, #menuPanel .big, #spHubPanel .hub-card, #mpPanel .hub-card, #profileHubPanel .hub-card, #shiftPanel .job, #shiftPanel .job-go, #spPanel .maps button, #hostPanel .maps button, #spPanel .mut-card, #menuPanel .pc-fill, #achPanel .ach-medal, #menuPanel .big::before { transition:none !important; }
+    .back-arrow, .seg button, .btn-gold, .btn-ghost, .btn-quiet, .icon-btn, #publicPanel .pubjoin, #nameLangBtn, #menuPanel .who-edit, #renameCancel, #menuPanel .big, #spHubPanel .hub-card, #mpPanel .hub-card, #profileHubPanel .hub-card, #shiftPanel .job, #shiftPanel .job-go, #hostPanel .maps button, #spPanel .mut-card, #menuPanel .pc-fill, #achPanel .ach-medal, #menuPanel .big::before { transition:none !important; }
     #start h1, #start .tag, .panel, #namePanel, #menuPanel, #homePostcardPhoto, #renameSheet .rename-box, .mbtn::before, #ticker span, #scene .palm, #scene .sea::before,
     #pause h2, #goTitle { animation:none !important; } }
   .mbtn { position:relative; font-family:'Bungee','Trebuchet MS',sans-serif; font-weight:normal;
@@ -830,21 +830,21 @@
   #spPanel .seg, #hostPanel .seg, #settingsPanel .seg { align-self:flex-start; }
   #spPanel .seg-dur { grid-auto-columns:minmax(40px,1fr); }
   #spPanel .seg .ico, #hostPanel .seg .ico, #settingsPanel .seg .ico { font-size:16px; }
-  #spPanel .maps, #hostPanel .maps { align-self:stretch; display:grid; grid-template-columns:repeat(3,1fr); gap:8px; padding:0; background:none; border:0; }
-  #spPanel .maps button, #hostPanel .maps button { display:grid; grid-template-rows:60px auto auto; justify-items:center; gap:4px; height:auto; padding:12px 8px 10px;
+  #hostPanel .maps { align-self:stretch; display:grid; grid-template-columns:repeat(3,1fr); gap:8px; padding:0; background:none; border:0; }
+  #hostPanel .maps button { display:grid; grid-template-rows:60px auto auto; justify-items:center; gap:4px; height:auto; padding:12px 8px 10px;
     border-radius:var(--menu-r-ctl); border:1px solid var(--menu-line); background:var(--menu-ink-950); color:var(--menu-text); font-weight:400;
     transition:border-color .15s var(--menu-ease), background-color .15s var(--menu-ease); }
-  #spPanel .maps button:hover, #hostPanel .maps button:hover { border-color:var(--menu-line-strong); background:var(--menu-ink-950); }
-  #spPanel .maps button[aria-pressed="true"], #hostPanel .maps button[aria-pressed="true"] { border-color:var(--menu-text); background:var(--menu-ink-800); font-weight:400; }
-  #spPanel .maps b, #hostPanel .maps b { font-weight:500; font-size:14px; }
-  #spPanel .maps small, #hostPanel .maps small { color:var(--menu-text-3); font-size:12px; }
-  #spPanel .sq, #hostPanel .sq { align-self:center; width:var(--s); height:var(--s); border-radius:4px; border:1.5px solid var(--menu-text-3);
+  #hostPanel .maps button:hover { border-color:var(--menu-line-strong); background:var(--menu-ink-950); }
+  #hostPanel .maps button[aria-pressed="true"] { border-color:var(--menu-text); background:var(--menu-ink-800); font-weight:400; }
+  #hostPanel .maps b { font-weight:500; font-size:14px; }
+  #hostPanel .maps small { color:var(--menu-text-3); font-size:12px; }
+  #hostPanel .sq { align-self:center; width:var(--s); height:var(--s); border-radius:4px; border:1.5px solid var(--menu-text-3);
     background:repeating-linear-gradient(90deg, transparent 0 7px, rgba(236,226,255,.14) 7px 8px),
       repeating-linear-gradient(0deg, transparent 0 7px, rgba(236,226,255,.14) 7px 8px); }
-  #spPanel .maps button[data-value="P"] .sq, #hostPanel .maps button[data-value="P"] .sq { --s:26px; }
-  #spPanel .maps button[data-value="M"] .sq, #hostPanel .maps button[data-value="M"] .sq { --s:37px; }
-  #spPanel .maps button[data-value="G"] .sq, #hostPanel .maps button[data-value="G"] .sq { --s:52px; }
-  #spPanel .maps button[aria-pressed="true"] .sq, #hostPanel .maps button[aria-pressed="true"] .sq { border-color:var(--menu-gold); background-color:rgba(255,194,74,.12); }
+  #hostPanel .maps button[data-value="P"] .sq { --s:26px; }
+  #hostPanel .maps button[data-value="M"] .sq { --s:37px; }
+  #hostPanel .maps button[data-value="G"] .sq { --s:52px; }
+  #hostPanel .maps button[aria-pressed="true"] .sq { border-color:var(--menu-gold); background-color:rgba(255,194,74,.12); }
   #spPanel .mut-grid { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:8px; }
   #spPanel .mut-card { position:relative; display:grid; grid-template-columns:20px minmax(0,1fr) 16px; align-items:center; gap:10px; min-height:56px;
     padding:8px 12px; border-radius:var(--menu-r-ctl); border:1px solid var(--menu-line); background:var(--menu-ink-950); color:var(--menu-text-2); cursor:pointer;
@@ -1930,15 +1930,6 @@
           </div>
         </div>
         <div class="group">
-          <div class="field" id="spSizeField">
-            <span class="lbl" data-i18n="sp.size">Mappa</span>
-            <div class="seg maps" data-input="spSize">
-              <button type="button" data-value="P" aria-pressed="true"><span class="sq"></span><b data-i18n="common.sizeShortS">Piccola</b><small data-i18n="sp.area1">Area 1×</small></button>
-              <button type="button" data-value="M" aria-pressed="false"><span class="sq"></span><b data-i18n="common.sizeShortM">Media</b><small data-i18n="sp.area2">Area 2×</small></button>
-              <button type="button" data-value="G" aria-pressed="false"><span class="sq"></span><b data-i18n="common.sizeShortL">Grande</b><small data-i18n="sp.area4">Area 4×</small></button>
-            </div>
-            <input type="hidden" id="spSize" value="P">
-          </div>
           <div class="field">
             <span class="lbl" data-i18n="sp.dayNight">Giorno e notte</span>
             <div class="seg" data-input="spDayNight">

@@ -1,8 +1,5 @@
 const MUTATOR_ICON_NAMES = { night: 'moon-stars', traffic2x: 'traffic-signal', copsAggro: 'siren', glassCars: 'car-profile', tightClock: 'timer', crowds: 'users-three' };
-const FREE_PLAY_INPUT_IDS = ['spViolence', 'spDuration', 'spDayNight', 'spSize'];
-function islandFreePlayEnabled() {
-  try { return localStorage.getItem('vibeCity.islandPreview') === '1'; } catch { return false; }
-}
+const FREE_PLAY_INPUT_IDS = ['spViolence', 'spDuration', 'spDayNight'];
 function islandMakeSeedNonce() { return Math.random().toString(36).slice(2, 10); }
 function readSpMutatorPick() {
   const ticked = [...document.querySelectorAll('#spMutators input:checked')].map(input => input.value);
@@ -13,7 +10,7 @@ function renderFreePlaySummary() {
   summary.textContent = matchSummaryParts({
     violence: $('#spViolence').value === 'on',
     minutes: +$('#spDuration').value,
-    size: islandFreePlayEnabled() ? ISLAND_CODE.charAt(0) : $('#spSize').value,
+    size: ISLAND_CODE.charAt(0),
     dayNight: $('#spDayNight').value !== 'off',
     mutatorCount: readSpMutatorPick().length
   }).join(' · ');
@@ -63,7 +60,6 @@ function openSpPanel(mutatorIds) {
   const d = $('#spDuration'); if (d) d.value = String(gameMinutes);
   const v = $('#spViolence'); if (v) v.value = violenceOn ? 'on' : 'off';
   for (const inputId of FREE_PLAY_INPUT_IDS) syncSegmentedControl(inputId);
-  const sizeField = $('#spSizeField'); if (sizeField) sizeField.hidden = islandFreePlayEnabled();
   renderSpViolenceHint();
   buildSpMutatorChips();
   fillSpMutatorPick(mutatorIds);
@@ -99,12 +95,9 @@ onClick('spGo', () => {
   const dayNight = $('#spDayNight') ? $('#spDayNight').value !== 'off' : true;
   const mutators = readSpMutatorPick();
   store.set('mutatorsPick', mutators);
-  const intent = { mins, violence: viol, dayNight, name: playerName, mutators };
-  if (islandFreePlayEnabled()) Object.assign(intent, { code: ISLAND_CODE, seedNonce: islandMakeSeedNonce() });
-  else intent.code = makeSizedRoomCode($('#spSize') ? $('#spSize').value : 'P');
-  const code = intent.code;
+  const intent = { mins, violence: viol, dayNight, name: playerName, mutators, code: ISLAND_CODE, seedNonce: islandMakeSeedNonce() };
   store.set('spIntent', intent);
-  location.hash = 'room=' + code;
+  location.hash = 'room=' + ISLAND_CODE;
   location.reload();
 });
 
