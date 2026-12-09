@@ -81,6 +81,12 @@ for (let i = 0; i < grid.length; i++) if (land[i] === LANDMASS.beach && grid[i] 
 const offBeachSand = props.filter(prop => land[index(prop.x, prop.y)] !== LANDMASS.beach || grid[index(prop.x, prop.y)] !== SAND);
 ok(byKind.palm > 50, `palms stand on the beach (${byKind.palm})`);
 ok(offBeachSand.length === 0, `every palm, umbrella and towel stands on beach SAND (${offBeachSand.length} off)`);
+const BUILDING = read('BUILDING'), ROAD = read('ROAD'), bldgIdx = read('bldgIdx'), NO_BLDG = read('NO_BLDG');
+const crowdedPalms = props.filter(prop => prop.kind === 'palm' && [-1, 0, 1].some(dy => [-1, 0, 1].some(dx => {
+  const i = index(prop.x + dx, prop.y + dy);
+  return grid[i] === BUILDING || grid[i] === ROAD || bldgIdx[i] !== NO_BLDG;
+})));
+ok(crowdedPalms.length === 0, `no palm grazes a building or road (${crowdedPalms.length} crowded)`);
 ok(props.every(prop => seaDistance[index(prop.x, prop.y)] >= 3), 'props keep off the waterline');
 const leisureDensity = ((byKind.umbrella || 0) + (byKind.towel || 0)) / beachSand;
 ok(leisureDensity > 0.01 && leisureDensity < 0.1, `umbrellas and towels are sparse clusters (${(leisureDensity * 100).toFixed(1)}% of ${beachSand} sand tiles)`);

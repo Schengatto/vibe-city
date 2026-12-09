@@ -18,12 +18,19 @@ function spCityBuildShoreDepth() {
   return depth;
 }
 
+const SP_CITY_PALM_CLEARANCE = [[-1, -1], [0, -1], [1, -1], [-1, 0], [1, 0], [-1, 1], [0, 1], [1, 1]];
+
 const spCityBeachSandAt = (x, y) => spCityLandmassAt(x, y) === SP_CITY_LANDMASS.beach && grid[gi(x, y)] === SAND;
+
+const spCityPalmHasClearance = (x, y) => SP_CITY_PALM_CLEARANCE.every(([dx, dy]) => {
+  const tile = grid[gi(x + dx, y + dy)];
+  return tile !== BUILDING && tile !== ROAD;
+});
 
 function spCityBeachPropKind(x, y, h) {
   const seaDistance = spCitySeaDistanceAt(x, y);
   if (seaDistance < SP_CITY_BEACH_DRY_LINE) return null;
-  if (seaDistance >= SP_CITY_BEACH_PALM_LINE) return h % SP_CITY_BEACH_PALM_SPACING === 0 ? 'palm' : null;
+  if (seaDistance >= SP_CITY_BEACH_PALM_LINE) return h % SP_CITY_BEACH_PALM_SPACING === 0 && spCityPalmHasClearance(x, y) ? 'palm' : null;
   if (spCityValueNoise(x, y, SP_CITY_BEACH_CLUSTER_CELL, SP_CITY_BEACH_CLUSTER_SEED) < SP_CITY_BEACH_CLUSTER_LEVEL) return null;
   const pick = (h >>> 8) % 6;
   if (pick === 0) return 'umbrella';
