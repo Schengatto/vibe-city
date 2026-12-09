@@ -68,9 +68,13 @@ function drawPortProps(props) {
     }
   }
 }
-function drawBridgeParapets(px, py, x, y) {
+const bridgeParapetTile = (x, y) => {
+  if (IS_ISLAND) return spCityOnBridge(x, y);
   const island = armyZone && armyZone.island;
-  if (!island || x < island.x0 || x > island.x1 || y < island.y0 || y > island.y1) return;
+  return !!island && x >= island.x0 && x <= island.x1 && y >= island.y0 && y <= island.y1;
+};
+function drawBridgeParapets(px, py, x, y) {
+  if (!bridgeParapetTile(x, y)) return;
   for (const [dx, dy] of WATER_SIDES) {
     if (tileAt(x + dx, y + dy) !== WATER) continue;
     ctx.fillStyle = 'rgba(0,0,0,.45)'; edgeBand(px, py, dx, dy, 8);

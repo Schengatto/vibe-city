@@ -45,7 +45,7 @@ function parkingSpotOnEdge(edge, cx, cy, rmin, rmax) {
   const x = point.x - tangent.y * offset * side, y = point.y + tangent.x * offset * side;
   const tx = Math.floor(x / T), ty = Math.floor(y / T);
   if (tx < 2 || ty < 2 || tx >= MAP_W - 2 || ty >= MAP_H - 2) return null;
-  if (tileAt(tx, ty) !== ROAD || inArmyIsland(tx, ty)) return null;
+  if (tileAt(tx, ty) !== ROAD || inArmyIsland(tx, ty) || spCityOnBridge(tx, ty)) return null;
   if (cars.some(other => dist(other.x, other.y, x, y) < ((other.w || 46) + 46) / 2 + 14)) return null;
   return { x, y, angle: datan2(tangent.y, tangent.x) };
 }

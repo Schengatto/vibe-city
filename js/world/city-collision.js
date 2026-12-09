@@ -59,6 +59,6 @@ function randomTileNear(cx, cy, rmin, rmax, ok, source = random) {
 }
 const randomRoadNear = (cx, cy, rmin, rmax) => randomTileNear(cx, cy, rmin, rmax, (tx, ty) => tileAt(tx, ty) === ROAD);
 const randomWalkNear = (cx, cy, rmin, rmax) => randomTileNear(cx, cy, rmin, rmax,
-  (tx, ty) => { const t = tileAt(tx, ty); return (t === SIDEWALK || t === GRASS || t === ROAD || t === ALLEY || t === SAND || t === QUAY) && !inArmyIsland(tx, ty); });
+  (tx, ty) => { const t = tileAt(tx, ty); return (t === SIDEWALK || t === GRASS || t === ROAD || t === ALLEY || t === SAND || t === QUAY) && !inArmyIsland(tx, ty) && !spCityOnBridge(tx, ty); });
 const randomPublicRoadNear = (cx, cy, rmin, rmax, source) => randomTileNear(cx, cy, rmin, rmax, (tx, ty) => tileAt(tx, ty) === ROAD && !inArmyIsland(tx, ty), source);
 const randomPublicSidewalkNear = (cx, cy, rmin, rmax, source) => randomTileNear(cx, cy, rmin, rmax, (tx, ty) => tileAt(tx, ty) === SIDEWALK && !inArmyIsland(tx, ty), source);

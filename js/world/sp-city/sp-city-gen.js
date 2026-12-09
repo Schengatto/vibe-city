@@ -3,6 +3,7 @@ function genSpCity() {
   spCityBuildSeaDistance();
   spCityBuildBeachDistance();
   spCityBuildGraph();
+  spCityBuildBridgeDecks();
   pickDistricts();
   bakeRoads();
   bakeSidewalksAndBlocks();
