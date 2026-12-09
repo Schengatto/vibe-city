@@ -25,6 +25,7 @@ function captureSave() {
     date: Date.now(),
     code: ROOM_CODE,                       // city seed: regenerates it identically on reload
     seedNonce: ISLAND_SEED_NONCE || null,
+    ...(IS_ISLAND ? { mapTag: SP_CITY_SAVE_TAG } : {}),
     name: playerName,
     minutes: gameMinutes,
     violence: violenceOn,
@@ -64,8 +65,9 @@ function applySave(s) {
   applyMutators(sanitizeMutatorIds(s.mutators));
   const p = s.player || {};
   const onMap = p.x > 0 && p.y > 0 && p.x < WORLD_W && p.y < WORLD_H;
+  const staleMap = IS_ISLAND && s.mapTag !== SP_CITY_SAVE_TAG;
   const onWater = IS_ISLAND && spCityIsWaterTile(Math.floor(p.x / T), Math.floor(p.y / T));
-  if (onMap && !onWater && !boxHits(p.x, p.y, player.r, player.r)) { player.x = p.x; player.y = p.y; }
+  if (onMap && !staleMap && !onWater &&!boxHits(p.x, p.y, player.r, player.r)) { player.x = p.x; player.y = p.y; }
   player.health = clamp(p.health == null ? 100 : p.health, 1, 100);
   player.weaponIdx = clamp(p.weaponIdx | 0, 0, WEAPONS.length - 1);
   // Free weapons stay unlocked even if the save predates them.

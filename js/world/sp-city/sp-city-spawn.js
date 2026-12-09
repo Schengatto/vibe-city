@@ -1,5 +1,7 @@
 let spCitySpawnCache = null;
 
+const SP_CITY_SAVE_TAG = 'sp-city-greater-v1';
+
 const spCityNodeTile = node => ({ tx: Math.floor(node.x / T), ty: Math.floor(node.y / T) });
 
 const spCityIsWaterTile = (tx, ty) => tileAt(tx, ty) === WATER;

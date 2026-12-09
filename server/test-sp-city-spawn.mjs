@@ -58,6 +58,9 @@ ok(jobAfterReset(runAlpha) === jobAfterReset(runAlpha), 'resetJobRandom is repea
 ok(runAlpha('fxRandom()') !== runBeta('fxRandom()'), 'the first fxRandom draw differs across nonces');
 ok(runAlpha('(resetSimRandom(), random())') !== runBeta('(resetSimRandom(), random())'), 'resetSimRandom keeps the nonce');
 ok(jobAfterReset(runCity) === jobAfterReset(bundleContext('GABC12')), 'P/M/G job stream stays repeatable');
+const cityWithNonce = bundleContext('GABC12', 'z');
+const cityDraws = read => read('(resetJobRandom(), resetSimRandom(), [jobRandom(), random()])').join();
+ok(cityDraws(runCity) === cityDraws(cityWithNonce), 'P/M/G :JOBS and :SIM seeds ignore the nonce');
 
 console.log('--- spot pickers never land on water, Pelican or a bridge');
 run('globalThis.spotSeed = 12345; globalThis.lcg = () => (spotSeed = (Math.imul(spotSeed, 1103515245) + 12345) & 0x7fffffff) / 0x7fffffff;');
@@ -125,12 +128,15 @@ ok(missing === 'idle', 'a missing destination cancels the ride without throwing'
 
 console.log('--- save fallback');
 const waterTile = run(`(() => { for (let ty = 4; ty < MAP_H; ty++) for (let tx = 4; tx < MAP_W; tx++) if (tileAt(tx, ty) === WATER && tileAt(tx + 1, ty) === WATER) return { x: (tx + 0.5) * ${T}, y: (ty + 0.5) * ${T} }; })()`);
-const applySavedAt = (x, y) => run(`(() => { player.x = ${spawn.x}; player.y = ${spawn.y}; applySave({ v: SAVE_VERSION, code: ROOM_CODE, player: { x: ${x}, y: ${y} } }); return { x: player.x, y: player.y }; })()`);
+const applySavedAt = (x, y, tagged = true) => run(`(() => { player.x = ${spawn.x}; player.y = ${spawn.y}; applySave({ v: SAVE_VERSION, code: ROOM_CODE, ${tagged ? 'mapTag: SP_CITY_SAVE_TAG, ' : ''}player: { x: ${x}, y: ${y} } }); return { x: player.x, y: player.y }; })()`);
 const fromWater = applySavedAt(waterTile.x, waterTile.y);
 ok(fromWater.x === spawn.x && fromWater.y === spawn.y, 'a saved position on water keeps the player at the spawn');
 const road = run(`(() => { const node = nodes.find(node => !boxHits(node.x, node.y, player.r, player.r) && !spCityRejectsTile(Math.floor(node.x / ${T}), Math.floor(node.y / ${T})) && Math.hypot(node.x - ${spawn.x}, node.y - ${spawn.y}) > 300); return { x: node.x, y: node.y }; })()`);
 const fromRoad = applySavedAt(road.x, road.y);
 ok(fromRoad.x === road.x && fromRoad.y === road.y, 'a saved position on land is restored');
+const fromUntagged = applySavedAt(road.x, road.y, false);
+ok(fromUntagged.x === spawn.x && fromUntagged.y === spawn.y, 'an untagged (placeholder map) save with a land position falls back to the spawn');
+ok(run('captureSave().mapTag === SP_CITY_SAVE_TAG') && runCity('captureSave().mapTag === undefined'), 'only island saves carry the map tag');
 
 console.log(`\n${pass} passed, ${fail} failed`);
 process.exit(fail ? 1 : 0);
