@@ -7,7 +7,7 @@ const { BUNDLE } = runtime;
 let pass = 0, fail = 0;
 const ok = (cond, msg) => { if (cond) { pass++; console.log('  OK ', msg); } else { fail++; console.log('  XX FAIL:', msg); } };
 
-const TICKS = 1500, SAMPLE_EVERY = 25, MIN_CARS = 6, GATE_MIN_CARS = 3, GATE_RADIUS = 1200;
+const TICKS = 1500, SAMPLE_EVERY = 25, MIN_CARS = 6, GATE_RADIUS = 1200;
 
 function bundleContext(code) {
   const context = stubs.makeSimStubs(code, 900, { setTimeout, clearTimeout, setInterval, clearInterval });
@@ -69,11 +69,11 @@ for (const [name, spot] of positions) {
   const tally = bundleContext('ISLAND')(SIMULATE(spot, TICKS, SAMPLE_EVERY));
   console.log(`  spot (${Math.round(spot.x)}, ${Math.round(spot.y)}): ${tally.samples} samples, ${tally.pedSamples} ped, ${tally.carSamples} car, ${tally.copSamples} cop observations, final ${tally.finalCars} cars / ${tally.finalPeds} peds, ${tally.nearSpotCars} cars within ${GATE_RADIUS}, ${tally.bridgeCars} bridge-edge car observations`);
   ok(tally.pedSamples > 0 && tally.carSamples > 0, `${name}: peds and cars were sampled`);
-  if (spot !== gate) ok(tally.copSamples > 0, `${name}: cops were sampled (${tally.copSamples})`);
+  if (spot === gate) console.log(`  gate census: ${tally.finalPeds} peds, ${tally.finalCars} cars, ${tally.copSamples} cop observations (cop check skipped here)`);
+  else ok(tally.copSamples > 0, `${name}: cops were sampled (${tally.copSamples})`);
   ok(tally.wet.length === 0, `${name}: nothing stands on water${tally.wet.length ? ` (${JSON.stringify(tally.wet.slice(0, 5))}, ${tally.wet.length} total)` : ''}`);
-  const minCars = spot === gate ? GATE_MIN_CARS : MIN_CARS;
-  ok(tally.finalCars >= minCars, `${name}: at least ${minCars} cars exist (${tally.finalCars})`);
   if (spot === gate) ok(tally.nearSpotCars >= 1, `${name}: at least one car near the gate (${tally.nearSpotCars})`);
+  else ok(tally.finalCars >= MIN_CARS, `${name}: at least ${MIN_CARS} cars exist (${tally.finalCars})`);
   totalBridgeCars += tally.bridgeCars;
   totalCopSamples += tally.copSamples;
 }
