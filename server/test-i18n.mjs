@@ -60,6 +60,9 @@ if (!fs.existsSync(I18N) || !fs.existsSync(HTML)) {
   ok(!missEn.length, 'nessuna chiave usata manca dal catalogo inglese');
   ok(!onlyIt.length && !onlyEn.length, 'i due cataloghi hanno le stesse chiavi');
   ok(STR.it['sum.sizeI'] === 'Greater Libre City' && STR.en['sum.sizeI'] === 'Greater Libre City', 'sum.sizeI is Greater Libre City in it and en');
+  const peopleSource = fs.readFileSync(path.join(ROOT, 'js', 'render', 'render-people.js'), 'utf8');
+  ok(!peopleSource.includes("'AIUTO!'") && peopleSource.includes("tList('say.injured')[0]"), 'the idle injured bubble reads say.injured from the active language');
+  ok(STR.en['say.injured'][0] === 'HELP!', 'the idle injured bubble says HELP! in English');
 }
 
 // ---- 2. Match events that are language-neutral ----------------------------
