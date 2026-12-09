@@ -183,7 +183,7 @@ let player = {
   kills: 0, deaths: 0, score: 0, streak: 0, bounty: 0,   // score/streak/bounty (PvP)
 };
 (function spawnPlayer() {
-  const p = randomPublicRoadNear(WORLD_W / 2, WORLD_H / 2, 0, 300) || nodes[Math.floor(nodes.length / 2)];
+  const p = IS_ISLAND ? spCitySpawnPoint() : (randomPublicRoadNear(WORLD_W / 2, WORLD_H / 2, 0, 300) || nodes[Math.floor(nodes.length / 2)]);
   player.x = p.x; player.y = p.y;
 })();
 

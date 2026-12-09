@@ -53,6 +53,7 @@ function randomTileNear(cx, cy, rmin, rmax, ok, source = random) {
     const wx = cx + dcos(a) * d, wy = cy + dsin(a) * d;
     const tx = Math.floor(wx / T), ty = Math.floor(wy / T);
     if (tx < 2 || ty < 2 || tx >= MAP_W - 2 || ty >= MAP_H - 2) continue;
+    if (IS_ISLAND && spCityRejectsTile(tx, ty)) continue;
     if (ok(tx, ty)) return { x: (tx + 0.5) * T, y: (ty + 0.5) * T, tx, ty };
   }
   return null;

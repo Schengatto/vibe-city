@@ -58,7 +58,8 @@ const ROOM_CODE = ROOM_FROM_URL || (() => {
   return c;
 })();
 const random = makeRandomStream(hashStr(ROOM_CODE));
-function resetSimRandom() { random.reset(hashStr(ROOM_CODE + ':SIM')); }
+const nonceSeedSuffix = () => (IS_ISLAND && ISLAND_SEED_NONCE ? ':' + ISLAND_SEED_NONCE : '');
+function resetSimRandom() { random.reset(hashStr(ROOM_CODE + ':SIM' + nonceSeedSuffix())); }
 const fxRandom = makeRandomStream(hashStr(ROOM_CODE + ':FX'));
 
 // ---------- Violence filter: needed BEFORE the city is generated ----------
@@ -95,7 +96,11 @@ if (typeof globalThis.ISLAND_SEED_NONCE === 'undefined') {
     return null;
   })();
 }
-function reseedGameplayRandom(salt) { random.reset(hashStr(ROOM_CODE + ':' + salt)); }
+function reseedGameplayRandom(salt) {
+  random.reset(hashStr(ROOM_CODE + ':' + salt));
+  fxRandom.reset(hashStr(ROOM_CODE + ':FX:' + salt));
+  resetJobRandom();
+}
 
 const rnd  = (a, b) => a + random() * (b - a);
 const rndi = (a, b) => Math.floor(rnd(a, b + 1));
@@ -104,7 +109,7 @@ const fxRnd = (a, b) => a + fxRandom() * (b - a);
 const fxRndi = (a, b) => Math.floor(fxRnd(a, b + 1));
 const fxPick = arr => arr[fxRndi(0, arr.length - 1)];
 const jobRandom = makeRandomStream(hashStr(ROOM_CODE + ':JOBS'));
-function resetJobRandom() { jobRandom.reset(hashStr(ROOM_CODE + ':JOBS')); }
+function resetJobRandom() { jobRandom.reset(hashStr(ROOM_CODE + ':JOBS' + nonceSeedSuffix())); }
 const jobRnd = (a, b) => a + jobRandom() * (b - a);
 const jobPick = arr => arr[Math.floor(jobRandom() * arr.length)];
 const dist = (ax, ay, bx, by) => dhypot(ax - bx, ay - by);
