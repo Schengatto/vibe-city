@@ -93,7 +93,10 @@ run(`player.x = ${spawn.x}; player.y = ${spawn.y};`);
 console.log('--- traffic and parking skip Pelican edges except the gate approach');
 const hostileEdges = run('edges.map((edge, index) => index).filter(index => spCityEdgeIsHostile(index))');
 const gateEdges = run('edges.map((edge, index) => index).filter(index => edges[index].a === spCityPelicanGateNode || edges[index].b === spCityPelicanGateNode)');
-ok(gateEdges.length > 0 && gateEdges.every(index => !hostileEdges.includes(index)), 'the gate approach edge stays available');
+ok(hostileEdges.length > 0, `Pelican has hostile edges (${hostileEdges.length})`);
+ok(gateEdges.length > 0 && gateEdges.every(index => !hostileEdges.includes(index) && !run(`spCityEdgeBlocksSpawn(${index})`)), 'the gate approach edge stays available');
+const gateSpawns = run(`(() => { const hits = []; for (const index of ${JSON.stringify(gateEdges)}) { const mid = edgePos(edges[index], 0.5); for (let i = 0; i < 400; i++) { const car = islandSpawnTrafficNear(mid.x, mid.y, 0, 300); if (car) hits.push(car.edge); } } return hits; })()`);
+ok(gateSpawns.some(index => gateEdges.includes(index)), `traffic can spawn on the gate approach edge (${gateSpawns.filter(index => gateEdges.includes(index)).length} spawns)`);
 const trafficEdges = run(`(() => { const used = new Set(); for (let i = 0; i < ${SAMPLES / 5}; i++) { const car = islandSpawnTrafficNear(lcg() * WORLD_W, lcg() * WORLD_H, 0, 1500); if (car) used.add(car.edge); } return [...used]; })()`);
 ok(trafficEdges.length > 20 && trafficEdges.every(index => !hostileEdges.includes(index)), `traffic spawned on ${trafficEdges.length} edges, none hostile`);
 ok(runCity('edges.every((edge, index) => !spCityEdgeIsHostile(index))'), 'P/M/G worlds have no hostile edges');
@@ -104,7 +107,7 @@ const bridgeHeadSpots = run(`(() => { const spots = []; for (const index of spCi
 ok(bridgeEdges.length > 0 && bridgeHeadSpots.length > 0, `the sample centres include bridge heads (${bridgeHeadSpots.length} of ${bridgeEdges.length} bridge edges)`);
 const spawnsNearBridges = run(`(() => { const centres = ${JSON.stringify(bridgeHeadSpots)}; const traffic = [], parked = []; for (const centre of centres) for (let i = 0; i < 20; i++) { const car = islandSpawnTrafficNear(centre.x, centre.y, 0, 600); if (car) traffic.push(car.edge); const spot = islandRandomParkingNear(centre.x, centre.y, 0, 600); if (spot) parked.push(spCityOnBridge(Math.floor(spot.x / T), Math.floor(spot.y / T))); } return { traffic, parked }; })()`);
 ok(spawnsNearBridges.traffic.length > 50, `traffic spawns happen around bridge heads (${spawnsNearBridges.traffic.length})`);
-ok(spawnsNearBridges.traffic.every(index => !bridgeEdges.includes(index)), 'traffic never spawns on a bridge edge');
+ok(spawnsNearBridges.traffic.every(index => !bridgeEdges.includes(index) || gateEdges.includes(index)), 'traffic never spawns on a bridge edge');
 ok(spawnsNearBridges.parked.length > 20 && spawnsNearBridges.parked.every(onBridge => !onBridge), `parking never spawns on a bridge deck (${spawnsNearBridges.parked.length})`);
 
 console.log('--- army spawns stay available at the Pelican base');

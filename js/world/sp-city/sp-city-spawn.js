@@ -42,11 +42,15 @@ function spCitySpawnPoint() {
   return { x: spCitySpawnCache.x, y: spCitySpawnCache.y };
 }
 
-function spCityEdgeIsHostile(edgeIndex) {
-  if (!IS_ISLAND) return false;
+function spCityEdgeTouchesGate(edgeIndex) {
   const edge = edges[edgeIndex];
-  if (edge.a === spCityPelicanGateNode || edge.b === spCityPelicanGateNode) return false;
+  return edge.a === spCityPelicanGateNode || edge.b === spCityPelicanGateNode;
+}
+
+function spCityEdgeIsHostile(edgeIndex) {
+  if (!IS_ISLAND || spCityEdgeTouchesGate(edgeIndex)) return false;
+  const edge = edges[edgeIndex];
   return [nodes[edge.a], nodes[edge.b]].some(spCityNodeOnPelican);
 }
 
-const spCityEdgeBlocksSpawn = edgeIndex => IS_ISLAND && (spCityEdgeIsHostile(edgeIndex) || spCityBridgeEdgeSet.has(edgeIndex));
+const spCityEdgeBlocksSpawn = edgeIndex => IS_ISLAND && (spCityEdgeIsHostile(edgeIndex) || (spCityBridgeEdgeSet.has(edgeIndex) && !spCityEdgeTouchesGate(edgeIndex)));
