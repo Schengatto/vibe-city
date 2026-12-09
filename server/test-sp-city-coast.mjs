@@ -30,22 +30,24 @@ const landmassOf = (x, y) => (x < 0 || y < 0 || x >= MAP_W || y >= MAP_H ? 0 : l
 
 console.log('--- port coast');
 const quayReport = read(`(() => {
-  let quay = 0, outsidePort = 0, offApron = 0, grassOnApron = 0, propsOffApron = 0;
+  let quay = 0, outsidePort = 0, offApron = 0, grassOnApron = 0, treesOnApron = 0, propsOffApron = 0;
   for (let y = 0; y < MAP_H; y++) for (let x = 0; x < MAP_W; x++) {
     const tile = grid[gi(x, y)], onApron = spCityZoneAt(x, y) === PORT && spCitySeaDistanceAt(x, y) <= 3;
     if (tile === GRASS && onApron) grassOnApron++;
+    if (tile === TREE && onApron) treesOnApron++;
     if (tile === PROP && !onApron) propsOffApron++;
     if (tile !== QUAY) continue;
     quay++;
     if (spCityZoneAt(x, y) !== PORT) outsidePort++;
     if (spCitySeaDistanceAt(x, y) > 3) offApron++;
   }
-  return { quay, outsidePort, offApron, grassOnApron, propsOffApron };
+  return { quay, outsidePort, offApron, grassOnApron, treesOnApron, propsOffApron };
 })()`);
 ok(quayReport.quay >= 450, `at least 450 quay tiles (${quayReport.quay})`);
 ok(quayReport.outsidePort === 0, 'every quay tile is in the PORT zone');
 ok(quayReport.offApron === 0, 'every quay tile is within 3 tiles of the sea');
 ok(quayReport.grassOnApron === 0, `no PORT-zone grass within 3 tiles of the sea (${quayReport.grassOnApron})`);
+ok(quayReport.treesOnApron === 0, `no PORT-zone tree within 3 tiles of the sea (${quayReport.treesOnApron})`);
 ok(quayReport.propsOffApron === 0, `every port prop tile sits on the quay apron (${quayReport.propsOffApron})`);
 
 const props = read('JSON.parse(JSON.stringify(portProps))');

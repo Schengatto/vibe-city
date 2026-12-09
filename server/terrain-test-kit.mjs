@@ -36,6 +36,7 @@ const EXPORTS = ['T', 'GRASS', 'TREE', 'WATER', 'SIDEWALK', 'DISTRICT_PALETTE', 
 const loadRenderer = new Function('ctx', 'camX', 'camY', 'frame', 'MAP_W', 'MAP_H', 'grid', 'PERIOD', 'blockCat', 'blockKind', 'districtAt',
   `const gi = (x, y) => y * MAP_W + x;
    const CITY_W = MAP_W;
+   const IS_ISLAND = false;
    const tileAt = (x, y) => x < 0 || y < 0 || x >= MAP_W || y >= MAP_H ? GRASS : grid[gi(x, y)];
    ${moduleSource}
    const vw = MAP_W * T, vh = MAP_H * T;

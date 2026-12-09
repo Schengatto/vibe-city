@@ -100,9 +100,13 @@ function drawGroundTiles(firstRow = 0, hasTime = unlimitedBakeTime) {
   return null;
 }
 function drawGroundRow(y, x0, x1) {
+  if (IS_ISLAND) drawSpCitySeaRow(y, x0, x1);
   for (let x = x0; x <= x1; x++) {
     const t = grid[gi(x, y)];
-    if (!isRoadSurfaceTile(t, x, y)) drawTile(t, Math.floor(x * T - camX), Math.floor(y * T - camY), x, y);
+    if (isRoadSurfaceTile(t, x, y)) continue;
+    const px = Math.floor(x * T - camX), py = Math.floor(y * T - camY);
+    drawTile(t, px, py, x, y);
+    if (IS_ISLAND) drawSpCityShoreTile(t, px, py, x, y);
   }
 }
 function drawRoadSurfaceTile(t, x, y) {
@@ -116,7 +120,7 @@ function drawRoadSurfaceTile(t, x, y) {
 function drawStreetLayer() {
   const { x0, y0, x1, y1 } = visibleTileRange();
   ctx.save();
-  clipOutTiles(solidTile);
+  clipOutTiles(IS_ISLAND ? spCityStreetLayerClipsOut : solidTile);
   drawRoads();
   drawRoadDecals();
   for (let y = y0; y <= y1; y++) for (let x = x0; x <= x1; x++) {
@@ -138,6 +142,7 @@ function drawTreeLayer() {
 function drawWorldProps() {
   drawBuildingShadows();
   drawPortProps(portProps);
+  if (IS_ISLAND) drawSpCityBeachProps();
   if (chinaGate) drawChinaGatePillars(chinaGate);
 }
 function drawWorldFrost() {

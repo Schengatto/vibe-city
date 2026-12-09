@@ -12,4 +12,5 @@ function genSpCity() {
   spCityBakeGolf();
   spCityBuildVillaLots();
   carveAlleys();
+  spCityBakeBeach();
 }

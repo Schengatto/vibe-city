@@ -66,6 +66,14 @@ for (let y = 0; y < MAP_H; y++) {
 }
 ok(borderLand === 0, '8-tile border is all sea');
 
+const coastFaults = [];
+for (let y = 1; y < MAP_H - 1; y++) for (let x = 1; x < MAP_W - 1; x++) {
+  const landNeighbours = [[1, 0], [-1, 0], [0, 1], [0, -1]].filter(([dx, dy]) => land[(y + dy) * MAP_W + x + dx]).length;
+  const isLand = land[y * MAP_W + x] > 0;
+  if ((isLand && landNeighbours <= 1) || (!isLand && landNeighbours >= 3)) coastFaults.push([x, y]);
+}
+ok(coastFaults.length === 0, `no 1-tile water notch or land spike on the coast (${coastFaults.length}: ${JSON.stringify(coastFaults.slice(0, 5))})`);
+
 for (const name of landmassNames) {
   ok(counts[name] > 0 && countComponents(SP_CITY_LANDMASS[name]) === 1, `${name} is one 4-connected component`);
 }

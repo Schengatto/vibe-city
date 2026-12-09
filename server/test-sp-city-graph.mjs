@@ -52,7 +52,9 @@ const coastalStubs = edges.filter(edge => nodes[edge.a].edges.length === 1 || no
 const shortestStub = Math.min(...coastalStubs.map(edge => edge.len));
 ok(coastalStubs.length > 0 && shortestStub >= 8 * T, `coastal stub edges are at least 8 tiles long (${coastalStubs.length} stubs, min ${(shortestStub / T).toFixed(2)} tiles)`);
 const touchesBridge = node => node.edges.some(index => bridgeEdgeSet.has(index));
-ok(nodes.filter(touchesBridge).every(node => !node.signal), 'no node touching a bridge edge has a signal');
+const nodeOnDeck = node => read(`spCityOnBridge(${Math.floor(node.x / T)}, ${Math.floor(node.y / T)})`);
+ok(nodes.filter(nodeOnDeck).every(node => !node.signal), 'no node on a deck has a signal');
+ok(nodes.some(node => touchesBridge(node) && !nodeOnDeck(node) && node.edges.length >= 3 && node.signal === true), 'a bridgehead land junction can have a signal');
 ok(nodes.some(node => onBridgeRow(node) && !touchesBridge(node) && node.edges.length >= 3 && node.signal === true), 'a land junction on a bridge row keeps its signal');
 console.log(`  signals: ${nodes.filter(node => node.signal).length}`);
 

@@ -97,12 +97,35 @@ function spCityRemoveSpecks(land) {
   }
 }
 
+function spCitySmoothCoastTile(land, index) {
+  let landNeighbours = 0, neighbourLandmass = 0;
+  for (const step of [1, -1, MAP_W, -MAP_W]) {
+    const landmassId = land[index + step];
+    if (!landmassId) continue;
+    landNeighbours++;
+    neighbourLandmass = neighbourLandmass || landmassId;
+  }
+  const replacement = land[index] ? (landNeighbours <= 1 ? 0 : land[index]) : (landNeighbours >= 3 ? neighbourLandmass : 0);
+  if (replacement === land[index]) return false;
+  land[index] = replacement;
+  return true;
+}
+
+function spCitySmoothCoast(land) {
+  let changed = true;
+  while (changed) {
+    changed = false;
+    for (let y = 1; y < MAP_H - 1; y++) for (let x = 1; x < MAP_W - 1; x++) changed = spCitySmoothCoastTile(land, y * MAP_W + x) || changed;
+  }
+}
+
 function spCityBuildLand() {
   const land = new Uint8Array(MAP_W * MAP_H);
   for (const name of Object.keys(SP_CITY_LANDS)) {
     for (const chain of SP_CITY_LANDS[name]) spCityStampChain(land, SP_CITY_LANDMASS[name], chain);
   }
   spCityRemoveSpecks(land);
+  spCitySmoothCoast(land);
   spCityLand = land;
   return land;
 }

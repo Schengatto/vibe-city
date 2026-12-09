@@ -6,6 +6,8 @@ const VILLA_POOL_WATER = '#4fb3d9';
 const VILLA_POOL_HIGHLIGHT = '#6cc6e6';
 const VILLA_POOL_RIM_WIDTH = 3;
 
+const spCityStreetLayerClipsOut = (x, y) => solidTile(x, y) || spCityVillaLotGrid[gi(x, y)] > 0;
+
 function villaLotNeighbourIsOutside(x, y, neighbourX, neighbourY) {
   return spCityVillaLotGrid[gi(neighbourX, neighbourY)] !== spCityVillaLotGrid[gi(x, y)];
 }

@@ -35,7 +35,7 @@ function bakeLot(xa, xb, ya, yb, villaLot) {
     const k = blockKind(cellX, cellY), hh = hash2(x + 21, y + 33);
     const residentialTreeStep = districtAt(cellX, cellY) === RESIDENTIAL ? 4 : 7;
     const treed = (k === RES_KIND && hh % residentialTreeStep === 0) || (k === OFF_KIND && hh % 23 === 0) || (k === VILLA_KIND && hh % 9 === 0 && spCityVillaTileTakesTree(x, y)) || (k === HOTEL_KIND && hh % 6 === 0);
-    grid[gi(x, y)] = treed ? TREE : COURT;
+    grid[gi(x, y)] = treed && !(IS_ISLAND && spCityOnPortApron(x, y)) ? TREE : COURT;
   }
 }
 function addLotBuilding({ x0, y0, x1, y1, lot }) {

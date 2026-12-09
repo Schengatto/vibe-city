@@ -87,12 +87,14 @@ function fadeFromEdge(px, py, dx, dy, depth, color, alpha) {
   ctx.fillStyle = fade; ctx.fillRect(px, py, T, T);
 }
 function drawWaterTile(px, py, x, y) {
-  ctx.fillStyle = '#245a86'; ctx.fillRect(px, py, T, T);
+  const sea = IS_ISLAND && spCityIsSeaTile(x, y);
+  if (!sea) { ctx.fillStyle = '#245a86'; ctx.fillRect(px, py, T, T); }
   const h = hash2(x, y);
   const tw = 0.55 + 0.45 * Math.sin(frame * 0.05 + (h & 15));
   ctx.fillStyle = `rgba(255,255,255,${0.05 + 0.08 * tw})`;
   ctx.fillRect(px + (h & 15), py + 5 + ((h >> 4) & 7), 6, 2);
   ctx.fillRect(px + ((h >> 8) & 15), py + 19 + ((h >> 12) & 5), 5, 2);
+  if (sea) return;
   for (const [dx, dy] of WATER_SIDES) {
     const neighbour = tileAt(x + dx, y + dy);
     if (neighbour === WATER || x + dx < 0 || y + dy < 0 || x + dx >= MAP_W || y + dy >= MAP_H) continue;
@@ -107,6 +109,7 @@ function drawWaterTile(px, py, x, y) {
   }
 }
 function drawSandTile(px, py, x, y) {
+  if (IS_ISLAND) return drawSpCitySandTile(px, py, x, y);
   ctx.fillStyle = '#d9c48e'; ctx.fillRect(px, py, T, T);
   const h = hash2(x, y);
   ctx.fillStyle = 'rgba(120,90,40,.14)'; ctx.fillRect(px + (h & 15), py + ((h >> 4) & 15), 3, 2);
@@ -117,6 +120,7 @@ function drawQuayTile(px, py, x, y) {
   ctx.fillStyle = '#a39d90'; ctx.fillRect(px, py, T, T);
   ctx.fillStyle = 'rgba(0,0,0,.10)'; ctx.fillRect(px, py + T / 2, T, 1); ctx.fillRect(px + T / 2, py, 1, T);
   if (hash2(x, y) % 5 === 0) { ctx.fillStyle = 'rgba(255,255,255,.10)'; ctx.fillRect(px + 4, py + 4, 9, 3); }
+  if (IS_ISLAND) return;
   for (const [dx, dy] of WATER_SIDES) {
     if (tileAt(x + dx, y + dy) !== WATER) continue;
     ctx.fillStyle = '#6d6a63'; edgeBand(px, py, dx, dy, 3);

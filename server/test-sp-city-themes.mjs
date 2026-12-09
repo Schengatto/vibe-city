@@ -1,3 +1,4 @@
+import fs from 'node:fs';
 import vm from 'node:vm';
 import runtime from './sim-runtime.js';
 import stubs from '../js/sim/sim-stubs.js';
@@ -159,6 +160,51 @@ const hotelGrounds = read(`(() => {
   return { treeTiles, courtTiles, bareTreeSlots };
 })()`);
 ok(hotelGrounds.treeTiles > 0 && hotelGrounds.courtTiles > 0 && hotelGrounds.bareTreeSlots === 0, `hotel lot tree slots are all trees (${hotelGrounds.treeTiles} trees, ${hotelGrounds.bareTreeSlots} bare slots, ${hotelGrounds.courtTiles} courts)`);
+
+console.log('--- villa pools and hedges keep pedestrians out');
+const villaWalk = read(`(() => {
+  const walkers = [];
+  const aimFrom = (startX, startY, targetX, targetY) => {
+    const ped = makePed((startX + 0.5) * T, (startY + 0.5) * T, 'civ');
+    const dx = targetX - startX, dy = targetY - startY, length = Math.hypot(dx, dy);
+    Object.assign(ped, { dir: { x: dx / length, y: dy / length }, speed: 1.5, thinkCd: 1e9, startedOutside: !spCityVillaLawnGrid[gi(startX, startY)] });
+    walkers.push(ped);
+  };
+  const steps = [[1, 0], [-1, 0], [0, 1], [0, -1]];
+  for (let y = 2; y < MAP_H - 2; y++) for (let x = 2; x < MAP_W - 2; x++) {
+    const lawn = spCityVillaLawnGrid[gi(x, y)], street = grid[gi(x, y)] === SIDEWALK && !lawn;
+    for (const [dx, dy] of steps) {
+      if (lawn === SP_CITY_LAWN && spCityVillaLawnGrid[gi(x + 2 * dx, y + 2 * dy)] === SP_CITY_POOL) aimFrom(x, y, x + 2 * dx, y + 2 * dy);
+      if (street && spCityVillaLawnGrid[gi(x + dx, y + dy)] === SP_CITY_HEDGE) aimFrom(x, y, x + 3 * dx, y + 3 * dy);
+    }
+  }
+  let poolSteps = 0, gardenEntries = 0;
+  for (let frame = 0; frame < 240; frame++) for (const ped of walkers) {
+    updatePed(ped);
+    const lawn = spCityVillaLawnGrid[gi(Math.floor(ped.x / T), Math.floor(ped.y / T))];
+    if (lawn === SP_CITY_POOL) poolSteps++;
+    if (ped.startedOutside && lawn) gardenEntries++;
+  }
+  return { walkers: walkers.length, outside: walkers.filter(ped => ped.startedOutside).length, poolSteps, gardenEntries };
+})()`);
+ok(villaWalk.walkers >= 40 && villaWalk.outside >= 10, `pedestrians aimed at pools and hedges (${villaWalk.walkers}, ${villaWalk.outside} from the street)`);
+ok(villaWalk.poolSteps === 0, `no pedestrian steps into a villa pool (${villaWalk.poolSteps} steps)`);
+ok(villaWalk.gardenEntries === 0, `no pedestrian crosses a villa hedge from the street (${villaWalk.gardenEntries} steps)`);
+
+console.log('--- villa lots are clipped out of the street layer');
+vm.runInContext(fs.readFileSync(new URL('../js/render/render-villa-lawn.js', import.meta.url), 'utf8'), context);
+const streetClip = read(`(() => {
+  let lotTiles = 0, lotTilesPainted = 0, streetTilesClipped = 0;
+  for (let y = 0; y < MAP_H; y++) for (let x = 0; x < MAP_W; x++) {
+    const clipped = spCityStreetLayerClipsOut(x, y), tile = grid[gi(x, y)];
+    if (spCityVillaLotGrid[gi(x, y)]) { lotTiles++; if (!clipped) lotTilesPainted++; }
+    if ((tile === SIDEWALK || tile === ROAD) && clipped) streetTilesClipped++;
+  }
+  return { lotTiles, lotTilesPainted, streetTilesClipped };
+})()`);
+ok(streetClip.lotTiles > 0 && streetClip.lotTilesPainted === 0, `the sidewalk band never paints over a villa lot (${streetClip.lotTilesPainted}/${streetClip.lotTiles} lot tiles exposed)`);
+ok(streetClip.streetTilesClipped === 0, `sidewalks and roads stay in the street layer (${streetClip.streetTilesClipped} clipped)`);
+ok(fs.readFileSync(new URL('../js/render/render-world.js', import.meta.url), 'utf8').includes('clipOutTiles(IS_ISLAND ? spCityStreetLayerClipsOut : solidTile)'), 'the street layer clips villa lots on the island only');
 
 console.log('--- other districts');
 const othersUnthemed = read(`bldgs.filter(b => b.district !== HOTEL && b.district !== VILLA && (b.kind === HOTEL_KIND || b.kind === VILLA_KIND)).length`);

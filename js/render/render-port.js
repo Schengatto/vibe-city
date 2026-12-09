@@ -58,7 +58,7 @@ function drawPortProps(props) {
   const y0 = Math.max(0, Math.floor((camY - margin) / T)), y1 = Math.min(MAP_H - 1, Math.ceil((camY + vh + margin) / T));
   for (let y = y0; y <= y1; y++) for (let x = x0; x <= x1; x++) {
     const t = grid[gi(x, y)];
-    if (t !== SAND && t !== QUAY) continue;
+    if (t !== QUAY && (t !== SAND || IS_ISLAND)) continue;
     const h = hash2(x, y), px = x * T - camX, py = y * T - camY;
     if (t === SAND) {
       if (h % 4 === 0) drawBeachUmbrella(px, py, h); else if (h % 4 === 1) drawBeachTowel(px, py, h);
@@ -68,9 +68,13 @@ function drawPortProps(props) {
     }
   }
 }
-function drawBridgeParapets(px, py, x, y) {
+const bridgeParapetTile = (x, y) => {
+  if (IS_ISLAND) return spCityOnBridge(x, y);
   const island = armyZone && armyZone.island;
-  if (!island || x < island.x0 || x > island.x1 || y < island.y0 || y > island.y1) return;
+  return !!island && x >= island.x0 && x <= island.x1 && y >= island.y0 && y <= island.y1;
+};
+function drawBridgeParapets(px, py, x, y) {
+  if (!bridgeParapetTile(x, y)) return;
   for (const [dx, dy] of WATER_SIDES) {
     if (tileAt(x + dx, y + dy) !== WATER) continue;
     ctx.fillStyle = 'rgba(0,0,0,.45)'; edgeBand(px, py, dx, dy, 8);

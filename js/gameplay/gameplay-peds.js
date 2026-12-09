@@ -35,6 +35,12 @@ function offRoadDir(wx, wy) {
   }
   return best;
 }
+function walkPed(p) {
+  const fromX = p.x, fromY = p.y;
+  moveBox(p, p.dir.x * p.speed, p.dir.y * p.speed, p.r, p.r);
+  if (!IS_ISLAND || spCityPedBoxOnVillaFeature(fromX, fromY, p.r) || !spCityPedBoxOnVillaFeature(p.x, p.y, p.r)) return;
+  p.x = fromX; p.y = fromY; p.hitX = true; p.hitY = true;
+}
 function updatePed(p) {
   if (p.sayT > 0) p.sayT--;
   if (p.sayCd > 0) p.sayCd--;
@@ -89,7 +95,7 @@ function updatePed(p) {
       pedSay(p, wanted > 0 ? SAY_WANTED : SAY_GREET, wanted > 0 ? '#c22822' : '#20242e');
   }
   if (walkEntersArmyIsland(p, p.dir)) p.dir = pickWalkDir(p);
-  moveBox(p, p.dir.x * p.speed, p.dir.y * p.speed, p.r, p.r);
+  walkPed(p);
   if (p.hitX || p.hitY) p.dir = { x: p.hitX ? -p.dir.x : p.dir.x, y: p.hitY ? -p.dir.y : p.dir.y };
   const mv = Math.abs(p.dir.x) + Math.abs(p.dir.y);
   if (mv > 0.01 && p.speed > 0.1) { p.walk += 0.25; p.facing = datan2(p.dir.y, p.dir.x); } else p.walk = 0;
