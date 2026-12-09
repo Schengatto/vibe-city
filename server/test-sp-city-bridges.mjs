@@ -75,7 +75,12 @@ for (const code of ['PABC12', 'MABC12', 'GABC12']) {
 
 console.log('--- signals');
 const touchesBridge = node => node.edges.some(index => bridgeEdgeSet.has(index));
-ok(nodes.some(touchesBridge) && nodes.filter(touchesBridge).every(node => !node.signal), 'no bridge node has a signal');
+const nodeOnDeck = node => onBridge(Math.floor(node.x / T), Math.floor(node.y / T));
+const deckNodes = nodes.filter(nodeOnDeck);
+ok(deckNodes.length > 0 && deckNodes.every(node => !node.signal), `no node on a deck has a signal (${deckNodes.length} deck nodes)`);
+const bridgeheadJunctions = nodes.filter(node => touchesBridge(node) && !nodeOnDeck(node) && node.edges.length >= 3);
+ok(bridgeheadJunctions.length > 0, `bridgehead land junctions with 3+ edges exist (${bridgeheadJunctions.length})`);
+ok(bridgeheadJunctions.some(node => node.signal), `bridgehead land junctions can carry a signal (${bridgeheadJunctions.filter(node => node.signal).length} of ${bridgeheadJunctions.length})`);
 
 console.log('--- spawn rules');
 const SAMPLES = 2000, REACH = 14 * T;

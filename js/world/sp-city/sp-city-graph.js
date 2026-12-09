@@ -63,5 +63,6 @@ function spCityBuildGraph() {
   const remap = spCityEmitDraft(draft, spCityMainComponent(draft));
   const pelicanSpan = spans.find(span => span.pelican);
   spCityPelicanGateNode = pelicanSpan ? remap[pelicanSpan.lastRowDraftId] : -1;
-  assignRoadSignals(node => !node.edges.some(edgeIndex => spCityBridgeEdgeSet.has(edgeIndex)));
+  spCityBuildBridgeDecks();
+  assignRoadSignals(node => !spCityOnBridge(Math.floor(node.x / T), Math.floor(node.y / T)));
 }
