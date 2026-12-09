@@ -23,7 +23,7 @@ export function createXmasRunHarness() {
   const stored = {};
   const sandbox = {
     Math, Date, Number,
-    T, WORLD_W: 6400, WORLD_H: 4800, SHIFT_SPAWN_MAX_DISTANCE: 340, SHIFT_RULES_VERSION: 4, SHIFT_MINUTES: 5,
+    T, IS_ISLAND: false, WORLD_W: 6400, WORLD_H: 4800, SHIFT_SPAWN_MAX_DISTANCE: 340, SHIFT_RULES_VERSION: 4, SHIFT_MINUTES: 5,
     bldgs: [], cars: [], events, handlers, runModes: {}, isXmasRun: () => true,
     player: { x: 0, y: 0, car: { speed: 0 } },
     runState: null, frame: 0, timeLeft: 18000, gameMinutes: 0, policeOn: true, missionsOn: true, wanted: 3, wantedHeat: 9,

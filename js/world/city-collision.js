@@ -47,17 +47,19 @@ function unstick(e, hw, hh) {
     }
 }
 
-function randomTileNear(cx, cy, rmin, rmax, ok, source = random) {
+function randomTileNear(cx, cy, rmin, rmax, ok, source = random, keepHostileGround = false) {
   for (let i = 0; i < 60; i++) {
     const a = source() * TAU, d = rmin + source() * (rmax - rmin);
     const wx = cx + dcos(a) * d, wy = cy + dsin(a) * d;
     const tx = Math.floor(wx / T), ty = Math.floor(wy / T);
     if (tx < 2 || ty < 2 || tx >= MAP_W - 2 || ty >= MAP_H - 2) continue;
+    if (IS_ISLAND && !keepHostileGround && spCityRejectsTile(tx, ty)) continue;
     if (ok(tx, ty)) return { x: (tx + 0.5) * T, y: (ty + 0.5) * T, tx, ty };
   }
   return null;
 }
 const randomRoadNear = (cx, cy, rmin, rmax) => randomTileNear(cx, cy, rmin, rmax, (tx, ty) => tileAt(tx, ty) === ROAD);
+const randomArmyRoadNear = (cx, cy, rmin, rmax) => randomTileNear(cx, cy, rmin, rmax, (tx, ty) => tileAt(tx, ty) === ROAD, random, true);
 const randomWalkNear = (cx, cy, rmin, rmax) => randomTileNear(cx, cy, rmin, rmax,
   (tx, ty) => { const t = tileAt(tx, ty); return (t === SIDEWALK || t === GRASS || t === ROAD || t === ALLEY || t === SAND || t === QUAY) && !inArmyIsland(tx, ty) && !spCityOnBridge(tx, ty); });
 const randomPublicRoadNear = (cx, cy, rmin, rmax, source) => randomTileNear(cx, cy, rmin, rmax, (tx, ty) => tileAt(tx, ty) === ROAD && !inArmyIsland(tx, ty), source);

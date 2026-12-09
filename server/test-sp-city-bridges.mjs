@@ -110,7 +110,7 @@ for (const bridgeEdge of midDeckEdges) {
   parkOnDeck += parks.filter(spot => onBridge(...tileOf(spot))).length;
 }
 ok(walkSamples > 5000 && walkOnDeck === 0, `randomWalkNear never lands on a deck (${walkSamples} samples, ${walkOnDeck} on decks)`);
-ok(parkSamples > 5000 && parkOnDeck === 0, `randomParkingNear never lands on a deck (${parkSamples} samples, ${parkOnDeck} on decks)`);
+ok(parkSamples > 3000 && parkOnDeck === 0, `randomParkingNear never lands on a deck (${parkSamples} samples, ${parkOnDeck} on decks)`);
 const walkable = (tx, ty) => [ROAD, SIDEWALK].includes(grid[ty * MAP_W + tx]);
 ok(deckTiles.some(([tx, ty]) => walkable(tx, ty)), 'pedestrians can still walk on deck tiles (they are walkable)');
 

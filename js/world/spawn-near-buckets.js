@@ -18,7 +18,7 @@ function edgeMidpointInRing(edgeIndex, cx, cy, rmin, rmax) {
 }
 
 function islandSpawnTrafficNear(cx, cy, rmin, rmax) {
-  const candidates = edgesNear(cx, cy, rmax).filter(edgeIndex => edgeMidpointInRing(edgeIndex, cx, cy, rmin, rmax));
+  const candidates = edgesNear(cx, cy, rmax).filter(edgeIndex => !spCityEdgeBlocksSpawn(edgeIndex) && edgeMidpointInRing(edgeIndex, cx, cy, rmin, rmax));
   if (!candidates.length) return null;
   for (let i = 0; i < ISLAND_TRAFFIC_ATTEMPTS; i++) {
     const edgeIndex = pick(candidates);
@@ -51,7 +51,7 @@ function parkingSpotOnEdge(edge, cx, cy, rmin, rmax) {
 }
 
 function islandRandomParkingNear(cx, cy, rmin, rmax) {
-  const near = edgesNear(cx, cy, rmax).filter(edgeIndex => edgePassesWithin(edgeIndex, cx, cy, rmax));
+  const near = edgesNear(cx, cy, rmax).filter(edgeIndex => !spCityEdgeBlocksSpawn(edgeIndex) && edgePassesWithin(edgeIndex, cx, cy, rmax));
   if (!near.length) return null;
   for (let i = 0; i < ISLAND_PARKING_ATTEMPTS; i++) {
     const spot = parkingSpotOnEdge(edges[pick(near)], cx, cy, rmin, rmax);

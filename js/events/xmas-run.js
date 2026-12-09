@@ -51,7 +51,8 @@ function leaveXmasNight() {
 }
 
 function seatXmasSleigh() {
-  const spot = randomParkingNear(WORLD_W / 2, WORLD_H / 2, 40, SHIFT_SPAWN_MAX_DISTANCE) || { x: player.x, y: player.y, angle: 0 };
+  const origin = IS_ISLAND ? spCitySpawnPoint() : { x: WORLD_W / 2, y: WORLD_H / 2 };
+  const spot = randomParkingNear(origin.x, origin.y, 40, SHIFT_SPAWN_MAX_DISTANCE) || { x: player.x, y: player.y, angle: 0 };
   const sleigh = makeSleigh(spot);
   cars.push(sleigh);
   seatPlayerIn(sleigh);
