@@ -19,7 +19,7 @@ function loadWorld(isIsland) {
     Math, Map, performance: { now: () => clock.now },
     T: TILE, WORLD_W: WORLD_SIDE, WORLD_H: WORLD_SIDE, IS_ISLAND: isIsland,
     ctx: { drawImage: () => {} }, camX: COLUMN_X, camY: 0, vw: VIEW[0], vh: VIEW[1],
-    document: { createElement: () => ({ getContext: () => ({}) }) },
+    document: { createElement: () => ({ getContext: () => ({}) }) }, registerCanvasCacheReset() {},
   };
   vm.createContext(sandbox);
   vm.runInContext(readSource('render/render-world.js') + '\n' + readSource('render/render-world-lookahead.js'), sandbox);

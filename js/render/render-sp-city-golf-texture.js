@@ -2,6 +2,7 @@ const SP_CITY_GOLF_SAND_SIDE = 128;
 const SP_CITY_GOLF_RIPPLE_SIDE = 256;
 const SP_CITY_GOLF_RAKE_SPACING = 4;
 const spCityGolfTextures = { sand: null, sandImage: undefined, ripples: null };
+registerCanvasCacheReset(() => { spCityGolfTextures.sand = null; spCityGolfTextures.ripples = null; });
 
 function spCityGolfTextureCanvas(side) {
   const canvas = document.createElement('canvas');

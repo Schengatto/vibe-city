@@ -1,5 +1,5 @@
 const SP_CITY_UNRESOLVED_DISTRICT = 255;
-let spCityRenderDistricts = null, spCityRenderLandCells = null, spCityRenderDistrictsLand = null;
+let spCityRenderDistricts = null, spCityRenderLandCells = null, spCityRenderDistrictsLand = null, spCityRenderDistrictsBridgeMask = null;
 
 const spCityCellCentreIsLand = (bx, by) => spCityLandmassAt(Math.min(MAP_W - 1, Math.floor(bx * PERIOD + PERIOD / 2)), Math.min(MAP_H - 1, Math.floor(by * PERIOD + PERIOD / 2))) !== 0;
 
@@ -73,11 +73,13 @@ function spCityBuildRenderDistricts() {
   spCityRenderDistricts = renderDistricts;
   spCityRenderLandCells = landCells;
   spCityRenderDistrictsLand = land;
+  spCityRenderDistrictsBridgeMask = spCityBridgeMask;
 }
 
 function spCityRenderDistrictAt(bx, by) {
   if (!spCityCellInGrid(bx, by)) return MIXED;
-  if (spCityRenderDistrictsLand !== spCityLand || !spCityRenderDistricts) spCityBuildRenderDistricts();
+  const stale = spCityRenderDistrictsLand !== spCityLand || spCityRenderDistrictsBridgeMask !== spCityBridgeMask;
+  if (stale || !spCityRenderDistricts) spCityBuildRenderDistricts();
   const cell = by * DISTRICT_COLS + bx;
   if (spCityRenderDistricts[cell] === SP_CITY_UNRESOLVED_DISTRICT) spCityRenderDistricts[cell] = spCityNearestLandDistrict(spCityRenderLandCells, bx, by);
   return spCityRenderDistricts[cell];

@@ -2,6 +2,7 @@ const SP_CITY_GOLF_TINT_SCALE = 2;
 const SP_CITY_GOLF_POND_SHALLOW = [60, 122, 156];
 const SP_CITY_GOLF_POND_DEEP = [22, 64, 110];
 const SP_CITY_GOLF_DEPTH_REACH = 2;
+registerCanvasCacheReset(() => { spCityGolfState.shapes = null; });
 
 function spCityGolfTileDepths(bounds, tile) {
   const width = bounds.x1 - bounds.x0 + 1, height = bounds.y1 - bounds.y0 + 1, depths = new Float32Array(width * height);
