@@ -376,7 +376,7 @@
   .seg button:hover { color:var(--menu-text); background:var(--menu-ink-800); }
   .seg button[aria-pressed="true"] { background:var(--menu-text); color:var(--menu-ink-900); font-weight:500; }
   @media (prefers-reduced-motion:reduce) {
-    .back-arrow, .seg button, .btn-gold, .btn-ghost, .btn-quiet, .icon-btn, #publicPanel .pubjoin, #nameLangBtn, #menuPanel .who-edit, #renameCancel, #menuPanel .big, #spHubPanel .hub-card, #mpPanel .hub-card, #profileHubPanel .hub-card, #shiftPanel .job, #shiftPanel .job-go, #hostPanel .maps button, #spPanel .mut-card, #menuPanel .pc-fill, #achPanel .ach-medal, #menuPanel .big::before { transition:none !important; }
+    .back-arrow, .seg button, .btn-gold, .btn-ghost, .btn-quiet, .icon-btn, #publicPanel .pubjoin, #nameLangBtn, #menuPanel .who-edit, #renameCancel, #menuPanel .big, #spHubPanel .hub-card, #mpPanel .hub-card, #profileHubPanel .hub-card, #shiftPanel .job, #shiftPanel .job-go, #hostPanel .maps button, #menuPanel .pc-fill, #achPanel .ach-medal, #menuPanel .big::before { transition:none !important; }
     #start h1, #start .tag, .panel, #namePanel, #menuPanel, #homePostcardPhoto, #renameSheet .rename-box, .mbtn::before, #ticker span, #scene .palm, #scene .sea::before,
     #pause h2, #goTitle { animation:none !important; } }
   .mbtn { position:relative; font-family:'Bungee','Trebuchet MS',sans-serif; font-weight:normal;
@@ -813,23 +813,18 @@
   }
   #start { overflow-y:auto; }
   /* On short screens (phone in landscape) skip the centring: scroll from the top. */
-  #spPanel, #hostPanel, #settingsPanel { position:relative; margin-top:24px; display:flex; flex-direction:column; gap:20px;
+  #hostPanel, #settingsPanel { position:relative; margin-top:24px; display:flex; flex-direction:column; gap:20px;
     width:min(880px,100%); min-width:0; padding:24px; }
-  #spPanel .setup-body, #hostPanel .setup-body, #settingsPanel .setup-body { display:grid; grid-template-columns:1fr 1fr; gap:24px 32px; }
-  #spPanel .group, #hostPanel .group, #settingsPanel .group { display:grid; gap:16px; align-content:start; min-width:0; }
-  #spPanel .group:nth-child(2), #hostPanel .group:nth-child(2), #settingsPanel .group:nth-child(even) { padding-left:32px; border-left:1px solid var(--menu-line); }
-  #spPanel .group-mut { grid-column:1 / -1; padding-top:20px; border-top:1px solid var(--menu-line); }
-  #spPanel .group-t, #hostPanel .group-t, #settingsPanel .group-t { font-size:13px; font-weight:400; color:var(--menu-text-3); }
-  #spPanel .group-mut .group-t { display:flex; align-items:baseline; gap:10px; font-size:15px; font-weight:500; color:var(--menu-text); }
-  #spPanel .mut-count { font-size:13px; font-weight:400; color:var(--menu-text-3); }
-  #spPanel .mut-count.on { color:var(--menu-gold); }
-  #spPanel .field, #hostPanel .field, #joinPanel .field, #settingsPanel .field { width:auto; align-items:stretch; gap:8px; }
-  #spPanel .lbl, #hostPanel .lbl, #joinPanel .lbl, #settingsPanel .lbl { font-size:13px; color:var(--menu-text-2); }
-  #start #spPanel .hint, #start #hostPanel .hint, #start #settingsPanel .hint { margin:0; padding:0; max-width:none; opacity:1; font-size:13px; line-height:1.35; color:var(--menu-text-3); }
-  #spPanel .field .hint, #hostPanel .field .hint, #settingsPanel .field .hint { min-height:18px; }
-  #spPanel .seg, #hostPanel .seg, #settingsPanel .seg { align-self:flex-start; }
-  #spPanel .seg-dur { grid-auto-columns:minmax(40px,1fr); }
-  #spPanel .seg .ico, #hostPanel .seg .ico, #settingsPanel .seg .ico { font-size:16px; }
+  #hostPanel .setup-body, #settingsPanel .setup-body { display:grid; grid-template-columns:1fr 1fr; gap:24px 32px; }
+  #hostPanel .group, #settingsPanel .group { display:grid; gap:16px; align-content:start; min-width:0; }
+  #hostPanel .group:nth-child(2), #settingsPanel .group:nth-child(even) { padding-left:32px; border-left:1px solid var(--menu-line); }
+  #hostPanel .group-t, #settingsPanel .group-t { font-size:13px; font-weight:400; color:var(--menu-text-3); }
+  #hostPanel .field, #joinPanel .field, #settingsPanel .field { width:auto; align-items:stretch; gap:8px; }
+  #hostPanel .lbl, #joinPanel .lbl, #settingsPanel .lbl { font-size:13px; color:var(--menu-text-2); }
+  #start #hostPanel .hint, #start #settingsPanel .hint { margin:0; padding:0; max-width:none; opacity:1; font-size:13px; line-height:1.35; color:var(--menu-text-3); }
+  #hostPanel .field .hint, #settingsPanel .field .hint { min-height:18px; }
+  #hostPanel .seg, #settingsPanel .seg { align-self:flex-start; }
+  #hostPanel .seg .ico, #settingsPanel .seg .ico { font-size:16px; }
   #hostPanel .maps { align-self:stretch; display:grid; grid-template-columns:repeat(3,1fr); gap:8px; padding:0; background:none; border:0; }
   #hostPanel .maps button { display:grid; grid-template-rows:60px auto auto; justify-items:center; gap:4px; height:auto; padding:12px 8px 10px;
     border-radius:var(--menu-r-ctl); border:1px solid var(--menu-line); background:var(--menu-ink-950); color:var(--menu-text); font-weight:400;
@@ -845,26 +840,11 @@
   #hostPanel .maps button[data-value="M"] .sq { --s:37px; }
   #hostPanel .maps button[data-value="G"] .sq { --s:52px; }
   #hostPanel .maps button[aria-pressed="true"] .sq { border-color:var(--menu-gold); background-color:rgba(255,194,74,.12); }
-  #spPanel .mut-grid { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:8px; }
-  #spPanel .mut-card { position:relative; display:grid; grid-template-columns:20px minmax(0,1fr) 16px; align-items:center; gap:10px; min-height:56px;
-    padding:8px 12px; border-radius:var(--menu-r-ctl); border:1px solid var(--menu-line); background:var(--menu-ink-950); color:var(--menu-text-2); cursor:pointer;
-    transition:border-color .15s var(--menu-ease), background-color .15s var(--menu-ease), color .15s var(--menu-ease); }
-  #spPanel .mut-card:hover { color:var(--menu-text); border-color:var(--menu-line-strong); }
-  #spPanel .mut-card:has(input:checked) { color:var(--menu-text); border-color:var(--menu-gold); background:rgba(255,194,74,.1); }
-  #spPanel .mut-card:has(input:focus-visible) { outline:2px solid var(--menu-gold); outline-offset:2px; }
-  #spPanel .mut-card input { position:absolute; opacity:0; width:1px; height:1px; margin:0; pointer-events:none; }
-  #spPanel .mut-card .mut-icon { font-size:20px; }
-  #spPanel .mut-card:has(input:checked) .mut-icon { color:var(--menu-gold); }
-  #spPanel .mut-text { display:grid; gap:1px; min-width:0; }
-  #spPanel .mut-text b { font-weight:500; font-size:14px; color:var(--menu-text); }
-  #spPanel .mut-text small { font-size:12px; line-height:1.3; color:var(--menu-text-3); }
-  #spPanel .mut-check { opacity:0; color:var(--menu-gold); }
-  #spPanel .mut-card:has(input:checked) .mut-check { opacity:1; }
-  #spPanel .setup-foot, #hostPanel .setup-foot, #joinPanel .setup-foot { display:flex; align-items:center; justify-content:space-between; gap:16px; padding-top:16px; border-top:1px solid var(--menu-line); }
-  #spPanel .summary, #hostPanel .summary, #joinPanel .summary { color:var(--menu-text-2); font-size:14px; }
+  #hostPanel .setup-foot, #joinPanel .setup-foot { display:flex; align-items:center; justify-content:space-between; gap:16px; padding-top:16px; border-top:1px solid var(--menu-line); }
+  #hostPanel .summary, #joinPanel .summary { color:var(--menu-text-2); font-size:14px; }
   #settingsPanel .set-links { display:flex; flex-wrap:wrap; gap:8px; }
   #settingsPanel .set-links .btn-quiet { margin-top:0; }
-  #spPanel .setup-foot .btn-gold, #hostPanel .setup-foot .btn-gold, #joinPanel .setup-foot .btn-gold { flex-shrink:0; }
+  #hostPanel .setup-foot .btn-gold, #joinPanel .setup-foot .btn-gold { flex-shrink:0; }
   #settingsPanel .field.dim .seg, #hostPanel .field.dim .seg { opacity:.45; }
   #settingsPanel .seg[aria-disabled="true"] button, #hostPanel .seg[aria-disabled="true"] button { cursor:not-allowed; }
   #hostPanel select.txt option { background:var(--menu-ink-950); color:var(--menu-text); }
@@ -890,10 +870,8 @@
   #joinSummary b { font:500 14px 'JetBrains Mono',monospace; color:var(--menu-text); letter-spacing:.08em; }
   #hostPanel .mpstatus:empty { display:none; }
   @media (min-width:761px) {
-    #start:has(#spPanel:not(.hidden), #hostPanel:not(.hidden), #settingsPanel:not(.hidden), #howtoPanel:not(.hidden), #achPanel:not(.hidden)) :is(h1, .tag) { display:none; }
-    #spPanel, #hostPanel, #settingsPanel { margin-top:0; gap:16px; }
-    #spPanel .setup-body { row-gap:16px; }
-    #spPanel .group-mut { gap:8px; padding-top:16px; }
+    #start:has(#hostPanel:not(.hidden), #settingsPanel:not(.hidden), #howtoPanel:not(.hidden), #achPanel:not(.hidden)) :is(h1, .tag) { display:none; }
+    #hostPanel, #settingsPanel { margin-top:0; gap:16px; }
   }
   @media (max-width:760px) {
     #namePanel { padding:20px 16px; }
@@ -927,13 +905,12 @@
     #shiftPanel .job-next::before { content:none; }
     #shiftPanel .job-next::first-letter { text-transform:uppercase; }
     #shiftPanel .job-go { display:none; }
-    #spPanel, #hostPanel, #settingsPanel { padding:16px; }
-    #spPanel .setup-body, #hostPanel .setup-body, #settingsPanel .setup-body { grid-template-columns:1fr; }
-    #spPanel .group:nth-child(2), #hostPanel .group:nth-child(2), #settingsPanel .group:nth-child(n+2) { padding-left:0; border-left:0; padding-top:16px; border-top:1px solid var(--menu-line); }
-    #spPanel .seg, #hostPanel .seg, #settingsPanel .seg { align-self:stretch; }
-    #spPanel .seg button, #hostPanel .seg button, #settingsPanel .seg button { min-width:0; padding:0 6px; }
-    #spPanel .mut-grid { grid-template-columns:1fr; }
-    #spPanel .setup-foot, #hostPanel .setup-foot { position:sticky; bottom:-20px; margin:0 -16px -16px; padding:12px 16px; background:var(--menu-ink-900);
+    #hostPanel, #settingsPanel { padding:16px; }
+    #hostPanel .setup-body, #settingsPanel .setup-body { grid-template-columns:1fr; }
+    #hostPanel .group:nth-child(2), #settingsPanel .group:nth-child(n+2) { padding-left:0; border-left:0; padding-top:16px; border-top:1px solid var(--menu-line); }
+    #hostPanel .seg, #settingsPanel .seg { align-self:stretch; }
+    #hostPanel .seg button, #settingsPanel .seg button { min-width:0; padding:0 6px; }
+    #hostPanel .setup-foot { position:sticky; bottom:-20px; margin:0 -16px -16px; padding:12px 16px; background:var(--menu-ink-900);
       border-radius:0 0 var(--menu-r-panel) var(--menu-r-panel); }
     #start:has(#hostPanel:not(.hidden)) { padding-left:0; padding-right:0; }
     #start:has(#hostPanel:not(.hidden)) #credits { display:none; }
@@ -1014,7 +991,6 @@
     #start p { margin-top:10px; }
     #ticker { height:24px; }
     #start #credits { bottom:24px; }
-    #spPanel .setup-foot { bottom:-14px; }
     #hostPanel .setup-foot { bottom:-40px; }
   }
   body.touch #start p { font-size:14px; padding:0 14px; }
@@ -1335,11 +1311,11 @@
     #careerPanel .cp-title-select { max-width:55%; }
   }
   :is(#spHubPanel, #mpPanel, #profileHubPanel) { background:none; border:0; box-shadow:none; }
-  :is(#spHubPanel, #mpPanel, #profileHubPanel, #spPanel, #settingsPanel) .scr-head h2 { margin-left:auto; font-size:clamp(24px,4vw,40px); line-height:1;
+  :is(#spHubPanel, #mpPanel, #profileHubPanel, #settingsPanel) .scr-head h2 { margin-left:auto; font-size:clamp(24px,4vw,40px); line-height:1;
     text-transform:lowercase; color:var(--vc-pink); text-shadow:var(--outline); }
   :is(#spHubPanel, #mpPanel, #profileHubPanel) .scr-head h2 { position:fixed; z-index:2; top:calc(72px + env(safe-area-inset-top,0px)); right:36px; font-size:clamp(28px,6vw,52px); }
-  :is(#spHubPanel, #mpPanel, #profileHubPanel, #spPanel, #settingsPanel) .back-arrow { color:var(--vc-pink); border-color:rgba(255,158,224,.45); }
-  :is(#spHubPanel, #mpPanel, #profileHubPanel, #spPanel, #settingsPanel) .back-arrow:is(.is-selected, :hover) { background:var(--vc-mint); color:#fff3fb; }
+  :is(#spHubPanel, #mpPanel, #profileHubPanel, #settingsPanel) .back-arrow { color:var(--vc-pink); border-color:rgba(255,158,224,.45); }
+  :is(#spHubPanel, #mpPanel, #profileHubPanel, #settingsPanel) .back-arrow:is(.is-selected, :hover) { background:var(--vc-mint); color:#fff3fb; }
   :is(#spHubPanel, #mpPanel, #profileHubPanel) .hub-list { justify-items:center; gap:4px; }
   :is(#spHubPanel, #mpPanel, #profileHubPanel) .hub-card { display:flex; align-items:center; justify-content:center; gap:12px; width:auto; max-width:100%;
     padding:8px 20px 10px; border:0; border-radius:0; background:none; text-align:center; }
@@ -1354,13 +1330,13 @@
   #mpPanel .hub-join .join-row { grid-column:auto; }
   #mpPanel .hub-join .hub-t { font-size:20px; }
   #mpPanel .hub-note { text-align:center; }
-  :is(#spPanel, #settingsPanel) :is(.group-t, .lbl), #spPanel .group-mut .group-t { font-family:'Bungee','Trebuchet MS',sans-serif; font-weight:400;
+  #settingsPanel :is(.group-t, .lbl) { font-family:'Bungee','Trebuchet MS',sans-serif; font-weight:400;
     text-transform:uppercase; color:var(--vc-pink); text-shadow:0 2px 0 var(--vc-ink); }
-  :is(#spPanel, #settingsPanel) .seg button[aria-pressed="true"] { background:var(--vc-mint); color:#fff3fb; text-shadow:0 1px 0 var(--vc-ink); }
-  :is(#spPanel, #settingsPanel) button.is-selected:not(.btn-gold):not(.back-arrow) { outline:2px solid var(--vc-pink); outline-offset:2px; }
-  :is(#spPanel, #settingsPanel) .btn-gold { border-radius:0; background:var(--vc-mint); color:#fff3fb; font-family:'Bungee','Trebuchet MS',sans-serif; font-weight:400;
+  #settingsPanel .seg button[aria-pressed="true"] { background:var(--vc-mint); color:#fff3fb; text-shadow:0 1px 0 var(--vc-ink); }
+  #settingsPanel button.is-selected:not(.btn-gold):not(.back-arrow) { outline:2px solid var(--vc-pink); outline-offset:2px; }
+  #settingsPanel .btn-gold { border-radius:0; background:var(--vc-mint); color:#fff3fb; font-family:'Bungee','Trebuchet MS',sans-serif; font-weight:400;
     text-transform:uppercase; text-shadow:0 2px 0 var(--vc-ink); box-shadow:0 0 0 3px var(--vc-ink), 0 6px 0 3px var(--vc-ink); }
-  :is(#spPanel, #settingsPanel) .btn-gold:is(.is-selected, :hover, :focus-visible) { background:var(--vc-pink-deep); filter:none; outline:none; }
+  #settingsPanel .btn-gold:is(.is-selected, :hover, :focus-visible) { background:var(--vc-pink-deep); filter:none; outline:none; }
   #pause { gap:4px; background:linear-gradient(180deg, rgba(40,12,80,.82), rgba(150,30,110,.72));
     -webkit-backdrop-filter:grayscale(1) contrast(1.15) brightness(.85); backdrop-filter:grayscale(1) contrast(1.15) brightness(.85); }
   #pause h2 { position:absolute; top:calc(24px + env(safe-area-inset-top,0px)); right:36px; font-size:clamp(32px,6vw,52px); line-height:1;
@@ -1518,7 +1494,6 @@
   <div id="pause" class="hidden">
     <h2 data-i18n="pause.title">⏸ Pausa</h2>
     <button id="resumeBtn" class="mbtn" data-i18n="pause.resume">▶ Riprendi</button>
-    <button id="pauseSave" class="mbtn hidden" data-i18n="pause.save">💾 Salva partita</button>
     <button id="pauseShare" class="mbtn hidden" data-i18n="pause.share">📤 Invita un amico</button>
     <button id="pauseMissions" class="mbtn" data-i18n="pause.missions">📋 Missioni on/off</button>
     <button id="pauseLadder" class="mbtn hidden" data-i18n="pause.ladder">🏆 Classifica</button>
@@ -1853,20 +1828,15 @@
         <h2 data-i18n="spHub.title">Giocatore singolo</h2>
       </header>
       <div class="hub-list">
-        <button id="loadBtn" class="hub-card hidden">
-          <span class="hub-icon"><svg class="ico" aria-hidden="true"><use href="#ph-clock-counter-clockwise"></use></svg></span>
-          <span class="hub-text"><span class="hub-t" data-i18n="menu.load">Riprendi partita</span><span class="hub-d" data-i18n="spHub.resumeSub">Riparti da dove avevi lasciato</span></span>
+        <button id="spFreeBtn" class="hub-card">
+          <img class="hub-thumb" src="icons/mode-free.png" width="72" height="56" alt="">
+          <span class="hub-text"><span class="hub-t" data-i18n="spHub.free">Partita libera</span><span class="hub-d" data-i18n="spHub.freeSub">Nessun obiettivo: la città è tua. Si salva da sola</span></span>
           <svg class="ico hub-caret" aria-hidden="true"><use href="#ph-caret-right"></use></svg>
         </button>
         <button id="challengeBtn" class="hub-card">
           <span class="hub-icon"><svg class="ico" aria-hidden="true"><use href="#ph-timer"></use></svg></span>
           <span class="hub-text"><span class="hub-t" data-i18n="chal.menu">Sfida del giorno</span><span class="hub-d" data-i18n="chal.subtitle">Stessa città, stesse regole, per tutti</span></span>
           <span id="challengeBtnTime" class="hub-time"></span>
-          <svg class="ico hub-caret" aria-hidden="true"><use href="#ph-caret-right"></use></svg>
-        </button>
-        <button id="spFreeBtn" class="hub-card">
-          <img class="hub-thumb" src="icons/mode-free.png" width="72" height="56" alt="">
-          <span class="hub-text"><span class="hub-t" data-i18n="spHub.free">Partita libera</span><span class="hub-d" data-i18n="spHub.freeSub">Nessun obiettivo: la città è tua. Scegli tu regole e durata</span></span>
           <svg class="ico hub-caret" aria-hidden="true"><use href="#ph-caret-right"></use></svg>
         </button>
         <button id="shiftBtn" class="hub-card">
@@ -1895,60 +1865,6 @@
           <svg class="ico hub-caret" aria-hidden="true"><use href="#ph-caret-right"></use></svg>
         </button>
       </div>
-    </div>
-
-    <!-- Single-player: create the match (violence, duration, map size) -->
-    <div id="spPanel" class="menu-screen hidden">
-      <header class="scr-head">
-        <button id="spBack" class="back-arrow" data-i18n-aria="common.back" aria-label="Indietro"><svg class="ico" aria-hidden="true"><use href="#ph-arrow-left"></use></svg></button>
-        <h2 data-i18n="sp.title">Partita libera</h2>
-      </header>
-      <div class="setup-body">
-        <div class="group">
-          <h3 class="group-t" data-i18n="sp.rules">Regole</h3>
-          <div class="field">
-            <span class="lbl" data-i18n="sp.violence">Violenza</span>
-            <div class="seg" data-input="spViolence">
-              <button type="button" data-value="on" aria-pressed="true" data-i18n="sp.violenceOn">Con armi</button>
-              <button type="button" data-value="off" aria-pressed="false" data-i18n="sp.violenceOff">Senza armi</button>
-            </div>
-            <input type="hidden" id="spViolence" value="on">
-            <p id="spViolenceHint" class="hint"></p>
-          </div>
-          <div class="field">
-            <span class="lbl" data-i18n="sp.duration">Durata</span>
-            <div class="seg seg-dur" data-input="spDuration">
-              <button type="button" data-value="5" aria-pressed="false">5</button>
-              <button type="button" data-value="10" aria-pressed="true">10</button>
-              <button type="button" data-value="15" aria-pressed="false">15</button>
-              <button type="button" data-value="30" aria-pressed="false">30</button>
-              <button type="button" data-value="60" aria-pressed="false">60</button>
-              <button type="button" data-value="0" aria-pressed="false" data-i18n-aria="sp.noLimit" aria-label="Senza limite"><svg class="ico" aria-hidden="true"><use href="#ph-infinity"></use></svg></button>
-            </div>
-            <input type="hidden" id="spDuration" value="10">
-            <p class="hint" data-i18n="sp.durationHint">Minuti. Senza limite finisce quando vuoi tu</p>
-          </div>
-        </div>
-        <div class="group">
-          <div class="field">
-            <span class="lbl" data-i18n="sp.dayNight">Giorno e notte</span>
-            <div class="seg" data-input="spDayNight">
-              <button type="button" data-value="on" aria-pressed="true"><svg class="ico" aria-hidden="true"><use href="#ph-moon-stars"></use></svg><span data-i18n="sp.dayNightOn">Ciclo completo</span></button>
-              <button type="button" data-value="off" aria-pressed="false"><svg class="ico" aria-hidden="true"><use href="#ph-sun"></use></svg><span data-i18n="sp.dayNightOff">Sempre giorno</span></button>
-            </div>
-            <input type="hidden" id="spDayNight" value="on">
-          </div>
-        </div>
-        <div class="group group-mut">
-          <h3 class="group-t"><span data-i18n="mut.title">Modificatori</span> <span id="spMutatorCount" class="mut-count"></span></h3>
-          <p class="hint" data-i18n="mut.hint">Facoltativi e combinabili: cambiano le regole della città per questa partita.</p>
-          <div id="spMutators" class="mut-grid"></div>
-        </div>
-      </div>
-      <footer class="setup-foot">
-        <span id="spSummary" class="summary"></span>
-        <button id="spGo" class="btn-gold"><svg class="ico" aria-hidden="true"><use href="#ph-play-fill"></use></svg><span data-i18n="sp.go">Inizia</span></button>
-      </footer>
     </div>
 
     <div id="challengePanel" class="menu-screen hidden">
@@ -2423,6 +2339,14 @@
             <p class="hint" data-i18n="set.graphicsHint">Auto passa alla grafica leggera se il dispositivo fatica.</p>
           </div>
         </div>
+        <div class="group">
+          <h3 class="group-t" data-i18n="set.progress">Progressi</h3>
+          <div class="field">
+            <span class="lbl" data-i18n="set.progressLabel">Partita libera</span>
+            <button id="setResetProgress" type="button" class="btn-quiet danger" data-i18n="set.reset">Azzera i progressi</button>
+            <p class="hint" data-i18n="set.resetHint">La partita si salva da sola. Azzerandola riparti dall'inizio.</p>
+          </div>
+        </div>
       </div>
       <div class="set-links">
         <button id="howtoBtn" type="button" class="btn-quiet"><svg class="ico" aria-hidden="true"><use href="#ph-question"></use></svg><span data-i18n="menu.howto">Come si gioca</span></button>
@@ -2706,6 +2630,7 @@
   <script src="js/net/rtc.js"></script>
   <script src="js/sim/sim-host.js"></script>
   <script src="js/core/save.js"></script>
+  <script src="js/core/autosave.js"></script>
   <script src="js/missions/job-score.js"></script>
   <script src="js/runs/combo.js"></script>
   <script src="js/events/xmas-event.js"></script>

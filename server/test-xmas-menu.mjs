@@ -119,7 +119,7 @@ console.log('4) board tab registration and rows');
 console.log('5) markup, wiring and strings');
 {
   const hubStart = html.indexOf('id="spHubPanel"');
-  const hub = html.slice(hubStart, html.indexOf('id="spPanel"', hubStart));
+  const hub = html.slice(hubStart, html.indexOf('id="challengePanel"', hubStart));
   ok(hub.indexOf('id="survBtn"') < hub.indexOf('id="xmasBtn"') && hub.includes('<button id="xmasBtn" class="hub-card hidden">'), 'xmas card sits after survival and starts hidden');
   ok(hub.includes('#ph-gift') && hub.includes('data-i18n="spHub.xmas"') && hub.includes('data-i18n="spHub.xmasSub"') && hub.includes('ico hub-caret'), 'xmas card has icon, title, subtitle and caret');
   const panel = html.slice(html.indexOf('<div id="xmasPanel"'), html.indexOf('<div id="racePanel"'));

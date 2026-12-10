@@ -73,7 +73,7 @@ ok(run(`challengeLocalBest('broken')`) === null && run(`challengeLocalBest('toSt
 console.log('6) wiring');
 const html = read('index.html');
 const indexOf = needle => html.indexOf(needle);
-ok(indexOf('id="spHubPanel"') < indexOf('id="challengeBtn"') && indexOf('id="challengeBtn"') < indexOf('id="spFreeBtn"'), 'challenge card sits in the singleplayer hub, before free play');
+ok(indexOf('id="spHubPanel"') < indexOf('id="spFreeBtn"') && indexOf('id="spFreeBtn"') < indexOf('id="challengeBtn"'), 'challenge card sits in the singleplayer hub, right after free play');
 ok(indexOf('id="challengePanel"') > 0 && indexOf('id="challengeList"') > 0 && indexOf('id="challengeReload"') > 0, 'challenge panel markup present');
 const scriptAt = file => indexOf(`<script src="js/${file}"></script>`);
 ok(['challenges/challenge-def.js', 'runs/run-client.js', 'ui/boards-ui.js'].every(file => scriptAt(file) > 0 && scriptAt(file) < scriptAt('challenges/challenge-panel.js')), 'panel loads after its dependencies');
