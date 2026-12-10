@@ -65,7 +65,8 @@ function drawPavingSlabs(px, py, x, y) {
   }
 }
 function drawAsphaltGrain(px, py, x, y) {
-  const rand = tileRandom(hash2(x * 5 + 3, y * 9 + 1)), roadWear = DISTRICT_PALETTE[districtOfTile(x, y)].roadWear;
+  const rand = tileRandom(hash2(x * 5 + 3, y * 9 + 1));
+  const roadWear = (IS_ISLAND && spCityDeckTilePalette(x, y)?.roadWear) || DISTRICT_PALETTE[districtOfTile(x, y)].roadWear;
   for (let speck = 0; speck < 10; speck++) {
     ctx.fillStyle = speck & 1 ? roadWear : 'rgba(0,0,0,.16)';
     ctx.fillRect(px + rand() * T, py + rand() * T, 1 + rand() * 1.5, 1);

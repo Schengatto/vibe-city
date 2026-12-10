@@ -83,7 +83,7 @@ function edgeLanternStrings(A, B) {
   const count = Math.floor(usable / LANTERN_STRING_SPACING) + 1, ux = (B.x - A.x) / length, uy = (B.y - A.y) / length;
   return Array.from({ length: count }, (_, k) => margin + (count === 1 ? usable / 2 : k * usable / (count - 1)))
     .map(along => ({ x: A.x + ux * along, y: A.y + uy * along, nx: -uy, ny: ux }))
-    .filter(string => districtOfTile(string.x / T, string.y / T) === CHINATOWN);
+    .filter(string => districtOfTile(string.x / T, string.y / T) === CHINATOWN && !(IS_ISLAND && spCityDeckAtPoint(string.x, string.y)));
 }
 function lanternsOfString(string) {
   const span = HALF_ROAD + 4;
