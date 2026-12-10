@@ -15,18 +15,22 @@ function drawRoads() {
   const pad = HALF_ROAD + SW_BAND + 6, visibleEdges = edgesInView(pad);
   ctx.save();
   ctx.lineJoin = 'miter'; ctx.lineCap = 'square';
-  paintByDistrict(district => strokeRoadLayers(visibleEdges, district));
+  paintByDistrict(district => strokeRoadLayers(visibleEdges, roadLayers(district)));
+  if (IS_ISLAND) drawSpCityDeckRoads(visibleEdges);
   ctx.restore();
 }
 function roadLayers(district) {
-  const palette = DISTRICT_PALETTE[district], kerbWidth = 2 * HALF_ROAD + 7;
-  const verge = district === RESIDENTIAL ? [[RESIDENTIAL_VERGE_COLOR, kerbWidth + 24]] : [];
-  return [[palette.sidewalk, 2 * (HALF_ROAD + SW_BAND)], ...verge, ['#767d87', kerbWidth], [palette.road, 2 * HALF_ROAD]];
+  const palette = DISTRICT_PALETTE[district];
+  return roadLayerStack(palette.sidewalk, palette.road, district === RESIDENTIAL ? RESIDENTIAL_VERGE_COLOR : null);
 }
-function strokeRoadLayers(visibleEdges, district) {
+function roadLayerStack(sidewalk, road, vergeColour) {
+  const kerbWidth = 2 * HALF_ROAD + 7, verge = vergeColour ? [[vergeColour, kerbWidth + 24]] : [];
+  return [[sidewalk, 2 * (HALF_ROAD + SW_BAND)], ...verge, ['#767d87', kerbWidth], [road, 2 * HALF_ROAD]];
+}
+function strokeRoadLayers(visibleEdges, layers) {
   ctx.beginPath();
   for (const e of visibleEdges) traceEdge(e);
-  for (const [colour, width] of roadLayers(district)) {
+  for (const [colour, width] of layers) {
     ctx.strokeStyle = colour; ctx.lineWidth = width; ctx.stroke();
   }
 }

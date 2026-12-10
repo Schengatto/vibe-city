@@ -15,7 +15,7 @@ const DECLARATIONS = [
   ['render', 'drawTyres'], ['render', 'drawGlassGlint'], ['render', 'drawSaloonCabin'], ['render', 'drawVanCabin'],
   ['gameplay', 'DENT_ZONE'], ['gameplay', 'dentLevel'], ['gameplay', 'HEADLAMP_BREAK_LEVEL'], ['gameplay', 'headlampBroken'],
   ['render', 'HEADLAMP_LIT_COLOR'], ['render', 'HEADLAMP_BROKEN_COLOR'], ['render', 'drawBrakeLights'], ['city', 'solidTile'], ['render', 'clipOutTiles'],
-  ['city', 'MIXED'], ['render', 'DISTRICT_PALETTE'], ['render', 'districtOfTile'], ['render', 'districtCourtFill'],
+  ['city', 'MIXED'], ['render', 'DISTRICT_PALETTE'], ['render', 'renderDistrictAt'], ['render', 'districtOfTile'], ['render', 'districtCourtFill'],
   ['city', 'walkableTile'], ['render', 'CONTAINER_COLS'], ['render', 'drawDistrictCourtDetail'], ['render', 'drawDistrictFurniture'],
   ['render', 'POOL_SURROUND'], ['render', 'POOL_WATER_COLOR'], ['render', 'POOL_RIM_COLOR'], ['render', 'poolFits'], ['render', 'drawPool'],
   ['render', 'PALLET_COLOR'], ['render', 'drawPallet'], ['render', 'HEDGE_COLOR'], ['render', 'HEDGE_LIGHT_COLOR'],
