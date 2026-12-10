@@ -144,15 +144,15 @@ console.log('5) light night overlay');
 console.log('6) minimap cadence');
 {
   const drawMinimapSource = extractTopLevel(readSource('render/render-minimap.js'), 'drawMinimap');
-  const paintedFrames = graphicsLow => {
+  const paintedFrames = renderedFrames => {
     const painted = [];
-    const context = vm.createContext({ graphicsLow, frame: 0, mctx: {}, miniEl: {}, mapFullOpen: false, paintMinimap: () => painted.push(context.frame) });
+    const context = vm.createContext({ frame: 0, mctx: {}, miniEl: {}, mapFullOpen: false, paintMinimap: () => painted.push(context.frame) });
     vm.runInContext(drawMinimapSource, context);
-    for (let frame = 0; frame < 12; frame++) { context.frame = frame; vm.runInContext('drawMinimap()', context); }
+    for (const frame of renderedFrames) { context.frame = frame; vm.runInContext('drawMinimap()', context); }
     return painted;
   };
-  ok(paintedFrames(false).join() === '0,3,6,9', 'full graphics paint the minimap every 3 frames');
-  ok(paintedFrames(true).join() === '0,6', 'light graphics paint the minimap every 6 frames');
+  ok(paintedFrames([0, 1, 2, 3, 4, 5, 6]).join() === '0,3,6', 'full graphics paint the minimap every 3 frames');
+  ok(paintedFrames([1, 3, 5, 7, 9, 11, 13, 15]).join() === '3,9,15', 'light graphics rendering only odd frames still repaint the minimap');
 }
 
 console.log('7) wiring');
