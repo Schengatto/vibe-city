@@ -10,13 +10,14 @@ const DISTRICT_PALETTE = {
   [GOLF_COURSE]: { road: '#3a3d40', roadWear: 'rgba(255,255,255,.04)', sidewalk: '#bcc7a4', alley: '#33373a', grass: [[84, 156, 74], [140, 204, 96]], court: '#9fb584', minimap: '#6fbf5a', lamp: '#f4f0d0' },
 };
 const RESIDENTIAL_VERGE_COLOR = '#6d9a4c';
-const districtOfTile = (x, y) => districtAt(Math.floor(x / PERIOD), Math.floor(y / PERIOD));
+const renderDistrictAt = (bx, by) => IS_ISLAND ? spCityRenderDistrictAt(bx, by) : districtAt(bx, by);
+const districtOfTile = (x, y) => renderDistrictAt(Math.floor(x / PERIOD), Math.floor(y / PERIOD));
 
 function districtCellsInView() {
   const span = PERIOD * T, cellsById = new Map();
   for (let by = Math.floor(camY / span); by <= Math.floor((camY + vh) / span); by++) {
     for (let bx = Math.floor(camX / span); bx <= Math.floor((camX + vw) / span); bx++) {
-      const id = districtAt(bx, by);
+      const id = renderDistrictAt(bx, by);
       cellsById.set(id, (cellsById.get(id) || []).concat([[bx, by]]));
     }
   }
