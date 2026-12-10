@@ -97,6 +97,7 @@ function drawGroundTiles(firstRow = 0, hasTime = unlimitedBakeTime) {
     drawGroundRow(y, x0, x1);
     if (y < y1 && !hasTime()) return y + 1;
   }
+  if (IS_ISLAND) drawSpCityGolfHazards();
   return null;
 }
 function drawGroundRow(y, x0, x1) {
@@ -105,7 +106,8 @@ function drawGroundRow(y, x0, x1) {
     const t = grid[gi(x, y)];
     if (isRoadSurfaceTile(t, x, y)) continue;
     const px = Math.floor(x * T - camX), py = Math.floor(y * T - camY);
-    drawTile(t, px, py, x, y);
+    if (IS_ISLAND && spCityGolfHazardAt(x, y)) drawGrass(px, py, x, y);
+    else drawTile(t, px, py, x, y);
     if (IS_ISLAND) drawSpCityShoreTile(t, px, py, x, y);
   }
 }
