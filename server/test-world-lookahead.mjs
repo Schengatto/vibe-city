@@ -11,7 +11,7 @@ const STEP_COST_MS = 10;
 const WARM_UP_FRAMES = 30;
 const VIEW = [393, 851];
 const COLUMN_X = 5 * CHUNK + 60;
-const BAKE_STEP_NAMES = ['drawGroundTiles', 'drawBuildings', 'drawStreetLayer', 'drawTreeLayer', 'drawRailway', 'drawWorldProps', 'drawLandmarks', 'drawWorldFrost'];
+const BAKE_STEP_NAMES = ['drawGroundTiles', 'drawBuildings', 'drawStreetLayerPart', 'drawRoads', 'drawRoadDecals', 'drawRoadSurfaceTiles', 'drawMarkings', 'drawCrosswalks', 'drawStreetFurniture', 'drawTreeLayer', 'drawRailway', 'drawWorldProps', 'drawLandmarks', 'drawWorldFrost'];
 
 function loadWorld(isIsland) {
   const clock = { now: 0 };

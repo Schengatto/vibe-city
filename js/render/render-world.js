@@ -5,7 +5,12 @@ const WORLD_PREFETCH_BUDGET_MS = 4;
 const WORLD_BAKE_STEPS = [
   (resumeAt, hasTime) => drawGroundTiles(resumeAt, hasTime),
   (resumeAt, hasTime) => drawBuildings(resumeAt, hasTime),
-  () => drawStreetLayer(),
+  () => drawStreetLayerPart(drawRoads),
+  () => drawStreetLayerPart(drawRoadDecals),
+  (resumeAt, hasTime) => drawStreetLayerPart(() => drawRoadSurfaceTiles(resumeAt, hasTime)),
+  () => drawStreetLayerPart(drawMarkings),
+  () => drawStreetLayerPart(drawCrosswalks),
+  () => drawStreetLayerPart(drawStreetFurniture),
   () => drawTreeLayer(),
   () => drawRailway(),
   () => drawWorldProps(),
@@ -113,29 +118,6 @@ function drawGroundRow(y, x0, x1) {
     else drawTile(t, px, py, x, y);
     if (IS_ISLAND) drawSpCityShoreTile(t, px, py, x, y);
   }
-}
-function drawRoadSurfaceTile(t, x, y) {
-  const px = Math.floor(x * T - camX), py = Math.floor(y * T - camY);
-  if (t === SIDEWALK) { ctx.fillStyle = 'rgba(0,0,0,.06)'; ctx.fillRect(px, py, T, 1); ctx.fillRect(px, py, 1, T); }
-  else drawAsphaltGrain(px, py, x, y);
-  if (tileAt(x, y - 1) === BUILDING) { ctx.fillStyle = 'rgba(0,0,0,.20)'; ctx.fillRect(px, py, T, 5); }
-  if (tileAt(x - 1, y) === BUILDING) { ctx.fillStyle = 'rgba(0,0,0,.14)'; ctx.fillRect(px, py, 5, T); }
-  drawBridgeParapets(px, py, x, y);
-}
-function drawStreetLayer() {
-  const { x0, y0, x1, y1 } = visibleTileRange();
-  ctx.save();
-  clipOutTiles(IS_ISLAND ? spCityStreetLayerClipsOut : solidTile);
-  drawRoads();
-  drawRoadDecals();
-  for (let y = y0; y <= y1; y++) for (let x = x0; x <= x1; x++) {
-    const t = grid[gi(x, y)];
-    if (isRoadSurfaceTile(t, x, y)) drawRoadSurfaceTile(t, x, y);
-  }
-  drawMarkings();
-  drawCrosswalks();
-  drawStreetFurniture();
-  ctx.restore();
 }
 function drawTreeLayer() {
   const { x0, y0, x1, y1 } = visibleTileRange();

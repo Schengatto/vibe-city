@@ -21,7 +21,7 @@ function loadChunkCache(viewWidth, viewHeight, isIsland) {
   };
   vm.createContext(sandbox);
   vm.runInContext(readSource('render/render-world.js') + '\n' + readSource('render/render-world-lookahead.js'), sandbox);
-  vm.runInContext('drawGroundTiles = drawBuildings = drawStreetLayer = drawTreeLayer = drawRailway = drawWorldProps = drawLandmarks = drawWorldFrost = () => null; this.chunkCache = worldChunks; this.chunkSide = WORLD_CHUNK;', sandbox);
+  vm.runInContext('drawGroundTiles = drawBuildings = drawStreetLayerPart = drawRoads = drawRoadDecals = drawRoadSurfaceTiles = drawMarkings = drawCrosswalks = drawStreetFurniture = drawTreeLayer = drawRailway = drawWorldProps = drawLandmarks = drawWorldFrost = () => null; this.chunkCache = worldChunks; this.chunkSide = WORLD_CHUNK;', sandbox);
   return { sandbox, drawn };
 }
 

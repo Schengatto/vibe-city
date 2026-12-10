@@ -51,5 +51,10 @@ if (todayStripCard) {
   todayStripCard.onkeydown = todayStripOnKey;
 }
 
-careerRecordListeners.push(renderTodayStrip);
-careerGoalListeners.push(renderTodayStrip);
+function renderTodayStripWhenShown() {
+  const hub = $('#profileHubPanel');
+  if (hub && !hub.classList.contains('hidden')) renderTodayStrip();
+}
+
+careerRecordListeners.push(renderTodayStripWhenShown);
+careerGoalListeners.push(renderTodayStripWhenShown);

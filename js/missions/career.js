@@ -17,7 +17,9 @@ function rankLabel(level) {
 }
 
 function formatXp(xp) {
-  return Number(xp).toLocaleString('en-US');
+  const value = Number(xp);
+  if (!Number.isSafeInteger(value)) return value.toLocaleString('en-US');
+  return String(value).replace(/\B(?=(\d{3})+$)/g, ',');
 }
 
 function rankBadgeEl(level, { compact = false } = {}) {

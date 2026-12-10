@@ -144,5 +144,21 @@ console.log('8) wiring');
   ok(harness.calls.shown.length === 0, 'other keys do nothing');
 }
 
+console.log('9) career listeners skip the hidden profile hub');
+{
+  const harness = stripHarness();
+  const { elements } = harness;
+  ok(harness.run('careerRecordListeners.includes(renderTodayStripWhenShown) && careerGoalListeners.includes(renderTodayStripWhenShown)'), 'record and goal listeners use the shown-only render');
+  harness.run('renderTodayStripWhenShown()');
+  ok(elements.todayGoals.children.length === 0, 'no profile hub element: the strip is not rendered');
+  elements.profileHubPanel = harness.context.document.createElement('div');
+  elements.profileHubPanel.classList.add('hidden');
+  harness.run('renderTodayStripWhenShown()');
+  ok(elements.todayGoals.children.length === 0, 'hidden profile hub: the strip is not rendered');
+  elements.profileHubPanel.classList.remove('hidden');
+  harness.run('renderTodayStripWhenShown()');
+  ok(elements.todayGoals.children.length === 3, 'shown profile hub: the strip renders its three goals');
+}
+
 console.log(`\n${pass} passed, ${fail} failed`);
 process.exit(fail ? 1 : 0);

@@ -81,10 +81,9 @@ function buildingRoofColor(b) {
 function buildingTrimColor(b) {
   return isDowntownTower(b) ? DOWNTOWN_TOWER_ROOF.trim : b.col;
 }
-function drawVolume(b, volume, wall, ox, oy, roofMaterial, roofShape) {
+function drawVolumeRoof(b, volume, wall, ox, oy, roofMaterial, roofShape) {
   const x = ox + volume.x, y = oy + volume.y, roofW = volume.w - wall, roofH = volume.h - wall;
   const roofColor = buildingRoofColor(b);
-  drawBuildingWalls(b, x, y, volume.w, volume.h, wall);
   if (roofShape === 'sawtooth') return drawSawtoothRoof(b, x, y, roofW, roofH, roofColor);
   if (roofShape === 'metalGable') return drawMetalRoof(b, x, y, roofW, roofH, roofColor);
   if (roofShape === 'hip' || roofShape === 'gable') return drawHouseRoof(x, y, roofW, roofH, roofColor, roofShape);
@@ -99,33 +98,48 @@ function drawVolumeShadow(child, wall, parentRoof, ox, oy) {
   fillPolygon(buildingShadowPolygon(ox + child.x, oy + child.y, child.w, child.h, wall * SHADOW_LENGTH_PER_LIFT), 'rgba(10,14,24,.28)');
   ctx.restore();
 }
-function drawPlannedBuilding(b, px, py, W, H) {
-  const { volumes, props, roofShape } = planBuilding(b, W, H);
+function drawVolumeDetails(b, plan, index, ox, oy, wallOf) {
+  const roof = volumeRoof(plan.volumes, index);
+  for (const child of plan.volumes) if (child.parent === index) drawVolumeShadow(child, wallOf(child), roof, ox, oy);
+  ctx.save();
+  ctx.beginPath(); ctx.rect(ox + roof.x, oy + roof.y, roof.w, roof.h); ctx.clip();
+  for (const prop of plan.props) if (prop.volume === index) drawRoofProp(prop, ox, oy, buildingRoofColor(b));
+  ctx.restore();
+}
+function plannedBuildingUnits(b, px, py, W, H) {
+  const plan = planBuilding(b, W, H), { volumes, roofShape } = plan;
   const style = STYLE_ROOF[b.style];
   const wallOf = volume => volume.lift - (volume.parent < 0 ? 0 : volumes[volume.parent].lift);
   const swapped = (b.h >>> 11) % 2 === 1;
-  volumes.forEach((volume, index) => {
-    const roof = volumeRoof(volumes, index);
-    drawVolume(b, volume, wallOf(volume), px, py, (index === 0) !== swapped ? style.material : style.upperMaterial, index === 0 ? roofShape : 'flat');
-    for (const child of volumes) if (child.parent === index) drawVolumeShadow(child, wallOf(child), roof, px, py);
-    ctx.save();
-    ctx.beginPath(); ctx.rect(px + roof.x, py + roof.y, roof.w, roof.h); ctx.clip();
-    for (const prop of props) if (prop.volume === index) drawRoofProp(prop, px, py, buildingRoofColor(b));
-    ctx.restore();
-  });
-  drawFacade(b, px, py, W, H, volumes[0].lift);
+  const units = volumes.flatMap((volume, index) => [
+    () => drawBuildingWalls(b, px + volume.x, py + volume.y, volume.w, volume.h, wallOf(volume)),
+    () => drawVolumeRoof(b, volume, wallOf(volume), px, py, (index === 0) !== swapped ? style.material : style.upperMaterial, index === 0 ? roofShape : 'flat'),
+    () => drawVolumeDetails(b, plan, index, px, py, wallOf),
+  ]);
+  units.push(() => drawFacade(b, px, py, W, H, volumes[0].lift));
+  return units;
 }
-
-function drawBuildingIfVisible(b) {
+function visibleBuildingUnits(b) {
   const px = b.x0 * T - camX, py = b.y0 * T - camY;
   const W = (b.x1 - b.x0 + 1) * T, H = (b.y1 - b.y0 + 1) * T;
-  if (px + W < 0 || py + H < 0 || px > vw || py > vh) return false;
-  drawPlannedBuilding(b, px, py, W, H);
-  return true;
+  if (px + W < 0 || py + H < 0 || px > vw || py > vh) return null;
+  return plannedBuildingUnits(b, px, py, W, H);
 }
-function drawBuildings(firstIndex = 0, hasTime = () => true) {
+function drawBuildingUnits(units, firstUnit, hasTime) {
+  for (let unit = firstUnit; unit < units.length; unit++) {
+    units[unit]();
+    if (!hasTime()) return unit + 1;
+  }
+  return null;
+}
+function drawBuildings(resumeAt = 0, hasTime = () => true) {
+  const firstIndex = resumeAt ? resumeAt.index : 0;
   for (const index of bucketQueryRect(worldBldgBuckets, camX, camY, camX + vw, camY + vh)) {
-    if (index >= firstIndex && drawBuildingIfVisible(bldgs[index]) && !hasTime()) return index + 1;
+    if (index < firstIndex) continue;
+    const resumed = Boolean(resumeAt) && index === firstIndex;
+    const units = resumed ? resumeAt.units : visibleBuildingUnits(bldgs[index]);
+    const nextUnit = units && drawBuildingUnits(units, resumed ? resumeAt.unit : 0, hasTime);
+    if (nextUnit) return { index, units, unit: nextUnit };
   }
   return null;
 }
