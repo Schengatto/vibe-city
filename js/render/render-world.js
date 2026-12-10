@@ -13,6 +13,7 @@ const WORLD_BAKE_STEPS = [
   () => drawWorldFrost(),
 ];
 const worldChunks = new Map();
+registerCanvasCacheReset(() => worldChunks.clear());
 const unlimitedBakeTime = () => true;
 
 function createWorldChunk() {

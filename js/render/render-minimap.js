@@ -1,6 +1,7 @@
 const MINIMAP_STEP = IS_ISLAND ? 2 : 1;
 const cityMini = document.createElement('canvas');
 cityMini.width = Math.ceil(MAP_W / MINIMAP_STEP); cityMini.height = Math.ceil(MAP_H / MINIMAP_STEP);
+registerCanvasCacheReset(bakeCityMinimap);
 const hexToRgb = hex => parseInt(hex.slice(1), 16);
 const MINIMAP_TILE_RGB = new Map([[ROAD, '#3a3d45'], [SIDEWALK, '#8a9098'], [ALLEY, '#2b2d33'], [GRASS, '#3f8a3a'], [TREE, '#3f8a3a'], [WATER, '#2f6b9e'],
   [COURT, '#79807a'], [SAND, '#d8c48a'], [QUAY, '#9a958a'], [PROP, '#b8642e']].map(([tile, hex]) => [tile, hexToRgb(hex)]));

@@ -7,6 +7,7 @@ const SP_CITY_SEA_SWELL = 16;
 const SP_CITY_SAND_TEXTURE = 'icons/terrain-beach.png';
 const SP_CITY_SAND_TEXTURE_TILES = 4;
 const spCitySeaState = { canvas: null, sandImage: null, sandRequested: false };
+registerCanvasCacheReset(() => { spCitySeaState.canvas = null; });
 
 function spCityWriteSeaPixel(data, offset, x, y, depthSums) {
   const blur = SP_CITY_SEA_BLUR;

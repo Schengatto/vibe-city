@@ -27,7 +27,7 @@ function loadSpriteCache() {
   const screen = { save() {}, restore() {}, translate() {}, rotate(angle) { blits.push({ rotation: angle }); }, drawImage(image) { blits.at(-1).image = image; } };
   const context = vm.createContext({
     Math, ctx: screen, player: { shirt: '#123456' }, playerOutfit: person => ({ shirt: person.shirt }), t: key => key, bakes: [],
-    document: { createElement: () => ({ getContext: () => ({ translate() {} }) }) },
+    document: { createElement: () => ({ getContext: () => ({ translate() {} }) }) }, registerCanvasCacheReset() {},
   });
   vm.runInContext(spriteSource + '\nfunction drawCarBody(c, angle) { bakes.push({ color: c.color, angle }); }', context);
   return { context, blits, run: code => vm.runInContext(code, context) };

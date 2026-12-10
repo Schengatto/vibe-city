@@ -1,5 +1,5 @@
 function savedSettings() {
-  return { name: playerName, lang: LANG, audio: audioOn ? 'on' : 'off', music: musicOn ? 'on' : 'off', stats: statsSendingOn() ? 'on' : 'off' };
+  return { name: playerName, lang: LANG, audio: audioOn ? 'on' : 'off', music: musicOn ? 'on' : 'off', stats: statsSendingOn() ? 'on' : 'off', graphics: graphicsSetting };
 }
 function settingsFieldValue(id) {
   const input = $('#' + id);
@@ -36,6 +36,7 @@ const SETTINGS_APPLIERS = {
   setAudio: value => { audioOn = value === 'on'; store.set('audio', audioOn); applyAudioSetting(); },
   setMusic: value => { if ((value === 'on') !== musicOn) toggleMenuMusic(); },
   setStats: value => { if (navigator.doNotTrack !== '1') store.set('statsOff', value === 'off'); },
+  setGraphics: value => applyGraphicsSetting(value),
 };
 function applySettingsName() {
   const validation = validatePlayerName(settingsFieldValue('setName'));
@@ -57,6 +58,7 @@ onClick('settingsBtn', () => {
   setSegmentValue('setAudio', settings.audio);
   setSegmentValue('setMusic', settings.music);
   setSegmentValue('setStats', settings.stats);
+  setSegmentValue('setGraphics', settings.graphics);
   refreshSettingsForm();
   showPanel('settingsPanel');
 });

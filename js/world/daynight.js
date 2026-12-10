@@ -45,6 +45,7 @@ const NIGHT_BLAST_COLORS = new Set(['#ffe14a', '#ff5a2a']);
 
 const nightLightMap = { canvas: null, context: null };
 const nightLightSprites = { lamps: null, lantern: null, window: null, fire: null, blast: null, rocket: null, headlight: null, headlamp: null };
+registerCanvasCacheReset(() => { for (const spriteName in nightLightSprites) nightLightSprites[spriteName] = null; });
 
 function nightLightCreateCanvas(width, height) {
   const canvas = document.createElement('canvas');
@@ -137,12 +138,22 @@ function drawNightLightSources(lightContext) {
   }
 }
 
+const NIGHT_LOW_TINT_ALPHA = 0.55;
+
+function drawDayNightLowTint(ambient) {
+  ctx.globalAlpha = NIGHT_LOW_TINT_ALPHA * ambient.light;
+  ctx.fillStyle = `rgb(${ambient.r},${ambient.g},${ambient.b})`;
+  ctx.fillRect(0, 0, vw, vh);
+  ctx.globalAlpha = 1;
+}
+
 function drawDayNight() {
   const forced = TUNING.forceNight && !netActive();
   const pinned = typeof raceAmbientFrame === 'function' ? raceAmbientFrame() : null;
   if ((!dayNightOn && !forced && pinned === null) || vw <= 0 || vh <= 0) return;
   const ambient = dayNightAmbient(pinned !== null ? pinned : forced ? NIGHT_FULL_FRAME : dayCycleFrame(dayNightElapsedFrames(performance.now())));
   if (ambient.r === 255 && ambient.g === 255 && ambient.b === 255) return;
+  if (graphicsLow) { drawDayNightLowTint(ambient); return; }
   const lightContext = nightLightPrepareMap();
   lightContext.fillStyle = `rgb(${ambient.r},${ambient.g},${ambient.b})`;
   lightContext.fillRect(0, 0, nightLightMap.canvas.width, nightLightMap.canvas.height);

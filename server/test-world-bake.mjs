@@ -39,7 +39,7 @@ function loadBakeWorld(viewWidth = 393, viewHeight = 851) {
     MAP_W: TILES_PER_SIDE, MAP_H: TILES_PER_SIDE, ROAD: 1, SIDEWALK: 2, grid: new Uint8Array(TILES_PER_SIDE * TILES_PER_SIDE),
     gi: (x, y) => y * TILES_PER_SIDE + x, IS_ISLAND: false,
     ctx: { drawImage: chunk => drawnBakeSteps.push(chunk.bakeStep) }, camX: 0, camY: 0, vw: viewWidth, vh: viewHeight,
-    document: { createElement: () => ({ getContext: () => ({}) }) },
+    document: { createElement: () => ({ getContext: () => ({}) }) }, registerCanvasCacheReset() {},
   };
   vm.createContext(sandbox);
   vm.runInContext(readSource('render/render-world.js') + '\n' + readSource('render/render-world-lookahead.js') + '\n' + BUCKETS_SOURCE + '\n' + BUILDINGS_SOURCE + '\n' + LANDMARKS_SOURCE, sandbox);

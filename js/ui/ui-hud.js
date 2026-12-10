@@ -57,13 +57,14 @@ function loop(nowT) {
   if (!started) return;
   requestAnimationFrame(loop);
   const t = nowT || performance.now();
-  if (paused) { _loopLast = t; return; }
-  if (!_loopLast) _loopLast = t;
+  if (paused) { _loopLast = t; resetFrameMonitor(); return; }
+  if (!_loopLast) { _loopLast = t; resetFrameMonitor(); }
+  recordFrameInterval(t - _loopLast);
   _loopAcc += Math.min(t - _loopLast, LOGIC_STEP * LOGIC_MAX);
   _loopLast = t;
   let n = 0;
   while (_loopAcc >= LOGIC_STEP && n < LOGIC_MAX) { update(); _loopAcc -= LOGIC_STEP; n++; }
-  render();
+  if (shouldRenderFrame(t)) render();
   if ((frame & 7) === 0) { updateCash(); updateScore(); }
   if ((frame & 3) === 0) { updateGear(); updateActionDock(t); }
   updateToast();
