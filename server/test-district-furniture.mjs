@@ -21,7 +21,7 @@ function createWorld({ rows = [[3]], districtOf = () => 0, rowY = [], colX = [],
   const recorder = createRecordingContext();
   const world = vm.createContext({ ctx: recorder.context, Math, rows, districtOf, rowY, colX, nodes, edges, paintDistrict, cat });
   vm.runInContext(`${PRELUDE}
-    const MAP_H = rows.length, MAP_W = rows[0].length, CITY_W = MAP_W;
+    const MAP_H = rows.length, MAP_W = rows[0].length, CITY_W = MAP_W, IS_ISLAND = false;
     const tileAt = (x, y) => x < 0 || y < 0 || x >= MAP_W || y >= MAP_H ? BUILDING : rows[y][x];
     const districtOfTile = (x, y) => districtOf(x, y);
     const blockCat = () => cat, blockKind = () => RES_KIND;
