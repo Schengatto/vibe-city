@@ -183,7 +183,7 @@ startHostPage(null);
 ok(FakeWorker.last.url === 'js/sim-worker.js' && blobs.size === 1, 'no arena: plain worker url, no blob');
 
 console.log('8) error strings');
-ok(/const NET_ERRS = \[[^\]]*'noarena', 'arenabad'\];/.test(readSource('ui/ui-host.js')), 'NET_ERRS lists noarena and arenabad');
+ok(/const NET_ERRS = \[[^\]]*'noarena', 'arenabad', 'reload'\];/.test(readSource('ui/ui-host.js')), 'NET_ERRS lists noarena, arenabad and reload');
 const STR = new Function('localStorage', 'navigator', 'document', readSource('core/i18n.js') + '\n;return STR;')({ getItem: () => null, setItem() {} }, { language: 'it' }, undefined);
 for (const key of ['net.err.noarena', 'net.err.arenabad']) {
   ok(typeof STR.en[key] === 'string' && typeof STR.it[key] === 'string' && STR.en[key] !== STR.it[key], key + ' exists in EN and IT');

@@ -60,6 +60,7 @@ vm.runInContext(`
   var ladderBodies = { '#ladderTable tbody': makeElement('tbody'), '#goLadderTable tbody': makeElement('tbody') };
   var document = { createElement: makeElement, querySelector: selector => ladderBodies[selector] || null };
   var window = { LC_BUILD: 'b1' };
+  var CITY_GEN_VERSION = 2;
   var usingTouch = false;
   var player = { x: 0, y: 0 };
   var playerName = 'Me';

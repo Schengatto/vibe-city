@@ -57,6 +57,7 @@ vm.runInContext(`
   function t(key) { return key; }
   var usingTouch = false;
   var window = { LC_BUILD: 'b1' };
+  var CITY_GEN_VERSION = 2;
   var player = { x: 0, y: 0 };
   var currentLookValue = { shirt: 6, title: 'jobs' };
   function currentRankLevel() { return 3; }

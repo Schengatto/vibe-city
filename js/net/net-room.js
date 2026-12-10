@@ -112,7 +112,8 @@ function onServerMessage(m) {
     }
     case 'end': simHostStop(); if (started) endGame('time'); break;
     case 'no':
-      if (m.r === 'notfound') { net.wantOpen = false; clearTimeout(net.reconnT); if (started) endGame('time'); }
+      if (m.r === 'notfound' || m.r === 'reload') { net.wantOpen = false; clearTimeout(net.reconnT); if (started) endGame('time'); }
+      if (m.r === 'reload') netUpdatePrompt();
       break;
     case 'kill': netScoreKill(m.id); break;
     case 'w': netOnSnapshot(m); break;

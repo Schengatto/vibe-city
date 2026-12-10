@@ -283,8 +283,8 @@ l'URL a runtime con `window.VIBE_CITY_SERVER = 'wss://…'` o `?server=wss://…
 
 | msg | quando |
 |-----|--------|
-| `create {code,name,pass,max,minutes[,title,public]}` | l'host crea la stanza |
-| `join {code,name,pass[,token]}` | entra (o riaggancia col `token`) |
+| `create {code,name,pass,max,minutes,gen[,title,public]}` | l'host crea la stanza |
+| `join {code,name,pass,gen[,token]}` | entra (o riaggancia col `token`) |
 | `s {…}` | stato del giocatore (~15/s): posizione, mezzo, statistiche |
 | `shot`/`punch`/`rocket`/`park`/`gone` | eventi di gioco |
 | `kill {to}` | la vittima accredita l'uccisione al tiratore `to` |
@@ -295,6 +295,7 @@ l'URL a runtime con `window.VIBE_CITY_SERVER = 'wss://…'` o `?server=wss://…
 |-----|-------------|
 | `ok {id,shirtIdx,minutes,left,players,token[,resumed]}` | ingresso riuscito |
 | `no {r}` | rifiutato: `pass`/`full`/`notfound`/`exists`/`badcode` |
+| `no {r:'reload',gen}` | il `gen` del client (`CITY_GEN_VERSION`) differisce da quello del server: il client ricarica la pagina una volta, poi mostra l'errore; un `create`/`join` senza `gen` (bundle precedente) entra comunque |
 | `join`/`leave {id,…}` | un giocatore è entrato/uscito |
 | `end` | tempo scaduto (orologio del server) |
 | `kill {id}` | hai steso la vittima `id` |

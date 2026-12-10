@@ -11,6 +11,7 @@ const {
 } = require('./host-link');
 const { removeFromQueue, onQueueDisconnect } = require('./room-queue');
 const { handleCreate, handleJoin } = require('./room-join');
+const { staleCityGenReply } = require('./city-gen-version');
 const { onGameMessage, onDisconnect } = require('./game-messages');
 const { server } = require('./http-server');
 const { clientIp } = require('./http-api');
@@ -66,7 +67,9 @@ wss.on('connection', (ws, req) => {
     if (!m || typeof m !== 'object') return;
     if (m.t === 'ping') { sendRaw(ws, pongFor(m, ws._room)); return; }
     if (!ws._pid) {
-      if (m.t === 'create') handleCreate(ws, m);
+      const staleGenReply = staleCityGenReply(m);
+      if (staleGenReply) sendRaw(ws, staleGenReply);
+      else if (m.t === 'create') handleCreate(ws, m);
       else if (m.t === 'join') handleJoin(ws, m);
       else if (m.t === 'unqueue') { removeFromQueue(ws); try { ws.close(); } catch {} }
       else if (m.t !== 'hostlink') ws.close();
