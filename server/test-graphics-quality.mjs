@@ -4,7 +4,7 @@ import { readSource, extractTopLevel, createRecordingContext } from './render-te
 let pass = 0, fail = 0;
 const ok = (cond, msg) => { if (cond) { pass++; console.log('  OK ', msg); } else { fail++; console.log('  XX FAIL:', msg); } };
 
-const qualitySource = readSource('render/graphics-quality.js');
+const qualitySource = readSource('core/renderer-probe.js') + '\n' + readSource('render/graphics-quality.js');
 
 function createQualityWorld({ saved = {}, rendererName = 'Adreno (TM) 640', webgl = true } = {}) {
   const stored = { ...saved };
@@ -126,7 +126,7 @@ console.log('5) light night overlay');
     const canvases = [];
     const context = vm.createContext({ ctx: main.context, Math, Set, Map, Int32Array, performance: { now: () => 0 },
       document: { createElement: () => { canvases.push(1); return { width: 0, height: 0, getContext: () => createRecordingContext().context }; } } });
-    vm.runInContext(`const netActive = () => false; let vw = 800, vh = 600, camX = 0, camY = 0, frame = 0, dayNightOn = true, graphicsLow = true;
+    vm.runInContext(`const registerCanvasCacheReset = () => {}; const netActive = () => false; let vw = 800, vh = 600, camX = 0, camY = 0, frame = 0, dayNightOn = true, graphicsLow = true;
       const TUNING = { forceNight: true };`, context);
     vm.runInContext(readSource('world/daynight.js'), context);
     vm.runInContext('drawDayNight()', context);
