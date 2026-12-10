@@ -18,6 +18,9 @@ const SAVE_VERSION = 1;
 // In multiplayer the server owns the state: no local saving.
 function canSave() { return started && !netActive() && !runConfig && !survivalRun; }
 function hasSave() { const s = store.get('save', null); return !!(s && s.v === SAVE_VERSION && s.code); }
+const FREE_PLAY_NEW_GAME = { mins: 0, violence: true, dayNight: true, mutators: [] };
+function savedFreePlay() { const s = store.get('save', null); return hasSave() && s.code === ISLAND_CODE ? s : null; }
+function autosaveFreePlay() { return IS_ISLAND && !ACTIVE_ARENA_ID && saveGame(); }
 
 function captureSave() {
   return {
@@ -84,7 +87,7 @@ function applySave(s) {
   return true;
 }
 
-// Saves the running game (from the pause menu). Returns true if it was saved.
+// Saves the running game (autosave.js drives it). Returns true if it was saved.
 function saveGame() {
   if (!canSave()) return false;
   store.set('save', captureSave());

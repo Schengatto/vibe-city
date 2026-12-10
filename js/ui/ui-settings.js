@@ -49,6 +49,24 @@ for (const [id, applySetting] of Object.entries(SETTINGS_APPLIERS)) {
 }
 bindNameField('setName', 'setNameCount', 'setNameError');
 { const settingsNameInput = $('#setName'); if (settingsNameInput) settingsNameInput.addEventListener('input', () => { applySettingsName(); refreshSettingsForm(); }); }
+const PROGRESS_RESET_CONFIRM_MS = 4000;
+let progressResetArmed = false;
+let progressResetTimer = 0;
+function armProgressReset(armed) {
+  const button = $('#setResetProgress'); if (!button) return;
+  clearTimeout(progressResetTimer);
+  button.disabled = !hasSave();
+  progressResetArmed = armed && !button.disabled;
+  button.setAttribute('data-i18n', progressResetArmed ? 'set.resetConfirm' : 'set.reset');
+  button.textContent = t(button.getAttribute('data-i18n'));
+  if (progressResetArmed) progressResetTimer = setTimeout(() => armProgressReset(false), PROGRESS_RESET_CONFIRM_MS);
+}
+function confirmProgressReset() {
+  if (!progressResetArmed) { armProgressReset(true); return; }
+  deleteSave();
+  armProgressReset(false);
+  toast(t('set.resetDone'));
+}
 onClick('settingsBtn', () => {
   const settings = savedSettings();
   const settingsNameInput = $('#setName');
@@ -60,8 +78,10 @@ onClick('settingsBtn', () => {
   setSegmentValue('setStats', settings.stats);
   setSegmentValue('setGraphics', settings.graphics);
   refreshSettingsForm();
+  armProgressReset(false);
   showPanel('settingsPanel');
 });
+onClick('setResetProgress', confirmProgressReset);
 onClick('settingsBack', showMenu);
 onClick('boardBtn', () => { showPanel('boardPanel'); renderBoardPanel(); });
 onClick('boardBack', showMenu);
@@ -94,23 +114,6 @@ onClick('pauseMissions', () => { togglePause(); queueSimAction(SIM_ACTION.jobs);
 onClick('pauseLadder', () => { togglePause(); toggleLadder(); });
 for (const pageButton of document.querySelectorAll('[data-pause-page]')) pageButton.onclick = () => showPausePage(pageButton.dataset.pausePage);
 for (const backButton of document.querySelectorAll('.pause-page-back')) backButton.onclick = () => showPausePage('');
-onClick('pauseSave', () => {
-  const ok = saveGame();
-  const ps = $('#pauseSave');
-  if (ps) { ps.textContent = t(ok ? 'pause.saved' : 'pause.saveFail'); ps.disabled = ok; }
-  if (ok) toast(t('game.saved'));
-});
-onClick('loadBtn', () => {
-  const s = store.get('save', null);
-  if (!hasSave() || !s) { toast(t('game.noSave')); return; }
-  if (s.code === ROOM_CODE) {
-    if (applySave(s)) startMatch(true);
-    return;
-  }
-  store.set('loadIntent', true);
-  location.hash = 'room=' + s.code;
-  location.reload();
-});
 onClick('quitBtn', () => { paused = false; endGame('quit'); });
 onClick('backToMenu', () => location.reload());
 bindBtn('btnPause', togglePause);

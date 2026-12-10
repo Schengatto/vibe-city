@@ -117,8 +117,6 @@ ok(/function showMenu\(\) \{[\s\S]*?resetMutators\(\);[\s\S]*?\n\}/.test(ui), 's
 ok(/if \(netActive\(\)\) resetMutators\(\);/.test(ui), 'startMatch resets the mutators when multiplayer starts');
 ok(ui.indexOf('applyMutators(runConfig ? (runConfig.mutators || []) : (_spIntent.mutators || []));') > 0
   && ui.indexOf('applyMutators(runConfig') < ui.indexOf('startMatch(false);\n}\nelse if (_loadIntent'), 'the boot path applies the intent mutators before startMatch(false)');
-ok(ui.includes("store.set('mutatorsPick', mutators);") && ui.includes('name: playerName, mutators, code: ISLAND_CODE'), 'spGo stores the pick and the intent mutators');
-ok(ui.includes("onClick('spFreeBtn', () => openSpPanel(store.get('mutatorsPick', [])));") && ui.includes('fillSpMutatorPick(mutatorIds);'), 'the SP panel restores the last pick');
 ok(/activeMutatorIds\.length > 0 && !netActive\(\)/.test(ui), 'badges are hidden when empty or in multiplayer');
 ok(ui.includes("badges.title = t('hud.mutators');"), 'the badge row is labelled with hud.mutators');
 ok(daynightSource.includes('TUNING.forceNight && !netActive()'), 'forced night is ignored in multiplayer');
@@ -131,13 +129,11 @@ ok(resultScreenSource.includes("chip.textContent = t('mut.' + id);") && !resultS
 ok(!indexHtml.includes('goMutators') && !ui.includes('goMutators'), '#goMutators is gone from #gameOver');
 const resultPanelBlock = indexHtml.slice(indexHtml.indexOf('<div id="runResultPanel"'), indexHtml.indexOf('<div id="runResultButtons"'));
 ok(/id="runResultMutators" class="r-muts hidden">\s*<small data-i18n="hud.mutators">[^<]*<\/small>\s*<div id="runResultMutatorChips"/.test(resultPanelBlock), 'index.html has the labelled mutator list inside #runResultPanel');
-ok(ui.indexOf('function updateMutatorBadges()') > ui.indexOf('function startMatch(') && ui.indexOf('function updateMutatorBadges()') < ui.indexOf('const MUTATOR_ICON_NAMES'), 'mutator UI helpers sit next to startMatch, above the single-player banner');
-const i18nKeys = ['hud.mutators', 'mut.title', 'mut.countNone', 'mut.countOne', 'mut.count', ...mutatorIds.flatMap(id => ['mut.' + id, 'mut.' + id + 'Desc'])];
+ok(ui.indexOf('function updateMutatorBadges()') > ui.indexOf('function startMatch('), 'mutator badge helpers sit after startMatch');
+const i18nKeys = ['hud.mutators', 'mut.title', ...mutatorIds.flatMap(id => ['mut.' + id, 'mut.' + id + 'Desc'])];
 ok(i18nKeys.every(key => occurrences(i18nSource, `'${key}':`) === 2), 'every mutator i18n key exists in both catalogs');
 ok(!/mutatorOfWeek|utcWeekIndex|MS_PER_WEEK|MS_MONDAY_OFFSET/.test(mutatorsSource + ui), 'the weekly mutator code is gone');
 ok(!indexHtml.includes('mutatorWeek') && !i18nSource.includes('menu.mutatorWeek'), 'the weekly mutator markup and strings are gone');
-ok(ui.includes('function updateSpMutatorCount()') && ui.includes("$('#spMutatorCount')") && !ui.includes('updateSpMutatorDesc') && !indexHtml.includes('spMutatorDesc'), 'the mutator description line gave way to the active counter');
-ok(!/function openSpPanel\([\s\S]*?\n\}/.exec(ui)[0].includes('store.set'), 'openSpPanel never stores the pick');
 
 console.log(`\n${pass} passed, ${fail} failed`);
 process.exit(fail ? 1 : 0);

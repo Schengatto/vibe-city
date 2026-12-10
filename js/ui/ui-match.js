@@ -49,8 +49,6 @@ function togglePause() {
   const pc = $('#pauseShare'); if (pc) pc.classList.toggle('hidden', !netActive());
   const pl = $('#pauseLadder'); if (pl) pl.classList.toggle('hidden', !netActive());
   const pm = $('#pauseMissions'); if (pm) pm.classList.toggle('hidden', netActive() || !!runConfig);
-  const ps = $('#pauseSave');
-  if (ps) { ps.classList.toggle('hidden', netActive() || !!runConfig); ps.textContent = t('pause.save'); ps.disabled = false; }
   const qb = $('#quitBtn'); if (qb) qb.textContent = t(runConfig ? (runConfig.mode === 'race' ? 'race.quit' : 'shift.quit') : 'pause.quit');
   if (paused) { engineGain(0); releaseHeldInput(false); }
 }
@@ -58,6 +56,7 @@ function togglePause() {
 function endGame(reason) {
   if (!started) return;
   statsTrack('run_end');
+  if (reason === 'quit') autosaveFreePlay();
   started = false; paused = false;
   careerPlayFlush();
   resetActionDock();

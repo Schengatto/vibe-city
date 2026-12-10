@@ -292,18 +292,7 @@ const beamOrigins = recording => {
 {
   const html = fs.readFileSync(new URL('../index.html', import.meta.url), 'utf8');
   ok(!html.includes('setDayNight'), 'the personal settings toggle is gone');
-  for (const panel of ['sp']) {
-    const segmentStart = html.indexOf(`<div class="seg" data-input="${panel}DayNight">`);
-    const segment = html.slice(segmentStart, html.indexOf('</div>', segmentStart));
-    const buttons = segment.match(/<button[\s\S]*?<\/button>/g) || [];
-    ok(segmentStart > 0 && buttons.length === 2
-      && buttons[0].includes('data-value="on"') && buttons[0].includes('aria-pressed="true"') && buttons[0].includes('data-i18n="sp.dayNightOn"')
-      && buttons[1].includes('data-value="off"') && buttons[1].includes('aria-pressed="false"') && buttons[1].includes('data-i18n="sp.dayNightOff"')
-      && html.includes(`<input type="hidden" id="${panel}DayNight" value="on">`)
-      && !html.includes(`<select id="${panel}DayNight">`), `${panel} panel has a day/night segmented control defaulting to on`);
-    const fieldOrder = [`id="${panel}Duration"`, `data-input="${panel}DayNight"`].map(marker => html.indexOf(marker));
-    ok(fieldOrder.every(position => position > 0) && fieldOrder[0] < fieldOrder[1], `${panel}DayNight sits after the duration field`);
-  }
+  ok(!html.includes('data-input="spDayNight"') && !html.includes('id="spDayNight"'), 'free play has no day/night setup: it always runs the full cycle');
 
   {
     const segmentStart = html.indexOf('<div class="seg" data-input="hostDayNight">');
@@ -333,8 +322,6 @@ const beamOrigins = recording => {
   ok(fs.readdirSync(sourceDirectory, { recursive: true }).filter(file => file.endsWith('.js')).every(file => !/store\.(get|set)\('dayNight'/.test(fs.readFileSync(new URL(file, sourceDirectory), 'utf8'))), 'no code reads or writes the dayNight store key');
 
   const ui = readUiSource();
-  const spGoBody = ui.slice(ui.indexOf("onClick('spGo'"), ui.indexOf('function onClick('));
-  ok(spGoBody.includes("$('#spDayNight')") && /const intent = \{[^}]*\bdayNight\b[^}]*\};[\s\S]*store\.set\('spIntent', intent\)/.test(spGoBody), 'spGo stores the day/night pick in spIntent');
   const spIntentBranch = ui.slice(ui.indexOf('if (_spIntent && ROOM_FROM_URL'));
   const applyIndex = spIntentBranch.indexOf('dayNightOn = _spIntent.dayNight !== false;');
   ok(applyIndex !== -1 && applyIndex < spIntentBranch.indexOf('startMatch(false);'), 'the SP intent applies the day/night pick before starting');

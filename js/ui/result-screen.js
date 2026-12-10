@@ -108,6 +108,7 @@ function renderFreePlayNeighbours(rank) {
 }
 
 function replayFreePlay() {
+  if (IS_ISLAND && !ACTIVE_ARENA_ID) { startFreePlay(); return; }
   const intent = { code: ROOM_CODE, mins: gameMinutes, violence: violenceOn, dayNight: dayNightOn, name: playerName, mutators: activeMutatorIds.slice() };
   if (IS_ISLAND) intent.seedNonce = islandMakeSeedNonce();
   store.set('spIntent', intent);

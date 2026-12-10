@@ -1,4 +1,4 @@
-const PANELS = ['namePanel','menuPanel', 'profileHubPanel', 'spHubPanel', 'spPanel', 'shiftPanel', 'racePanel', 'survPanel', 'xmasPanel', 'settingsPanel', 'boardPanel', 'achPanel', 'careerPanel',
+const PANELS = ['namePanel','menuPanel', 'profileHubPanel', 'spHubPanel', 'shiftPanel', 'racePanel', 'survPanel', 'xmasPanel', 'settingsPanel', 'boardPanel', 'achPanel', 'careerPanel',
                 'howtoPanel', 'mpPanel', 'publicPanel', 'hostPanel', 'queuePanel', 'invitePanel', 'joinPanel', 'challengePanel', 'challengeLinkPanel', 'arenaEditorPanel'];
 const PUBLIC_GAMES_POLL_MS = 5000;
 const PUBLIC_GAMES_TICK_MS = 1000;
@@ -43,7 +43,6 @@ function renderSpShiftTally() {
   tally.setAttribute('aria-label', t('spHub.tally', counts));
 }
 function openSpHub() {
-  const resumeCard = $('#loadBtn'); if (resumeCard) resumeCard.classList.toggle('hidden', !hasSave());
   const raceButton = $('#raceBtn'); if (raceButton) raceButton.classList.toggle('hidden', netActive());
   renderSpShiftTally();
   renderChallengeButton();

@@ -372,10 +372,11 @@ const freePlay = evaluate(makeContext(), `(() => {
   elements['#runMenu'].onclick();
   const reloads = location.reloads;
   IS_ISLAND = true; ROOM_CODE = 'ISLAND'; islandMakeSeedNonce = () => 'fresh1';
+  let islandStarts = 0; startFreePlay = () => { islandStarts++; };
   showFreePlayResult('quit', 0);
   elements['#runRetry'].onclick();
   const islandReplay = store.data.spIntent;
-  return { ranked, replay, unranked, reloads, islandReplay };
+  return { ranked, replay, unranked, reloads, islandReplay, islandStarts };
 })()`);
 ok(freePlay.ranked.title === 'result.timeUp' && freePlay.ranked.titleIcon === 'timer' && freePlay.ranked.score === '$500' && !freePlay.ranked.panelHidden, 'free play time up: timer title and the cash as the big number');
 ok(freePlay.ranked.unit === 'result.freeUnitTimed|1,234|5' && freePlay.ranked.medal === 'result.rank|3' && freePlay.ranked.medalIcon === 'trophy ' && !freePlay.ranked.medalMissing, 'points and minutes under the cash, trophy badge with the local rank');
@@ -386,7 +387,7 @@ ok(JSON.stringify(freePlay.replay.intent.mutators) === '["lowGravity"]' && freeP
 ok(freePlay.unranked.title === 'result.gameOver' && freePlay.unranked.titleIcon === 'flag-checkered' && freePlay.unranked.unit === 'result.freeUnit|1,234', 'free play quit: flag title, points without minutes in open games');
 ok(freePlay.unranked.medal === 'result.unranked' && freePlay.unranked.medalMissing && freePlay.unranked.sub === 'result.noRankLine' && freePlay.unranked.rowsHidden && freePlay.unranked.mutatorsHidden, 'outside the top 10: muted badge, no neighbour rows, no mutators');
 ok(freePlay.reloads === 2, 'Menu reloads to the menu');
-ok(freePlay.replay.intent.seedNonce === undefined && freePlay.islandReplay.code === 'ISLAND' && freePlay.islandReplay.seedNonce === 'fresh1', 'Play again salts an island game with a fresh nonce and leaves other sizes unsalted');
+ok(freePlay.replay.intent.seedNonce === undefined && freePlay.islandStarts === 1, 'Play again on the island goes through the free play launcher (resume or fresh) and leaves other sizes unsalted');
 
 ok(!read('runs/run.js').includes('showRunFallbackResult') && !read('runs/run.js').includes('#gameOver'), 'the game over fallback is gone');
 
@@ -399,7 +400,7 @@ ok(/saveScore\(\)/.test(endGameBody), 'endGame still calls saveScore for free pl
 ok(endGameBody.includes('if (!netActive()) { showFreePlayResult(reason, rank); sfx.coin(); return; }') && endGameBody.indexOf('saveScore()') < endGameBody.indexOf('showFreePlayResult(') && endGameBody.indexOf('showFreePlayResult(') < endGameBody.indexOf("$('#gameOver')"), 'free play ends on the results screen, #gameOver is left to multiplayer');
 ok(ui.includes('runConfig = _spIntent.runConfig || null;') && ui.indexOf('runConfig = _spIntent.runConfig || null;') < ui.indexOf('startMatch(false);', ui.indexOf('runConfig = _spIntent.runConfig')), 'startup branch sets runConfig before startMatch(false)');
 ok(/if \(runConfig\) startRun\(\);/.test(ui), 'startMatch starts the run');
-ok(ui.includes("ps.classList.toggle('hidden', netActive() || !!runConfig)") && ui.includes("t(runConfig ? (runConfig.mode === 'race' ? 'race.quit' : 'shift.quit') : 'pause.quit')"), 'pause hides Save and relabels Quit in a run');
+ok(ui.includes("t(runConfig ? (runConfig.mode === 'race' ? 'race.quit' : 'shift.quit') : 'pause.quit')"), 'pause relabels Quit in a run');
 ok(read('core/save.js').includes('function canSave() { return started && !netActive() && !runConfig && !survivalRun; }'), 'canSave is false in a run');
 const html = read('../index.html');
 ok(html.indexOf('js/missions/job-score.js') < html.indexOf('js/runs/run.js') && html.indexOf('js/runs/run.js') < html.indexOf('js/ui/ui-hud.js'), 'index.html loads run.js after job-score.js and before ui-*.js');
