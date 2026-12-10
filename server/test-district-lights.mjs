@@ -21,6 +21,7 @@ function createNightWorld({ districtOf, lanterns = [] }) {
       return canvas;
     } },
     ctx: createRecordingContext().context, rows: STREET, districtOf, lanterns, Math, Set, Map, Int32Array, performance: { now: () => 0 },
+    registerCanvasCacheReset() {},
   };
   const world = vm.createContext(sandbox);
   vm.runInContext(`${PRELUDE}

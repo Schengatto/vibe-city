@@ -17,7 +17,7 @@ function loadChunkCache(viewWidth, viewHeight) {
     Math, Map, performance,
     T: TILE, WORLD_W: WORLD_SIDE, WORLD_H: WORLD_SIDE,
     ctx: screenContext, camX: 0, camY: 0, vw: viewWidth, vh: viewHeight,
-    document: { createElement: () => ({ width: 0, height: 0, getContext: () => ({}) }) },
+    document: { createElement: () => ({ width: 0, height: 0, getContext: () => ({}) }) }, registerCanvasCacheReset() {},
   };
   vm.createContext(sandbox);
   vm.runInContext(readSource('render/render-world.js'), sandbox);
