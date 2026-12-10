@@ -730,6 +730,13 @@ const STR = {
     'set.statsOff': 'Spenti',
     'set.statsHint': 'Conteggi di gioco anonimi, nessun dato personale.',
     'set.statsDnt': 'Spenti: il browser chiede di non essere tracciato',
+    'set.graphics': 'Grafica',
+    'set.graphicsQuality': 'Qualità',
+    'set.graphicsAuto': 'Auto',
+    'set.graphicsHigh': 'Alta',
+    'set.graphicsLow': 'Leggera',
+    'set.graphicsHint': 'Auto passa alla grafica leggera se il dispositivo fatica.',
+    'toast.graphicsLow': 'Grafica leggera attivata per un gioco più fluido. Puoi cambiarla in Impostazioni.',
     'music.toggle': 'Musica del menu: accendi o spegni',
 
     // ---- Local high scores ----
@@ -1850,6 +1857,13 @@ const STR = {
     'set.statsOff': 'Off',
     'set.statsHint': 'Anonymous play counts, no personal data.',
     'set.statsDnt': 'Off: your browser asks not to be tracked',
+    'set.graphics': 'Graphics',
+    'set.graphicsQuality': 'Quality',
+    'set.graphicsAuto': 'Auto',
+    'set.graphicsHigh': 'High',
+    'set.graphicsLow': 'Light',
+    'set.graphicsHint': 'Auto switches to light graphics when the device struggles.',
+    'toast.graphicsLow': 'Light graphics on for smoother play. You can change it in Settings.',
     'music.toggle': 'Menu music: turn on or off',
 
     'scores.score': 'Score',

@@ -32,7 +32,7 @@ function createNightWorld({ districtOf, lanterns = [] }) {
     const bldgs = [], cars = [], fires = [], rockets = [], parts = [], train = { segs: [] };
     const netActive = () => false;
     let vw = 800, vh = 600, camX = 0, camY = 0, frame = 0;
-    let matchElapsedFrames = 0, dayNightOn = true;
+    let matchElapsedFrames = 0, dayNightOn = true, graphicsLow = false;
     const TUNING = { forceNight: true };`, world);
   for (const file of LIGHT_FILES) vm.runInContext(readSource(file), world);
   return { canvases, run: code => vm.runInContext(code, world), lightmap: () => canvases[0].recording };
