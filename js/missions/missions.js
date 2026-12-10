@@ -9,7 +9,7 @@ const taxi = { phase: 'idle', fare: null, dest: null, pay: 0, timer: 0, timer0: 
 const taxiActive = () => taxi.phase !== 'idle';
 const taxiTarget = () => taxi.phase === 'pickup' ? taxi.fare : taxi.dest;
 function spawnFare() {
-  const p = randomPublicSidewalkNear(player.x, player.y, 500, 1600, jobRandom);
+  const p = randomPublicKerbsideNear(player.x, player.y, 500, 1600, jobRandom);
   if (!p) { taxi.waitCd = 60; return; }
   const f = makePed(p.x, p.y, 'fare');
   f.speed = 0; f.dir = { x: 0, y: 0 };
@@ -81,7 +81,7 @@ function spawnOrder() {
   }
   if (!shop) { pizza.waitCd = 300; return; }
   // The hungry customer waits on a pavement not too close to the shop.
-  const p = randomPublicSidewalkNear(shop.door.x, shop.door.y, 600, 1800, jobRandom);
+  const p = randomPublicKerbsideNear(shop.door.x, shop.door.y, 600, 1800, jobRandom);
   if (!p) { pizza.waitCd = 60; return; }
   const cl = makePed(p.x, p.y, 'hungry');
   cl.speed = 0; cl.dir = { x: 0, y: 0 };
@@ -143,7 +143,7 @@ const rescue = { phase: 'idle', patient: null, hosp: null, pay: 0, timer: 0, tim
 const rescueActive = () => rescue.phase !== 'idle';
 const rescueTarget = () => rescue.phase === 'pickup' ? rescue.patient : (rescue.hosp && rescue.hosp.door);
 function spawnEmergency() {
-  const p = randomPublicSidewalkNear(player.x, player.y, 600, 1800, jobRandom);
+  const p = randomPublicKerbsideNear(player.x, player.y, 600, 1800, jobRandom);
   if (!p) { rescue.waitCd = 60; return; }
   const inj = makePed(p.x, p.y, 'injured');
   inj.speed = 0; inj.dir = { x: 0, y: 0 };
@@ -211,7 +211,7 @@ function updateRescue() {
 const firejob = { phase: 'idle', site: null, pay: 0, timer: 0, timer0: 1, legDistance: 0, waitCd: 0, jobs: 0 };
 const firejobActive = () => firejob.phase !== 'idle';
 function spawnFire() {
-  const p = randomPublicSidewalkNear(player.x, player.y, 600, 1800, jobRandom);
+  const p = randomPublicKerbsideNear(player.x, player.y, 600, 1800, jobRandom);
   if (!p) { firejob.waitCd = 60; return; }
   const hp = Math.round(140 * fireHpScale(jobLevel(firejob.jobs)));
   const site = { x: p.x, y: p.y, r: 26, hp, hp0: hp, seed: jobRnd(0, TAU) };
