@@ -204,7 +204,7 @@ const streetClip = read(`(() => {
 })()`);
 ok(streetClip.lotTiles > 0 && streetClip.lotTilesPainted === 0, `the sidewalk band never paints over a villa lot (${streetClip.lotTilesPainted}/${streetClip.lotTiles} lot tiles exposed)`);
 ok(streetClip.streetTilesClipped === 0, `sidewalks and roads stay in the street layer (${streetClip.streetTilesClipped} clipped)`);
-ok(fs.readFileSync(new URL('../js/render/render-world.js', import.meta.url), 'utf8').includes('clipOutTiles(IS_ISLAND ? spCityStreetLayerClipsOut : solidTile)'), 'the street layer clips villa lots on the island only');
+ok(fs.readFileSync(new URL('../js/render/render-street-layer.js', import.meta.url), 'utf8').includes('clipOutTiles(IS_ISLAND ? spCityStreetLayerClipsOut : solidTile)'), 'the street layer clips villa lots on the island only');
 
 console.log('--- other districts');
 const othersUnthemed = read(`bldgs.filter(b => b.district !== HOTEL && b.district !== VILLA && (b.kind === HOTEL_KIND || b.kind === VILLA_KIND)).length`);

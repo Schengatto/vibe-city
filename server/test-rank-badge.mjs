@@ -149,6 +149,12 @@ ok(run(`elements.menuRankXp.textContent`) === '0 / 700' && run(`elements.menuRan
 exec('elements = {}');
 ok(run('awardXp(10).gained') === 10, 'awardXp works without the menu card in the page');
 
+console.log('4b) formatXp');
+const xpSamples = [0, 7, 999, 1000, 1234, 27600, 999999, 1000000, 123456789, -1234, '4500', Number.MAX_SAFE_INTEGER, 1234.5, 2 ** 60];
+const xpMismatch = xpSamples.find(xp => run(`formatXp(${JSON.stringify(xp)})`) !== Number(xp).toLocaleString('en-US'));
+ok(xpMismatch === undefined, 'formatXp matches toLocaleString en-US' + (xpMismatch === undefined ? '' : ': ' + xpMismatch));
+ok(/Number\.isSafeInteger\(value\)\) return value\.toLocaleString/.test(read('js/missions/career.js')), 'formatXp groups safe integers without toLocaleString, whose first call pays the ICU init');
+
 console.log('5) source guards');
 const career = read('js/missions/career.js');
 ok(!career.includes('innerHTML'), 'career.js never uses innerHTML');
