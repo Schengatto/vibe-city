@@ -817,7 +817,7 @@
     width:min(880px,100%); min-width:0; padding:24px; }
   #spPanel .setup-body, #hostPanel .setup-body, #settingsPanel .setup-body { display:grid; grid-template-columns:1fr 1fr; gap:24px 32px; }
   #spPanel .group, #hostPanel .group, #settingsPanel .group { display:grid; gap:16px; align-content:start; min-width:0; }
-  #spPanel .group:nth-child(2), #hostPanel .group:nth-child(2), #settingsPanel .group:nth-child(2) { padding-left:32px; border-left:1px solid var(--menu-line); }
+  #spPanel .group:nth-child(2), #hostPanel .group:nth-child(2), #settingsPanel .group:nth-child(even) { padding-left:32px; border-left:1px solid var(--menu-line); }
   #spPanel .group-mut { grid-column:1 / -1; padding-top:20px; border-top:1px solid var(--menu-line); }
   #spPanel .group-t, #hostPanel .group-t, #settingsPanel .group-t { font-size:13px; font-weight:400; color:var(--menu-text-3); }
   #spPanel .group-mut .group-t { display:flex; align-items:baseline; gap:10px; font-size:15px; font-weight:500; color:var(--menu-text); }
@@ -929,7 +929,7 @@
     #shiftPanel .job-go { display:none; }
     #spPanel, #hostPanel, #settingsPanel { padding:16px; }
     #spPanel .setup-body, #hostPanel .setup-body, #settingsPanel .setup-body { grid-template-columns:1fr; }
-    #spPanel .group:nth-child(2), #hostPanel .group:nth-child(2), #settingsPanel .group:nth-child(2) { padding-left:0; border-left:0; padding-top:16px; border-top:1px solid var(--menu-line); }
+    #spPanel .group:nth-child(2), #hostPanel .group:nth-child(2), #settingsPanel .group:nth-child(n+2) { padding-left:0; border-left:0; padding-top:16px; border-top:1px solid var(--menu-line); }
     #spPanel .seg, #hostPanel .seg, #settingsPanel .seg { align-self:stretch; }
     #spPanel .seg button, #hostPanel .seg button, #settingsPanel .seg button { min-width:0; padding:0 6px; }
     #spPanel .mut-grid { grid-template-columns:1fr; }
