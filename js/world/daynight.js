@@ -45,6 +45,7 @@ const NIGHT_BLAST_COLORS = new Set(['#ffe14a', '#ff5a2a']);
 
 const nightLightMap = { canvas: null, context: null };
 const nightLightSprites = { lamps: null, lantern: null, window: null, fire: null, blast: null, rocket: null, headlight: null, headlamp: null };
+registerCanvasCacheReset(() => { for (const spriteName in nightLightSprites) nightLightSprites[spriteName] = null; });
 
 function nightLightCreateCanvas(width, height) {
   const canvas = document.createElement('canvas');

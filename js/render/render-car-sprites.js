@@ -3,6 +3,7 @@ const CAR_SPRITE_ANGLE_STEP = Math.PI * 2 / CAR_SPRITE_ANGLE_STEPS;
 const CAR_SPRITE_MARGIN = 8;
 const CAR_SPRITE_CACHE_LIMIT = 256;
 const carSprites = new Map();
+registerCanvasCacheReset(() => carSprites.clear());
 
 function carSpriteAngleIndex(angle) {
   const index = Math.round(angle / CAR_SPRITE_ANGLE_STEP) % CAR_SPRITE_ANGLE_STEPS;

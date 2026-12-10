@@ -1,8 +1,5 @@
 function recoverCachedCanvases() {
-  worldChunks.clear();
-  materialPatterns.clear();
-  carSprites.clear();
-  bakeCityMinimap();
+  canvasCacheResets.forEach(reset => reset());
 }
 canvas.addEventListener('contextrestored', recoverCachedCanvases);
 cityMini.addEventListener('contextrestored', recoverCachedCanvases);

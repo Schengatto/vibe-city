@@ -8,7 +8,7 @@ const ok = (cond, msg) => { if (cond) { pass++; console.log('  OK ', msg); } els
 const same = (actual, expected) => { try { assert.deepStrictEqual(actual, expected); return true; } catch { return false; } };
 
 const daynight = vm.runInNewContext(`${readSource('world/daynight.js')}
-({ DAY_CYCLE_FRAMES, dayCycleFrame, dayNightAmbient })`);
+({ DAY_CYCLE_FRAMES, dayCycleFrame, dayNightAmbient })`, { registerCanvasCacheReset() {} });
 const { DAY_CYCLE_FRAMES, dayCycleFrame, dayNightAmbient } = daynight;
 
 const FRAMES_PER_MINUTE = 3600;
@@ -82,6 +82,7 @@ function createNightWorld(rows, buildingList = []) {
     Set,
     Int32Array,
     performance: { now: () => 0 },
+    registerCanvasCacheReset() {},
   };
   const world = vm.createContext(sandbox);
   vm.runInContext(`

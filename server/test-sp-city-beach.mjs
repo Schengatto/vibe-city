@@ -12,7 +12,7 @@ const ok = (cond, msg) => { if (cond) { pass++; console.log('  OK ', msg); } els
 const island = stubs.makeSimStubs('ISLAND', 900, { setTimeout, clearTimeout, setInterval, clearInterval });
 vm.createContext(island);
 vm.runInContext(BUNDLE, island, { timeout: 30000 });
-vm.runInContext('globalThis.smoothNoise = () => 0.5;', island);
+vm.runInContext('globalThis.smoothNoise = () => 0.5; globalThis.registerCanvasCacheReset = () => {};', island);
 vm.runInContext(`globalThis.Image = class { };
   const seaContext = { createImageData: (width, height) => ({ data: new Uint8ClampedArray(width * height * 4) }), putImageData: image => { globalThis.preparedSeaImage = image; } };
   document.createElement = () => ({ getContext: () => seaContext });`, island);
