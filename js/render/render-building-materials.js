@@ -20,6 +20,7 @@ function rectsOverlap(a, b) {
 }
 const MATERIAL_TILE = 64;
 const materialPatterns = new Map();
+registerCanvasCacheReset(() => materialPatterns.clear());
 function transposedPainter(name) {
   return (tile, random) => {
     tile.setTransform(0, 1, 1, 0, 0, 0);
