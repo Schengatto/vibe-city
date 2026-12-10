@@ -57,6 +57,7 @@ function bakeTimeBudget(budgetMs) {
 }
 function prefetchWorldChunks(cx0, cy0, cx1, cy1) {
   const hasTime = bakeTimeBudget(WORLD_PREFETCH_BUDGET_MS);
+  if (IS_ISLAND) return prefetchWorldChunksAhead(cx0, cy0, cx1, cy1, hasTime);
   for (let cy = Math.max(0, cy0 - 1); cy <= Math.min(WORLD_CHUNKS_Y - 1, cy1 + 1); cy++)
     for (let cx = Math.max(0, cx0 - 1); cx <= Math.min(WORLD_CHUNKS_X - 1, cx1 + 1); cx++) {
       const chunk = worldChunkEntry(cx, cy);
@@ -70,6 +71,7 @@ function drawWorld() {
   const cy0 = Math.max(0, Math.floor(camY / WORLD_CHUNK));
   const cx1 = Math.min(WORLD_CHUNKS_X - 1, Math.floor((camX + vw) / WORLD_CHUNK));
   const cy1 = Math.min(WORLD_CHUNKS_Y - 1, Math.floor((camY + vh) / WORLD_CHUNK));
+  trackWorldTravel(camX, camY);
   for (let cy = cy0; cy <= cy1; cy++) for (let cx = cx0; cx <= cx1; cx++)
     ctx.drawImage(worldChunkAt(cx, cy), Math.floor(cx * WORLD_CHUNK - camX), Math.floor(cy * WORLD_CHUNK - camY));
   prefetchWorldChunks(cx0, cy0, cx1, cy1);

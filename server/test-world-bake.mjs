@@ -42,7 +42,7 @@ function loadBakeWorld(viewWidth = 393, viewHeight = 851) {
     document: { createElement: () => ({ getContext: () => ({}) }) },
   };
   vm.createContext(sandbox);
-  vm.runInContext(readSource('render/render-world.js') + '\n' + BUCKETS_SOURCE + '\n' + BUILDINGS_SOURCE + '\n' + LANDMARKS_SOURCE, sandbox);
+  vm.runInContext(readSource('render/render-world.js') + '\n' + readSource('render/render-world-lookahead.js') + '\n' + BUCKETS_SOURCE + '\n' + BUILDINGS_SOURCE + '\n' + LANDMARKS_SOURCE, sandbox);
   const drawUnit = (kind, detail = []) => {
     bakeLog.push([kind, sandbox.camX, sandbox.camY, ...detail]);
     clock.now += UNIT_COST_MS[kind];
