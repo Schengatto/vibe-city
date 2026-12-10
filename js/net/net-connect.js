@@ -119,6 +119,7 @@ function netDial(done) {
       if (!settled) {
         if (m.t === 'ok' && arenaRoomMismatch(m)) { settled = true; clearTimeout(timer); netQueueEnd(); arenaRoomRedirect(m); return; }
         if (m.t === 'ok') { settled = true; clearTimeout(timer); netQueueEnd(); netOnJoined(m); netWakeLock(); done(null); return; }
+        if (m.t === 'no' && m.r === 'reload' && netCityGenReloadAllowed(m.gen)) { settled = true; clearTimeout(timer); netQueueEnd(); netReloadForCityGen(m.gen); return; }
         if (m.t === 'no') { settled = true; clearTimeout(timer); netQueueEnd(); netShutdown(); done(m.r); return; }
         if (m.t === 'queued') { clearTimeout(timer); netOnQueued(m); return; }
         return;
@@ -139,7 +140,19 @@ function netDial(done) {
   open();
 }
 function netClientInfo() {
-  const info = { dev: usingTouch ? 'touch' : 'desktop', build: window.LC_BUILD || null, rank: currentRankLevel() };
+  const info = { dev: usingTouch ? 'touch' : 'desktop', build: window.LC_BUILD || null, gen: CITY_GEN_VERSION, rank: currentRankLevel() };
   if (typeof currentLook === 'function') info.look = currentLook();
   return info;
+}
+
+const CITY_GEN_RELOAD_KEY = 'cityGenReload';
+function netCityGenReloadAllowed(serverGen) {
+  return store.get(CITY_GEN_RELOAD_KEY, null) !== serverGen;
+}
+function netReloadForCityGen(serverGen) {
+  const code = net.hello.code, pass = net.pass, joining = net.mode === 'client';
+  netShutdown();
+  store.set(CITY_GEN_RELOAD_KEY, serverGen);
+  if (joining) arenaRoomRejoin(code, pass, ACTIVE_ARENA_ID);
+  else location.reload();
 }
