@@ -95,7 +95,7 @@ function createNightWorld(rows, buildingList = []) {
     let netIsActive = false;
     const netActive = () => netIsActive;
     let vw = 800, vh = 600, camX = 0, camY = 0, frame = 0;
-    let matchElapsedFrames = 0, dayNightOn = true;
+    let matchElapsedFrames = 0, dayNightOn = true, graphicsLow = false;
     const TUNING = { forceNight: false };
     const CHINATOWN = 3, DISTRICT_PALETTE = { 0: { lamp: '#ffbe6e' }, 3: { lamp: '#ff6a3a' } }, districtOfTile = () => 0, chinaLanternPoints = () => [];
   `, world);

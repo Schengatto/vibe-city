@@ -2410,6 +2410,19 @@
             <p id="setStatsHint" class="hint" data-i18n="set.statsHint">Conteggi di gioco anonimi, nessun dato personale.</p>
           </div>
         </div>
+        <div class="group">
+          <h3 class="group-t" data-i18n="set.graphics">Grafica</h3>
+          <div class="field">
+            <span class="lbl" data-i18n="set.graphicsQuality">Qualità</span>
+            <div class="seg" data-input="setGraphics">
+              <button type="button" data-value="auto" aria-pressed="true" data-i18n="set.graphicsAuto">Auto</button>
+              <button type="button" data-value="high" aria-pressed="false" data-i18n="set.graphicsHigh">Alta</button>
+              <button type="button" data-value="low" aria-pressed="false" data-i18n="set.graphicsLow">Leggera</button>
+            </div>
+            <input type="hidden" id="setGraphics" value="auto">
+            <p class="hint" data-i18n="set.graphicsHint">Auto passa alla grafica leggera se il dispositivo fatica.</p>
+          </div>
+        </div>
       </div>
       <div class="set-links">
         <button id="howtoBtn" type="button" class="btn-quiet"><svg class="ico" aria-hidden="true"><use href="#ph-question"></use></svg><span data-i18n="menu.howto">Come si gioca</span></button>
@@ -2660,6 +2673,7 @@
   <script src="js/render/minimap-pixels.js"></script>
   <script src="js/render/render-minimap.js"></script>
   <script src="js/render/render-canvas-recovery.js"></script>
+  <script src="js/render/graphics-quality.js"></script>
   <script src="js/world/daynight.js"></script>
   <script src="js/world/daynight-sources.js"></script>
   <script src="js/world/daynight-headlights.js"></script>

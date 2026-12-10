@@ -49,7 +49,7 @@ function paintMinimap(el, g) {
   g.strokeRect(ox + camX / T * sc, oy + camY / T * sc, vw / T * sc, vh / T * sc);
 }
 function drawMinimap() {
-  if (frame % 3 !== 0) return;
+  if (frame % (graphicsLow ? 6 : 3) !== 0) return;
   if (mctx) paintMinimap(miniEl, mctx);
   if (mapFullOpen && mfctx) paintMinimap(miniFull, mfctx);
 }
