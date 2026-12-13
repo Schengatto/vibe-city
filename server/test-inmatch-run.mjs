@@ -92,6 +92,21 @@ ok(started.started === true && started.eventsOn === true, 'free play keeps runni
 const patrolOnFoot = run(`(() => { beginCall('patrol'); const state = { onFoot: isOnFootTimedRun(), pistol: calls.includes('pistol') }; abortInMatchRun(); return state; })()`);
 ok(patrolOnFoot.onFoot === false && patrolOnFoot.pistol === true, 'a patrol call is not on-foot timed and grants the pistol');
 
+const countdown = run(`(() => {
+  beginCall('taxi');
+  const atStart = { text: $('#timer').textContent, hidden: $('#timer').classes.has('hidden') };
+  matchElapsedFrames += 60 * 60; tickInMatchRun();
+  const afterOneMinute = { text: $('#timer').textContent, low: $('#timer').classes.has('low') };
+  matchElapsedFrames = inMatchDeadlineFrame - 30 * 60; tickInMatchRun();
+  const lastHalfMinute = { text: $('#timer').textContent, low: $('#timer').classes.has('low') };
+  abortInMatchRun();
+  return { atStart, afterOneMinute, lastHalfMinute, hiddenAfter: $('#timer').classes.has('hidden') };
+})()`);
+ok(countdown.atStart.text === '⏱ 5:00' && countdown.atStart.hidden === false, 'the call shows the five minute countdown in the timer');
+ok(countdown.afterOneMinute.text === '⏱ 4:00' && countdown.afterOneMinute.low === false, 'sixty seconds in, the countdown shows 4:00');
+ok(countdown.lastHalfMinute.text === '⏱ 0:30' && countdown.lastHalfMinute.low === true, 'the last minute is flagged low');
+ok(countdown.hiddenAfter === true, 'the timer is hidden again when the call ends');
+
 console.log('2) the vehicle lost mid-call ends only the call');
 const wrecked = run(`(() => {
   beginCall('taxi');

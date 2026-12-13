@@ -5,6 +5,9 @@ let inMatchDeadlineFrame = 0;
 let inMatchCar = null;
 let inMatchSavedMissionsOn = true;
 
+const PHONE_TIMER_REFRESH_FRAMES = 20;
+const PHONE_TIMER_LOW_SECONDS = 60;
+
 const isInMatchRun = () => !!runConfig && runConfig.inMatch === true;
 
 const readPhoneProgress = day => phoneProgressForDay(store.get(PHONE_PROGRESS_KEY, null), day);
@@ -12,6 +15,14 @@ const readPhoneProgress = day => phoneProgressForDay(store.get(PHONE_PROGRESS_KE
 function recordPhoneOutcome(state, outcome) {
   if (outcome !== 'time') return { progress: null, bestBefore: null, newBest: false };
   return markPhoneDone(readPhoneProgress(runConfig.day), runConfig.missionIndex, state.score);
+}
+
+function updateInMatchTimer() {
+  const el = $('#timer'); if (!el) return;
+  const seconds = Math.max(0, Math.ceil((inMatchDeadlineFrame - matchElapsedFrames) / 60));
+  el.classList.remove('hidden');
+  el.textContent = `⏱ ${Math.floor(seconds / 60)}:${String(seconds % 60).padStart(2, '0')}`;
+  el.classList.toggle('low', seconds <= PHONE_TIMER_LOW_SECONDS);
 }
 
 function cancelFreePlayJobs() {
@@ -42,6 +53,7 @@ function startInMatchRunMode(config) {
   inMatchDeadlineFrame = matchElapsedFrames + config.minutes * PHONE_FRAMES_PER_MINUTE;
   if (config.job === 'patrol') grantPistol();
   updateShiftHud();
+  updateInMatchTimer();
 }
 
 runModes.call = {
@@ -74,6 +86,7 @@ function resetInMatchRun() {
   shiftWreckFrames = 0;
   shiftOnFootFrames = 0;
   const hud = $('#shiftHud'); if (hud) hud.classList.add('hidden');
+  const timer = $('#timer'); if (timer) timer.classList.add('hidden');
 }
 
 function finishInMatchRun(reason) {
@@ -98,5 +111,7 @@ function abortInMatchRun() {
 }
 
 function tickInMatchRun() {
-  if (isInMatchRun() && matchElapsedFrames >= inMatchDeadlineFrame) finishInMatchRun('time');
+  if (!isInMatchRun()) return;
+  if (matchElapsedFrames >= inMatchDeadlineFrame) { finishInMatchRun('time'); return; }
+  if ((inMatchDeadlineFrame - matchElapsedFrames) % PHONE_TIMER_REFRESH_FRAMES === 0) updateInMatchTimer();
 }
