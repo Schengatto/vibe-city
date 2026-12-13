@@ -54,6 +54,10 @@ function togglePause() {
 }
 
 function endGame(reason) {
+  if (isInMatchRun()) {
+    if (reason === 'quit') abortInMatchRun();
+    else { finishInMatchRun(reason); return; }
+  }
   if (!started) return;
   statsTrack('run_end');
   if (reason === 'quit') autosaveFreePlay();

@@ -78,6 +78,13 @@
   body.touch #shiftHud { font-size:11px; padding:2px 8px; white-space:normal; text-align:center;
     display:-webkit-box; -webkit-box-orient:vertical; -webkit-line-clamp:2; }
   #hudCentre:has(#shiftHud:not(.hidden)) #missionLine { display:block; white-space:nowrap; }
+  #phoneResult { position:fixed; top:72px; left:50%; transform:translateX(-50%); z-index:35; min-width:200px; max-width:90vw;
+    padding:10px 16px; border-radius:10px; background:rgba(0,0,0,.7); color:#fff; text-align:center; cursor:pointer;
+    text-shadow:0 2px 3px #000; }
+  #phoneResult.hidden { display:none; }
+  #phoneResultTitle { font-size:13px; opacity:.85; }
+  #phoneResultScore { font-size:22px; font-weight:bold; color:#ffd23a; }
+  #phoneResultJobs, #phoneResultBest { font-size:13px; }
   #comboMeter { max-width:100%; display:flex; align-items:baseline; gap:8px; overflow:hidden; white-space:nowrap;
     font-size:15px; font-weight:bold; color:#fff; background:rgba(0,0,0,.45); padding:3px 12px;
     border-radius:8px; text-shadow:0 1px 2px #000; }
@@ -1484,6 +1491,12 @@
     <div class="ach-toast-desc"></div>
   </div>
   <div id="careerToast" role="status" aria-live="polite"></div>
+  <div id="phoneResult" class="hidden" role="status" aria-live="polite">
+    <div id="phoneResultTitle"></div>
+    <div id="phoneResultScore"></div>
+    <div id="phoneResultJobs"></div>
+    <div id="phoneResultBest"></div>
+  </div>
   <div id="emoteHint"></div><div id="emoteBar"></div>
 
   <div id="bigMsg" class="hidden">
@@ -2669,6 +2682,8 @@
   <script src="js/race/race-link.js"></script>
   <script src="js/challenges/challenge-share.js"></script>
   <script src="js/challenges/challenge-run.js"></script>
+  <script src="js/runs/inmatch-run.js"></script>
+  <script src="js/ui/phone-result-card.js"></script>
   <script src="js/ui/boards-ui.js"></script>
   <script src="js/ui/public-board.js"></script>
   <script src="js/runs/survival-board.js"></script>

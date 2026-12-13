@@ -1,10 +1,11 @@
 let runConfig = null;
 let runState = null;
 const runModes = {};
-const SHIFT_SCORED_MODES = ['shift', 'daily', 'weekly'];
+const SHIFT_SCORED_MODES = ['shift', 'daily', 'weekly', 'call'];
+const ON_FOOT_TIMED_MODES = ['daily', 'call'];
 const VEHICLE_LOCKED_MODES = [...SHIFT_SCORED_MODES, 'race', 'xmas'];
 const isPatrolShiftRun = () => !!runConfig && SHIFT_SCORED_MODES.includes(runConfig.mode) && runConfig.job === 'patrol';
-const isOnFootTimedRun = () => !!runConfig && runConfig.mode === 'daily' && !isPatrolShiftRun();
+const isOnFootTimedRun = () => !!runConfig && ON_FOOT_TIMED_MODES.includes(runConfig.mode) && !isPatrolShiftRun();
 const isVehicleLockedRun = () => !!runConfig && VEHICLE_LOCKED_MODES.includes(runConfig.mode) && !isPatrolShiftRun() && !isOnFootTimedRun();
 const isXmasRun = () => !!runConfig && runConfig.mode === 'xmas';
 const POLICE_UNIFORM = { shirt: '#20407a', hair: '#1a1a2a', cop: true };

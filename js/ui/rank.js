@@ -1,7 +1,7 @@
 const RANK_TIERS = ['rookie', 'runner', 'driver', 'pro', 'veteran', 'ace', 'elite', 'legend'];
 const RANK_LEVEL_MAX = 23;
 const ROMAN = ['I', 'II', 'III'];
-const RUN_XP_BASE = { shift: 25, daily: 50, weekly: 100, survival: 25, race: 25 };
+const RUN_XP_BASE = { shift: 25, daily: 50, weekly: 100, survival: 25, race: 25, call: 50 };
 const MEDAL_XP = { gold: 60, silver: 35, bronze: 15 };
 const NEW_BEST_XP = 20;
 const ACHIEVEMENT_XP = 40;

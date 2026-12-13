@@ -1,0 +1,102 @@
+const PHONE_PROGRESS_KEY = 'phoneMissions';
+const PHONE_FRAMES_PER_MINUTE = 3600;
+
+let inMatchDeadlineFrame = 0;
+let inMatchCar = null;
+let inMatchSavedMissionsOn = true;
+
+const isInMatchRun = () => !!runConfig && runConfig.inMatch === true;
+
+const readPhoneProgress = day => phoneProgressForDay(store.get(PHONE_PROGRESS_KEY, null), day);
+
+function recordPhoneOutcome(state, outcome) {
+  if (outcome !== 'time') return { progress: null, bestBefore: null, newBest: false };
+  return markPhoneDone(readPhoneProgress(runConfig.day), runConfig.missionIndex, state.score);
+}
+
+function cancelFreePlayJobs() {
+  cancelTaxi(null, 'toggle'); cancelPizza(null, 'toggle'); cancelRescue(null, 'toggle');
+  cancelPatrol(null, 'toggle'); cancelFirejob(null, 'toggle');
+  taxi.waitCd = pizza.waitCd = rescue.waitCd = patrol.waitCd = firejob.waitCd = 0;
+}
+
+function inMatchRunResult(state, outcome) {
+  const complete = outcome === 'time';
+  const recorded = recordPhoneOutcome(state, outcome);
+  return {
+    mode: 'call', job: state.job, titleKey: complete ? 'phone.result.done' : shiftEndTitleKey(outcome), score: state.score,
+    medal: complete ? challengeMedal(state.job, state.score, runConfig.minutes) : null,
+    bestBefore: recorded.bestBefore, newBest: recorded.newBest, complete,
+    stats: [{ key: 'shift.jobsDone', value: state.jobsDone }, { key: 'shift.jobsFailed', value: state.jobsFailed }],
+  };
+}
+
+function startInMatchRunMode(config) {
+  const car = inMatchCar;
+  inMatchCar = null;
+  resetShiftVehicle(car);
+  missionsOn = true;
+  armMissionForCar();
+  applyMutators(config.mutators);
+  updateMutatorBadges();
+  inMatchDeadlineFrame = matchElapsedFrames + config.minutes * PHONE_FRAMES_PER_MINUTE;
+  if (config.job === 'patrol') grantPistol();
+  updateShiftHud();
+}
+
+runModes.call = {
+  start: startInMatchRunMode,
+  result: inMatchRunResult,
+  resultIcon: result => SHIFT_JOB_ICONS[result.job],
+  hud: state => runModes.shift.hud(state),
+};
+
+function startInMatchRun(mission, car) {
+  inMatchSavedMissionsOn = missionsOn;
+  inMatchCar = car;
+  runConfig = {
+    mode: 'call', inMatch: true, missionId: mission.id, missionIndex: mission.index, day: mission.day,
+    job: mission.job, minutes: mission.minutes, mutators: mission.mutators.slice(),
+  };
+  wanted = 0; wantedHeat = 0; updateStars();
+  cancelFreePlayJobs();
+  startRun();
+}
+
+function resetInMatchRun() {
+  runState = null;
+  runConfig = null;
+  resetMutators();
+  updateMutatorBadges();
+  missionsOn = inMatchSavedMissionsOn;
+  if (shiftJobVehicle) shiftJobVehicle.runVehicle = false;
+  shiftJobVehicle = null;
+  shiftWreckFrames = 0;
+  shiftOnFootFrames = 0;
+  const hud = $('#shiftHud'); if (hud) hud.classList.add('hidden');
+}
+
+function finishInMatchRun(reason) {
+  if (!isInMatchRun() || !runState || runState.ended) return null;
+  const result = runModes.call.result(runState, reason);
+  if (result.complete) store.set(PHONE_PROGRESS_KEY, recordPhoneOutcome(runState, reason).progress);
+  gameEvents.emit('run:end', {
+    mode: result.mode, job: result.job, score: result.score, medal: result.medal, complete: result.complete,
+    newBest: result.newBest, bestBefore: result.bestBefore, jobsDone: runState.jobsDone, jobsFailed: runState.jobsFailed,
+  });
+  runState.ended = true;
+  showPhoneResult(result);
+  resetInMatchRun();
+  gameEvents.emit('phone:missionEnd', { reason });
+  return result;
+}
+
+function abortInMatchRun() {
+  if (!isInMatchRun()) return;
+  resetInMatchRun();
+  gameEvents.emit('phone:missionEnd', { reason: 'cancel' });
+}
+
+function tickInMatchRun() {
+  if (isInMatchRun() && matchElapsedFrames >= inMatchDeadlineFrame) finishInMatchRun('time');
+}

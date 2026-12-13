@@ -17,6 +17,7 @@ const SERVER_END_GRACE_FRAMES = 5 * 60;
 function update() {
   if (!netActive()) captureSimInput();
   matchElapsedFrames++;
+  if (typeof tickInMatchRun === 'function') tickInMatchRun();
   if (gameMinutes > 0) {
     timeLeft--;
     if (timeLeft % 20 === 0) updateTimer();
