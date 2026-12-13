@@ -54,6 +54,7 @@ function togglePause() {
 }
 
 function endGame(reason) {
+  if (reason === 'quit' && typeof phoneFetch !== 'undefined' && phoneFetch) cancelPhoneFetch('quit');
   if (isInMatchRun()) {
     if (reason === 'quit') abortInMatchRun();
     else { finishInMatchRun(reason); return; }
