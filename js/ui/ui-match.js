@@ -63,6 +63,7 @@ function endGame(reason) {
   statsTrack('run_end');
   if (reason === 'quit') autosaveFreePlay();
   started = false; paused = false;
+  if (typeof resetPhoneCall === 'function') resetPhoneCall();
   careerPlayFlush();
   resetActionDock();
   firstHintsHide();

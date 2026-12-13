@@ -26,7 +26,7 @@ function markPhoneDeclined(progress, index) {
 
 function markPhoneDone(progress, index, score) {
   const bestBefore = progress.bests[index] ?? null;
-  const newBest = bestBefore === null || score > bestBefore;
+  const newBest = score > 0 && (bestBefore === null || score > bestBefore);
   const done = progress.done.includes(index) ? progress.done : [...progress.done, index];
   const bests = newBest ? { ...progress.bests, [index]: score } : progress.bests;
   return { progress: { ...progress, done, bests }, bestBefore, newBest };

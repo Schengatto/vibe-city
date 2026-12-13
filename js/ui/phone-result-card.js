@@ -10,6 +10,7 @@ function hidePhoneResult() {
 function phoneResultBestLine(result) {
   if (!result.complete) return '';
   if (result.newBest) return t('phone.result.newBest');
+  if (result.bestBefore === null) return '';
   return t('phone.result.best', { score: formatRunScore(result.bestBefore) });
 }
 

@@ -19,7 +19,7 @@ function phoneVoiceSyllableCount(text) {
 }
 
 function phoneRingBurst() {
-  if (!AC || paused) return;
+  if (!AC || paused || !started) return;
   for (const beep of PHONE_RING_BEEPS) tone(beep.freq, 0.12, 'square', 0.07, 0, beep.when);
 }
 

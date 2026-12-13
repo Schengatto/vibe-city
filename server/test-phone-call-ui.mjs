@@ -6,13 +6,14 @@ import { fileURLToPath } from 'node:url';
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const read = file => fs.readFileSync(path.join(root, file), 'utf8');
 
+const sleep = ms => new Promise(resolve => setTimeout(resolve, ms));
 let pass = 0, fail = 0;
 const ok = (cond, msg) => { if (cond) { pass++; console.log('  OK ', msg); } else { fail++; console.log('  XX FAIL:', msg); } };
 
 console.log('1) wiring');
 const html = read('index.html');
 const tags = [...html.matchAll(/<script src="([^"]+)"/g)].map(match => match[1]);
-const order = ['js/runs/inmatch-run.js', 'js/missions/phone-fetch.js', 'js/ui/phone-ring-schedule.js', 'js/audio/phone-voice.js', 'js/ui/phone-call.js'];
+const order = ['js/runs/inmatch-run.js', 'js/missions/phone-fetch.js', 'js/ui/phone-ring-schedule.js', 'js/audio/phone-voice.js', 'js/ui/phone-typewriter.js', 'js/ui/phone-call.js'];
 ok(order.every(file => tags.includes(file)), 'every phone script has a tag');
 ok(order.every((file, i) => i === 0 || tags.indexOf(file) > tags.indexOf(order[i - 1])), 'scripts load in dependency order');
 ok(tags.indexOf('js/audio/phone-voice.js') > tags.indexOf('js/audio/audio.js'), 'phone-voice.js loads after audio.js');
@@ -26,7 +27,7 @@ ok(/e\.code === 'KeyP'[^\n]*togglePhoneCall\(\)/.test(read('js/ui/input.js')), '
 ok(/tickPhoneCall\(\)/.test(read('js/gameplay/gameplay-loop.js')), 'the gameplay loop ticks the phone');
 ok(!/'KeyP'/.test(read('js/sim/sim-input.js')), 'KeyP is free of sim input bindings');
 
-const voiceContext = vm.createContext({ paused: false, setInterval, clearInterval });
+const voiceContext = vm.createContext({ started: true, paused: false, setInterval, clearInterval });
 const nodes = [];
 const makeParam = () => ({ value: 0, setValueAtTime() {}, exponentialRampToValueAtTime() {} });
 const makeNode = kind => {
@@ -86,9 +87,9 @@ const makeElement = () => {
     contains: name => classes.has(name), toggle: (name, force) => (force ? classes.add(name) : classes.delete(name)),
   } };
 };
-const elements = Object.fromEntries(['phoneCall', 'phoneCallText', 'phoneCallPrimary', 'phoneCallSecondary', 'btnPhone'].map(id => [id, makeElement()]));
+const elements = Object.fromEntries(['phoneCall', 'phoneCallText', 'phoneCallPrimary', 'phoneCallSecondary', 'btnPhone', 'btnPhoneBadge'].map(id => [id, makeElement()]));
 const ui = vm.createContext({
-  started: true, paused: false, wanted: 0, matchElapsedFrames: 0, IS_ISLAND: true, ACTIVE_ARENA_ID: null,
+  setInterval, clearInterval, started: true, paused: false, wanted: 0, matchElapsedFrames: 0, IS_ISLAND: true, ACTIVE_ARENA_ID: null,
   survivalRun: null, runConfig: null, phoneFetch: null, netActive: () => false, isInMatchRun: () => false,
   t: (key, params) => key + (params ? JSON.stringify(params) : ''),
   toast: message => calls.toasts.push(message),
@@ -105,7 +106,7 @@ const ui = vm.createContext({
 });
 ui.fetchResult = true;
 const run = code => vm.runInContext(code, ui);
-for (const file of ['js/challenges/challenge-def.js', 'js/challenges/phone-missions-def.js', 'js/challenges/phone-progress.js', 'js/ui/phone-ring-schedule.js'])
+for (const file of ['js/challenges/challenge-def.js', 'js/challenges/phone-missions-def.js', 'js/challenges/phone-progress.js', 'js/ui/phone-ring-schedule.js', 'js/ui/phone-typewriter.js'])
   vm.runInContext(read(file), ui, { filename: file });
 vm.runInContext("const PHONE_PROGRESS_KEY = 'phoneMissions'; const readPhoneProgress = day => phoneProgressForDay(store.get(PHONE_PROGRESS_KEY, null), day);", ui);
 vm.runInContext(read('js/ui/phone-call.js'), ui, { filename: 'phone-call.js' });
@@ -117,6 +118,7 @@ ok(typeof calls.handlers.btnPhone === 'function' && typeof calls.events['phone:m
 advanceTo(1);
 ok(phase() === 'waiting', 'the first tick in solo free play arms the schedule');
 ok(!elements.btnPhone.classList.contains('hidden'), 'the phone button is visible in free play');
+ok(elements.btnPhoneBadge.textContent === '3' && !elements.btnPhoneBadge.classList.contains('hidden'), 'the badge shows the missions left today');
 ui.wanted = 2;
 advanceTo(600);
 ok(phase() === 'waiting' && calls.rings === 0, 'the phone stays quiet while wanted');
@@ -128,7 +130,11 @@ ok(elements.btnPhone.classList.contains('ringing'), 'the button shows the ringin
 calls.handlers.btnPhone();
 ok(phase() === 'call' && isOpen() && calls.ringStops === 1, 'answering opens the offer and stops the ring');
 ok(calls.voices.length === 1 && /phone\.offer/.test(calls.voices[0]), 'the voice speaks the offer text');
-ok(/shift\.job\./.test(elements.phoneCallText.textContent) && /mut\./.test(elements.phoneCallText.textContent), 'the offer names the job and the mutator');
+const offerText = calls.voices[0];
+ok(elements.phoneCallText.textContent.length < offerText.length, 'the offer text starts untyped');
+await sleep(300);
+ok(elements.phoneCallText.textContent === offerText, 'the offer text is fully typed once the voice duration has passed');
+ok(/shift\.job\./.test(offerText) && /mut\./.test(offerText), 'the offer names the job and the mutator');
 
 ui.fetchResult = false;
 elements.phoneCallPrimary.onclick();
@@ -175,6 +181,60 @@ ui.matchElapsedFrames = 5;
 run("phoneRing = { phase: 'waiting', dueAt: 999999, ringEndsAt: 0 }");
 run('tickPhoneCall()');
 ok(phase() === 'idle' || run('phoneRing.dueAt') < 999999, 'a rewound frame counter resets the schedule');
+
+console.log('5) badge and quit through endGame');
+run("store.set(PHONE_PROGRESS_KEY, { day: phoneDayId(Date.now()), done: [0, 1, 2], declined: [], bests: {} }); syncPhoneBadge();");
+ok(elements.btnPhoneBadge.classList.contains('hidden'), 'the badge hides when every mission is done');
+
+const quitElements = Object.fromEntries(['phoneCall', 'phoneCallText', 'phoneCallPrimary', 'phoneCallSecondary', 'btnPhone', 'btnPhoneBadge'].map(id => [id, makeElement()]));
+const activeIntervals = new Set();
+const noop = () => {};
+let quitTones = 0;
+const quitUi = vm.createContext({
+  setInterval: (fn, ms) => { const id = setInterval(fn, ms); activeIntervals.add(id); return id; },
+  clearInterval: id => { activeIntervals.delete(id); clearInterval(id); },
+  AC: voiceContext.AC, dest: voiceContext.dest, tone: () => { quitTones++; },
+  started: true, paused: false, wanted: 0, matchElapsedFrames: 0, IS_ISLAND: true, ACTIVE_ARENA_ID: null,
+  survivalRun: null, runConfig: null, phoneFetch: null, netActive: () => false, isInMatchRun: () => false,
+  t: key => key, toast: noop, $: selector => quitElements[selector.slice(1)], document: { getElementById: id => quitElements[id] },
+  store: { get: (key, fallback) => fallback, set: noop }, bindBtn: noop, gameEvents: { on: noop },
+  startPhoneFetch: () => true, cancelPhoneFetch: noop, abortInMatchRun: noop,
+  statsTrack: noop, autosaveFreePlay: noop, careerPlayFlush: noop, resetActionDock: noop, firstHintsHide: noop,
+  engineGain: noop, saveScore: () => 1, showFreePlayResult: noop, sfx: { coin: noop },
+});
+for (const file of ['js/challenges/challenge-def.js', 'js/challenges/phone-missions-def.js', 'js/challenges/phone-progress.js',
+  'js/ui/phone-ring-schedule.js', 'js/audio/phone-voice.js', 'js/ui/phone-typewriter.js'])
+  vm.runInContext(read(file), quitUi, { filename: file });
+vm.runInContext("const PHONE_PROGRESS_KEY = 'phoneMissions'; const readPhoneProgress = day => phoneProgressForDay(store.get(PHONE_PROGRESS_KEY, null), day);", quitUi);
+vm.runInContext(read('js/ui/phone-call.js'), quitUi, { filename: 'phone-call.js' });
+const matchSource = read('js/ui/ui-match.js').replace(/\r\n/g, '\n');
+const endGameStart = matchSource.indexOf('function endGame(reason) {');
+vm.runInContext(matchSource.slice(endGameStart, matchSource.indexOf('\n}\n', endGameStart) + 2), quitUi, { filename: 'ui-match.js' });
+const quitRun = code => vm.runInContext(code, quitUi);
+const ringUntil = frameLimit => {
+  quitUi.matchElapsedFrames = 0;
+  quitRun('phoneLastFrame = 0');
+  for (let frame = 1; frame <= frameLimit && quitRun('phoneRing.phase') !== 'ringing'; frame++) { quitUi.matchElapsedFrames = frame; quitRun('tickPhoneCall()'); }
+};
+const quitPanelOpen = () => !quitElements.phoneCall.classList.contains('hidden');
+
+ringUntil(700);
+ok(quitRun('phoneRing.phase') === 'ringing' && activeIntervals.size === 1, 'a ringing phone owns one ring interval');
+quitRun("endGame('quit')");
+ok(quitUi.started === false && quitRun('phoneRing.phase') === 'idle' && activeIntervals.size === 0, 'quitting while ringing resets the phone and stops the ring interval');
+
+quitUi.started = true;
+ringUntil(700);
+quitRun('togglePhoneCall()');
+ok(quitPanelOpen() && activeIntervals.size === 1, 'an answered call opens the panel and types the offer');
+quitRun("endGame('quit')");
+ok(!quitPanelOpen() && activeIntervals.size === 0 && quitRun('phoneRing.phase') === 'idle', 'quitting mid-call closes the panel and stops every interval');
+
+quitUi.started = false;
+quitRun('phoneRing = { phase: "ringing", dueAt: 0, ringEndsAt: 99999 }');
+const tonesBefore = quitTones;
+quitRun('phoneRingBurst()');
+ok(quitTones === tonesBefore, 'a ring burst never plays once the match has ended');
 
 console.log(`\n${pass} passed, ${fail} failed`);
 if (fail) process.exit(1);

@@ -1,5 +1,6 @@
 const PHONE_BUTTON_SYNC_MASK = 15;
 const PHONE_OFFER_CHECK_MASK = 31;
+const PHONE_BADGE_SYNC_MASK = 255;
 
 let phoneRing = PHONE_RING_IDLE;
 let phoneRingStopper = null;
@@ -24,23 +25,37 @@ function isPhonePanelOpen() {
 }
 
 function hidePhoneCallPanel() {
+  stopPhoneTyping();
   const panel = $('#phoneCall'); if (panel) panel.classList.add('hidden');
   phonePanelActions = null;
 }
 
-function showPhoneCallPanel(text, actions) {
-  $('#phoneCallText').textContent = text;
+function showPhoneCallPanel(text, actions, typeMs) {
+  typePhoneText($('#phoneCallText'), text, typeMs);
   $('#phoneCallPrimary').textContent = t(actions.primaryKey);
   $('#phoneCallSecondary').textContent = t(actions.secondaryKey);
   phonePanelActions = actions;
   $('#phoneCall').classList.remove('hidden');
 }
 
-function syncPhoneButton() {
+function phoneMissionsLeftToday() {
+  const now = Date.now();
+  return phoneMissionsLeft(phoneMissionsFor(now), readPhoneProgress(phoneDayId(now)));
+}
+
+function syncPhoneBadge() {
+  const badge = $('#btnPhoneBadge'); if (!badge) return;
+  const left = phoneMissionsLeftToday();
+  badge.textContent = String(left);
+  badge.classList.toggle('hidden', left === 0);
+}
+
+function syncPhoneButton(withBadge) {
   const button = $('#btnPhone'); if (!button) return;
   const usable = isPhoneAvailable() && (!runConfig || isInMatchRun());
   button.classList.toggle('hidden', !usable);
   button.classList.toggle('ringing', phoneRing.phase === 'ringing');
+  if (usable && withBadge) syncPhoneBadge();
 }
 
 function phoneOfferText(mission) {
@@ -58,7 +73,7 @@ function stepPhoneRing(event) {
   if (previous.phase === 'ringing' && phoneRingStopper) { phoneRingStopper(); phoneRingStopper = null; }
   if (phoneRing.phase === 'ringing') phoneRingStopper = playPhoneRing();
   if (phoneRing.phase !== 'call' && phoneRing.phase !== 'busy') hidePhoneCallPanel();
-  syncPhoneButton();
+  syncPhoneButton(true);
 }
 
 function resetPhoneCall() {
@@ -66,7 +81,7 @@ function resetPhoneCall() {
   phoneRing = PHONE_RING_IDLE;
   phoneOfferedMission = null;
   hidePhoneCallPanel();
-  syncPhoneButton();
+  syncPhoneButton(true);
 }
 
 function declinePhoneCall(markDeclined) {
@@ -94,11 +109,11 @@ function cancelPhoneMission() {
   toast(t('phone.cancelled'));
 }
 
-function showPhoneOffer() {
+function showPhoneOffer(typeMs) {
   showPhoneCallPanel(phoneOfferText(phoneOfferedMission), {
     primaryKey: 'phone.accept', secondaryKey: 'phone.decline',
     primary: acceptPhoneCall, secondary: () => declinePhoneCall(true),
-  });
+  }, typeMs);
 }
 
 function showPhoneBusy() {
@@ -113,8 +128,7 @@ function answerPhoneCall() {
   if (!offer) { stepPhoneRing('decline'); return; }
   phoneOfferedMission = offer;
   stepPhoneRing('answer');
-  showPhoneOffer();
-  playPhoneVoice(phoneOfferText(offer));
+  showPhoneOffer(playPhoneVoice(phoneOfferText(offer)));
 }
 
 function togglePhoneCall() {
@@ -139,7 +153,7 @@ function tickPhoneCall() {
     && soloFreePlay && !wanted && (matchElapsedFrames & PHONE_OFFER_CHECK_MASK) === 0;
   stepPhoneRing({ type: 'wantedTick', wanted });
   stepPhoneRing({ type: 'tick', soloFreePlay, missionLeft: offerCheckDue && !!phoneOffer(), wanted });
-  if ((matchElapsedFrames & PHONE_BUTTON_SYNC_MASK) === 0) syncPhoneButton();
+  if ((matchElapsedFrames & PHONE_BUTTON_SYNC_MASK) === 0) syncPhoneButton((matchElapsedFrames & PHONE_BADGE_SYNC_MASK) === 0);
 }
 
 function bindPhoneCallPanel() {

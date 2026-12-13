@@ -79,15 +79,18 @@
     display:-webkit-box; -webkit-box-orient:vertical; -webkit-line-clamp:2; }
   #hudCentre:has(#shiftHud:not(.hidden)) #missionLine { display:block; white-space:nowrap; }
   #phoneResult { position:fixed; top:72px; left:50%; transform:translateX(-50%); z-index:35; min-width:200px; max-width:90vw;
-    padding:10px 16px; border-radius:10px; background:rgba(0,0,0,.7); color:#fff; text-align:center; cursor:pointer;
+    padding:10px 16px; border-radius:10px; background:rgba(0,0,0,.92); color:#fff; text-align:center; cursor:pointer;
     text-shadow:0 2px 3px #000; }
   #phoneResult.hidden { display:none; }
   #btnPhone { flex:none; width:44px; height:44px; font-size:19px; pointer-events:auto; padding:0; appearance:none; outline:none; font-family:inherit; }
+  #btnPhone { position:relative; }
+  #btnPhone .badge { position:absolute; right:-4px; top:-4px; font-size:10px; font-weight:800; background:#111;
+    border:1px solid #ffd23a; color:#ffd23a; border-radius:8px; padding:0 5px; pointer-events:none; line-height:14px; }
   #btnPhone.ringing { border-color:#ffd23a; background:rgba(255,210,58,.35); }
   @media (prefers-reduced-motion:no-preference) { #btnPhone.ringing { animation:phoneShake .6s ease-in-out infinite; } }
   @keyframes phoneShake { 0%,60%,100% { transform:rotate(0); } 10%,30%,50% { transform:rotate(-14deg); } 20%,40% { transform:rotate(14deg); } }
   #phoneCall { position:fixed; top:72px; left:50%; transform:translateX(-50%); z-index:36; width:320px; max-width:90vw;
-    padding:12px 16px; border-radius:12px; background:rgba(0,0,0,.78); color:#fff; text-shadow:0 2px 3px #000; }
+    padding:12px 16px; border-radius:12px; background:rgba(0,0,0,.92); color:#fff; text-shadow:0 2px 3px #000; }
   #phoneCall.hidden { display:none; }
   #phoneCallTitle { font-size:13px; opacity:.85; margin-bottom:4px; }
   #phoneCallText { font-size:15px; line-height:1.35; margin-bottom:10px; }
@@ -95,6 +98,8 @@
   #phoneCallActions button { flex:1; min-height:44px; border-radius:10px; border:2px solid rgba(255,255,255,.35); background:rgba(15,17,24,.7);
     color:#fff; font:inherit; font-size:14px; cursor:pointer; pointer-events:auto; }
   #phoneCallPrimary { border-color:#ffd23a !important; color:#ffd23a !important; }
+  body:has(#phoneCall:not(.hidden), #phoneResult:not(.hidden)) #firstHint { display:none; }
+  body.touch #phoneCall, body.touch #phoneResult { top:34vh; max-width:calc(100vw - 48px); }
   #phoneResultTitle { font-size:13px; opacity:.85; }
   #phoneResultScore { font-size:22px; font-weight:bold; color:#ffd23a; }
   #phoneResultJobs, #phoneResultBest { font-size:13px; }
@@ -1453,7 +1458,7 @@
   <div id="hudTop">
     <div id="hudLeft">
       <button id="btnPause" class="tbtn">⏸</button>
-      <button id="btnPhone" class="tbtn hidden" aria-label="Phone" data-i18n-aria="phone.button">📞</button>
+      <button id="btnPhone" class="tbtn hidden" aria-label="Phone" data-i18n-aria="phone.button">📞<span id="btnPhoneBadge" class="badge hidden">0</span></button>
       <div id="wanted">
         <div id="wantedLabel" class="hidden" data-i18n="hud.wanted">★ RICERCATO ★</div>
         <div id="stars"></div>
@@ -2709,6 +2714,7 @@
   <script src="js/ui/phone-result-card.js"></script>
   <script src="js/ui/phone-ring-schedule.js"></script>
   <script src="js/audio/phone-voice.js"></script>
+  <script src="js/ui/phone-typewriter.js"></script>
   <script src="js/ui/phone-call.js"></script>
   <script src="js/ui/boards-ui.js"></script>
   <script src="js/ui/public-board.js"></script>

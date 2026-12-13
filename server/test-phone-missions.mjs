@@ -84,6 +84,8 @@ ok(second.progress.done.filter(index => index === 1).length === 1, 'done holds i
 const third = markPhoneDone(second.progress, 1, 130);
 ok(third.newBest === true && third.bestBefore === 120 && third.progress.bests[1] === 130, 'higher score replaces best');
 ok(fresh.done.length === 0 && Object.keys(fresh.bests).length === 0, 'markPhoneDone does not mutate');
+const zero = markPhoneDone(fresh, 2, 0);
+ok(zero.newBest === false && zero.bestBefore === null && zero.progress.done.includes(2) && zero.progress.bests[2] === undefined, 'a 0-point result is done but never a new best');
 
 console.log(`\n${pass} passed, ${fail} failed`);
 process.exit(fail ? 1 : 0);
