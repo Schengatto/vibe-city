@@ -19,6 +19,7 @@ function update() {
   matchElapsedFrames++;
   if (typeof tickInMatchRun === 'function') tickInMatchRun();
   if (typeof tickPhoneFetch === 'function') tickPhoneFetch();
+  if (typeof tickPhoneCall === 'function') tickPhoneCall();
   if (gameMinutes > 0) {
     timeLeft--;
     if (timeLeft % 20 === 0) updateTimer();

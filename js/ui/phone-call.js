@@ -1,0 +1,152 @@
+const PHONE_BUTTON_SYNC_MASK = 15;
+const PHONE_OFFER_CHECK_MASK = 31;
+
+let phoneRing = PHONE_RING_IDLE;
+let phoneRingStopper = null;
+let phoneOfferedMission = null;
+let phoneLastFrame = 0;
+let phonePanelActions = null;
+
+const phoneNowMs = () => matchElapsedFrames * (1000 / 60);
+
+const isPhoneAvailable = () => started && !netActive() && IS_ISLAND && !ACTIVE_ARENA_ID && !survivalRun;
+
+const isPhoneSoloFreePlay = () => isPhoneAvailable() && !runConfig && !phoneFetch;
+
+function phoneOffer() {
+  const now = Date.now();
+  return nextOfferedMission(phoneMissionsFor(now), readPhoneProgress(phoneDayId(now)));
+}
+
+function isPhonePanelOpen() {
+  const panel = $('#phoneCall');
+  return !!panel && !panel.classList.contains('hidden');
+}
+
+function hidePhoneCallPanel() {
+  const panel = $('#phoneCall'); if (panel) panel.classList.add('hidden');
+  phonePanelActions = null;
+}
+
+function showPhoneCallPanel(text, actions) {
+  $('#phoneCallText').textContent = text;
+  $('#phoneCallPrimary').textContent = t(actions.primaryKey);
+  $('#phoneCallSecondary').textContent = t(actions.secondaryKey);
+  phonePanelActions = actions;
+  $('#phoneCall').classList.remove('hidden');
+}
+
+function syncPhoneButton() {
+  const button = $('#btnPhone'); if (!button) return;
+  const usable = isPhoneAvailable() && (!runConfig || isInMatchRun());
+  button.classList.toggle('hidden', !usable);
+  button.classList.toggle('ringing', phoneRing.phase === 'ringing');
+}
+
+function phoneOfferText(mission) {
+  return t('phone.offer', {
+    job: t('shift.job.' + mission.job),
+    minutes: mission.minutes,
+    mutator: t('mut.' + mission.mutators[0]),
+  });
+}
+
+function stepPhoneRing(event) {
+  const previous = phoneRing;
+  phoneRing = phoneRingStep(previous, event, phoneNowMs());
+  if (previous.phase === phoneRing.phase) return;
+  if (previous.phase === 'ringing' && phoneRingStopper) { phoneRingStopper(); phoneRingStopper = null; }
+  if (phoneRing.phase === 'ringing') phoneRingStopper = playPhoneRing();
+  if (phoneRing.phase !== 'call' && phoneRing.phase !== 'busy') hidePhoneCallPanel();
+  syncPhoneButton();
+}
+
+function resetPhoneCall() {
+  if (phoneRingStopper) { phoneRingStopper(); phoneRingStopper = null; }
+  phoneRing = PHONE_RING_IDLE;
+  phoneOfferedMission = null;
+  hidePhoneCallPanel();
+  syncPhoneButton();
+}
+
+function declinePhoneCall(markDeclined) {
+  if (markDeclined && phoneOfferedMission) {
+    const { day, index } = phoneOfferedMission;
+    store.set(PHONE_PROGRESS_KEY, markPhoneDeclined(readPhoneProgress(day), index));
+  }
+  stepPhoneRing('decline');
+  hidePhoneCallPanel();
+}
+
+function acceptPhoneCall() {
+  if (!phoneOfferedMission || !startPhoneFetch(phoneOfferedMission)) {
+    toast(t('phone.noVehicle'));
+    declinePhoneCall(false);
+    return;
+  }
+  stepPhoneRing('accept');
+  hidePhoneCallPanel();
+}
+
+function cancelPhoneMission() {
+  if (phoneFetch) cancelPhoneFetch('cancel'); else abortInMatchRun();
+  hidePhoneCallPanel();
+  toast(t('phone.cancelled'));
+}
+
+function showPhoneOffer() {
+  showPhoneCallPanel(phoneOfferText(phoneOfferedMission), {
+    primaryKey: 'phone.accept', secondaryKey: 'phone.decline',
+    primary: acceptPhoneCall, secondary: () => declinePhoneCall(true),
+  });
+}
+
+function showPhoneBusy() {
+  showPhoneCallPanel(t(phoneFetch ? 'phone.busy.fetch' : 'phone.busy.run'), {
+    primaryKey: 'phone.cancel', secondaryKey: 'phone.back',
+    primary: cancelPhoneMission, secondary: hidePhoneCallPanel,
+  });
+}
+
+function answerPhoneCall() {
+  const offer = phoneOffer();
+  if (!offer) { stepPhoneRing('decline'); return; }
+  phoneOfferedMission = offer;
+  stepPhoneRing('answer');
+  showPhoneOffer();
+  playPhoneVoice(phoneOfferText(offer));
+}
+
+function togglePhoneCall() {
+  if (!started || paused || !isPhoneAvailable()) return;
+  if (isPhonePanelOpen()) { hidePhoneCallPanel(); return; }
+  if (phoneRing.phase === 'ringing') answerPhoneCall();
+  else if (phoneRing.phase === 'call' && phoneOfferedMission) showPhoneOffer();
+  else if (phoneRing.phase === 'busy') showPhoneBusy();
+  else toast(t('phone.none'));
+}
+
+function tickPhoneCall() {
+  if (matchElapsedFrames < phoneLastFrame) resetPhoneCall();
+  phoneLastFrame = matchElapsedFrames;
+  if (!isPhoneAvailable()) {
+    if (phoneRing.phase !== 'idle') resetPhoneCall();
+    return;
+  }
+  if (phoneRing.phase === 'idle') stepPhoneRing('enter');
+  const soloFreePlay = isPhoneSoloFreePlay();
+  const offerCheckDue = phoneRing.phase === 'waiting' && phoneNowMs() >= phoneRing.dueAt
+    && soloFreePlay && !wanted && (matchElapsedFrames & PHONE_OFFER_CHECK_MASK) === 0;
+  stepPhoneRing({ type: 'wantedTick', wanted });
+  stepPhoneRing({ type: 'tick', soloFreePlay, missionLeft: offerCheckDue && !!phoneOffer(), wanted });
+  if ((matchElapsedFrames & PHONE_BUTTON_SYNC_MASK) === 0) syncPhoneButton();
+}
+
+function bindPhoneCallPanel() {
+  document.getElementById('phoneCallPrimary').onclick = () => { if (phonePanelActions) phonePanelActions.primary(); };
+  document.getElementById('phoneCallSecondary').onclick = () => { if (phonePanelActions) phonePanelActions.secondary(); };
+}
+
+bindPhoneCallPanel();
+bindBtn('btnPhone', togglePhoneCall);
+gameEvents.on('phone:missionEnd', () => { hidePhoneCallPanel(); stepPhoneRing('missionEnd'); });
