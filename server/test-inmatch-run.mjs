@@ -28,6 +28,18 @@ for (const file of jsFiles) vm.runInContext(fs.readFileSync(path.join(JS_DIR, fi
 const matchSource = fs.readFileSync(path.join(JS_DIR, 'ui/ui-match.js'), 'utf8').replace(/\r\n/g, '\n');
 const endGameStart = matchSource.indexOf('function endGame(reason) {');
 vm.runInContext(matchSource.slice(endGameStart, matchSource.indexOf('\n}\n', endGameStart) + 2), context, { filename: 'ui/ui-match.js' });
+const extractFunction = (relativePath, signature, newName) => {
+  const source = fs.readFileSync(path.join(JS_DIR, relativePath), 'utf8').replace(/\r\n/g, '\n');
+  const start = source.indexOf(signature);
+  const end = source.indexOf('\n}\n', start) + 2;
+  return source.slice(start, end).replace(signature, newName || signature);
+};
+vm.runInContext(extractFunction('ui/ui-hud.js', 'function updateTimer() {'), context, { filename: 'ui/ui-hud.js' });
+vm.runInContext(extractFunction('ui/ui-match.js', 'function togglePause() {'), context, { filename: 'ui/ui-match.js' });
+const loopSource = fs.readFileSync(path.join(JS_DIR, 'gameplay/gameplay-loop.js'), 'utf8').replace(/\r\n/g, '\n');
+const loopStart = loopSource.indexOf('function update() {');
+const loopHead = loopSource.slice(loopStart, loopSource.indexOf('  if (authClient())', loopStart)) + '}';
+vm.runInContext(loopHead.replace('function update() {', 'function updateMatchClock() {'), context, { filename: 'gameplay/gameplay-loop.js' });
 const run = expr => vm.runInContext(expr, context);
 const plain = value => JSON.parse(JSON.stringify(value));
 
@@ -59,6 +71,7 @@ run(`
   var makeMission = (job, index, day) => ({ id: 'call:' + day + ':' + index, index, day, job, minutes: 5, mutators: ['glassCars'] });
   var jobCar = job => ({ x: 100, y: 100, angle: 0, isTaxi: job === 'taxi', wasPolice: job === 'patrol', exploded: false });
   var beginCall = (job, index = 0, day = '2026-12-14') => {
+    if (isInMatchRun()) abortInMatchRun();
     cars.length = 0; calls.length = 0; endedEvents.length = 0; missionEnds.length = 0; runResultShown = 0;
     started = true; paused = false; gameEvents.enabled = true; matchElapsedFrames = 600;
     wanted = 3; wantedHeat = 3.4; runConfig = null; runState = null;
@@ -68,6 +81,12 @@ run(`
     return car;
   };
   var storedProgress = day => readPhoneProgress(day);
+  var captureSimInput = () => {};
+  var currentPausePage = () => '';
+  var pauseOverlay = makeElement();
+  var makeDatasetElement = () => Object.assign(makeElement(), { dataset: {} });
+  elements['#pause'] = makeDatasetElement();
+  var releaseHeldInput = () => {};
 `);
 
 console.log('1) starting a call from free play');
@@ -224,8 +243,76 @@ const rollover = run(`(() => {
 ok(rollover.acceptedDay === true && rollover.acceptedBest === 2500, 'the mission is credited to the day it was accepted');
 ok(rollover.todayDone === 0, 'the new UTC day starts with no missions done');
 
+console.log('9b) a call leaves free-play progress and mutators untouched');
+const progressScenario = finishCall => run(`(() => {
+  applyMutators(['crowds', 'tightClock']);
+  taxi.rides = 7; pizza.jobs = 5; rescue.jobs = 4; firejob.jobs = 3; patrol.arrests = 6;
+  const counters = () => [taxi.rides, pizza.jobs, rescue.jobs, firejob.jobs, patrol.arrests];
+  const levels = () => [jobLevel(taxi.rides), jobLevel(pizza.jobs), jobLevel(rescue.jobs), jobLevel(firejob.jobs), jobLevel(patrol.arrests)];
+  const before = { counters: counters(), levels: levels(), mutators: activeMutatorIds.slice(), tuning: TUNING.civilianCap };
+  beginCall('taxi');
+  const during = { counters: counters(), mutators: activeMutatorIds.slice() };
+  taxi.rides = 2; pizza.jobs = 1;
+  ${finishCall}
+  const after = { counters: counters(), levels: levels(), mutators: activeMutatorIds.slice(), tuning: TUNING.civilianCap };
+  resetMutators();
+  return { before, during, after };
+})()`);
+for (const [label, finishCall] of [
+  ['finishing by time', 'runState.score = 500; matchElapsedFrames = inMatchDeadlineFrame; tickInMatchRun();'],
+  ['aborting', 'abortInMatchRun();'],
+  ['quitting', "endGame('quit');"],
+]) {
+  const scenario = progressScenario(finishCall);
+  ok(scenario.during.counters.slice(2).every(value => value === 0) && JSON.stringify(scenario.during.mutators) === '["glassCars"]', `${label}: the call runs on its own counters and mutator`);
+  ok(JSON.stringify(scenario.after.counters) === JSON.stringify(scenario.before.counters) && JSON.stringify(scenario.after.levels) === JSON.stringify(scenario.before.levels), `${label}: totals and ladder levels are restored`);
+  ok(JSON.stringify(scenario.after.mutators) === JSON.stringify(scenario.before.mutators) && scenario.after.tuning === scenario.before.tuning, `${label}: the free-play mutators and tuning are restored`);
+}
+const savedWhileQuitting = run(`(() => {
+  applyMutators(['crowds']); taxi.rides = 9;
+  beginCall('pizza');
+  let captured = null;
+  autosaveFreePlay = () => { captured = { rides: taxi.rides, mutators: activeMutatorIds.slice() }; };
+  endGame('quit');
+  resetMutators();
+  return captured;
+})()`);
+ok(savedWhileQuitting.rides === 9 && JSON.stringify(savedWhileQuitting.mutators) === '["crowds"]', 'the quit autosave already sees the restored progress');
+
+console.log('9c) the match timer stays out of a call');
+const matchTimer = run(`(() => {
+  gameMinutes = 1; timeLeft = 5;
+  beginCall('taxi');
+  for (let tick = 0; tick < 10; tick++) updateMatchClock();
+  const during = { timeLeft, callAlive: isInMatchRun(), ended: endedEvents.length, ranOut: calls.includes('freePlayResult'), text: $('#timer').textContent };
+  matchElapsedFrames = inMatchDeadlineFrame; tickInMatchRun();
+  const afterCall = { hidden: $('#timer').classes.has('hidden'), text: $('#timer').textContent, timeLeft };
+  timeLeft = 1; updateMatchClock();
+  const matchEnds = calls.includes('freePlayResult');
+  gameMinutes = 0;
+  return { during, afterCall, matchEnds };
+})()`);
+ok(matchTimer.during.timeLeft === 5 && matchTimer.during.callAlive && matchTimer.during.ended === 0 && !matchTimer.during.ranOut, 'the match clock neither counts down nor ends the call');
+ok(/^⏱ [45]:\d\d$/.test(matchTimer.during.text), 'the timer shows the call countdown during the call');
+ok(matchTimer.afterCall.hidden === false && matchTimer.afterCall.text === '⏱ 0:01', 'the match timer display is back after the call');
+ok(matchTimer.matchEnds === true, 'the match timer ends the match normally once the call is over');
+
+console.log('9d) the pause quit label');
+const quitLabels = run(`(() => {
+  const labelFor = () => { started = true; paused = false; togglePause(); return $('#quitBtn').textContent; };
+  beginCall('taxi');
+  const inCall = labelFor();
+  abortInMatchRun();
+  runConfig = { mode: 'shift' };
+  const inShift = labelFor();
+  runConfig = null;
+  const inFreePlay = labelFor();
+  return { inCall, inShift, inFreePlay, pause: t('pause.quit'), shift: t('shift.quit') };
+})()`);
+ok(quitLabels.inCall === quitLabels.pause && quitLabels.inFreePlay === quitLabels.pause, 'a call and free play show the end-and-save label');
+ok(quitLabels.inShift === quitLabels.shift && quitLabels.shift !== quitLabels.pause, 'a shift run keeps its own quit label');
+
 console.log('10) the loop tick and the xp table');
-const loopSource = fs.readFileSync(path.join(JS_DIR, 'gameplay/gameplay-loop.js'), 'utf8');
 ok(/typeof tickInMatchRun === 'function'\) tickInMatchRun\(\)/.test(loopSource), 'the sim loop ticks the in-match run behind a typeof guard');
 const rankSource = fs.readFileSync(path.join(JS_DIR, 'ui/rank.js'), 'utf8');
 ok(/call: 50/.test(rankSource), 'a completed call grants base xp 50');
@@ -234,6 +321,9 @@ const tags = [...html.matchAll(/<script src="([^"]+)"/g)].map(match => match[1])
 ok(tags.indexOf('js/runs/inmatch-run.js') === tags.indexOf('js/challenges/challenge-run.js') + 1, 'inmatch-run.js loads right after challenge-run.js');
 ok(tags.indexOf('js/challenges/phone-progress.js') < tags.indexOf('js/runs/inmatch-run.js'), 'phone progress loads before the in-match run');
 ok(html.includes('id="phoneResult"'), 'the result card markup is in the page');
+const cssTop = selector => Number(new RegExp(selector + ' \\{[^}]*?\\btop:(\\d+)px').exec(html)[1]);
+ok(cssTop('#phoneResult') >= cssTop('#toast') + 44, 'the desktop result card sits below the toast');
+ok(/body\.touch #phoneCall, body\.touch #phoneResult \{ top:34vh;/.test(html), 'the touch layout still places the card by viewport height');
 
 console.log(`\n${pass} passed, ${fail} failed`);
 if (fail) process.exit(1);

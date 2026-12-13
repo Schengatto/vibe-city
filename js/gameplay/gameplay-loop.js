@@ -20,7 +20,7 @@ function update() {
   if (typeof tickInMatchRun === 'function') tickInMatchRun();
   if (typeof tickPhoneFetch === 'function') tickPhoneFetch();
   if (typeof tickPhoneCall === 'function') tickPhoneCall();
-  if (gameMinutes > 0) {
+  if (gameMinutes > 0 && !(typeof isInMatchRun === 'function' && isInMatchRun())) {
     timeLeft--;
     if (timeLeft % 20 === 0) updateTimer();
     if (timeLeft <= (authClient() ? -SERVER_END_GRACE_FRAMES : 0)) { endGame('time'); return; }

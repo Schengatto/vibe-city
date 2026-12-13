@@ -400,7 +400,7 @@ ok(/saveScore\(\)/.test(endGameBody), 'endGame still calls saveScore for free pl
 ok(endGameBody.includes('if (!netActive()) { showFreePlayResult(reason, rank); sfx.coin(); return; }') && endGameBody.indexOf('saveScore()') < endGameBody.indexOf('showFreePlayResult(') && endGameBody.indexOf('showFreePlayResult(') < endGameBody.indexOf("$('#gameOver')"), 'free play ends on the results screen, #gameOver is left to multiplayer');
 ok(ui.includes('runConfig = _spIntent.runConfig || null;') && ui.indexOf('runConfig = _spIntent.runConfig || null;') < ui.indexOf('startMatch(false);', ui.indexOf('runConfig = _spIntent.runConfig')), 'startup branch sets runConfig before startMatch(false)');
 ok(/if \(runConfig\) startRun\(\);/.test(ui), 'startMatch starts the run');
-ok(ui.includes("t(runConfig ? (runConfig.mode === 'race' ? 'race.quit' : 'shift.quit') : 'pause.quit')"), 'pause relabels Quit in a run');
+ok(ui.includes("t(runConfig && !isInMatchRun() ? (runConfig.mode === 'race' ? 'race.quit' : 'shift.quit') : 'pause.quit')"), 'pause relabels Quit in a run');
 ok(read('core/save.js').includes('function canSave() { return started && !netActive() && !runConfig && !survivalRun; }'), 'canSave is false in a run');
 const html = read('../index.html');
 ok(html.indexOf('js/missions/job-score.js') < html.indexOf('js/runs/run.js') && html.indexOf('js/runs/run.js') < html.indexOf('js/ui/ui-hud.js'), 'index.html loads run.js after job-score.js and before ui-*.js');

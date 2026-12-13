@@ -4,6 +4,7 @@ const PHONE_FRAMES_PER_MINUTE = 3600;
 let inMatchDeadlineFrame = 0;
 let inMatchCar = null;
 let inMatchSavedMissionsOn = true;
+let inMatchSavedProgress = null;
 
 const PHONE_TIMER_REFRESH_FRAMES = 20;
 const PHONE_TIMER_LOW_SECONDS = 60;
@@ -23,6 +24,22 @@ function updateInMatchTimer() {
   el.classList.remove('hidden');
   el.textContent = `⏱ ${Math.floor(seconds / 60)}:${String(seconds % 60).padStart(2, '0')}`;
   el.classList.toggle('low', seconds <= PHONE_TIMER_LOW_SECONDS);
+}
+
+function captureFreePlayProgress() {
+  return {
+    rides: taxi.rides, pizzaJobs: pizza.jobs, rescueJobs: rescue.jobs, fireJobs: firejob.jobs,
+    arrests: patrol.arrests, mutators: activeMutatorIds.slice(),
+  };
+}
+
+function restoreFreePlayProgress() {
+  const saved = inMatchSavedProgress;
+  inMatchSavedProgress = null;
+  if (!saved) { resetMutators(); return; }
+  taxi.rides = saved.rides; pizza.jobs = saved.pizzaJobs; rescue.jobs = saved.rescueJobs;
+  firejob.jobs = saved.fireJobs; patrol.arrests = saved.arrests;
+  applyMutators(saved.mutators);
 }
 
 function cancelFreePlayJobs() {
@@ -65,6 +82,7 @@ runModes.call = {
 
 function startInMatchRun(mission, car) {
   inMatchSavedMissionsOn = missionsOn;
+  inMatchSavedProgress = captureFreePlayProgress();
   inMatchCar = car;
   runConfig = {
     mode: 'call', inMatch: true, missionId: mission.id, missionIndex: mission.index, day: mission.day,
@@ -78,7 +96,7 @@ function startInMatchRun(mission, car) {
 function resetInMatchRun() {
   runState = null;
   runConfig = null;
-  resetMutators();
+  restoreFreePlayProgress();
   updateMutatorBadges();
   missionsOn = inMatchSavedMissionsOn;
   if (shiftJobVehicle) shiftJobVehicle.runVehicle = false;
@@ -86,7 +104,7 @@ function resetInMatchRun() {
   shiftWreckFrames = 0;
   shiftOnFootFrames = 0;
   const hud = $('#shiftHud'); if (hud) hud.classList.add('hidden');
-  const timer = $('#timer'); if (timer) timer.classList.add('hidden');
+  updateTimer();
 }
 
 function finishInMatchRun(reason) {

@@ -49,7 +49,7 @@ function togglePause() {
   const pc = $('#pauseShare'); if (pc) pc.classList.toggle('hidden', !netActive());
   const pl = $('#pauseLadder'); if (pl) pl.classList.toggle('hidden', !netActive());
   const pm = $('#pauseMissions'); if (pm) pm.classList.toggle('hidden', netActive() || !!runConfig);
-  const qb = $('#quitBtn'); if (qb) qb.textContent = t(runConfig ? (runConfig.mode === 'race' ? 'race.quit' : 'shift.quit') : 'pause.quit');
+  const qb = $('#quitBtn'); if (qb) qb.textContent = t(runConfig && !isInMatchRun() ? (runConfig.mode === 'race' ? 'race.quit' : 'shift.quit') : 'pause.quit');
   if (paused) { engineGain(0); releaseHeldInput(false); }
 }
 
