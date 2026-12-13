@@ -17,7 +17,10 @@ const SERVER_END_GRACE_FRAMES = 5 * 60;
 function update() {
   if (!netActive()) captureSimInput();
   matchElapsedFrames++;
-  if (gameMinutes > 0) {
+  if (typeof tickInMatchRun === 'function') tickInMatchRun();
+  if (typeof tickPhoneFetch === 'function') tickPhoneFetch();
+  if (typeof tickPhoneCall === 'function') tickPhoneCall();
+  if (gameMinutes > 0 && !(typeof isInMatchRun === 'function' && isInMatchRun())) {
     timeLeft--;
     if (timeLeft % 20 === 0) updateTimer();
     if (timeLeft <= (authClient() ? -SERVER_END_GRACE_FRAMES : 0)) { endGame('time'); return; }

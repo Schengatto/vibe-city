@@ -49,6 +49,7 @@ function render() {
   drawPatrolGuide();
   drawFireGuide();
   if (typeof drawGiftGuide === 'function') drawGiftGuide();
+  if (typeof drawPhoneFetchGuide === 'function') drawPhoneFetchGuide();
   setMissionLine(missionLineFrameText);
   missionLineFrameText = '';
   if (typeof drawRace === 'function') drawRace();

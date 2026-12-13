@@ -38,7 +38,7 @@ const roundExtractor = roundMatch ? vm.runInNewContext(`(${roundMatch[1]})`) : n
 ok(!!roundExtractor && !roundExtractor({ job: 'gifts' }) && roundExtractor({ job: 'taxi' }) === 'taxi', 'allRounder ignores gift deliveries');
 
 const runSource = source('runs/run.js');
-ok(/SHIFT_SCORED_MODES = \['shift', 'daily', 'weekly'\]/.test(runSource), 'xmas is not a shift scored mode');
+ok(/SHIFT_SCORED_MODES = \['shift', 'daily', 'weekly', 'call'\]/.test(runSource), 'xmas is not a shift scored mode');
 const frameSource = source('render/render-frame.js');
 ok(frameSource.indexOf('drawFireGuide();') < frameSource.indexOf("if (typeof drawGiftGuide === 'function') drawGiftGuide();"), 'render draws the gift guide after the fire guide');
 ok(/gifts\.door\) dot\(gifts\.door\.x, gifts\.door\.y, '#ffd23a'/.test(source('render/render-minimap.js')), 'minimap marks the gift door in gold');

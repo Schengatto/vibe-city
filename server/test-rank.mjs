@@ -18,7 +18,7 @@ const ok = (cond, msg) => { if (cond) { pass++; console.log('  OK ', msg); } els
 console.log('1) constants');
 ok(JSON.stringify(RANK_TIERS) === '["rookie","runner","driver","pro","veteran","ace","elite","legend"]', 'tiers in order');
 ok(RANK_LEVEL_MAX === 23 && JSON.stringify(ROMAN) === '["I","II","III"]', 'level max and roman numerals');
-ok(JSON.stringify(RUN_XP_BASE) === '{"shift":25,"daily":50,"weekly":100,"survival":25,"race":25}', 'run xp base table');
+ok(JSON.stringify(RUN_XP_BASE) === '{"shift":25,"daily":50,"weekly":100,"survival":25,"race":25,"call":50}', 'run xp base table');
 ok(JSON.stringify(GOAL_XP) === '{"easy":40,"medium":60,"hard":90}' && GOALS_BONUS_XP === 60, 'goal xp tiers and all-goals bonus');
 ok(JSON.stringify(MEDAL_XP) === '{"gold":60,"silver":35,"bronze":15}' && NEW_BEST_XP === 20 && ACHIEVEMENT_XP === 40, 'medal, new best and achievement xp');
 ok(MATCH_MIN_FRAMES === 3600, 'match min frames is 60 s at 60 fps');

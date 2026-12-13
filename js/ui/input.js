@@ -16,6 +16,7 @@ addEventListener('keydown', e => {
     toggleLadder();
     return;
   }
+  if (e.code === 'KeyP' && !e.repeat && started) { initAudio(); togglePhoneCall(); return; }
   if (e.code === 'KeyQ' && !e.repeat && started) { cycleWeapon(e.shiftKey ? -1 : 1); return; }
   if (e.code === 'KeyT' && !e.repeat && net.mode && started) { toggleEmoteBar(); return; }
   if (emoteState.barOpen && /^Digit[1-8]$/.test(e.code)) { sendEmote(+e.code.slice(5) - 1); return; }

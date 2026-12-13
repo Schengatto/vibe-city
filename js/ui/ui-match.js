@@ -49,15 +49,21 @@ function togglePause() {
   const pc = $('#pauseShare'); if (pc) pc.classList.toggle('hidden', !netActive());
   const pl = $('#pauseLadder'); if (pl) pl.classList.toggle('hidden', !netActive());
   const pm = $('#pauseMissions'); if (pm) pm.classList.toggle('hidden', netActive() || !!runConfig);
-  const qb = $('#quitBtn'); if (qb) qb.textContent = t(runConfig ? (runConfig.mode === 'race' ? 'race.quit' : 'shift.quit') : 'pause.quit');
+  const qb = $('#quitBtn'); if (qb) qb.textContent = t(runConfig && !isInMatchRun() ? (runConfig.mode === 'race' ? 'race.quit' : 'shift.quit') : 'pause.quit');
   if (paused) { engineGain(0); releaseHeldInput(false); }
 }
 
 function endGame(reason) {
+  if (reason === 'quit' && typeof phoneFetch !== 'undefined' && phoneFetch) cancelPhoneFetch('quit');
+  if (isInMatchRun()) {
+    if (reason === 'quit') abortInMatchRun();
+    else { finishInMatchRun(reason); return; }
+  }
   if (!started) return;
   statsTrack('run_end');
   if (reason === 'quit') autosaveFreePlay();
   started = false; paused = false;
+  if (typeof resetPhoneCall === 'function') resetPhoneCall();
   careerPlayFlush();
   resetActionDock();
   firstHintsHide();
