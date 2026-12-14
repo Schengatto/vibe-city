@@ -65,9 +65,17 @@ function drawPops() {
   ctx.restore();
   ctx.globalAlpha = 1;
 }
+let systemCursorShown = false;
+function showSystemCursor(shown) {
+  if (shown === systemCursorShown) return;
+  systemCursorShown = shown;
+  canvas.classList.toggle('system-cursor', shown);
+}
 function drawAim() {
   const inTank = !!(player.car && player.car.isTank);
-  if (player.car && !inTank) return;
+  const drivingWithoutAim = !!player.car && !inTank;
+  showSystemCursor(drivingWithoutAim);
+  if (drivingWithoutAim) return;
   if (usingTouch && rStick.id === null) return;
   const x = mouseX, y = mouseY;
   if (inTank) { drawTankAim(x, y, player.car); return; }
