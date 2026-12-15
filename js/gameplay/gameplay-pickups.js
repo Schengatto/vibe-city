@@ -28,18 +28,32 @@ function randomCrateSpot() {
   return null;
 }
 function nearestCrateDistSq(x, y) {
+  const placed = crates;
   let nearest = Infinity;
-  for (const crate of crates) nearest = Math.min(nearest, (crate.x - x) ** 2 + (crate.y - y) ** 2);
+  for (let i = 0; i < placed.length; i++) {
+    const dx = placed[i].x - x, dy = placed[i].y - y, distSq = dx * dx + dy * dy;
+    if (distSq < nearest) nearest = distSq;
+  }
   return nearest;
 }
-function spawnCrate() {
-  let best = null, bestGap = -1;
+function emptiestCratePoints() {
+  const points = [];
   for (let i = 0; i < CRATE_SPAWN_CANDIDATES; i++) {
-    const spot = randomCrateSpot();
-    const gap = spot ? nearestCrateDistSq(spot.x, spot.y) : -1;
-    if (gap > bestGap) { best = spot; bestGap = gap; }
+    const x = rnd(0, WORLD_W), y = rnd(0, WORLD_H);
+    points.push({ x, y, gap: nearestCrateDistSq(x, y) });
   }
-  if (best) crates.push({ x: best.x, y: best.y, k: pickCrateKind() });
+  return points.sort((a, b) => b.gap - a.gap);
+}
+function snapToCrateTile(points) {
+  for (const point of points) {
+    const spot = randomTileNear(point.x, point.y, 0, CRATE_SNAP_RADIUS, crateTileOk);
+    if (spot) return spot;
+  }
+  return null;
+}
+function spawnCrate() {
+  const spot = snapToCrateTile(emptiestCratePoints()) || randomCrateSpot();
+  if (spot) crates.push({ x: spot.x, y: spot.y, k: pickCrateKind() });
 }
 function openCrate(pl, kind) {
   if (kind === VEST_CRATE) {
