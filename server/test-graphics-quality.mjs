@@ -158,7 +158,7 @@ console.log('6) minimap cadence');
 console.log('7) wiring');
 {
   const hud = readSource('ui/ui-hud.js');
-  ok(/if \(paused\) \{[^}]*resetFrameMonitor\(\)/.test(hud), 'pausing resets the frame monitor');
+  ok(/if \(paused\b[^{]*\{[^}]*resetFrameMonitor\(\)/.test(hud), 'pausing resets the frame monitor');
   ok(hud.includes('recordFrameInterval(t - _loopLast)'), 'the loop feeds the frame monitor');
   ok(hud.includes('if (shouldRenderFrame(t)) render();'), 'the loop throttles render only');
   const html = readSource('../index.html');
