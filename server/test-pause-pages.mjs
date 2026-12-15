@@ -35,6 +35,8 @@ ok(/#pause\[data-page\] > :not\(\.pause-page\) \{ display:none; \}/.test(html), 
 ok(/body\.touch #pause \.pg-kb, body:not\(\.touch\) #pause \.pg-touch \{ display:none; \}/.test(html), 'controls page shows the scheme of the device');
 ok(/#pause \.keycap \{[^}]*var\(--vc-mint\)[^}]*'Bungee'/.test(html) && /#pause \.pg-group \{[^}]*'Bungee'[^}]*var\(--vc-pink\)/.test(html), 'pages use the Vice City menu palette and font');
 
+ok(html.includes('body:has(#pause:not(.hidden)) #hudTop { visibility:hidden; }'), 'the in-match menu hides the top HUD so its title never overlaps it');
+
 console.log('4) navigation');
 const elements = {};
 const fakeElement = selector => {

@@ -108,6 +108,8 @@ ok(/#mpPanel \.arena-card \.hub-count \{[^}]*border-radius:999px;[^}]*background
 const firstMobileBlock = indexHtml.indexOf('@media (max-width:760px)');
 ok(indexHtml.indexOf('#mpPanel .arena-card .hub-count { font-size:17px; }') > indexHtml.indexOf('}', firstMobileBlock) && indexHtml.includes('#mpPanel .arena-card { flex-wrap:wrap; }'), 'mobile keeps the pill readable and lets it wrap below the label, outside the first shared 760px block');
 for (const key of ['pub.arenaPlayers', 'pub.arenaWaiting', 'pub.endsIn']) ok(i18nSource.split(`'${key}':`).length === 3, `${key} exists in both languages`);
+ok(!/'pub\.arenaPlayers': '[^']*👥/.test(i18nSource) && /#mpPanel \.arena-card \.hub-count::before \{[^}]*background:var\(--vc-pink\);[^}]*mask:var\(--users-icon\)/.test(indexHtml), 'the player pill draws a pink people icon instead of the dark 👥 emoji');
+ok(/:is\(#spHubPanel, #mpPanel, #profileHubPanel, #settingsPanel\) \.back-arrow \{[^}]*background:var\(--vc-ink\);[^}]*border:2px solid var\(--vc-pink\)/.test(indexHtml), 'hub back arrows sit on a solid ink tile with a pink border, readable over the skyline');
 for (const key of ['mp.arena', 'mp.arenaSub', 'go.nextRound']) ok(i18nSource.split(`'${key}':`).length === 3, `${key} exists in both languages`);
 ok(!/turn[oi]/i.test(i18nSource.match(/'go\.nextRound': '([^']*)'/)[1]), 'Italian next-round label avoids turno/turni');
 

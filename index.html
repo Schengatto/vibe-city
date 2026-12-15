@@ -1341,7 +1341,8 @@
   :is(#spHubPanel, #mpPanel, #profileHubPanel, #settingsPanel) .scr-head h2 { margin-left:auto; font-size:clamp(24px,4vw,40px); line-height:1;
     text-transform:lowercase; color:var(--vc-pink); text-shadow:var(--outline); }
   :is(#spHubPanel, #mpPanel, #profileHubPanel) .scr-head h2 { position:fixed; z-index:2; top:calc(72px + env(safe-area-inset-top,0px)); right:36px; font-size:clamp(28px,6vw,52px); }
-  :is(#spHubPanel, #mpPanel, #profileHubPanel, #settingsPanel) .back-arrow { color:var(--vc-pink); border-color:rgba(255,158,224,.45); }
+  :is(#spHubPanel, #mpPanel, #profileHubPanel, #settingsPanel) .back-arrow { color:var(--vc-pink); background:var(--vc-ink); border:2px solid var(--vc-pink);
+    box-shadow:0 4px 0 var(--vc-ink); }
   :is(#spHubPanel, #mpPanel, #profileHubPanel, #settingsPanel) .back-arrow:is(.is-selected, :hover) { background:var(--vc-mint); color:#fff3fb; }
   :is(#spHubPanel, #mpPanel, #profileHubPanel) .hub-list { justify-items:center; gap:4px; }
   :is(#spHubPanel, #mpPanel, #profileHubPanel) .hub-card { display:flex; align-items:center; justify-content:center; gap:12px; width:auto; max-width:100%;
@@ -1364,6 +1365,7 @@
   #settingsPanel .btn-gold { border-radius:0; background:var(--vc-mint); color:#fff3fb; font-family:'Bungee','Trebuchet MS',sans-serif; font-weight:400;
     text-transform:uppercase; text-shadow:0 2px 0 var(--vc-ink); box-shadow:0 0 0 3px var(--vc-ink), 0 6px 0 3px var(--vc-ink); }
   #settingsPanel .btn-gold:is(.is-selected, :hover, :focus-visible) { background:var(--vc-pink-deep); filter:none; outline:none; }
+  body:has(#pause:not(.hidden)) #hudTop { visibility:hidden; }
   #pause { gap:4px; background:linear-gradient(180deg, rgba(40,12,80,.82), rgba(150,30,110,.72));
     -webkit-backdrop-filter:grayscale(1) contrast(1.15) brightness(.85); backdrop-filter:grayscale(1) contrast(1.15) brightness(.85); }
   #pause h2 { position:absolute; top:calc(24px + env(safe-area-inset-top,0px)); right:36px; font-size:clamp(32px,6vw,52px); line-height:1;
@@ -1373,6 +1375,9 @@
   #mpPanel .hub-badges { display:flex; flex-direction:column; align-items:center; gap:4px; }
   #mpPanel .arena-card .hub-count { padding:4px 14px 5px; border-radius:999px; background:var(--vc-ink); box-shadow:0 0 0 2px var(--vc-pink);
     font:700 20px/1.2 'JetBrains Mono',monospace; color:#fff3fb; }
+  #mpPanel .arena-card .hub-count::before { content:''; display:inline-block; width:1.1em; height:1.1em; margin-right:.4em; vertical-align:-.2em; background:var(--vc-pink);
+    -webkit-mask:var(--users-icon) center/contain no-repeat; mask:var(--users-icon) center/contain no-repeat;
+    --users-icon:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 256 256'%3E%3Cpath d='M117.25,157.92a60,60,0,1,0-66.5,0A95.83,95.83,0,0,0,3.53,195.63a8,8,0,1,0,13.4,8.74,80,80,0,0,1,134.14,0,8,8,0,0,0,13.4-8.74A95.83,95.83,0,0,0,117.25,157.92ZM40,108a44,44,0,1,1,44,44A44.05,44.05,0,0,1,40,108Zm210.14,98.7a8,8,0,0,1-11.07-2.33A79.83,79.83,0,0,0,172,168a8,8,0,0,1,0-16,44,44,0,1,0-16.34-84.87,8,8,0,1,1-5.94-14.85,60,60,0,0,1,55.53,105.64,95.83,95.83,0,0,1,47.22,37.71A8,8,0,0,1,250.14,206.7Z'/%3E%3C/svg%3E"); }
   #mpPanel .arena-card .hub-round { font:700 15px/1.2 'JetBrains Mono',monospace; color:#fff3fb; text-shadow:0 1px 0 var(--vc-ink), 0 0 6px var(--vc-ink); }
   #pause .mbtn { width:auto; padding:8px 20px 10px; border:0; border-radius:0; background:none; box-shadow:none;
     font-size:30px; line-height:1; letter-spacing:0; text-transform:uppercase; color:var(--vc-pink); text-shadow:var(--outline); }
