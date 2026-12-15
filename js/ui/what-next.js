@@ -1,4 +1,5 @@
 let whatNextGoalsBefore = null;
+const WHAT_NEXT_DAILY_KEYS = ['next.daily', 'next.countdown'];
 
 function snapshotWhatNextGoals() {
   const { goals, state } = currentGoals();
@@ -28,6 +29,7 @@ function renderWhatNext() {
     dailyPlayed: isDailyPlayed(dailyDef),
     countdown: careerResetCountdown(nowMs),
   });
+  if (!spExtraModesOn() && WHAT_NEXT_DAILY_KEYS.includes(next.key)) { line.classList.add('hidden'); return; }
   const params = next.params.goalId ? { ...next.params, goal: t('goal.' + next.params.goalId) } : next.params;
   $('#runResultNextText').textContent = t(next.key, params);
   const play = $('#runResultNextPlay');

@@ -42,8 +42,11 @@ function renderSpShiftTally() {
   for (const medalSpan of tally.children) medalSpan.querySelector('.count').textContent = String(counts[medalSpan.dataset.medal]);
   tally.setAttribute('aria-label', t('spHub.tally', counts));
 }
+const SP_EXTRA_MODE_CARD_IDS = ['challengeBtn', 'shiftBtn', 'survBtn'];
 function openSpHub() {
-  const raceButton = $('#raceBtn'); if (raceButton) raceButton.classList.toggle('hidden', netActive());
+  const extraModesOff = !spExtraModesOn();
+  for (const cardId of SP_EXTRA_MODE_CARD_IDS) $('#' + cardId)?.classList.toggle('hidden', extraModesOff);
+  const raceButton = $('#raceBtn'); if (raceButton) raceButton.classList.toggle('hidden', netActive() || extraModesOff);
   renderSpShiftTally();
   renderChallengeButton();
   syncXmasCard();

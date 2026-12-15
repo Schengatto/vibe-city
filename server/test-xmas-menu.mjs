@@ -11,7 +11,7 @@ const EVENT_NOW = Date.UTC(2026, 11, 10);
 const CLOSED_NOW = Date.UTC(2026, 5, 10);
 const BOARD_FILES = ['ui/public-board.js', 'events/xmas-board.js'];
 
-function makeContext({ now = EVENT_NOW, best = null, boardAnswer = null, files = ['events/xmas-panel.js'] } = {}) {
+function makeContext({ now = EVENT_NOW, best = null, boardAnswer = null, files = ['events/xmas-panel.js'], extraModes = true } = {}) {
   const classLists = {};
   const element = id => classLists[id] || (classLists[id] = { id, textContent: '', hidden: null,
     classList: { toggle: (name, force) => { classLists[id].hidden = force; } } });
@@ -41,6 +41,7 @@ function makeContext({ now = EVENT_NOW, best = null, boardAnswer = null, files =
     ROOM_FROM_URL: '',
     xmasRunConfig: () => ({ mode: 'xmas' }),
     readXmasBest: () => best,
+    spExtraModesOn: () => extraModes,
   });
   for (const pureFile of ['race/race-track.js', 'events/xmas-event.js']) vm.runInContext(readSource(pureFile), context);
   for (const file of files) vm.runInContext(readSource(file), context);
@@ -58,6 +59,9 @@ console.log('1) hub card visibility follows the event window');
   const afterEvent = makeContext({ now: Date.UTC(2027, 0, 20) });
   afterEvent.run('syncXmasCard()');
   ok(afterEvent.classLists.xmasBtn.hidden === true, 'card hidden after the event even while the board is still visible');
+  const gated = makeContext({ extraModes: false });
+  gated.run('syncXmasCard()');
+  ok(gated.classLists.xmasBtn.hidden === true, 'card hidden during the event when spExtraModes is off');
 }
 
 console.log('2) panel best line and launch guard');

@@ -22,6 +22,7 @@ const fs = require('node:fs');
 const path = require('node:path');
 const crypto = require('node:crypto');
 const { buildServiceWorkerSource } = require('./build-service-worker.js');
+const { featureListFromEnv, withFeatureMeta } = require('./build-feature-flags.js');
 
 const ROOT = __dirname;
 const DIST = process.env.LC_DIST_DIR ? path.resolve(process.env.LC_DIST_DIR) : path.join(ROOT, 'dist');
@@ -64,6 +65,10 @@ if (metaRe.test(html)) html = html.replace(metaRe, `<meta name="vc-server" conte
 else if (SERVER_URL) html = html.replace('</head>', `  <meta name="vc-server" content="${SERVER_URL}">\n</head>`);
 console.log(SERVER_URL ? `  server multigiocatore: ${SERVER_URL}`
                        : '  server multigiocatore: (non impostato → solo sviluppo locale)');
+
+const FEATURE_LIST = featureListFromEnv(process.env.LC_FEATURES);
+html = withFeatureMeta(html, FEATURE_LIST);
+console.log(`  feature flags: ${FEATURE_LIST || '(none)'}`);
 
 // --- 2. Hash + copy the local scripts (external ones are left untouched) ---
 const localScripts = [...html.matchAll(/<script src="(js\/[^"]+\.js)"><\/script>/g)].map(m => m[1]);

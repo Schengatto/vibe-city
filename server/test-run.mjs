@@ -26,6 +26,7 @@ function makeContext() {
     var islandMakeSeedNonce = () => 'unused';
     var ARENA_ROOM_HASH_KEY = 'arena';
     var renderWhatNext = () => {};
+    var spExtraModesOn = () => true;
   `, context);
   vm.runInContext(extractTopLevel(read('core/storage-move.js'), 'hashWithout') + '\n' + read('arena/arena-room.js'), context);
   for (const file of ['core/game-events.js', 'missions/job-score.js', 'runs/run.js', 'ui/board-tabs.js', 'ui/result-screen.js']) vm.runInContext(read(file), context, { filename: file });

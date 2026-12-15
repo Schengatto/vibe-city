@@ -2498,6 +2498,7 @@
        here, e.g. content="wss://vibe-city.fly.dev". Single-player works without a
        server. -->
   <meta name="vc-server" content="">
+  <meta name="lc-features" content="spExtraModes">
   <meta name="lc-sim-worker" content="js/sim-worker.js">
   <!-- The game is split into 29 scripts sharing the global scope: the order matters!
        i18n.js comes right after core.js, since everything else calls t()/tList(). -->
@@ -2521,6 +2522,7 @@
   <script src="js/render/canvas-cache-registry.js"></script>
   <script src="js/runs/mutators.js"></script>
   <script src="js/core/i18n.js"></script>
+  <script src="js/core/feature-flags.js"></script>
   <script src="js/ui/board-tabs.js"></script>
   <script src="js/ui/public-games.js"></script>
   <script src="js/arena/public-arena.js"></script>

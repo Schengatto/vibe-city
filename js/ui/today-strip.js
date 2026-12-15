@@ -27,6 +27,7 @@ function renderTodayStrip() {
   goals.replaceChildren(...model.goals.map(todayStripChip));
   streak.textContent = todayStripStreakText(model.streak);
   daily.textContent = todayStripDailyText(model.daily);
+  daily.classList.toggle('hidden', !spExtraModesOn());
 }
 
 function showWelcomeBack(lastPlayDay) {
