@@ -43,11 +43,15 @@ const fakeElement = selector => {
     classList: { contains: name => classes.has(name), add: name => classes.add(name), remove: name => classes.delete(name),
       toggle: (name, force) => ((force ?? !classes.has(name)) ? classes.add(name) : classes.delete(name)) } };
 };
-const context = { started: true, paused: true, runConfig: null, netActive: () => false, t: key => key, engineGain() {}, releaseHeldInput() {} };
+const context = { started: true, paused: true, runConfig: null, gameMinutes: 30, timeLeft: 754 * 60, netActive: () => false,
+  t: (key, params) => params ? key + ' ' + JSON.stringify(params) : key, engineGain() {}, releaseHeldInput() {} };
 context.$ = selector => (elements[selector] ||= fakeElement(selector));
 vm.createContext(context);
 const uiMatchSource = readSource('ui/ui-match.js');
-vm.runInContext(['PAUSE_PAGE_SECTIONS', 'currentPausePage', 'showPausePage', 'togglePause'].map(name => extractTopLevel(uiMatchSource, name)).join('\n'), context);
+const hudSource = readSource('ui/ui-hud.js');
+vm.runInContext(['PAUSE_PAGE_SECTIONS', 'currentPausePage', 'showPausePage', 'togglePause'].map(name => extractTopLevel(uiMatchSource, name)).join('\n') + '\n' +
+  ['updatePauseClock', 'renderPauseHeading'].map(name => extractTopLevel(hudSource, name)).join('\n') + '\n' +
+  extractTopLevel(readSource('ui/public-games.js'), 'formatTimeLeft'), context);
 const page = () => vm.runInContext('currentPausePage()', context);
 const isPaused = () => vm.runInContext('paused', context);
 
@@ -62,6 +66,35 @@ vm.runInContext("showPausePage('')", context);
 ok(page() === '' && elements['[data-pause-page="howto"]'].focused, 'back returns focus to the How to play entry');
 vm.runInContext("showPausePage('howto'); paused = false; togglePause()", context);
 ok(page() === '' && isPaused(), 'a fresh pause always opens on the button list');
+ok(elements['#pauseTitle'].textContent === 'pause.title' && elements['#pauseClock'].classList.contains('hidden') && elements['#quitBtn'].textContent === 'pause.quit', 'single player keeps the pause title, no clock, and the save-score quit');
+vm.runInContext('togglePause()', context);
+
+console.log('5) multiplayer match menu');
+context.netActive = () => true;
+vm.runInContext('togglePause()', context);
+ok(isPaused() && elements['#pauseTitle'].textContent === 'pause.mpTitle', 'the multiplayer menu says the match is in progress, not paused');
+ok(!elements['#pauseClock'].classList.contains('hidden') && elements['#pauseClock'].textContent === 'pause.timeLeft {"time":"12:34"}', 'the time left shows as mm:ss');
+ok(elements['#quitBtn'].textContent === 'pause.leave', 'the quit button leaves the match');
+context.timeLeft = 753 * 60 + 1;
+vm.runInContext('updatePauseClock()', context);
+ok(elements['#pauseClock'].textContent === 'pause.timeLeft {"time":"12:34"}', 'partial seconds round up like the HUD timer');
+context.timeLeft = 61 * 60;
+vm.runInContext('updatePauseClock()', context);
+ok(elements['#pauseClock'].textContent === 'pause.timeLeft {"time":"01:01"}', 'the clock updates while the menu is open');
+context.gameMinutes = 0;
+vm.runInContext('updatePauseClock()', context);
+ok(elements['#pauseClock'].classList.contains('hidden'), 'an untimed room shows no clock');
+context.gameMinutes = 30;
+vm.runInContext('togglePause()', context);
+ok(!isPaused() && elements['#pauseClock'].classList.contains('hidden'), 'closing the menu hides the clock');
+ok(/if \(paused && !netActive\(\)\) \{ _loopLast = t; resetFrameMonitor\(\); return; \}/.test(hudSource), 'the game loop freezes only in single player, the multiplayer match keeps running under the menu');
+ok(/if \(\(frame & 7\) === 0\) \{[^}]*updatePauseClock\(\);/.test(hudSource), 'the loop refreshes the menu clock');
+const endGameSource = extractTopLevel(uiMatchSource, 'endGame');
+ok(/t\(reason === 'time' \? 'go\.time' : 'go\.left'\)/.test(endGameSource), 'leaving shows a left-the-match title');
+ok(/if \(reason === 'quit'\) netShutdown\(\);/.test(endGameSource) && endGameSource.indexOf('netShutdown()') > endGameSource.indexOf('awardMatchXp(') && endGameSource.indexOf('netShutdown()') > endGameSource.indexOf('renderLadder()'), 'leaving closes the room connection after the results and XP are computed');
+ok(pauseMarkup.includes('<h2 id="pauseTitle" data-i18n="pause.title">') && pauseMarkup.includes('<div id="pauseClock" class="hidden"'), 'pause markup has a title id and a hidden clock');
+ok(['pause.mpTitle', 'pause.timeLeft', 'pause.leave', 'go.left'].every(existsInBothLanguages), 'multiplayer menu strings exist in it and en');
+ok(!/salva|save/i.test(i18nSource.match(/'pause\.leave': '([^']*)'/)[1] + i18nSource.match(/'go\.left': '([^']*)'/)[1]), 'leaving never mentions saving the score');
 
 console.log(`\n${pass} passed, ${fail} failed`);
 process.exit(fail ? 1 : 0);

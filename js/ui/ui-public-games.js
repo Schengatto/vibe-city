@@ -43,8 +43,11 @@ async function fetchPublicGames() {
     if (epoch === publicGamesEpoch) { publicGamesFetching = false; renderPublicGames(); }
   }
 }
+function publicGamesElapsedSec() {
+  return Math.max(0, Math.floor((Date.now() - publicGamesFetchedAtMs) / 1000));
+}
 function setPublicGameTime(cell, leftSec) {
-  cell.textContent = formatTimeLeft(leftSec);
+  cell.textContent = publicEndsText(leftSec);
   cell.className = 'tm' + (isTimeLeftLow(leftSec) ? ' low' : '');
 }
 function publicGamePingMs(room) {
@@ -68,7 +71,7 @@ function buildPublicGameRow(room) {
   nameCell.textContent = room.title;
   const playersCell = document.createElement('td');
   playersCell.className = 'pl';
-  playersCell.textContent = room.players + '/' + room.max;
+  playersCell.textContent = publicSeatsText(room);
   const sizeCell = document.createElement('td');
   sizeCell.textContent = t(publicGameSizeKey(room.code));
   const timeCell = document.createElement('td');
@@ -87,19 +90,19 @@ function buildPublicGameRow(room) {
 }
 function fillPublicGamePick(room) {
   $('#pubPickName').textContent = room.title;
-  $('#pubPickPlayers').textContent = room.players + '/' + room.max;
+  $('#pubPickPlayers').textContent = publicSeatsText(room);
   $('#pubPickSize').textContent = t(publicGameSizeKey(room.code));
   setPublicGameTime($('#pubPickTime'), room.leftSec);
   setPublicGamePing($('#pubPickPing'), room);
   $('#pubPickJoin').onclick = () => joinPublicGame(room.code);
 }
 function renderPublicGames() {
-  renderPublicArenaButton(publicGamesList, publicGamesFetchedAtMs > 0 || publicGamesFailed);
+  renderPublicArenaButton(publicGamesList, publicGamesFetchedAtMs > 0 || publicGamesFailed, publicGamesElapsedSec());
   const table = $('#pubTable'), body = $('#pubTable tbody'), msg = $('#pubMsg'), count = $('#pubCount');
   const empty = $('#pubEmpty'), loading = $('#pubLoading'), pick = $('#pubPick'), listHead = $('#pubListHead'), foot = $('#pubFoot');
   if (!table || !body || !msg || !count || !empty || !loading || !pick || !listHead || !foot) return;
   const loaded = publicGamesFetchedAtMs > 0 && !publicGamesFailed;
-  const elapsedSec = Math.max(0, Math.floor((Date.now() - publicGamesFetchedAtMs) / 1000));
+  const elapsedSec = publicGamesElapsedSec();
   const rooms = loaded ? visiblePublicRooms(publicGamesList, elapsedSec) : [];
   const pickedRoom = pickRecommendedGame(rooms, publicGamePingMs);
   const otherRooms = rooms.filter(room => room !== pickedRoom);

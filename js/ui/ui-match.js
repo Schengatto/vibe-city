@@ -49,7 +49,8 @@ function togglePause() {
   const pc = $('#pauseShare'); if (pc) pc.classList.toggle('hidden', !netActive());
   const pl = $('#pauseLadder'); if (pl) pl.classList.toggle('hidden', !netActive());
   const pm = $('#pauseMissions'); if (pm) pm.classList.toggle('hidden', netActive() || !!runConfig);
-  const qb = $('#quitBtn'); if (qb) qb.textContent = t(runConfig && !isInMatchRun() ? (runConfig.mode === 'race' ? 'race.quit' : 'shift.quit') : 'pause.quit');
+  const qb = $('#quitBtn'); if (qb) qb.textContent = netActive() ? t('pause.leave') : t(runConfig && !isInMatchRun() ? (runConfig.mode === 'race' ? 'race.quit' : 'shift.quit') : 'pause.quit');
+  renderPauseHeading();
   if (paused) { engineGain(0); releaseHeldInput(false); }
 }
 
@@ -74,7 +75,7 @@ function endGame(reason) {
   if (runConfig) { finishRun(reason); return; }
   const rank = saveScore();
   if (!netActive()) { showFreePlayResult(reason, rank); sfx.coin(); return; }
-  const gt = $('#goTitle'); if (gt) gt.textContent = t(reason === 'time' ? 'go.time' : 'go.quit');
+  const gt = $('#goTitle'); if (gt) gt.textContent = t(reason === 'time' ? 'go.time' : 'go.left');
   const sc = net.score | 0;
   const s = $('#goScore'); if (s) s.textContent = `🏆 ${sc} · $${cash}`;
   const r = $('#goRank');
@@ -89,6 +90,7 @@ function endGame(reason) {
   renderRunXp(matchXp.gained, matchXp.level, 'goXp');
   renderNextRoundButton(reason);
   const go = $('#gameOver'); if (go) go.classList.remove('hidden');
+  if (reason === 'quit') netShutdown();
   sfx.coin();
 }
 

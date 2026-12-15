@@ -128,6 +128,16 @@ try {
   const orderWithUntimed = (await listedRooms()).filter(r => r.max === 4 && r.players === 1).map(r => r.code);
   ok(orderWithUntimed[0] === 'PUNT01', `untimed sorts first among equal rooms (${orderWithUntimed.join()})`);
 
+  console.log('\n6b) hour-long rooms');
+  const hourHost = await createRoom({ code: 'PHOUR1', public: true, title: 'Hour', minutes: 60 });
+  clients.push(hourHost);
+  const hourEntry = await listedRoom('PHOUR1');
+  ok(findT(hourHost, 'ok')?.minutes === 60 && hourEntry && hourEntry.leftSec >= 3590 && hourEntry.leftSec <= 3600, `a 60-minute room is accepted and lasts 60 minutes (${hourEntry?.leftSec}s left)`);
+  const longHost = await createRoom({ code: 'PLONG1', public: true, title: 'Long', minutes: 90 });
+  clients.push(longHost);
+  const longEntry = await listedRoom('PLONG1');
+  ok(findT(longHost, 'ok')?.minutes === 60 && longEntry && longEntry.leftSec <= 3600, `minutes over the cap are clamped to 60 (${longEntry?.leftSec}s left)`);
+
   console.log('\n7) response headers');
   const response = await fetchRooms();
   ok(response.headers.get('access-control-allow-origin') === '*', 'access-control-allow-origin is *');

@@ -1367,6 +1367,12 @@
     -webkit-backdrop-filter:grayscale(1) contrast(1.15) brightness(.85); backdrop-filter:grayscale(1) contrast(1.15) brightness(.85); }
   #pause h2 { position:absolute; top:calc(24px + env(safe-area-inset-top,0px)); right:36px; font-size:clamp(32px,6vw,52px); line-height:1;
     text-transform:lowercase; color:var(--vc-pink); text-shadow:var(--outline); animation:none; }
+  #pauseClock { position:absolute; top:calc(88px + env(safe-area-inset-top,0px)); right:36px; padding:6px 16px 8px; background:var(--vc-ink);
+    font:400 clamp(20px,3vw,28px)/1 'Bungee','Trebuchet MS',sans-serif; color:var(--vc-mint); box-shadow:0 0 0 3px var(--vc-mint); font-variant-numeric:tabular-nums; }
+  #mpPanel .hub-badges { display:flex; flex-direction:column; align-items:center; gap:4px; }
+  #mpPanel .arena-card .hub-count { padding:4px 14px 5px; border-radius:999px; background:var(--vc-ink); box-shadow:0 0 0 2px var(--vc-pink);
+    font:700 20px/1.2 'JetBrains Mono',monospace; color:#fff3fb; }
+  #mpPanel .arena-card .hub-round { font:700 15px/1.2 'JetBrains Mono',monospace; color:#fff3fb; text-shadow:0 1px 0 var(--vc-ink), 0 0 6px var(--vc-ink); }
   #pause .mbtn { width:auto; padding:8px 20px 10px; border:0; border-radius:0; background:none; box-shadow:none;
     font-size:30px; line-height:1; letter-spacing:0; text-transform:uppercase; color:var(--vc-pink); text-shadow:var(--outline); }
   #pause .mbtn:is(.is-selected, :hover, :focus-visible) { transform:none; background:var(--vc-mint); color:#fff3fb; outline:none;
@@ -1403,6 +1409,9 @@
     :is(#spHubPanel, #mpPanel, #profileHubPanel) .hub-t, #pause .mbtn { font-size:21px; }
     :is(#spHubPanel, #mpPanel, #profileHubPanel) button.hub-card.is-selected .hub-d { font-size:15px; }
     #pause h2 { left:0; right:0; text-align:center; font-size:32px; }
+    #pauseClock { top:calc(68px + env(safe-area-inset-top,0px)); right:auto; left:50%; transform:translateX(-50%); white-space:nowrap; }
+    #mpPanel .arena-card { flex-wrap:wrap; }
+    #mpPanel .arena-card .hub-count { font-size:17px; }
     #pause .pause-page { max-height:calc(100% - 110px); margin-top:52px; }
     #pause .pause-page-body { padding:14px; }
     #pause .pg-row, #pause .pg-cards { grid-template-columns:minmax(0,1fr); }
@@ -1533,7 +1542,8 @@
   </div>
 
   <div id="pause" class="hidden">
-    <h2 data-i18n="pause.title">⏸ Pausa</h2>
+    <h2 id="pauseTitle" data-i18n="pause.title">⏸ Pausa</h2>
+    <div id="pauseClock" class="hidden" role="timer" aria-live="off"></div>
     <button id="resumeBtn" class="mbtn" data-i18n="pause.resume">▶ Riprendi</button>
     <button id="pauseShare" class="mbtn hidden" data-i18n="pause.share">📤 Invita un amico</button>
     <button id="pauseMissions" class="mbtn" data-i18n="pause.missions">📋 Missioni on/off</button>
@@ -2022,7 +2032,7 @@
         <button id="mpArenaBtn" class="hub-card arena-card" disabled>
           <span class="hub-icon"><svg class="ico" aria-hidden="true"><use href="#ph-users-three"></use></svg></span>
           <span class="hub-text"><span class="hub-t" data-i18n="mp.arena">Entra nell'arena pubblica</span><span class="hub-d" data-i18n="mp.arenaSub">Sempre aperta, entra quando vuoi</span></span>
-          <span id="mpArenaCount" class="hub-count">…</span>
+          <span class="hub-badges"><span id="mpArenaCount" class="hub-count">…</span><span id="mpArenaTime" class="hub-round hidden"></span></span>
           <svg class="ico hub-caret" aria-hidden="true"><use href="#ph-caret-right"></use></svg>
         </button>
         <button id="mpPublicBtn" class="hub-card">
@@ -2090,7 +2100,7 @@
       </div>
       <div id="pubListHead" class="list-t hidden"><span id="pubListTitle"></span><small data-i18n="pub.pingTitle">Ping stimato verso chi ospita</small></div>
       <table id="pubTable" class="pub-board hidden">
-        <thead><tr><th data-i18n="pub.name">Partita</th><th data-i18n="pub.players">Gioc.</th><th data-i18n="pub.map">Mappa</th><th data-i18n="pub.time">Tempo</th><th data-i18n="pub.ping">Ping</th><th></th></tr></thead>
+        <thead><tr><th data-i18n="pub.name">Partita</th><th data-i18n="pub.players">Posti</th><th data-i18n="pub.map">Mappa</th><th data-i18n="pub.time">Fine</th><th data-i18n="pub.ping">Ping</th><th></th></tr></thead>
         <tbody></tbody>
       </table>
       <div id="pubFoot" class="list-foot hidden" data-i18n="pub.autoRefresh">Aggiornata ogni 5 secondi</div>
@@ -2152,6 +2162,8 @@
               <button type="button" data-value="5" aria-pressed="false">5</button>
               <button type="button" data-value="10" aria-pressed="true">10</button>
               <button type="button" data-value="15" aria-pressed="false">15</button>
+              <button type="button" data-value="30" aria-pressed="false">30</button>
+              <button type="button" data-value="60" aria-pressed="false">60</button>
             </div>
             <input type="hidden" id="hostDuration" value="10">
           </div>

@@ -30,6 +30,7 @@ function isTimeLeftLow(leftSec) {
 function visiblePublicRooms(rooms, elapsedSec) {
   const visible = [];
   for (const room of rooms) {
+    if (room.alwaysOn === true) continue;
     const leftSec = room.leftSec === null ? null : room.leftSec - elapsedSec;
     if (leftSec === null || leftSec >= PUBLIC_ROOM_MIN_VISIBLE_SEC) visible.push({ ...room, leftSec });
   }
@@ -40,14 +41,35 @@ function isPublicRoomFull(room) {
   return room.players >= room.max;
 }
 
+function publicSeatsText(room) {
+  const freeSeats = Math.max(0, room.max - room.players);
+  if (freeSeats === 0) return t('pub.full');
+  return t(freeSeats === 1 ? 'pub.seatFree' : 'pub.seatsFree', { free: freeSeats, max: room.max });
+}
+
+function publicEndsText(leftSec) {
+  return leftSec === null ? t('pub.noLimit') : t('pub.endsIn', { time: formatTimeLeft(leftSec) });
+}
+
 function findPublicArena(rooms) {
   return rooms.find(room => room.alwaysOn === true) || null;
 }
 
-function publicArenaButtonState(arena, loaded) {
-  if (!arena) return { hidden: loaded, disabled: true, countText: '…' };
+function publicArenaRoundText(leftSec, elapsedSec) {
+  if (leftSec === null) return t('pub.arenaWaiting');
+  return t('pub.endsIn', { time: formatTimeLeft(Math.max(0, leftSec - elapsedSec)) });
+}
+
+function publicArenaButtonState(arena, loaded, elapsedSec = 0) {
+  if (!arena) return { hidden: loaded, disabled: true, countText: '…', countLabel: '…', roundText: '' };
   const full = isPublicRoomFull(arena);
-  return { hidden: false, disabled: full, full, countText: arena.players + '/' + arena.max };
+  const countText = arena.players + '/' + arena.max;
+  const playersLabel = t('pub.arenaPlayers', { count: countText });
+  return {
+    hidden: false, disabled: full, full, countText,
+    countLabel: full ? t('pub.full') + ' · ' + playersLabel : playersLabel,
+    roundText: publicArenaRoundText(arena.leftSec, elapsedSec),
+  };
 }
 
 function isPublicArenaRound(roomCode, arenaCode, endReason) {
