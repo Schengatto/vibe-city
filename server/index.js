@@ -20,7 +20,8 @@ require('./room-sim');
 const { PUBLIC_ARENA } = require('./room-state');
 const { installIdleArena } = require('./room-lifecycle');
 const { server } = require('./http-server');
-require('./socket-servers');
+const { wss, hostLinkWss } = require('./socket-servers');
+const { notifyShutdown, SHUTDOWN_FLUSH_MS } = require('./shutdown-notice');
 require('./profile-report');
 
 if (PUBLIC_ARENA.enabled) installIdleArena();
@@ -35,4 +36,14 @@ for (const sig of ['SIGTERM', 'SIGINT']) {
   process.on(sig, () => shutdown(sig));
 }
 process.on('message', message => { if (message === 'shutdown') shutdown('ipc'); });
-function shutdown(reason) { log('shutdown', reason); leaderboard.flush(); boards.flush(); arenas.flush(); stats.flush(); ghostStore.flush(); server.close(); process.exit(0); }
+let shuttingDown = false;
+function shutdown(reason) {
+  if (shuttingDown) return;
+  shuttingDown = true;
+  log('shutdown', reason);
+  leaderboard.flush(); boards.flush(); arenas.flush(); stats.flush(); ghostStore.flush();
+  const notified = notifyShutdown([...wss.clients], [...hostLinkWss.clients]);
+  log('shutdown notice sent to', notified, 'client(s)');
+  server.close();
+  setTimeout(() => process.exit(0), notified ? SHUTDOWN_FLUSH_MS : 0);
+}

@@ -1,13 +1,12 @@
 'use strict';
 
-const DEFAULT_TIMEOUT_MS = 35 * 60_000;
+const DEFAULT_TIMEOUT_MS = 66 * 60_000;
 const DEFAULT_POLL_MS = 15_000;
 const HEALTH_TIMEOUT_MS = 10_000;
 
 function isServerDrained(health) {
   if (!health || typeof health !== 'object') return true;
-  const arenaRunning = !!health.publicArena && health.publicArena.state === 'running';
-  return !(health.live > 0) && !arenaRunning;
+  return !(health.live > 0);
 }
 
 async function waitForDrain({ fetchHealth, sleep, now, log, timeoutMs = DEFAULT_TIMEOUT_MS, pollMs = DEFAULT_POLL_MS }) {
@@ -42,4 +41,4 @@ async function runCli(healthUrl, env) {
 
 if (require.main === module) runCli(process.argv[2], process.env);
 
-module.exports = { isServerDrained, waitForDrain };
+module.exports = { isServerDrained, waitForDrain, DEFAULT_TIMEOUT_MS };

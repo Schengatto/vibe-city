@@ -90,10 +90,35 @@ ok(!isPaused() && elements['#pauseClock'].classList.contains('hidden'), 'closing
 ok(/if \(paused && !netActive\(\)\) \{ _loopLast = t; resetFrameMonitor\(\); return; \}/.test(hudSource), 'the game loop freezes only in single player, the multiplayer match keeps running under the menu');
 ok(/if \(\(frame & 7\) === 0\) \{[^}]*updatePauseClock\(\);/.test(hudSource), 'the loop refreshes the menu clock');
 const endGameSource = extractTopLevel(uiMatchSource, 'endGame');
-ok(/t\(reason === 'time' \? 'go\.time' : 'go\.left'\)/.test(endGameSource), 'leaving shows a left-the-match title');
-ok(/if \(reason === 'quit'\) netShutdown\(\);/.test(endGameSource) && endGameSource.indexOf('netShutdown()') > endGameSource.indexOf('awardMatchXp(') && endGameSource.indexOf('netShutdown()') > endGameSource.indexOf('renderLadder()'), 'leaving closes the room connection after the results and XP are computed');
+ok(/t\(matchEndTitleKey\(reason\)\)/.test(endGameSource), 'the result title comes from the end reason');
+const closingAt = endGameSource.indexOf('if (matchEndClosesSocket(reason)) netShutdown();');
+ok(closingAt > endGameSource.indexOf('awardMatchXp(') && closingAt > endGameSource.indexOf('renderLadder()'), 'leaving closes the room connection after the results and XP are computed');
+const leaveAt = endGameSource.indexOf("if (reason === 'quit') netSend({ t: 'leave', quit: true });");
+ok(leaveAt > endGameSource.indexOf('awardMatchXp(') && leaveAt < closingAt, 'quitting tells the server to free the seat before the socket closes');
+ok(/if \(reason === 'quit' \|\| reason === 'restart'\) abortInMatchRun\(\);/.test(endGameSource), 'a server restart aborts a running call like a quit');
+
+console.log('6) match end reasons');
+const endContext = {};
+vm.createContext(endContext);
+vm.runInContext(['matchEndTitleKey', 'matchEndClosesSocket'].map(name => extractTopLevel(uiMatchSource, name)).join('\n'), endContext);
+ok(vm.runInContext("['time', 'quit', 'restart'].map(matchEndTitleKey).join()", endContext) === 'go.time,go.left,go.restart', 'each end reason has its own title');
+ok(vm.runInContext("['time', 'quit', 'restart'].map(matchEndClosesSocket).join()", endContext) === 'false,true,true', 'quit and restart close the socket, a timed end keeps it for the next round');
+const netRoomSource = readSource('net/net-room.js');
+const shutdownCalls = [];
+const shutdownContext = { started: true, net: { wantOpen: true, reconnT: 7 }, clearTimeout: id => shutdownCalls.push('clear ' + id),
+  simHostStop: () => shutdownCalls.push('simStop'), endGame: reason => shutdownCalls.push('end ' + reason), netShutdown: () => shutdownCalls.push('shutdown') };
+vm.createContext(shutdownContext);
+vm.runInContext(extractTopLevel(netRoomSource, 'netOnServerShutdown') + '\nnetOnServerShutdown();', shutdownContext);
+ok(shutdownContext.net.wantOpen === false && shutdownCalls.join() === 'clear 7,simStop,end restart', 'a shutdown notice stops reconnecting and ends the match as interrupted');
+shutdownCalls.length = 0;
+shutdownContext.started = false;
+vm.runInContext('netOnServerShutdown();', shutdownContext);
+ok(shutdownCalls.join() === 'clear 7,simStop,shutdown', 'a shutdown notice outside a match only closes the connection');
+ok(/case 'shutdown': netOnServerShutdown\(\); break;/.test(netRoomSource), 'the client handles the server shutdown message');
+ok(existsInBothLanguages('go.restart') && /'go\.restart': '[^']*nuova versione'/.test(i18nSource) && /'go\.restart': '[^']*new version is being deployed'/.test(i18nSource), 'the interrupted title says a new version is coming');
+ok(readSource('ui/public-games.js').includes("return endReason === 'time' && !!arenaCode && roomCode === arenaCode;"), 'an interrupted arena round offers no next round');
 ok(pauseMarkup.includes('<h2 id="pauseTitle" data-i18n="pause.title">') && pauseMarkup.includes('<div id="pauseClock" class="hidden"'), 'pause markup has a title id and a hidden clock');
-ok(['pause.mpTitle', 'pause.timeLeft', 'pause.leave', 'go.left'].every(existsInBothLanguages), 'multiplayer menu strings exist in it and en');
+ok(['pause.mpTitle', 'pause.timeLeft', 'pause.leave', 'go.left', 'go.restart'].every(existsInBothLanguages), 'multiplayer menu strings exist in it and en');
 ok(!/salva|save/i.test(i18nSource.match(/'pause\.leave': '([^']*)'/)[1] + i18nSource.match(/'go\.left': '([^']*)'/)[1]), 'leaving never mentions saving the score');
 
 console.log(`\n${pass} passed, ${fail} failed`);

@@ -57,7 +57,7 @@ function togglePause() {
 function endGame(reason) {
   if (reason === 'quit' && typeof phoneFetch !== 'undefined' && phoneFetch) cancelPhoneFetch('quit');
   if (isInMatchRun()) {
-    if (reason === 'quit') abortInMatchRun();
+    if (reason === 'quit' || reason === 'restart') abortInMatchRun();
     else { finishInMatchRun(reason); return; }
   }
   if (!started) return;
@@ -75,7 +75,7 @@ function endGame(reason) {
   if (runConfig) { finishRun(reason); return; }
   const rank = saveScore();
   if (!netActive()) { showFreePlayResult(reason, rank); sfx.coin(); return; }
-  const gt = $('#goTitle'); if (gt) gt.textContent = t(reason === 'time' ? 'go.time' : 'go.left');
+  const gt = $('#goTitle'); if (gt) gt.textContent = t(matchEndTitleKey(reason));
   const sc = net.score | 0;
   const s = $('#goScore'); if (s) s.textContent = `🏆 ${sc} · $${cash}`;
   const r = $('#goRank');
@@ -90,8 +90,16 @@ function endGame(reason) {
   renderRunXp(matchXp.gained, matchXp.level, 'goXp');
   renderNextRoundButton(reason);
   const go = $('#gameOver'); if (go) go.classList.remove('hidden');
-  if (reason === 'quit') netShutdown();
+  if (reason === 'quit') netSend({ t: 'leave', quit: true });
+  if (matchEndClosesSocket(reason)) netShutdown();
   sfx.coin();
+}
+function matchEndTitleKey(reason) {
+  if (reason === 'time') return 'go.time';
+  return reason === 'restart' ? 'go.restart' : 'go.left';
+}
+function matchEndClosesSocket(reason) {
+  return reason === 'quit' || reason === 'restart';
 }
 
 function startMatch(resume) {

@@ -19,6 +19,13 @@ function netOnQueued(m) {
   if (!net.queueT) net.queueT = setInterval(updateQueuePanel, 1000);
   showQueuePanel();
 }
+function netOnServerShutdown() {
+  net.wantOpen = false;
+  clearTimeout(net.reconnT);
+  simHostStop();
+  if (started) endGame('restart');
+  else netShutdown();
+}
 function netQueueEta() {
   if (!net.queue) return 0;
   return Math.max(0, net.queue.eta - (Date.now() - net.queue.at));
@@ -111,6 +118,7 @@ function onServerMessage(m) {
       break;
     }
     case 'end': simHostStop(); if (started) endGame('time'); break;
+    case 'shutdown': netOnServerShutdown(); break;
     case 'no':
       if (m.r === 'notfound' || m.r === 'reload') { net.wantOpen = false; clearTimeout(net.reconnT); if (started) endGame('time'); }
       if (m.r === 'reload') netUpdatePrompt();

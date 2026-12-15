@@ -128,7 +128,7 @@ try {
   ok(untimed?.t === 'ok' && untimed.minutes === 0, 'minutes 0 keeps the room without a time limit');
   const huge = await exchange(createHello({ code: 'HUGE01', minutes: 1e9 }));
   const hugeSocket = clients[clients.length - 1];
-  ok(huge?.t === 'ok' && huge.minutes === 35, `minutes 1e9 is capped at 35 (${huge?.minutes})`);
+  ok(huge?.t === 'ok' && huge.minutes === 60, `minutes 1e9 is capped at 60 (${huge?.minutes})`);
   await wait(300);
   ok(!hugeSocket.inbox.some(m => m.t === 'end'), 'the capped room has not ended 300 ms later');
 
@@ -159,6 +159,19 @@ try {
   ok(lone?.t === 'ok' && !!await listedRoom('LONE01'), 'a lone creator leave keeps the room listed until the grace');
   const lateCreate = await exchange(createHello({ code: 'LONE01' }), '203.0.113.20');
   ok(lateCreate?.t === 'no' && lateCreate.r === 'exists', 'the lone room slot is still held');
+
+  console.log('\n8) quitting the match frees the seat at once, even for the last player');
+  const quitHost = await exchange(createHello({ code: 'QUIT01' }), '203.0.113.30');
+  const quitHostSocket = clients[clients.length - 1];
+  const quitGuest = await exchange({ t: 'join', code: 'QUIT01', name: 'Quitter' }, '203.0.113.31');
+  clients[clients.length - 1].send(JSON.stringify({ t: 'leave', quit: true }));
+  const quitSeen = await waitFor(() => quitHostSocket.inbox.find(m => m.t === 'leave' && m.id === quitGuest?.id));
+  ok(quitHost?.t === 'ok' && quitGuest?.t === 'ok' && !!quitSeen, 'a quitting guest leaves the room before the grace period');
+  quitHostSocket.send(JSON.stringify({ t: 'leave', quit: true }));
+  await wait(300);
+  ok(!await listedRoom('QUIT01'), 'the last player quitting closes the room at once');
+  const reopened = await exchange(createHello({ code: 'QUIT01' }), '203.0.113.32');
+  ok(reopened?.t === 'ok', 'the code is free again right after the quit');
 } finally {
   for (const ws of clients) try { ws.close(); } catch {}
   srv.kill();
