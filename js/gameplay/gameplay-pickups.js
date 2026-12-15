@@ -20,11 +20,26 @@ function pickCrateKind() {
   for (const [kind, weight] of CRATE_LOOT) { if (roll < weight) return kind; roll -= weight; }
   return CRATE_LOOT[0][0];
 }
-function spawnCrate() {
+function randomCrateSpot() {
   for (let attempt = 0; attempt < 8; attempt++) {
-    const p = randomTileNear(rnd(0, WORLD_W), rnd(0, WORLD_H), 0, 240, crateTileOk);
-    if (p) { crates.push({ x: p.x, y: p.y, k: pickCrateKind() }); return; }
+    const spot = randomTileNear(rnd(0, WORLD_W), rnd(0, WORLD_H), 0, 240, crateTileOk);
+    if (spot) return spot;
   }
+  return null;
+}
+function nearestCrateDistSq(x, y) {
+  let nearest = Infinity;
+  for (const crate of crates) nearest = Math.min(nearest, (crate.x - x) ** 2 + (crate.y - y) ** 2);
+  return nearest;
+}
+function spawnCrate() {
+  let best = null, bestGap = -1;
+  for (let i = 0; i < CRATE_SPAWN_CANDIDATES; i++) {
+    const spot = randomCrateSpot();
+    const gap = spot ? nearestCrateDistSq(spot.x, spot.y) : -1;
+    if (gap > bestGap) { best = spot; bestGap = gap; }
+  }
+  if (best) crates.push({ x: best.x, y: best.y, k: pickCrateKind() });
 }
 function openCrate(pl, kind) {
   if (kind === VEST_CRATE) {
