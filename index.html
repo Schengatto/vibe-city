@@ -897,7 +897,8 @@
   #joinSummary b { font:500 14px 'JetBrains Mono',monospace; color:var(--menu-text); letter-spacing:.08em; }
   #hostPanel .mpstatus:empty { display:none; }
   @media (min-width:761px) {
-    #start:has(#hostPanel:not(.hidden), #settingsPanel:not(.hidden), #howtoPanel:not(.hidden), #achPanel:not(.hidden)) :is(h1, .tag) { display:none; }
+    #start:has(#hostPanel:not(.hidden), #settingsPanel:not(.hidden), #howtoPanel:not(.hidden), #achPanel:not(.hidden),
+      #spHubPanel:not(.hidden), #mpPanel:not(.hidden), #profileHubPanel:not(.hidden)) :is(h1, .tag) { display:none; }
     #hostPanel, #settingsPanel { margin-top:0; gap:16px; }
   }
   @media (max-width:760px) {
