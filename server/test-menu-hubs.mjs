@@ -286,5 +286,14 @@ console.log('6) hall of fame');
   ok(fs.readFileSync(path.join(rootDir, 'js', 'ui/boards-ui.js'), 'utf8').includes("registerBoardTab({ id: 'shifts'"), 'shifts tab stays registered');
 }
 
+console.log('7) desktop hub title vs logo');
+{
+  const desktopStart = html.indexOf('@media (min-width:761px) {');
+  const logoHideRule = html.slice(desktopStart, html.indexOf(':is(h1, .tag) { display:none; }', desktopStart));
+  const hubs = ['#spHubPanel', '#mpPanel', '#profileHubPanel'];
+  ok(desktopStart > 0 && hubs.every(hub => logoHideRule.includes(hub + ':not(.hidden)')), 'desktop: an open hub hides the logo, so its fixed top-right title cannot overlap it');
+  ok(/:is\(#spHubPanel, #mpPanel, #profileHubPanel\) \.scr-head h2 \{ position:static;/.test(html), 'mobile: the hub title stays static under the logo');
+}
+
 console.log(`\n${pass} passed, ${fail} failed`);
 process.exit(fail ? 1 : 0);
