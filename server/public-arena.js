@@ -2,7 +2,7 @@
 
 const DEFAULT_CODE = 'PARENA';
 const DEFAULT_MAX_PLAYERS = 6;
-const DEFAULT_MINUTES = 10;
+const DEFAULT_MINUTES = 30;
 const ROOM_CODE_PATTERN = /^[A-Z0-9]{4,12}$/;
 
 const clampNumber = (value, min, max) => Math.min(max, Math.max(min, value));

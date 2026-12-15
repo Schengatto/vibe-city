@@ -87,6 +87,7 @@ run(`
   var makeDatasetElement = () => Object.assign(makeElement(), { dataset: {} });
   elements['#pause'] = makeDatasetElement();
   var releaseHeldInput = () => {};
+  var renderPauseHeading = () => {};
 `);
 
 console.log('1) starting a call from free play');

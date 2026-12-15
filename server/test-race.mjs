@@ -202,7 +202,7 @@ const simRuntime = fs.readFileSync(path.join(import.meta.dirname, 'sim-runtime.j
 ok(RACE_SCRIPTS.every(file => !simRuntime.includes(`'${file}'`)), 'the race scripts stay out of SIM_FILES');
 ok(RACE_SCRIPTS.every((file, index) => html.indexOf(`js/${file}`) > html.indexOf('js/race/ghost.js') && (index === 0 || html.indexOf(`js/${file}`) > html.indexOf(`js/${RACE_SCRIPTS[index - 1]}`))) && !html.includes('race-rival'), 'index.html loads the race scripts in order after ghost.js and no rival script');
 const uiSource = readUiSource();
-ok(uiSource.includes("'racePanel'") && uiSource.includes("$('#raceBtn'); if (raceButton) raceButton.classList.toggle('hidden', netActive());"), 'racePanel in PANELS and the race button hidden while online');
+ok(uiSource.includes("'racePanel'") && uiSource.includes("$('#raceBtn'); if (raceButton) raceButton.classList.toggle('hidden', netActive() || extraModesOff);"), 'racePanel in PANELS and the race button hidden while online');
 ok(RACE_SCRIPTS.every(file => !/\/\/|\/\*/.test(readSource(file).replace(/'[^']*'/g, ''))), 'the race scripts have no comments');
 ok(RACE_SCRIPTS.every(file => readSource(file).split('\n').length <= 181), 'each race script stays within 180 lines');
 

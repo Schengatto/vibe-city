@@ -43,7 +43,7 @@ function onGameMessage(ws, m) {
       forwardHostPing(room, p, m);
       break;
     case 'leave':
-      if (p.ws !== ws || activeCount(room) <= 1) break;
+      if (p.ws !== ws || (activeCount(room) <= 1 && m.quit !== true)) break;
       markGone(p);
       removePlayer(room, p);
       break;

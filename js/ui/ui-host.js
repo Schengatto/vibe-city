@@ -6,9 +6,9 @@ let hostPassRevealed = false;
 function syncHostPassField() {
   const visibility = $('#hostVisibility');
   const passInput = $('#hostPass');
-  const passField = $('#hostPassField');
-  const passToggle = $('#hostPassToggle');
+  const passField = $('#hostPassField'), passToggle = $('#hostPassToggle');
   const isPublic = !!visibility && visibility.value === 'public';
+  if (isPublic) { hostPassRevealed = false; if (passInput) passInput.value = ''; }
   const fieldShown = !isPublic && (hostPassRevealed || (!!passInput && passInput.value !== ''));
   if (passField) passField.classList.toggle('hidden', !fieldShown);
   if (passToggle) passToggle.classList.toggle('hidden', isPublic || fieldShown);

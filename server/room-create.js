@@ -2,7 +2,7 @@
 
 module.exports = { newRoom, createRoom };
 
-const { HOST_MODE, MAX_ROOMS, MAX_ROOM_MS, MAX_PLAYERS_CAP, MIN_ROOM_MINUTES } = require('./server-config');
+const { HOST_MODE, MAX_ROOMS, MAX_ROOM_MINUTES, MAX_PLAYERS_CAP, MIN_ROOM_MINUTES } = require('./server-config');
 const { clamp, now, log, sendRaw } = require('./server-util');
 const { startSim } = require('./room-sim');
 const { rooms } = require('./room-state');
@@ -13,7 +13,6 @@ const { addPlayer } = require('./room-join');
 const { roomArenaFields, recordArenaPlay } = require('./room-arena');
 
 const ROOM_TITLE_MAX_LENGTH = 24;
-const MAX_ROOM_MINUTES = MAX_ROOM_MS / 60_000;
 function roomMinutes(rawMinutes) {
   const minutes = Math.max(0, +rawMinutes || 0);
   const flooredMinutes = minutes > 0 && minutes < MIN_ROOM_MINUTES ? MIN_ROOM_MINUTES : minutes;

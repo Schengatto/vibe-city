@@ -13,6 +13,7 @@ function stripHarness(overrides = {}) {
   const harness = createHarness(overrides);
   const { elements, context } = harness;
   for (const id of ['todayStrip', 'todayGoals', 'todayStreak', 'todayDaily', 'careerToast']) elements[id] = context.document.createElement('div');
+  harness.run('var spExtraModesOn = () => true;');
   harness.run(source('challenges/challenge-panel.js'));
   harness.run(source('ui/today-strip-model.js'));
   harness.run(source('ui/today-strip.js'));
@@ -113,6 +114,10 @@ console.log('7) render_and_welcome');
   harness.seed('careerStreak', { v: 1, current: 0, best: 6, shields: 0, lastDay: null });
   harness.run('renderTodayStrip()');
   ok(elements.todayStreak.textContent === 'Start a streak today', 'no streak text');
+  ok(!elements.todayDaily.classList.contains('hidden'), 'daily line visible with spExtraModes on');
+  harness.run('spExtraModesOn = () => false; renderTodayStrip()');
+  ok(elements.todayDaily.classList.contains('hidden'), 'daily line hidden with spExtraModes off');
+  harness.run('spExtraModesOn = () => true');
 
   harness.seed('careerStreak', { v: 1, current: 4, best: 6, shields: 0, lastDay: '2026-12-04' });
   harness.run("showWelcomeBack('2026-12-04')");

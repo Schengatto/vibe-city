@@ -10,8 +10,8 @@ const helpers = vm.runInNewContext(
   readSource('ui/public-games.js') +
   '\n({ publicGameSizeKey, formatTimeLeft, isTimeLeftLow, visiblePublicRooms, isPublicRoomFull, publicRoomsUrl, serverHttpBase,' +
   ' recentFetchDurations, ownRttEstimateMs, publicRoomHostRttMs, estimatedHostPingMs, pingBandClass, formatPingEstimate,' +
-  ' PUBLIC_ROOM_RTT_SAMPLES, PING_MID_MS, PING_BAD_MS, PICK_MIN_LEFT_SEC, pickRecommendedGame });',
-  { t: key => '<' + key + '>' }
+  ' PUBLIC_ROOM_RTT_SAMPLES, PING_MID_MS, PING_BAD_MS, PICK_MIN_LEFT_SEC, pickRecommendedGame, publicSeatsText, publicEndsText });',
+  { t: (key, params) => '<' + key + (params ? ' ' + JSON.stringify(params) : '') + '>' }
 );
 
 console.log('1) size key from the room code');
@@ -38,6 +38,18 @@ ok(JSON.stringify(input) === snapshot, 'input not mutated');
 ok(visible[0] !== input[0], 'returns copies');
 ok(helpers.visiblePublicRooms([{ leftSec: 65 }], 5).length === 1, 'exactly 60s stays');
 ok(helpers.visiblePublicRooms([], 5).length === 0, 'empty list');
+const arena = { code: 'PARENA', leftSec: null, alwaysOn: true };
+ok(JSON.stringify(helpers.visiblePublicRooms([arena, { code: 'A', leftSec: 100 }], 0).map(room => room.code)) === '["A"]', 'the always-on public arena is left out of the list');
+ok(helpers.visiblePublicRooms([arena], 0).length === 0, 'only the arena on the server: the list is empty');
+ok(helpers.visiblePublicRooms([{ code: 'B', leftSec: null, alwaysOn: 'yes' }], 0).length === 1, 'only a strict alwaysOn:true is left out');
+ok(helpers.pickRecommendedGame(helpers.visiblePublicRooms([{ ...arena, players: 0, max: 6 }], 0), () => 10) === null, 'the arena is never the recommended game');
+
+console.log('3b) seats and end time');
+ok(helpers.publicSeatsText({ players: 5, max: 8 }) === '<pub.seatsFree {"free":3,"max":8}>', '3 of 8 seats free');
+ok(helpers.publicSeatsText({ players: 3, max: 4 }) === '<pub.seatFree {"free":1,"max":4}>', 'one free seat uses the singular key');
+ok(helpers.publicSeatsText({ players: 4, max: 4 }) === '<pub.full>' && helpers.publicSeatsText({ players: 5, max: 4 }) === '<pub.full>', 'no free seat says Full');
+ok(helpers.publicEndsText(754) === '<pub.endsIn {"time":"12:34"}>', 'ends in 12:34');
+ok(helpers.publicEndsText(null) === '<pub.noLimit>', 'untimed room says no time limit');
 
 console.log('4) full rooms');
 ok(helpers.isPublicRoomFull({ players: 4, max: 4 }), '4/4 full');
@@ -59,6 +71,9 @@ console.log('6) public games screen guards');
 const rowBuilderSource = functionSource('buildPublicGameRow');
 ok(rowBuilderSource.includes('.textContent = room.title'), 'row builder writes the game name with textContent');
 ok(rowBuilderSource.length > 0 && !/innerHTML|insertAdjacentHTML/.test(rowBuilderSource), 'row builder never uses innerHTML');
+ok(rowBuilderSource.includes('playersCell.textContent = publicSeatsText(room)') && functionSource('fillPublicGamePick').includes("$('#pubPickPlayers').textContent = publicSeatsText(room)"), 'rows and the pick spell out the free seats');
+ok(functionSource('setPublicGameTime').includes('cell.textContent = publicEndsText(leftSec)'), 'rows and the pick spell out when the game ends');
+for (const key of ['pub.seatsFree', 'pub.seatFree', 'pub.endsIn', 'pub.noLimit']) ok(readSource('core/i18n.js').split(`'${key}':`).length === 3, `${key} exists in both languages`);
 ok(!/innerHTML|insertAdjacentHTML/.test(functionSource('renderPublicGames')), 'table render never uses innerHTML');
 ok(/const PANELS = \[[^\]]*'publicPanel'/.test(uiSource), "PANELS contains 'publicPanel'");
 ok(indexHtml.indexOf('id="mpPublicBtn"') !== -1 && indexHtml.indexOf('id="mpPublicBtn"') < indexHtml.indexOf('id="mpHostBtn"'), '#mpPublicBtn comes before #mpHostBtn');

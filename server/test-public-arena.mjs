@@ -18,7 +18,7 @@ const ok = (cond, msg) => { console.log('  ' + (cond ? 'OK ' : 'FAIL ') + msg); 
 
 console.log('\n0) publicArenaConfig');
 const defaults = publicArenaConfig({});
-ok(defaults.enabled && defaults.code === ARENA && defaults.max === 6 && defaults.minutes === 10 && !defaults.forceServerSim,
+ok(defaults.enabled && defaults.code === ARENA && defaults.max === 6 && defaults.minutes === 30 && !defaults.forceServerSim,
   `defaults (${JSON.stringify(defaults)})`);
 ok(!publicArenaConfig({ PUBLIC_ARENA: 'off' }).enabled, 'PUBLIC_ARENA=off disables the arena');
 ok(!publicArenaConfig({ PUBLIC_ARENA_CODE: 'a-b' }).enabled, 'invalid code disables the arena');

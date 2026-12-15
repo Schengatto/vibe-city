@@ -90,3 +90,5 @@ const heartbeat = setInterval(() => {
 }, HEARTBEAT_MS);
 const hostLinkPingTimer = HOST_MODE ? setInterval(pingHostLinks, HOST_LINK_PING_MS) : null;
 wss.on('close', () => { clearInterval(heartbeat); clearInterval(hostLinkPingTimer); });
+
+module.exports = { wss, hostLinkWss };

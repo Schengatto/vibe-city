@@ -35,6 +35,7 @@ function buildSandbox(overrides = {}) {
     challengeRunConfig: (def, practice) => ({ challengeId: def.id, practice }),
     launchRun: config => launches.push(config),
     runConfig: null,
+    spExtraModesOn: () => true,
     ...overrides,
   });
   for (const file of ['ui/what-next-model.js', 'ui/what-next.js']) vm.runInContext(source(file), context, { filename: file });
@@ -119,6 +120,12 @@ console.log('4) renderWhatNext');
   const noDaily = buildSandbox({ localChallenges: () => ({ daily: null }) });
   vm.runInContext('renderWhatNext()', noDaily.context);
   ok(noDaily.nodes['#runResultNextPlay'].classList.contains('hidden'), 'no daily definition never offers Play it');
+  const gatedDaily = buildSandbox({ spExtraModesOn: () => false });
+  vm.runInContext('renderWhatNext()', gatedDaily.context);
+  ok(gatedDaily.nodes['#runResultNext'].classList.contains('hidden'), 'spExtraModes off hides the daily suggestion line');
+  const gatedCountdown = buildSandbox({ spExtraModesOn: () => false, challengeLocalBest: () => 900 });
+  vm.runInContext('renderWhatNext()', gatedCountdown.context);
+  ok(gatedCountdown.nodes['#runResultNext'].classList.contains('hidden'), 'spExtraModes off hides the next daily countdown line');
 }
 
 finish();

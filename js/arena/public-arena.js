@@ -6,16 +6,19 @@ function rememberPublicArenaCode(code) {
   if (code && store.get(PUBLIC_ARENA_CODE_STORE_KEY, null) !== code) store.set(PUBLIC_ARENA_CODE_STORE_KEY, code);
 }
 
-function renderPublicArenaButton(rooms, settled) {
-  const button = $('#mpArenaBtn'), count = $('#mpArenaCount');
+function renderPublicArenaButton(rooms, settled, elapsedSec) {
+  const button = $('#mpArenaBtn'), count = $('#mpArenaCount'), round = $('#mpArenaTime');
   if (!button || !count) return;
   const arena = findPublicArena(rooms);
-  const state = publicArenaButtonState(arena, settled);
+  const state = publicArenaButtonState(arena, settled, elapsedSec);
   rememberPublicArenaCode(arena ? arena.code : null);
   button.classList.toggle('hidden', state.hidden);
   button.classList.toggle('full', !!state.full);
   button.disabled = state.disabled;
-  count.textContent = state.full ? t('pub.full') + ' · ' + state.countText : state.countText;
+  count.textContent = state.countLabel;
+  if (!round) return;
+  round.textContent = state.roundText;
+  round.classList.toggle('hidden', !state.roundText);
 }
 
 function joinPublicArena() {

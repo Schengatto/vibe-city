@@ -44,7 +44,7 @@ jobs:
     needs: test
     if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
-    timeout-minutes: 55
+    timeout-minutes: 85
     environment: production
     env:
       DEPLOY_HOST: ${{ secrets.DEPLOY_HOST }}

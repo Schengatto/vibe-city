@@ -39,6 +39,7 @@ const context = {
   t: key => key,
   engineGain: () => {},
   releaseHeldInput: () => {},
+  renderPauseHeading: () => {},
   renderLadder: () => {},
   isPickerOpen: () => false,
   closeAllPickers: () => {},

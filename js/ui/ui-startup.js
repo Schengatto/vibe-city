@@ -8,7 +8,7 @@ if (parseHashParams(location.hash).has(CHALLENGE_FRAGMENT_KEY)) {
   const rawChallengeLink = challengeLinkFromHash(location.hash);
   history.replaceState(null, '', location.pathname + location.search + hashWithout(location.hash, CHALLENGE_FRAGMENT_KEY));
   const decodedChallengeLink = rawChallengeLink ? decodeChallengeLink(rawChallengeLink, Date.now()) : null;
-  if (decodedChallengeLink && decodedChallengeLink.ok) pendingChallengeLink = decodedChallengeLink.link;
+  if (decodedChallengeLink && decodedChallengeLink.ok) pendingChallengeLink = spExtraModesOn() ? decodedChallengeLink.link : null;
   else toast(t('ch.invalid'));
 }
 const _hostIntentHere = !!_hostIntent && ROOM_FROM_URL === _hostIntent.code;

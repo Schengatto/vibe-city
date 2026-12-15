@@ -32,6 +32,17 @@ function updateTimer() {
   el.textContent = `⏱ ${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`;
   el.classList.toggle('low', s <= 60);
 }
+function updatePauseClock() {
+  const clock = $('#pauseClock'); if (!clock) return;
+  const shown = paused && netActive() && gameMinutes > 0;
+  clock.classList.toggle('hidden', !shown);
+  if (shown) clock.textContent = t('pause.timeLeft', { time: formatTimeLeft(Math.max(0, Math.ceil(timeLeft / 60))) });
+}
+function renderPauseHeading() {
+  const title = $('#pauseTitle');
+  if (title) title.textContent = t(netActive() ? 'pause.mpTitle' : 'pause.title');
+  updatePauseClock();
+}
 function updateWeapon() {
   updateWeaponButton();
   const el = $('#weapon'); if (!el) return;
@@ -57,7 +68,7 @@ function loop(nowT) {
   if (!started) return;
   requestAnimationFrame(loop);
   const t = nowT || performance.now();
-  if (paused) { _loopLast = t; resetFrameMonitor(); return; }
+  if (paused && !netActive()) { _loopLast = t; resetFrameMonitor(); return; }
   if (!_loopLast) { _loopLast = t; resetFrameMonitor(); }
   recordFrameInterval(t - _loopLast);
   _loopAcc += Math.min(t - _loopLast, LOGIC_STEP * LOGIC_MAX);
@@ -65,7 +76,7 @@ function loop(nowT) {
   let n = 0;
   while (_loopAcc >= LOGIC_STEP && n < LOGIC_MAX) { update(); _loopAcc -= LOGIC_STEP; n++; }
   if (shouldRenderFrame(t)) render();
-  if ((frame & 7) === 0) { updateCash(); updateScore(); }
+  if ((frame & 7) === 0) { updateCash(); updateScore(); updatePauseClock(); }
   if ((frame & 3) === 0) { updateGear(); updateActionDock(t); }
   updateToast();
 }

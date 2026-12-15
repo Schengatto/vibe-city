@@ -1,7 +1,9 @@
 import { createRequire } from 'node:module';
 
 const require = createRequire(import.meta.url);
-const { isServerDrained, waitForDrain } = require('./deploy-drain.js');
+const { isServerDrained, waitForDrain, DEFAULT_TIMEOUT_MS } = require('./deploy-drain.js');
+const { MAX_ROOM_MS } = require('./server-config.js');
+const { readFileSync } = require('node:fs');
 
 let failures = 0;
 const ok = (cond, msg) => { console.log('  ' + (cond ? 'OK ' : 'FAIL ') + msg); if (!cond) failures++; };
@@ -13,7 +15,10 @@ console.log('\n1) isServerDrained');
 ok(isServerDrained({ live: 0, publicArena: idleArena }), 'no live rooms and idle arena is drained');
 ok(isServerDrained({ live: 0, publicArena: null }), 'no live rooms and no arena is drained');
 ok(!isServerDrained({ live: 1, publicArena: idleArena }), 'a live room is not drained');
-ok(!isServerDrained({ live: 0, publicArena: runningArena }), 'a running arena round is not drained');
+ok(isServerDrained({ live: 0, publicArena: runningArena }), 'a running arena round does not block the deploy');
+ok(!isServerDrained({ live: 1, publicArena: runningArena }), 'a live private room still blocks the deploy');
+const lifecycleSource = readFileSync(new URL('./room-lifecycle.js', import.meta.url), 'utf8');
+ok(/function liveRooms\(\) \{[^}]*if \(!r\.ended && !r\.alwaysOn\) n\+\+;/.test(lifecycleSource), 'the live room count leaves the public arena out');
 ok(isServerDrained(null), 'unreachable health counts as drained');
 
 function fakeClock(healthSequence) {
@@ -44,6 +49,14 @@ ok(drainsLater.sleeps.length === 2 && drainsLater.logs.length === 2, `polled twi
 const neverDrains = fakeClock([{ live: 1, publicArena: idleArena }]);
 ok(await waitForDrain({ ...neverDrains.deps, timeoutMs: 35_000, pollMs: 10_000 }) === 'timeout', 'gives up at the timeout');
 ok(neverDrains.sleeps.reduce((sum, ms) => sum + ms, 0) <= 35_000, 'never sleeps past the timeout');
+
+const arenaOnly = fakeClock([{ live: 0, publicArena: runningArena }]);
+ok(await waitForDrain({ ...arenaOnly.deps, timeoutMs: 60_000, pollMs: 10_000 }) === 'drained' && arenaOnly.sleeps.length === 0, 'a running arena with no live rooms drains at once');
+
+console.log('\n3) timeouts');
+ok(DEFAULT_TIMEOUT_MS === 66 * 60_000 && DEFAULT_TIMEOUT_MS > MAX_ROOM_MS, `the drain waits out the longest room (${DEFAULT_TIMEOUT_MS / 60_000} min > ${MAX_ROOM_MS / 60_000} min)`);
+const deployJobTimeout = Number(readFileSync(new URL('../.github/workflows/deploy.yml', import.meta.url), 'utf8').match(/timeout-minutes: (\d+)\r?\n\s+environment: production/)?.[1]);
+ok(deployJobTimeout >= 85 && deployJobTimeout * 60_000 > DEFAULT_TIMEOUT_MS, `the deploy job outlives the drain (${deployJobTimeout} min)`);
 
 const unreachable = fakeClock([new Error('ECONNREFUSED')]);
 ok(await waitForDrain({ ...unreachable.deps, timeoutMs: 60_000, pollMs: 10_000 }) === 'drained', 'unreachable server does not block the deploy');

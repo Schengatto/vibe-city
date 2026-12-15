@@ -2,7 +2,7 @@ const XMAS_BOARD_INTENT_KEY = 'xmasBoardIntent';
 
 function syncXmasCard() {
   const card = $('#xmasBtn'); if (!card) return;
-  card.classList.toggle('hidden', !isXmasOpen(Date.now()));
+  card.classList.toggle('hidden', !spExtraModesOn() || !isXmasOpen(Date.now()));
 }
 
 function xmasBestLine() {
