@@ -136,12 +136,16 @@ console.log('9) HUD readout shows rounds and oil only while equipped');
   const hudSource = readSource('ui/ui-car-equipment.js');
   const context = vm.createContext({ t: (key, vars) => `${key}:${vars ? vars.n : ''}` });
   vm.runInContext(extractTopLevel(hudSource, 'carEquipmentText'), context);
-  const text = car => vm.runInContext(`carEquipmentText(${JSON.stringify(car)})`, context);
+  const text = (car, touch = true) => vm.runInContext(`carEquipmentText(${JSON.stringify(car)}, ${touch})`, context);
   ok(text(null) === '', 'on foot shows nothing');
   ok(text({ oil: 0, gunAmmo: 0 }) === '', 'an unequipped car shows nothing');
   ok(text({ oil: 0, gunAmmo: 87 }) === 'hud.carGun:87', 'rounds only');
   ok(text({ oil: 3, gunAmmo: 0 }) === 'hud.carOil:3', 'oil only');
   ok(text({ oil: 3, gunAmmo: 87 }) === 'hud.carGun:87  hud.carOil:3', 'both side by side');
+  ok(text({ oil: 3, gunAmmo: 0 }, false) === 'hud.carOilKey:3', 'on keyboard the oil readout names its key');
+  ok(readSource('ui/ui-car-equipment.js').includes('carEquipmentText(player.car, usingTouch)'), 'the HUD picks the readout by input device');
+  const i18nSource = readSource('core/i18n.js');
+  ok((i18nSource.match(/'hud\.carOilKey': '🛢️ \{n\} · F'/g) || []).length === 2, 'the keyboard oil readout shows F in it and en');
 }
 
 console.log('10) the new file is wired into every sim file list');

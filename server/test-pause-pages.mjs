@@ -22,12 +22,12 @@ ok(/data-pause-page="controls" data-i18n="pause\.controls"/.test(pauseMarkup) &&
 const controlsPage = sectionMarkup('pauseControls');
 const howtoPage = sectionMarkup('pauseHowto');
 ok(controlsPage.includes('<h2 id="pauseControlsTitle"') && howtoPage.includes('<h2 id="pauseHowtoTitle"'), 'each page has its own title');
-ok(['howto.kb1', 'howto.kb3', 'howto.kbHose', 'howto.kb4', 'howto.kb5', 'howto.kb7', 'howto.kb8', 'howto.kbVest', 'howto.kb6', 'howto.kbMap', 'howto.kbScore', 'howto.kbEmote', 'howto.kb9']
+ok(['howto.kb1', 'howto.kb3', 'howto.kbHose', 'howto.kb4', 'howto.kb5', 'howto.kb7', 'howto.kb8', 'howto.kbVest', 'howto.kbOil', 'howto.kb6', 'howto.kbMap', 'howto.kbScore', 'howto.kbEmote', 'howto.kb9']
   .every(key => controlsPage.includes(`data-i18n-html="${key}"`)), 'controls page lists every keyboard shortcut of the old guide');
 ok([1, 2, 3, 4, 5, 6, 7].every(index => controlsPage.includes(`data-i18n="howto.t${index}"`)), 'controls page lists the touch controls');
 ok([1, 2, 3, 4, 5].every(index => howtoPage.includes(`data-i18n-html="howto.job${index}"`)) && [1, 2, 3, 4, 5, 6].every(index => howtoPage.includes(`data-i18n-html="howto.city${index}"`)) && howtoPage.includes('data-i18n-html="howto.cityBust"'), 'how to play page covers jobs, city and arrests');
 ok(controlsPage.includes('class="mbtn pause-page-back"') && howtoPage.includes('class="mbtn pause-page-back"'), 'each page has a back button');
-ok(['pause.controls', 'pause.howto', 'pause.back', 'howto.kbHose', 'howto.kbVest', 'howto.kbMap', 'howto.kbScore', 'howto.kbEmote', 'howto.cityBust'].every(existsInBothLanguages), 'new strings exist in it and en');
+ok(['pause.controls', 'pause.howto', 'pause.back', 'howto.kbHose', 'howto.kbVest', 'howto.kbOil', 'howto.kbMap', 'howto.kbScore', 'howto.kbEmote', 'howto.cityBust'].every(existsInBothLanguages), 'new strings exist in it and en');
 
 console.log('3) pause styles');
 ok(/#pause\[data-page="controls"\] #pauseControls, #pause\[data-page="howto"\] #pauseHowto \{ display:flex; \}/.test(html), 'only the chosen page is shown');
