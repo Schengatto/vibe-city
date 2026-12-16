@@ -108,6 +108,7 @@ function simEnterExit(pl) {
   if (best.role === 'traffic' || best.role === 'police' || best.role === 'armycar') { player = pl; tossDriver(best); }
   ejectRivalDriver(best, pl);
   pl.car = best; best.driver = 'player'; best.owner = pl.id;
+  resetReportedPositionGate(pl);
   if (best.role === 'traffic' || best.role === 'parked') best.role = 'player';
   if (isMilitaryVehicle(best)) { player = pl; triggerArmyAlert(nearestArmyBase(), pl); }
 }
@@ -144,7 +145,7 @@ function tickWorld() {
       if (pl.input.oil)       { pl.input.oil = false;       dropOilFromPlayerCar(); }
       if (pl.input.enterExit) { pl.input.enterExit = false; simEnterExit(pl); }
       if (pl.input.horn)      { pl.input.horn = false;      simHorn(pl); }
-      if (pl.input.bikeFall)  { pl.input.bikeFall = false;  if (pl.car && pl.car.isBike) throwRiderOffBike(pl.car); }
+      if (pl.input.bikeFall)  { pl.input.bikeFall = false;  if (pl.car && pl.car.isBike) { throwRiderOffBike(pl.car); resetReportedPositionGate(pl); } }
       if (pl.car) updateDrive(pl.car); else updatePlayerFoot();
       // CLIENT-AUTHORITATIVE: the client decides the position. We overwrite the one the
       // server simulated (the server's movement is discarded; the firing/interactions above
@@ -155,11 +156,9 @@ function tickWorld() {
         // and starts reporting that position). The threshold is ABOVE the client's teleport
         // threshold (300, net-client.js): so once the client is close enough NOT to teleport, we
         // unblock here anyway (no stall).
-        if (dist(pl.rx, pl.ry, pl.x, pl.y) < 320) pl.teleHold = false;
+        if (dist(pl.rx, pl.ry, pl.x, pl.y) < 320) { pl.teleHold = false; resetReportedPositionGate(pl, pl.rx, pl.ry); }
       } else if (pl.hasReport && !playerIsFallen(pl)) {
-        pl.x = pl.rx; pl.y = pl.ry;
-        if (pl.car && pl.rcx != null) { pl.car.x = pl.rcx; pl.car.y = pl.rcy;
-          if (pl.rca != null) pl.car.angle = pl.rca; if (pl.rcsp != null) pl.car.speed = pl.rcsp; }
+        applyGatedPositionReport(pl);
       }
       updateHealPads();
     }
@@ -326,7 +325,7 @@ var __sim = {
       // and tickWorld applies it after the player's sim (firing/interactions stay server-side,
       // from the position the client reported).
       if (cmd.px != null) {
-        pl.rx = cmd.px; pl.ry = cmd.py; pl.hasReport = true;
+        pl.rx = cmd.px; pl.ry = cmd.py; pl.hasReport = true; pl.freshReport = true;
         if (cmd.cx != null) { pl.rcx = cmd.cx; pl.rcy = cmd.cy; pl.rca = cmd.ca; pl.rcsp = cmd.csp; }
         else pl.rcx = null;
       }
