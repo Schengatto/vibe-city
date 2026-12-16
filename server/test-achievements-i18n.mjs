@@ -11,7 +11,7 @@ const read = file => fs.readFileSync(path.join(JS_DIR, file), 'utf8');
 const STR = new Function('localStorage', 'navigator', 'document',
   read('core/i18n.js') + '\n;return STR;')({ getItem: () => null, setItem() {} }, { language: 'it' }, undefined);
 const context = vm.createContext({});
-for (const file of ['achievements/achievements-rules.js', 'achievements/achievements.js']) vm.runInContext(read(file), context, { filename: file });
+for (const file of ['achievements/achievements-freight-rules.js', 'achievements/achievements-rules.js', 'achievements/achievements.js']) vm.runInContext(read(file), context, { filename: file });
 const catalogueIds = vm.runInContext('ACH_CATALOGUE.map(row => row.id)', context);
 const isText = value => typeof value === 'string' && value.trim().length > 0;
 
@@ -22,7 +22,7 @@ for (const lang of ['it', 'en']) {
   if (missing.length) console.log(`   missing in ${lang}:`, missing);
   ok(!missing.length, `every catalogue id has ach.<id>.name and ach.<id>.desc in STR.${lang}`);
   ok(isText(catalog['ach.toast']), `ach.toast in STR.${lang}`);
-  const panelKeys = ['menu.achievements', 'ach.title', 'ach.progress', 'ach.unlocked', ...['jobs', 'skill', 'medals', 'chaos', 'combo'].map(cat => `ach.cat.${cat}`)];
+  const panelKeys = ['menu.achievements', 'ach.title', 'ach.progress', 'ach.unlocked', ...['jobs', 'skill', 'medals', 'chaos', 'combo', 'freight'].map(cat => `ach.cat.${cat}`)];
   const missingPanelKeys = panelKeys.filter(key => !isText(catalog[key]));
   ok(!missingPanelKeys.length, `achievements panel keys in STR.${lang}` + (missingPanelKeys.length ? ': ' + missingPanelKeys.join(', ') : ''));
   ok(catalog['ach.progress'].includes('{n}') && catalog['ach.progress'].includes('{total}'), `ach.progress takes n and total in STR.${lang}`);

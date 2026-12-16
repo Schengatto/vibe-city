@@ -1,4 +1,4 @@
-const ACH_PANEL_CATEGORIES = ['jobs', 'skill', 'medals', 'chaos', 'combo'];
+const ACH_PANEL_CATEGORIES = ['jobs', 'skill', 'medals', 'chaos', 'combo', 'freight'];
 
 function achPanelPlainObject(value) {
   return value && typeof value === 'object' && !Array.isArray(value) ? value : {};
