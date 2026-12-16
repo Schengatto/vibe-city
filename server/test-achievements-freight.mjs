@@ -80,6 +80,17 @@ ok(!unlocks([delivery({ ...rush, urgent: false })], 'justInTime'), 'non-urgent d
 ok(!unlocks([delivery({ ...rush, cargo: 'fragile' })], 'justInTime'), 'fragile does not unlock');
 ok(!unlocks([delivery({ ...rush, job: 'taxi' })], 'justInTime'), 'other job does not unlock');
 
+console.log('7b) shared job achievements');
+const progressAfter = events => {
+  let progress = achInitial();
+  let session = achSessionInitial();
+  for (const [type, payload, ctx] of events) ({ progress, session } = achEvaluate(progress, session, type, payload, ctx || {}, NOW));
+  return progress;
+};
+ok(progressAfter(repeat(3, delivery())).counters.jobs200 === 3, 'jobs200 counts trucker deliveries');
+ok(!(progressAfter([delivery()]).sets.allRounder || []).includes('trucker'), 'allRounder does not accept trucker');
+ok(progressAfter([delivery({ job: 'taxi' })]).sets.allRounder.includes('taxi'), 'allRounder still accepts taxi');
+
 console.log('8) medals and text');
 ok(FREIGHT_IDS.every(id => ACH_MEDAL_LOOK[id]), 'every freight id has a medal look');
 ok(FREIGHT_IDS.every(id => ['bronze', 'silver', 'gold'].includes(ACH_MEDAL_LOOK[id].metal)), 'freight metals valid');

@@ -4,7 +4,8 @@ const truckerGuideColor = () => trucker.phase === 'load' ? TRUCKER_LOAD_COLOR : 
 
 function truckerGuideLabel() {
   if (trucker.phase === 'load') return t('trucker.load');
-  return t('trucker.deliver', { cargo: truckerCargoName(), integrity: Math.round(trucker.integrity) });
+  const key = trucker.urgent ? 'trucker.deliverUrgent' : 'trucker.deliver';
+  return t(key, { cargo: truckerCargoName(), integrity: Math.round(trucker.integrity), s: Math.ceil(Math.max(0, trucker.timer) / 60) });
 }
 
 function drawTruckerGuide() {

@@ -29,7 +29,7 @@ function updateInMatchTimer() {
 function captureFreePlayProgress() {
   return {
     rides: taxi.rides, pizzaJobs: pizza.jobs, rescueJobs: rescue.jobs, fireJobs: firejob.jobs,
-    arrests: patrol.arrests, mutators: activeMutatorIds.slice(),
+    arrests: patrol.arrests, truckerDeliveries: trucker.deliveries, mutators: activeMutatorIds.slice(),
   };
 }
 
@@ -39,13 +39,14 @@ function restoreFreePlayProgress() {
   if (!saved) { resetMutators(); return; }
   taxi.rides = saved.rides; pizza.jobs = saved.pizzaJobs; rescue.jobs = saved.rescueJobs;
   firejob.jobs = saved.fireJobs; patrol.arrests = saved.arrests;
+  trucker.deliveries = saved.truckerDeliveries;
   applyMutators(saved.mutators);
 }
 
 function cancelFreePlayJobs() {
   cancelTaxi(null, 'toggle'); cancelPizza(null, 'toggle'); cancelRescue(null, 'toggle');
-  cancelPatrol(null, 'toggle'); cancelFirejob(null, 'toggle');
-  taxi.waitCd = pizza.waitCd = rescue.waitCd = patrol.waitCd = firejob.waitCd = 0;
+  cancelPatrol(null, 'toggle'); cancelFirejob(null, 'toggle'); cancelTrucker(null, 'toggle');
+  taxi.waitCd = pizza.waitCd = rescue.waitCd = patrol.waitCd = firejob.waitCd = trucker.waitCd = 0;
 }
 
 function inMatchRunResult(state, outcome) {

@@ -31,6 +31,13 @@ ok(haulCalls.length === 1 && haulCalls[0].target === state.dest, 'haul points at
 ok(haulCalls[0].color === '#ff9a2e', 'haul guide is orange');
 ok(haulCalls[0].label.includes('"integrity":73'), 'haul label carries the rounded integrity percentage');
 ok(haulCalls[0].label.includes('cargo:fragile'), 'haul label carries the cargo name');
+state.timer = 601; state.urgent = false;
+ok(draw('haul')[0].label === 'trucker.deliver{"cargo":"cargo:fragile","integrity":73,"s":11}', 'haul label shows the seconds left rounded up');
+state.urgent = true;
+ok(draw('haul')[0].label.startsWith('trucker.deliverUrgent'), 'urgent haul uses the urgent label');
+state.timer = -5;
+ok(draw('haul')[0].label.includes('"s":0'), 'late haul shows zero seconds');
+state.urgent = false;
 ok(vm.runInContext('truckerGuideColor()', sandbox) === '#ff9a2e', 'minimap colour follows the haul phase');
 state.phase = 'load';
 ok(vm.runInContext('truckerGuideColor()', sandbox) === '#ffd23a', 'minimap colour follows the load phase');

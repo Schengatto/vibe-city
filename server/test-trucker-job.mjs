@@ -166,6 +166,15 @@ const leaving = island(`(() => {
 })()`);
 ok(leaving.loadPhase === 'load' && leaving.afterLoad.phase === 'idle' && leaving.afterLoad.fails === 0, 'leaving while loading goes idle without a job:fail');
 ok(leaving.haulFails.join() === 'abandon', 'leaving while hauling fails the job with reason abandon');
+const downed = island(`(() => {
+  resetTruckerTest(); startHaul();
+  const messages = []; const realToast = toast; toast = message => messages.push(message);
+  cancelTrucker(null, 'down');
+  toast = realToast;
+  return { phase: trucker.phase, reasons: failsOf().map(event => event.reason), messages };
+})()`);
+ok(downed.phase === 'idle' && downed.reasons.join() === 'down' && downed.messages.length === 0, 'going down mid-haul fails the job with reason down and no wrecked toast');
+ok(readSource('gameplay/gameplay-down.js').includes("cancelTrucker(null, 'down');"), 'startDown cancels the trucker job');
 const foreign = island(`(() => {
   resetTruckerTest();
   const lorry = makeLorry(makeParked(player.x, player.y, 0));
