@@ -152,6 +152,11 @@ console.log('11) every island mechanic door touches a road');
     const dx = Math.floor(l.door.x / T), dy = Math.floor(l.door.y / T);
     return [[0, 0], [1, 0], [-1, 0], [0, 1], [0, -1]].some(([ox, oy]) => tileAt(dx + ox, dy + oy) === ROAD);
   })`), 'door tile is, or borders, a road tile');
+  ok(run(`landmarks.filter(l => l.type === 'mechanic').every(l => {
+    const dx = Math.floor(l.door.x / T), dy = Math.floor(l.door.y / T);
+    const inColumns = dx >= l.x0 && dx <= l.x1, inRows = dy >= l.y0 && dy <= l.y1;
+    return (inColumns && (dy === l.y0 - 1 || dy === l.y1 + 1)) || (inRows && (dx === l.x0 - 1 || dx === l.x1 + 1));
+  })`), 'door tile sits against a building face, never on a corner');
   ok(run(`landmarks.filter(l => l.type === 'mechanic').length`) === 2, 'both mechanics still placed');
   ok(/mechanic: '#c8d23a'/.test(readSource('render/render-minimap.js')), 'the minimap colour is distinct from fire');
 }

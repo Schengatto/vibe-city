@@ -17,7 +17,7 @@ const PINNED_WORLDS = {
   MTWN42: { digest: 908725922, sig: -1904667926 },
   GRNG72: { digest: -451845799, sig: 1130135714 },
   MBRDG9: { digest: -1622296701, sig: 1803337898 },
-  ISLAND: { digest: -495629332, sig: 1903190995 },
+  ISLAND: { digest: -275416804, sig: 424103650 },
 };
 const PEACE_WORLD = { code: 'PABC12', digest: -1760913245, sig: -567724716 };
 

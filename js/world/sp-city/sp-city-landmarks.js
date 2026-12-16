@@ -35,14 +35,28 @@ function mechanicCentreLandmass(x0, y0) {
   return spCityLandmassAt(x0 + (MECHANIC_DEF.w >> 1), y0 + (MECHANIC_DEF.h >> 1));
 }
 
-function mechanicDoorTouchesRoad(x0, y0) {
-  const door = landmarkDoor({ x0, y0, x1: x0 + MECHANIC_DEF.w - 1, y1: y0 + MECHANIC_DEF.h - 1, cx: 0, cy: 0 });
-  const doorX = Math.floor(door.x / T), doorY = Math.floor(door.y / T);
-  return [[0, 0], [1, 0], [-1, 0], [0, 1], [0, -1]].some(([dx, dy]) => tileAt(doorX + dx, doorY + dy) === ROAD);
+const MECHANIC_ROAD_PROBE_OFFSETS = [[0, 0], [1, 0], [-1, 0], [0, 1], [0, -1]];
+
+function mechanicFaceTiles(rect) {
+  const tiles = [];
+  for (let x = rect.x0; x <= rect.x1; x++) tiles.push({ x, y: rect.y1 + 1 }, { x, y: rect.y0 - 1 });
+  for (let y = rect.y0; y <= rect.y1; y++) tiles.push({ x: rect.x1 + 1, y }, { x: rect.x0 - 1, y });
+  return tiles;
+}
+
+function mechanicTileTouchesRoad(tile) {
+  return MECHANIC_ROAD_PROBE_OFFSETS.some(([dx, dy]) => tileAt(tile.x + dx, tile.y + dy) === ROAD);
+}
+
+function mechanicDoorTile(x0, y0) {
+  const rect = { x0, y0, x1: x0 + MECHANIC_DEF.w - 1, y1: y0 + MECHANIC_DEF.h - 1 };
+  return mechanicFaceTiles(rect).find(tile => walkableTile(tileAt(tile.x, tile.y)) && mechanicTileTouchesRoad(tile)) || null;
 }
 
 function mechanicSpotFits(landmass, x0, y0, spacing) {
-  return mechanicCentreLandmass(x0, y0) === landmass && fitsLandmark(MECHANIC_DEF, x0, y0, spacing) && mechanicDoorTouchesRoad(x0, y0);
+  if (mechanicCentreLandmass(x0, y0) !== landmass) return false;
+  if (!rectAllBuilding(x0, y0, MECHANIC_DEF.w, MECHANIC_DEF.h)) return false;
+  return sameTypeClearance(MECHANIC_DEF, x0, y0) >= spacing && !!mechanicDoorTile(x0, y0);
 }
 
 function spCityMechanicSpot(landmass, random) {
@@ -62,6 +76,9 @@ function placeMechanics() {
   const random = makeRandomStream(hashStr(CITY_CODE + ':MECHANIC'));
   for (const landmass of MECHANIC_LANDMASSES) {
     const spot = spCityMechanicSpot(landmass, random);
-    if (spot) registerLandmark(MECHANIC_DEF, spot.x0, spot.y0);
+    if (!spot) continue;
+    const mechanic = registerLandmark(MECHANIC_DEF, spot.x0, spot.y0);
+    const doorTile = mechanicDoorTile(spot.x0, spot.y0);
+    mechanic.door = { x: (doorTile.x + 0.5) * T, y: (doorTile.y + 0.5) * T };
   }
 }
