@@ -29,11 +29,22 @@ function shiftReportedPositionSlot(slot, x, y) {
   slot.x = x; slot.y = y;
 }
 
+function newCarReportSlot(car) {
+  const slot = newReportedPositionSlot(car.x, car.y, car);
+  slot.trailX -= car.reportOffsetX || 0; slot.trailY -= car.reportOffsetY || 0;
+  return slot;
+}
+
+function recordCarReportOffset(car, slot) {
+  car.reportOffsetX = slot.x - slot.trailX; car.reportOffsetY = slot.y - slot.trailY;
+}
+
 function releaseReportedCar(pl) {
-  const slot = pl.carReportGate;
+  const car = pl.carReportGate.car;
   pl.carReportGate = null;
-  if (slot.car.driver) return;
-  slot.car.x += slot.trailX - slot.x; slot.car.y += slot.trailY - slot.y;
+  if (car.driver) return;
+  car.x -= car.reportOffsetX || 0; car.y -= car.reportOffsetY || 0;
+  car.reportOffsetX = 0; car.reportOffsetY = 0;
 }
 
 function resetReportedPositionGate(pl, x, y) {
@@ -47,7 +58,7 @@ function footReportGate(pl) {
 }
 
 function carReportGate(pl) {
-  if (!pl.carReportGate) pl.carReportGate = newReportedPositionSlot(pl.car.x, pl.car.y, pl.car);
+  if (!pl.carReportGate) pl.carReportGate = newCarReportSlot(pl.car);
   return pl.carReportGate;
 }
 
@@ -79,6 +90,7 @@ function applyGatedPositionReport(pl) {
   if (pl.rcx == null) return;
   if (fresh) gateFreshReportedPoint(slot, pl.rcx, pl.rcy, top);
   car.x = slot.x; car.y = slot.y;
+  recordCarReportOffset(car, slot);
   if (pl.rca != null) car.angle = pl.rca;
   if (pl.rcsp != null) car.speed = clamp(pl.rcsp, -top * REVERSE_SPEED_SHARE, top);
 }
