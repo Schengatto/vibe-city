@@ -8,6 +8,8 @@ const FREIGHT_URGENT_PAY = 1.3;
 const FREIGHT_TIMER_BASE_FRAMES = 600;
 const FREIGHT_ARRIVAL_PX = 90;
 const FREIGHT_ARRIVAL_SPEED = 0.6;
+const FREIGHT_LATE_PAY = 0.7;
+const FREIGHT_ON_TIME_BONUS = 0.25;
 
 function freightCargoMix(level) {
   if (level <= 2) return { normal: 100, fragile: 0, explosive: 0 };
@@ -55,14 +57,14 @@ function freightGrossPay(distance, cargo, urgent) {
 }
 
 function freightPayout(gross, onTime, integrity) {
-  const pay = onTime ? gross : Math.round(gross * 0.7);
-  const bonus = onTime ? Math.round(0.25 * gross) : 0;
+  const pay = onTime ? gross : Math.round(gross * FREIGHT_LATE_PAY);
+  const bonus = onTime ? Math.round(FREIGHT_ON_TIME_BONUS * gross) : 0;
   const keptShare = Math.min(100, Math.max(0, integrity)) / 100;
   return { pay, bonus, total: Math.round((pay + bonus) * keptShare) };
 }
 
 if (typeof module !== 'undefined') module.exports = {
   FREIGHT_CLASSES, FREIGHT_URGENT_TIMER, FREIGHT_URGENT_PAY, FREIGHT_TIMER_BASE_FRAMES, FREIGHT_ARRIVAL_PX, FREIGHT_ARRIVAL_SPEED,
-  freightCargoMix, freightUrgentChance, pickFreightCargo, freightLevelSensitivity, freightDistanceWindow,
+  FREIGHT_LATE_PAY, FREIGHT_ON_TIME_BONUS, freightCargoMix, freightUrgentChance, pickFreightCargo, freightLevelSensitivity, freightDistanceWindow,
   freightImpactLoss, freightHealthLoss, freightGrossPay, freightPayout,
 };

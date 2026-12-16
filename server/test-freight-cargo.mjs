@@ -34,10 +34,9 @@ ok(pickFreightCargo(5, 0.3999) === 'normal' && pickFreightCargo(5, 0.4) === 'fra
 
 console.log('4) level sensitivity and distance window');
 ok(freightLevelSensitivity(1) === 1 && close(freightLevelSensitivity(11), 1.5) && freightLevelSensitivity(40) === 1.5, 'sensitivity grows 5% per level and caps at 1.5');
-const windowAt = level => freightDistanceWindow(level);
-ok(windowAt(1).minPx === 2500 && windowAt(1).maxPx === 5000, 'level 1 window is 2500-5000');
-ok(windowAt(13).minPx === 8500 && windowAt(13).maxPx === 16000, 'level 13 window is 8500-16000');
-ok(windowAt(30).minPx === 9000 && windowAt(30).maxPx === 16000, 'window caps at 9000-16000');
+ok(freightDistanceWindow(1).minPx === 2500 && freightDistanceWindow(1).maxPx === 5000, 'level 1 window is 2500-5000');
+ok(freightDistanceWindow(13).minPx === 8500 && freightDistanceWindow(13).maxPx === 16000, 'level 13 window is 8500-16000');
+ok(freightDistanceWindow(30).minPx === 9000 && freightDistanceWindow(30).maxPx === 16000, 'window caps at 9000-16000');
 
 console.log('5) damage');
 ok(freightImpactLoss('normal', 2.5, 1) === 0 && freightImpactLoss('normal', 1, 1) === 0, 'impacts under the threshold cost nothing');
