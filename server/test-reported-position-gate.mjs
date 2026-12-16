@@ -1,47 +1,16 @@
 import fs from 'node:fs';
 import runtime from './sim-runtime.js';
-const { createRoomSim } = runtime;
-
-let pass = 0, fail = 0;
-const ok = (cond, msg) => { if (cond) { pass++; console.log('  OK ', msg); } else { fail++; console.log('  XX FAIL:', msg); } };
-
-const SLACK = 1.5, TOLERANCE_PX = 64, FOOT_SPEED = 2.6, SPIDER_TOP = 10.1;
-const TELEPORT_PX = 2000, OIL = -2, LEGIT_TICKS = 120;
-const budget = (speed, frames) => speed * frames * SLACK + TOLERANCE_PX;
-const gap = (a, b) => Math.hypot(a.x - b.x, a.y - b.y);
-const at = entity => ({ x: entity.x, y: entity.y });
-const shifted = (point, dx, dy = 0) => ({ x: point.x + dx, y: point.y + dy });
-
-function quietRoom(code) {
-  const sim = createRoomSim(code);
-  sim.setPolice(false);
-  const id = sim.addPlayer('Alice', 0);
-  sim.tick();
-  sim._peds().length = 0;
-  return { sim, id, player: sim._player(id) };
-}
-
-const keepOnlyCar = (sim, car) => sim._cars().splice(0, Infinity, car);
-
-function driverRoom(code) {
-  const room = quietRoom(code);
-  const car = room.sim._cars().find(c => c.role === 'parked') || room.sim._cars()[0];
-  keepOnlyCar(room.sim, car);
-  car.speed = 0;
-  room.player.x = car.x; room.player.y = car.y;
-  room.sim.applyInput(room.id, { b: 4 }); room.sim.tick();
-  room.sim.applyInput(room.id, { b: 0 });
-  return { ...room, car };
-}
-
-const reportFoot = (sim, id, point) => sim.applyInput(id, { px: point.x, py: point.y });
-const reportCar = (sim, id, point, extra = {}) =>
-  sim.applyInput(id, { px: point.x, py: point.y, cx: point.x, cy: point.y, ca: 0, csp: 0, ...extra });
+import {
+  FOOT_SPEED, SPIDER_TOP, TELEPORT_PX, OIL, LEGIT_TICKS, budget, gap, at, shifted,
+  ok, finish, quietRoom, keepOnlyCar, driverRoom, reportFoot, reportCar,
+} from './reported-position-gate-test-kit.mjs';
 
 console.log('1) a car report that jumps 2000 px moves the server car by exactly the budget');
 {
   const { sim, id, player, car } = driverRoom('GATE01');
   ok(player.car === car, 'the player drives the car');
+  reportCar(sim, id, at(car));
+  sim.tick();
   const start = at(car), target = shifted(start, TELEPORT_PX);
   reportCar(sim, id, target, { csp: 99 });
   sim.tick();
@@ -140,34 +109,7 @@ console.log('7) after respawn the far report at the respawn point is accepted');
   ok(gap(player, respawnReport) < 1e-9, 'the server takes the reported respawn position unchanged');
 }
 
-console.log('8) after entering and leaving a car a far report is accepted');
-{
-  const { sim, id, player } = quietRoom('GATE09');
-  const walkPoint = at(player);
-  reportFoot(sim, id, walkPoint);
-  sim.tick();
-  const car = sim._cars().find(c => c.role === 'parked' && gap(c, walkPoint) > 500);
-  keepOnlyCar(sim, car);
-  car.speed = 0;
-  player.x = car.x; player.y = car.y;
-  sim.applyInput(id, { b: 4 }); sim.tick();
-  ok(player.car === car, 'the player entered a car far from the last accepted foot position');
-  const carReport = shifted(at(car), 10);
-  reportCar(sim, id, carReport);
-  sim.tick();
-  ok(gap(car, carReport) < 1e-9, 'the first car report after entering is accepted unchanged');
-  car.x += 900; player.x = car.x;
-  sim.applyInput(id, { b: 4 });
-  sim.tick();
-  ok(player.car === null, 'the player left the car');
-  const footReport = shifted(at(player), 5);
-  ok(gap(footReport, carReport) > budget(car.top, 2), 'the exit point is far from the last accepted car report');
-  reportFoot(sim, id, footReport);
-  sim.tick();
-  ok(gap(player, footReport) < 1e-9, 'the first foot report after leaving is accepted unchanged');
-}
-
-console.log('9) wiring');
+console.log('8) wiring');
 {
   const runtimeList = runtime.SIM_FILES;
   ok(runtimeList.indexOf('sim/reported-position-gate.js') === runtimeList.indexOf('sim/server-sim-glue.js') - 1, 'sim-runtime loads the gate right before the glue');
@@ -175,5 +117,4 @@ console.log('9) wiring');
   ok(worker.includes("'sim/reported-position-gate.js', 'sim/server-sim-glue.js'"), 'the sim worker loads the gate right before the glue');
 }
 
-console.log(`\n${pass} passed, ${fail} failed`);
-process.exit(fail ? 1 : 0);
+finish();

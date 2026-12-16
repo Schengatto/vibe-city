@@ -5,7 +5,6 @@ function stepOutBesideCar(pl, c) {
   if (boxHits(ex, ey, pl.r, pl.r)) { ex = c.x; ey = c.y; }
   pl.x = ex; pl.y = ey;
   pl.car = null;
-  resetReportedPositionGate(pl);
 }
 
 function rivalDriverOf(car, thief) {

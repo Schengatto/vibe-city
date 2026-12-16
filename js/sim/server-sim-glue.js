@@ -108,7 +108,6 @@ function simEnterExit(pl) {
   if (best.role === 'traffic' || best.role === 'police' || best.role === 'armycar') { player = pl; tossDriver(best); }
   ejectRivalDriver(best, pl);
   pl.car = best; best.driver = 'player'; best.owner = pl.id;
-  resetReportedPositionGate(pl);
   if (best.role === 'traffic' || best.role === 'parked') best.role = 'player';
   if (isMilitaryVehicle(best)) { player = pl; triggerArmyAlert(nearestArmyBase(), pl); }
 }
@@ -145,7 +144,7 @@ function tickWorld() {
       if (pl.input.oil)       { pl.input.oil = false;       dropOilFromPlayerCar(); }
       if (pl.input.enterExit) { pl.input.enterExit = false; simEnterExit(pl); }
       if (pl.input.horn)      { pl.input.horn = false;      simHorn(pl); }
-      if (pl.input.bikeFall)  { pl.input.bikeFall = false;  if (pl.car && pl.car.isBike) { throwRiderOffBike(pl.car); resetReportedPositionGate(pl); } }
+      if (pl.input.bikeFall)  { pl.input.bikeFall = false;  if (pl.car && pl.car.isBike) throwRiderOffBike(pl.car); }
       if (pl.car) updateDrive(pl.car); else updatePlayerFoot();
       // CLIENT-AUTHORITATIVE: the client decides the position. We overwrite the one the
       // server simulated (the server's movement is discarded; the firing/interactions above
@@ -324,11 +323,7 @@ var __sim = {
       // CLIENT-AUTHORITATIVE POSITION: the player owns their own movement. We store it here
       // and tickWorld applies it after the player's sim (firing/interactions stay server-side,
       // from the position the client reported).
-      if (cmd.px != null) {
-        pl.rx = cmd.px; pl.ry = cmd.py; pl.hasReport = true; pl.freshReport = true;
-        if (cmd.cx != null) { pl.rcx = cmd.cx; pl.rcy = cmd.cy; pl.rca = cmd.ca; pl.rcsp = cmd.csp; }
-        else pl.rcx = null;
-      }
+      storeReportedPosition(pl, cmd);
     }
     // Adaptive area-of-interest radius requested by the client (clamped: never so small
     // that entities pop in on screen, never above the default cap).
