@@ -78,13 +78,15 @@ function updateCrates() {
   if (!MP) return;
   const target = crateTarget();
   if (!cratesSeeded) { cratesSeeded = true; for (let i = 0; i < target; i++) spawnCrate(); }
-  else if (crates.length >= target) crateSpawnCd = CRATE_RESPAWN_FRAMES;
+  else if (weaponCrateCount() >= target) crateSpawnCd = CRATE_RESPAWN_FRAMES;
   else if (--crateSpawnCd <= 0) { spawnCrate(); crateSpawnCd = CRATE_RESPAWN_FRAMES; }
   for (let i = crates.length - 1; i >= 0; i--) {
     const crate = crates[i];
+    if (isCarCrateKind(crate.k)) continue;
     for (const q of MP) {
       if (!canReachCrate(q, crate)) continue;
       if (openCrate(q, crate.k)) { crates.splice(i, 1); break; }
     }
   }
+  updateCarCrates();
 }

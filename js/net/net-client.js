@@ -5,7 +5,7 @@ function netGhostPunchEdge(ghost, punching) {
 function netWorldBulletsFrom(bul, myId) {
   const worldBullets = [];
   for (const b of bul) {
-    if (b.o != null && b.o === myId) continue;
+    if (b.o != null && b.o === myId && !b.cg) continue;
     const bullet = { x: b.x, y: b.y, vx: Math.cos(b.a) * 12, vy: Math.sin(b.a) * 12, hostile: b.hostile, flame: !!b.fl };
     if (b.o != null) bullet.fromPlayer = true;
     worldBullets.push(bullet);
@@ -94,7 +94,7 @@ function netReconcileMe() {
   if (me.bty != null) { net.bounty = me.bty | 0; updateBountyHud(net.bounty); }
   if (me.car && !player.car) { player.car = netMakePlayerCar(me.car); }
   else if (!me.car && player.car) { player.car = null; engineGain(0); }
-  else if (me.car && player.car) { player.car.sirenOn = me.car.siren; player.car.dents = me.car.dn || 0; if (me.car.tur != null) player.car.turretA = me.car.tur; }
+  else if (me.car && player.car) { player.car.sirenOn = me.car.siren; player.car.dents = me.car.dn || 0; netApplyCarEquipment(player.car, me.car); if (me.car.tur != null) player.car.turretA = me.car.tur; }
   const bm = $('#bigMsg');
   if (me.down) {
     downT = me.dt || 1;
@@ -140,6 +140,7 @@ function netSendInput() {
   if (typeof touchDrive !== 'undefined' && touchDrive.active) cmd.drive = { active: true, angle: touchDrive.angle };
   if (net.weaponReq != null) { cmd.w = net.weaponReq; net.weaponReq = null; }
   if (net.vestReq) { cmd.v = 1; net.vestReq = false; }
+  if (net.oilReq) { cmd.oil = 1; net.oilReq = false; }
   if (Number.isFinite(net.snapshotAckTick)) cmd.sa = net.snapshotAckTick;
   const vr = Math.round(Math.max(vw, vh) * 0.5 + 250);
   if (vr !== net.lastVR) { cmd.vr = vr; net.lastVR = vr; }
@@ -159,6 +160,7 @@ function updateNetClient() {
   netReconcileMe();
   if (downT === 0) {
     player.aim = Math.atan2(mouseWY() - player.y, mouseWX() - player.x);
+    skidLocalCarOnSlicks();
     if (player.car) updateDrive(player.car); else updatePlayerFoot();
     resolveRemoteCarCollisions();
   }

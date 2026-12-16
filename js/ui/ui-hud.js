@@ -77,6 +77,6 @@ function loop(nowT) {
   while (_loopAcc >= LOGIC_STEP && n < LOGIC_MAX) { update(); _loopAcc -= LOGIC_STEP; n++; }
   if (shouldRenderFrame(t)) render();
   if ((frame & 7) === 0) { updateCash(); updateScore(); updatePauseClock(); }
-  if ((frame & 3) === 0) { updateGear(); updateActionDock(t); }
+  if ((frame & 3) === 0) { updateGear(); updateCarEquipment(); updateActionDock(t); }
   updateToast();
 }

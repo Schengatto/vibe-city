@@ -59,6 +59,7 @@ const positions = [
   ['east island', probe(`${FIND_NODE}(SP_CITY_LANDMASS.east)`)],
   ['Coral Key', probe(`${FIND_NODE}(SP_CITY_LANDMASS.coral)`)],
   ['Pelican gate approach', gate],
+  ['bridge deck', probe('edgePos(edges[[...spCityBridgeEdgeSet].find(edgeIndex => !spCityEdgeTouchesGate(edgeIndex))], 0.5)')],
 ];
 
 let totalBridgeCars = 0, totalCopSamples = 0;

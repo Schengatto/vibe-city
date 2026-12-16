@@ -42,7 +42,7 @@ ok(snap.cars.every(c => quantized(c.an)), 'every world car angle is quantized');
 
 const netSource = readNetSource();
 const client = loadSim('PSNAP02');
-vm.runInContext(['function interpFeed() {}', extractTopLevel(netSource, 'netApplyCar'), extractTopLevel(netSource, 'netMakeWorldCar'), extractTopLevel(netSource, 'netMakePlayerCar')].join('\n'), client.context);
+vm.runInContext(['function interpFeed() {}', extractTopLevel(netSource, 'netApplyCar'), extractTopLevel(netSource, 'netMakeWorldCar'), extractTopLevel(netSource, 'netApplyCarEquipment'), extractTopLevel(netSource, 'netMakePlayerCar')].join('\n'), client.context);
 client.context.__payload = snap.me.car;
 const predicted = client.run(`(() => {
   const car = netMakePlayerCar(__payload);

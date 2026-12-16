@@ -19,6 +19,7 @@ function updateDrive(c) {
       steer = clamp(d / 0.3, -1, 1);
     }
   }
+  if (carSkidding(c)) { steer = 0; up = false; }
   if (!c.gear) { c.gear = 1; c.shiftT = 0; }
   const spd = Math.abs(c.speed);
   while (c.gear > 1 && spd < gearTop(c, c.gear - 1) * 0.82) c.gear--;
@@ -49,6 +50,7 @@ function updateDrive(c) {
     if (MP) runOverPlayer(c, false, player);
     if (c.livery === 'fire' && mDownL) sprayWater(c);
     if (c.isTank) { updateTankGun(c); tankCrush(c); }
+    updateCarGun();
   }
   player.x = c.x; player.y = c.y;
   if (c.isBike) updateBikeGun();

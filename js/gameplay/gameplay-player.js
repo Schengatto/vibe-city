@@ -20,6 +20,7 @@ function nearGunshop() {
 function weaponKey(i) {
   if (!started) return;
   if (peaceMode()) return;
+  if (atGarage()) return buyGarageService(i);
   if (authClient()) { net.weaponReq = i; return; }
   const w = WEAPONS[i];
   if (player.owned[i]) {

@@ -58,7 +58,7 @@ function makeSimPlayer(name, shirtIdx) {
     wanted: 0, wantedHeat: 0, crimeCd: 0,         // PER-PLAYER wanted level
     cash: 0, downT: 0, downKind: null, kills: 0, deaths: 0,
     score: 0, streak: 0, bounty: 0, events: [],   // score/streak/bounty + the player's queued toast messages
-    input: { ax: 0, ay: 0, aim: 0, fireHeld: false, fireEdge: false, enterExit: false, horn: false, weapon: null, vest: false, lagMs: 0 },
+    input: { ax: 0, ay: 0, aim: 0, fireHeld: false, fireEdge: false, enterExit: false, horn: false, weapon: null, vest: false, oil: false, lagMs: 0 },
     hist: createBodyHistory(),
   };
 }
@@ -141,6 +141,7 @@ function tickWorld() {
       // not stay "stuck" and throw again on every tick.
       if (pl.input.weapon != null) { const w = pl.input.weapon; pl.input.weapon = null; weaponKey(w); }
       if (pl.input.vest)      { pl.input.vest = false;      vestKey(); }
+      if (pl.input.oil)       { pl.input.oil = false;       dropOilFromPlayerCar(); }
       if (pl.input.enterExit) { pl.input.enterExit = false; simEnterExit(pl); }
       if (pl.input.horn)      { pl.input.horn = false;      simHorn(pl); }
       if (pl.input.bikeFall)  { pl.input.bikeFall = false;  if (pl.car && pl.car.isBike) throwRiderOffBike(pl.car); }
@@ -176,6 +177,7 @@ function tickWorld() {
     wantedHeat = mh; wanted = mw; }
   // --- SHARED WORLD PHASE (sim functions unchanged) ---
   updateTrainKinematics();                       // train position (needed by trainBlocking inside updateCar)
+  updateOilSlicks();
   for (const c of cars) updateCar(c);
   resolveCarCollisions();
   for (const pl of players) if (pl.car) { pl.x = pl.car.x; pl.y = pl.car.y; }   // resync whoever is driving
@@ -206,7 +208,7 @@ function carPayload(c) {
            burn: !!c.burning, smk: !!c.smoking, dn: c.dents || undefined };
 }
 function drivenCarPayload(c) {
-  return { ...carPayload(c), top: c.top, acc: c.accel, mass: c.mass, gears: c.gears };
+  return { ...carPayload(c), top: c.top, acc: c.accel, mass: c.mass, gears: c.gears, oil: c.oil | 0, ga: c.gunAmmo | 0 };
 }
 function pedPayload(p) {
   return { id: p.id, x: R2(p.x), y: R2(p.y), f: p.facing || 0, wk: round2(p.walk || 0),
@@ -260,7 +262,7 @@ function snapshotFor(id) {
           k: me.kills, d: me.deaths, sco: me.score | 0, stk: me.streak | 0, bty: me.bounty | 0,
           ev: (me.events && me.events.length) ? me.events.splice(0) : null,   // queued toasts → consumed here
           car: me.car ? drivenCarPayload(me.car) : null },
-    players: [], cars: [], peds: [], bul: [], rkt: [], coins: [], crates: [], fires: [], fx: [],
+    players: [], cars: [], peds: [], bul: [], rkt: [], coins: [], crates: [], oils: [], fires: [], fx: [],
   };
   for (const e of __fx) if (near(e.x, e.y)) out.fx.push(e);
   // PLAYERS are ALWAYS propagated, at any distance (NO AOI filter): there are very few of
@@ -273,11 +275,13 @@ function snapshotFor(id) {
   for (const b of bullets) if (near(b.x, b.y)) {
     const entry = { x: R2(b.x), y: R2(b.y), a: round2(datan2(b.vy, b.vx)), hostile: !b.fromPlayer, fl: b.flame ? 1 : 0 };
     if (b.fromPlayer && b.owner && b.owner.id) entry.o = b.owner.id;
+    if (b.carGun) entry.cg = 1;
     out.bul.push(entry);
   }
   for (const r of rockets) if (near(r.x, r.y)) out.rkt.push({ x: R2(r.x), y: R2(r.y), a: round2(datan2(r.vy, r.vx)), gr: r.grenade ? 1 : 0 });
   for (const k of coins) if (near(k.x, k.y)) out.coins.push({ id: snapshotPayloadId(k), x: R2(k.x), y: R2(k.y), v: k.val });
   for (const c of crates) if (near(c.x, c.y)) out.crates.push({ id: snapshotPayloadId(c), x: R2(c.x), y: R2(c.y), k: c.k });
+  for (const o of oilSlicks) if (near(o.x, o.y)) out.oils.push({ id: o.id, x: R2(o.x), y: R2(o.y), g: o.ownerCar && o.ownerCar === me.car && o.graceT > 0 ? 1 : 0 });
   for (const f of fires) if (near(f.x, f.y)) out.fires.push({ id: snapshotPayloadId(f), x: R2(f.x), y: R2(f.y) });
   return out;
 }
@@ -310,8 +314,9 @@ var __sim = {
       if (cmd.b & 2) i.fireEdge = true; if (cmd.b & 4) i.enterExit = true; if (cmd.b & 8) i.horn = true;
       if (cmd.b & 16) i.bikeFall = true;
     }
-    if (cmd.w != null) i.weapon = cmd.w;
+    if (Number.isInteger(cmd.w) && cmd.w >= 0 && cmd.w < WEAPONS.length) i.weapon = cmd.w;
     if (cmd.v) i.vest = true;
+    if (cmd.oil) i.oil = true;
     if (!stale) {
       if (cmd.ax != null) i.ax = cmd.ax; if (cmd.ay != null) i.ay = cmd.ay;
       if (cmd.aim != null) i.aim = cmd.aim; if (cmd.seq != null) i.seq = cmd.seq;

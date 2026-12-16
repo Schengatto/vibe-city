@@ -24,6 +24,7 @@ addEventListener('keydown', e => {
   if (e.code === 'KeyE') { initAudio(); queueSimAction(SIM_ACTION.car); }
   if (e.code === 'Space' && !e.repeat) { initAudio(); queueSimAction(SIM_ACTION.horn); }
   if (e.code === 'KeyM' && !e.repeat) { initAudio(); queueSimAction(SIM_ACTION.jobs); }
+  if (e.code === 'KeyF' && !e.repeat) { initAudio(); queueSimAction(SIM_ACTION.oil); }
 
   if (e.code.startsWith('Digit')) {
     const i = +e.code.slice(5) - 1;
@@ -138,6 +139,7 @@ function bindBtn(id, fn) {
 }
 bindBtn('btnCar', () => queueSimAction(SIM_ACTION.car));
 bindBtn('btnHorn', () => queueSimAction(SIM_ACTION.horn));
+bindBtn('btnOil', () => queueSimAction(SIM_ACTION.oil));
 bindBtn('btnWeapon', toggleWeaponPicker);
 bindBtn('btnEmote', toggleEmoteBar);
 

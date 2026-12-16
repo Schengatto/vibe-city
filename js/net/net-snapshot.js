@@ -16,7 +16,12 @@ function netMakePlayerCar(cp) {
   const c = netMakeWorldCar(cp);
   c.driver = 'player'; c.speed = 0; c.gear = 1;
   c.top = cp.top || 4; c.accel = cp.acc || 0.08; c.mass = cp.mass || 1; c.gears = cp.gears || 4;
+  netApplyCarEquipment(c, cp);
   return c;
+}
+function netApplyCarEquipment(car, payload) {
+  car.oil = payload.oil | 0;
+  car.gunAmmo = payload.ga | 0;
 }
 
 const TRAIN_CLOCK_SNAP = 30, TRAIN_CLOCK_DEADBAND = 2;
@@ -100,6 +105,7 @@ function netOnSnapshot(m) {
   net.wrockets = m.rkt.map(r => ({ x: r.x, y: r.y, vx: Math.cos(r.a) * 6.5, vy: Math.sin(r.a) * 6.5, grenade: !!r.gr }));
   coins.length = 0; for (const k of m.coins) coins.push({ x: k.x, y: k.y, val: k.v, spin: fxRnd(0, TAU), bob: fxRnd(0, TAU) });
   crates.length = 0; for (const c of m.crates || []) crates.push({ x: c.x, y: c.y, k: c.k });
+  oilSlicks.length = 0; for (const o of m.oils || []) oilSlicks.push({ id: o.id, x: o.x, y: o.y, life: OIL_SLICK.life, ownerCar: null, graceT: o.g | 0 });
   fires.length = 0; for (const f of m.fires) fires.push({ x: f.x, y: f.y, r: 20, hp: 100 });
   netApplyWorldEvents(m.fx, m.me && m.me.ev);
   for (const pv of m.players) {

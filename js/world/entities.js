@@ -167,7 +167,7 @@ const WEAPONS = [
 ];
 // Weapon name in the current language (weapons are identified by `k`, see js/core/i18n.js).
 function wName(w) { return t('weapon.' + w.k); }
-const VEST_CRATE = -1, VEST_PRICE = 60, ARMOR_MAX = 100, SPAWN_PROTECTION_FRAMES = 300;
+const VEST_CRATE = -1, OIL_CRATE = -2, CARGUN_CRATE = -3, VEST_PRICE = 60, ARMOR_MAX = 100, SPAWN_PROTECTION_FRAMES = 300;
 const CRATE_TILES_PER_CRATE = 850, CRATE_RESPAWN_FRAMES = 120, CRATE_PICKUP_RADIUS = 22, CRATE_CAR_PICKUP_RADIUS = 30, CRATE_SPAWN_CANDIDATES = 24, CRATE_SNAP_RADIUS = 96;
 const CRATE_LOOT = [[1, 30], [2, 20], [3, 15], [VEST_CRATE, 20], [4, 8], [5, 5], [6, 2]];
 const CRATE_LOOT_TOTAL = CRATE_LOOT.reduce((sum, [, weight]) => sum + weight, 0);
@@ -279,7 +279,7 @@ function makeCar(x, y, role, dir) {
     color: isPolice ? '#f2f4f8' : pick(CAR_COLORS),
     dir: dir || pick(DIRS), turnCd: rndi(20, 60),
     gear: 1, shiftT: 0,
-    health: 100, driver: null, hitX: false, hitY: false, lightPhase: 0,
+    health: 100, oil: 0, gunAmmo: 0, driver: null, hitX: false, hitY: false, lightPhase: 0,
     kvx: 0, kvy: 0, kox: 0, koy: 0, koa: 0, yaw: 0, derailT: 0,               // residual shove from collisions (bounce)
     hue: rndi(0, 3),
     // Every car has its own voice: the horn stays the same for the car's whole life.
@@ -426,6 +426,7 @@ function restoreArmyGuards(lm) {
 // room there, widens the search towards the nearest road (large blocks).
 // Army vehicles instead sit INSIDE the barracks fence.
 function parkServiceCar(lm) {
+  if (lm.type === 'mechanic') return;
   if (lm.type === 'army') {
     const sp = armySpotIn(motorPoolBay(lm), 70);
     if (sp) cars.push(makeServiceCar('army', sp));

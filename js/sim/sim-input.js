@@ -63,6 +63,7 @@ const SIM_ACTION_RUNNERS = {
   [SIM_ACTION.car]: () => toggleCar(),
   [SIM_ACTION.horn]: () => hornOrSiren(),
   [SIM_ACTION.jobs]: () => toggleMissions(),
+  [SIM_ACTION.oil]: () => dropOilFromPlayerCar(),
 };
 
 function runSimAction(code) {

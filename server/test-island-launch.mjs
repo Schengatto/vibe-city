@@ -69,6 +69,12 @@ for (const code of ['ISLAND', 'iabc12']) {
   handleCreate({ readyState: 1, send: raw => replies.push(JSON.parse(raw)) }, { code });
   ok(replies.length === 1 && replies[0].t === 'no' && replies[0].r === 'badcode', `the server refuses to create a room coded ${code}`);
 }
+const { createRoom: createRoomDirect } = createRequire(import.meta.url)('./room-create');
+for (const code of ['ISLAND', 'iabc12', 'AB', 'TOO-LONG-CODE!']) {
+  const replies = [];
+  createRoomDirect({ readyState: 1, send: raw => replies.push(JSON.parse(raw)) }, { code });
+  ok(replies.length === 1 && replies[0].t === 'no' && replies[0].r === 'badcode', `createRoom itself refuses the code ${code}`);
+}
 
 const startupSource = readSource('ui/ui-startup.js');
 ok(startupSource.includes('ROOM_FROM_URL === _save.code') && !startupSource.includes('ISLAND_CODE'), 'a P save keeps its city: the load path compares save.code unchanged');

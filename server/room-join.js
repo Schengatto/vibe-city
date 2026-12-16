@@ -12,6 +12,7 @@ const { handshakeSimFields, ensureHost } = require('./host-election');
 const { activeCount, roomLeftFrames, roster, liveRooms, startArenaRound } = require('./room-lifecycle');
 const { sendQueued, enqueue, pumpQueue } = require('./room-queue');
 const { createRoom } = require('./room-create');
+const { roomCodeAllowed } = require('./room-code');
 const { roomArenaFields, arenaIdField } = require('./room-arena');
 
 function shirtTaken(room, shirt, exceptId) {
@@ -67,7 +68,7 @@ function bindWs(ws, room, p) {
 function handleCreate(ws, m) {
   if (ws._q) return;
   const code = String(m.code || '').toUpperCase();
-  if (!/^[A-Z0-9]{4,12}$/.test(code) || code.charAt(0) === 'I') { sendRaw(ws, { t: 'no', r: 'badcode' }); return; }
+  if (!roomCodeAllowed(code)) { sendRaw(ws, { t: 'no', r: 'badcode' }); return; }
   if (m.qtoken) {
     const e = queue.find(x => x.qtoken === m.qtoken);
     if (e) {

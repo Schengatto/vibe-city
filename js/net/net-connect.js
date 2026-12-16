@@ -28,7 +28,7 @@ const net = {
   snapshotAckTick: null,
   trainOffset: null, trainOffsetTarget: 0, trainSlewFrame: 0,
   inSeq: 0,
-  firePending: false, enterEdge: false, hornEdge: false, weaponReq: null, vestReq: false,
+  firePending: false, enterEdge: false, hornEdge: false, weaponReq: null, vestReq: false, oilReq: false,
   wcars: new Map(), wpeds: new Map(),
   wbullets: [], wrockets: [],
   predBullets: [], predictedShots: [],

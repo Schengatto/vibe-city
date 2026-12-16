@@ -10,8 +10,10 @@ function render() {
   ctx.fillStyle = '#26282e'; ctx.fillRect(0, 0, vw, vh);
   drawWorld();
   drawDecals();
+  drawOilSlicks();
   drawHealPads();
   drawGunPads();
+  drawMechanicPads();
   drawPickups();
   drawCoins();
   drawCrates();
@@ -56,6 +58,7 @@ function render() {
   if (typeof drawRace === 'function') drawRace();
   drawPlayerArrows();
   drawGunshopMenu();
+  drawGaragePanel();
   if (flashT > 0) { ctx.fillStyle = `rgba(200,20,20,${flashT / 30})`; ctx.fillRect(0, 0, vw, vh); }
   drawMinimap();
   drawAim();

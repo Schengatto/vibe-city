@@ -47,8 +47,8 @@ ok(decoded.ok && same(decoded.records, sampleRecords), 'every record kind surviv
 ok(encoded[0] === 0 && encoded[1] === REPLAY_KIND.dirs && encoded[2] === 9, 'a record is varint dt, u8 kind, payload');
 ok(encodeInputs([]).length === 0 && same(decodeInputs(new Uint8Array(0)), { ok: true, records: [] }), 'an empty stream round trips');
 ok(encodeInputs([{ t: 5, kind: REPLAY_KIND.aim, value: 10 }, { t: 6, kind: REPLAY_KIND.aim, value: 9 }]).length === 6, 'aim is a zigzag delta: small turns take one byte');
-ok(codec.isSimActionCode(1) && codec.isSimActionCode(3) && codec.isSimActionCode(10) && codec.isSimActionCode(63), 'enter, horn, jobs and weapons are action codes');
-ok(!codec.isSimActionCode(0) && !codec.isSimActionCode(4) && !codec.isSimActionCode(9) && !codec.isSimActionCode(64), 'gaps and out-of-range codes are not actions');
+ok(codec.isSimActionCode(1) && codec.isSimActionCode(3) && codec.isSimActionCode(4) && codec.isSimActionCode(10) && codec.isSimActionCode(63), 'enter, horn, jobs, oil and weapons are action codes');
+ok(!codec.isSimActionCode(0) && !codec.isSimActionCode(5) && !codec.isSimActionCode(9) && !codec.isSimActionCode(64), 'gaps and out-of-range codes are not actions');
 
 console.log('2) malformed streams are rejected');
 const rejects = (bytes, msg) => ok(same(decodeInputs(Uint8Array.from(bytes)), { ok: false, reason: 'replay_shape' }), msg);
@@ -62,7 +62,7 @@ rejects([0, REPLAY_KIND.dirs], 'record without payload');
 rejects([0, REPLAY_KIND.dirs, 16], 'dirs above four bits');
 rejects([0, REPLAY_KIND.fire, 4], 'fire above two bits');
 rejects([0, REPLAY_KIND.touch, 2], 'touch not 0 or 1');
-rejects([0, REPLAY_KIND.action, 4], 'unknown action code');
+rejects([0, REPLAY_KIND.action, 5], 'unknown action code');
 rejects([0, REPLAY_KIND.action, 64], 'weapon action out of range');
 rejects([0, REPLAY_KIND.aim, 0xcc, 0x0c], 'aim past pi');
 rejects([0, REPLAY_KIND.drive, 2, 0], 'drive active not 0 or 1');
