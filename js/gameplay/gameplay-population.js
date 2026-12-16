@@ -15,7 +15,7 @@ function managePopulation() {
   }
   for (let i = cars.length - 1; i >= 0; i--) {
     const c = cars[i];
-    if (c.driver === 'player' || c.runVehicle) continue;
+    if (c.driver === 'player' || c.runVehicle || c.isFreight) continue;
     if (c.role === 'getaway') continue;
     if (c.role === 'police' && (wanted < 2 || distToNearestPlayer(c.x, c.y) > despawnR * 1.5)) cars.splice(i, 1);
     else if (c.role === 'armycar' && armyAlertT === 0) cars.splice(i, 1);
@@ -44,6 +44,7 @@ function managePopulation() {
     const c = spawnTrafficNear(centre.x, centre.y, inMin, inMax);
     if (c) { if (!c.livery && !c.isBike && !c.isTaxi) makeDeliveryMoto(c); cars.push(c); }
   }
+  if (frame % FREIGHT_RESTOCK_EVERY_FRAMES === 0) restockFreightLorries();
   if (frame % 120 === 0) for (const lm of landmarks) {
     const d = distToNearestPlayer(lm.cx, lm.cy);
     if (d < 600 || d > despawnR) continue;

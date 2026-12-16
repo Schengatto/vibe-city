@@ -28,6 +28,7 @@ function startDown(kind) {
   cancelRescue(null, 'down');
   cancelPatrol(null, 'down');
   cancelFirejob(null, 'down');
+  cancelTrucker(null, 'down');
   gameEvents.emit('player:down', { reason: kind });
   const el = $('#bigMsg');
   if (el) {

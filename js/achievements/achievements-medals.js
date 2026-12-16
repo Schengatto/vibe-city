@@ -27,6 +27,12 @@ const ACH_MEDAL_LOOK = {
   comboX5: { icon: 'trophy', metal: 'silver' },
   comboShift: { icon: 'infinity', metal: 'gold' },
   heavyMetal: { icon: 'crosshair', metal: 'silver' },
+  truckerFirst: { icon: 'fire-truck', metal: 'bronze' },
+  trucker25: { icon: 'briefcase', metal: 'silver' },
+  freightPristine5: { icon: 'shield-chevron', metal: 'silver' },
+  explosive10: { icon: 'warning-circle', metal: 'gold' },
+  longHaul: { icon: 'map-trifold', metal: 'silver' },
+  justInTime: { icon: 'timer', metal: 'gold' },
 };
 const ACH_MEDAL_FALLBACK = { icon: 'medal', metal: 'bronze' };
 

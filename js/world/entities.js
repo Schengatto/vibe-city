@@ -524,6 +524,7 @@ function spawnAlleyCoin(cx, cy, rmax) {
   // Service vehicles parked in front of each special building.
   for (const lm of landmarks)
     for (let k = 0; k < (SERVICE_COUNT[lm.type] || 1); k++) parkServiceCar(lm);
+  parkFreightLorries();
   // The base is garrisoned: jeeps around the yard plus a guard detail.
   for (const lm of landmarks) if (lm.type === 'army') {
     for (let k = 0; k < 2; k++) parkArmyJeep(lm);

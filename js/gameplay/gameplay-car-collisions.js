@@ -48,6 +48,7 @@ function resolveCarPair(a, b) {
   if (imp > 1.6) {
     spawnSparks(hit.px, hit.py, Math.min(10, Math.round(2 + imp * 1.4)));
     if (a.driver === 'player' || b.driver === 'player') reportPlayerCrash(a, b, hit, imp);
+    if (player.car === a || player.car === b) truckerCargoImpact(player.car, imp);
   }
   crashBikeRider(a, imp); crashBikeRider(b, imp);
 }

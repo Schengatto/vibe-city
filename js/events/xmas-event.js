@@ -16,18 +16,9 @@ const XMAS_RULES = Object.freeze({
 
 const XMAS_LAST_EVENT_DAY = 6;
 const XMAS_LAST_VISIBLE_DAY = 30;
-const GIFT_DOOR_OFFSETS = [
-  b => ({ x: (b.x0 + b.x1) / 2 + 0.5, y: b.y1 + 1.5 }),
-  b => ({ x: b.x1 + 1.5, y: (b.y0 + b.y1) / 2 + 0.5 }),
-  b => ({ x: b.x0 - 0.5, y: (b.y0 + b.y1) / 2 + 0.5 }),
-  b => ({ x: (b.x0 + b.x1) / 2 + 0.5, y: b.y0 - 0.5 }),
-];
 
 function giftHouseDoor(building, tilePx) {
-  const offset = GIFT_DOOR_OFFSETS[building.face];
-  if (!offset) return null;
-  const tile = offset(building);
-  return { x: tile.x * tilePx, y: tile.y * tilePx };
+  return buildingDoorAt(building, tilePx);
 }
 
 function xmasYearInWindow(nowMs, lastJanuaryDay) {
