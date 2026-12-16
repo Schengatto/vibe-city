@@ -13,6 +13,7 @@ console.log('7) the action code and input fields are wired');
   ok(codec.SIM_ACTION.oil === 4 && codec.isSimActionCode(4) === true, 'SIM_ACTION.oil is a valid action code');
   ok(codec.isSimActionCode(5) === false && codec.isSimActionCode(3) === true, 'neighbouring codes keep their validity');
   ok(readSource('sim/sim-input.js').includes('[SIM_ACTION.oil]: () => dropOilFromPlayerCar()'), 'the action runner drops oil');
+  ok(readSource('ui/input.js').includes("if (e.button === 2 && started && !paused) { initAudio(); queueSimAction(SIM_ACTION.oil); }"), 'the right mouse button queues the oil action');
   ok(/RTC_INPUT_NUMBER_FIELDS = \[[^\]]*'oil'/.test(readSource('net/rtc.js')), 'oil is an RTC input field');
   ok(/FORWARDED_INPUT_NUMBER_FIELDS = \[[^\]]*'oil'/.test(readSource('../server/server-config.js')), 'oil is a forwarded input field');
   const files = [['gameplay/gameplay-oil-slick.js', runtime.SIM_FILES], ['gameplay/gameplay-impact-response.js', runtime.SIM_FILES]];
