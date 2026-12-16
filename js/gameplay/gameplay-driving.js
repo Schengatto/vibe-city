@@ -39,6 +39,7 @@ function updateDrive(c) {
   if ((c.hitX || c.hitY) && Math.abs(c.speed) > 2.6) {
     crashCar(c);
     crashBikeRider(c, Math.abs(c.speed));
+    truckerCargoImpact(c, Math.abs(c.speed));
     if (player.car !== c) return;
     c.speed *= 0.28;
   }

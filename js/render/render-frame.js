@@ -45,6 +45,7 @@ function render() {
   drawPops();
   drawTaxiGuide();
   drawPizzaGuide();
+  drawTruckerGuide();
   drawRescueGuide();
   drawPatrolGuide();
   drawFireGuide();

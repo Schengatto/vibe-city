@@ -247,13 +247,13 @@ ok(rollover.todayDone === 0, 'the new UTC day starts with no missions done');
 console.log('9b) a call leaves free-play progress and mutators untouched');
 const progressScenario = finishCall => run(`(() => {
   applyMutators(['crowds', 'tightClock']);
-  taxi.rides = 7; pizza.jobs = 5; rescue.jobs = 4; firejob.jobs = 3; patrol.arrests = 6;
-  const counters = () => [taxi.rides, pizza.jobs, rescue.jobs, firejob.jobs, patrol.arrests];
-  const levels = () => [jobLevel(taxi.rides), jobLevel(pizza.jobs), jobLevel(rescue.jobs), jobLevel(firejob.jobs), jobLevel(patrol.arrests)];
+  taxi.rides = 7; pizza.jobs = 5; rescue.jobs = 4; firejob.jobs = 3; patrol.arrests = 6; trucker.deliveries = 8;
+  const counters = () => [taxi.rides, pizza.jobs, rescue.jobs, firejob.jobs, patrol.arrests, trucker.deliveries];
+  const levels = () => [jobLevel(taxi.rides), jobLevel(pizza.jobs), jobLevel(rescue.jobs), jobLevel(firejob.jobs), jobLevel(patrol.arrests), jobLevel(trucker.deliveries)];
   const before = { counters: counters(), levels: levels(), mutators: activeMutatorIds.slice(), tuning: TUNING.civilianCap };
   beginCall('taxi');
   const during = { counters: counters(), mutators: activeMutatorIds.slice() };
-  taxi.rides = 2; pizza.jobs = 1;
+  taxi.rides = 2; pizza.jobs = 1; trucker.deliveries = 1;
   ${finishCall}
   const after = { counters: counters(), levels: levels(), mutators: activeMutatorIds.slice(), tuning: TUNING.civilianCap };
   resetMutators();

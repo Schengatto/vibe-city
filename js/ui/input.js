@@ -165,7 +165,8 @@ function toggleCar() {
     else if (rescueActive()) cancelRescue('rescue.abandon', 'abandon');
     else if (patrolActive()) toast(t('patrol.onFoot'));
     else if (firejobActive()) cancelFirejob('fire.abandon', 'abandon');
-    else { taxi.waitCd = 0; pizza.waitCd = 0; rescue.waitCd = 0; patrol.waitCd = 0; firejob.waitCd = 0; toast(t('veh.out')); }
+    else if (truckerActive()) leaveTrucker();
+    else { taxi.waitCd = 0; pizza.waitCd = 0; rescue.waitCd = 0; patrol.waitCd = 0; firejob.waitCd = 0; trucker.waitCd = 0; toast(t('veh.out')); }
     return;
   }
   if (dragOutGetawayDriver()) return;
@@ -185,13 +186,14 @@ function toggleCar() {
     else if (best.livery === 'ambulance' && offersJob) toast(t('rescue.enter'));
     else if (best.livery === 'fire') toast(t(usingTouch ? 'fire.enterTouch' : 'fire.enterKb'));
     else if (best.wasPolice && offersJob) toast(t('patrol.enter'));
+    else if (best.isFreight && offersJob) toast(t('trucker.enter'));
     else if (best.isTank) { toast(t(usingTouch ? 'veh.tankTouch' : 'veh.tankKb'));
                             triggerArmyAlert(nearestArmyBase()); }   // stealing a tank does not go unnoticed
     else if (best.livery === 'army') { toast(t('veh.jeep')); triggerArmyAlert(nearestArmyBase()); }
     else if (usingTouch) toast(t(best.isBike ? 'veh.bikeTouch' : 'veh.carTouch'));
     else toast(t(best.isBike ? 'veh.bikeKb' : 'veh.carKb'));
     armMissionForCar();                            // the first job arrives right away (if missions are on)
-    if (!missionsOn && (best.isTaxi || best.isDelivery || best.wasPolice || best.livery === 'ambulance' || best.livery === 'fire'))
+    if (!missionsOn && (best.isTaxi || best.isDelivery || best.wasPolice || best.livery === 'ambulance' || best.livery === 'fire' || best.isFreight))
       toast(t(usingTouch ? 'miss.offTouch' : 'miss.offKb'));
     sfx.door(); sfx.ignition();
   } else sfx.err();
@@ -235,6 +237,7 @@ function armMissionForCar() {
   else if (c.livery === 'ambulance' && !rescueActive()) rescue.waitCd = 40;
   else if (c.livery === 'fire' && !firejobActive()) firejob.waitCd = 40;
   else if (c.wasPolice && !patrolActive()) patrol.waitCd = 40;
+  else if (c.isFreight && !truckerActive()) trucker.waitCd = 40;
 }
 function toggleMissions() {
   if (!started) return;
@@ -243,8 +246,8 @@ function toggleMissions() {
   missionsOn = !missionsOn;
   if (!missionsOn) {
     cancelTaxi(null, 'toggle'); cancelPizza(null, 'toggle'); cancelRescue(null, 'toggle');
-    cancelPatrol(null, 'toggle'); cancelFirejob(null, 'toggle');
-    taxi.waitCd = pizza.waitCd = rescue.waitCd = patrol.waitCd = firejob.waitCd = 0;
+    cancelPatrol(null, 'toggle'); cancelFirejob(null, 'toggle'); cancelTrucker(null, 'toggle');
+    taxi.waitCd = pizza.waitCd = rescue.waitCd = patrol.waitCd = firejob.waitCd = trucker.waitCd = 0;
     toast(t(usingTouch ? 'miss.offTouch' : 'miss.offKb'));
   } else {
     armMissionForCar();

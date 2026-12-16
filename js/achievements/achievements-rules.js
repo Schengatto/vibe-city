@@ -1,3 +1,7 @@
+const ACH_FREIGHT_RULESET = typeof module !== 'undefined'
+  ? require('./achievements-freight-rules.js')
+  : { ACH_FREIGHT_CATALOGUE, ACH_FREIGHT_RULES };
+
 const ACH_CATALOGUE = [
   { id: 'firstShift', cat: 'jobs', kind: 'flag', goal: 1 },
   { id: 'taxi25', cat: 'jobs', kind: 'counter', goal: 25 },
@@ -27,6 +31,7 @@ const ACH_CATALOGUE = [
   { id: 'comboX3', cat: 'combo', kind: 'flag', goal: 1 },
   { id: 'comboX5', cat: 'combo', kind: 'flag', goal: 1 },
   { id: 'comboShift', cat: 'combo', kind: 'flag', goal: 1 },
+  ...ACH_FREIGHT_RULESET.ACH_FREIGHT_CATALOGUE,
 ];
 
 const ACH_MEDAL_RANK = { bronze: 1, silver: 2, gold: 3 };
@@ -70,7 +75,7 @@ const ACH_RULES = {
   patrol25: { 'job:complete': achJobCounter('patrol') },
   fire25: { 'job:complete': achJobCounter('fire') },
   jobs200: { 'job:complete': (payload, ctx, session, current) => current + 1 },
-  allRounder: { 'job:complete': payload => payload.job !== 'gifts' && payload.job },
+  allRounder: { 'job:complete': payload => payload.job !== 'gifts' && payload.job !== 'trucker' && payload.job },
   cleanTaxi10: {
     'job:complete': (payload, ctx, session, current) => {
       if (payload.job !== 'taxi') return current;
@@ -99,6 +104,7 @@ const ACH_RULES = {
   comboX3: { 'combo:change': payload => payload.multiplier >= ACH_COMBO_TRIPLE },
   comboX5: { 'combo:change': payload => payload.multiplier === ACH_COMBO_TOP },
   comboShift: { 'run:end': (payload, ctx, session) => achUnbrokenComboShift(payload, session) },
+  ...ACH_FREIGHT_RULESET.ACH_FREIGHT_RULES,
 };
 
 const ACH_SESSION_TRANSITIONS = {

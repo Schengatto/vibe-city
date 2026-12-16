@@ -48,7 +48,7 @@ function captureSave() {
     // Mission counters. Missions in progress are NOT saved: on load they restart as
     // "available", but the ride/delivery/rescue totals carry over.
     missions: { rides: taxi.rides, pizza: pizza.jobs, rescue: rescue.jobs,
-                arrests: patrol.arrests, fire: firejob.jobs },
+                arrests: patrol.arrests, fire: firejob.jobs, trucker: trucker.deliveries },
   };
 }
 
@@ -83,7 +83,7 @@ function applySave(s) {
   player.car = null; player.streak = 0; player.bounty = 0;
   const m = s.missions || {};
   taxi.rides = m.rides | 0; pizza.jobs = m.pizza | 0; rescue.jobs = m.rescue | 0;
-  patrol.arrests = m.arrests | 0; firejob.jobs = m.fire | 0;
+  patrol.arrests = m.arrests | 0; firejob.jobs = m.fire | 0; trucker.deliveries = m.trucker | 0;
   return true;
 }
 

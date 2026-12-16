@@ -31,6 +31,7 @@ function vehicleKindOf(car) {
   if (car.isDelivery) return 'delivery';
   if (car.isBike) return 'bike';
   if (car.isTaxi) return 'taxi';
+  if (car.isFreight) return 'trucker';
   if (car.livery === 'ambulance') return 'ambulance';
   if (car.livery === 'fire') return 'fire';
   if (car.livery === 'armored') return 'armored';

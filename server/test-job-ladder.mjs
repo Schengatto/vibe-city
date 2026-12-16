@@ -39,7 +39,7 @@ for (const job of ['taxi', 'pizza', 'ambulance', 'fire']) {
 
 console.log('5) sim helpers');
 const context = vm.createContext({
-  taxi: { rides: 7 }, pizza: { jobs: 3 }, rescue: { jobs: 0 }, firejob: { jobs: 9 },
+  taxi: { rides: 7 }, pizza: { jobs: 3 }, rescue: { jobs: 0 }, firejob: { jobs: 9 }, trucker: { deliveries: 4 },
   TUNING: { jobTimerScale: 0.7 },
   t: (key, params) => `${key}:${params.level}`,
 });
@@ -52,7 +52,7 @@ ok(run("jobLevelLine('ambulance', 1)") === ' · jobs.level:2' && run("jobLevelLi
   'ambulance announces the fragile patient from level 3');
 ok(run("jobLevelLine('fire', 1)") === ' · fire.levelBig:2', 'fire announces a bigger fire');
 run('resetJobLadder()');
-ok(run('taxi.rides + pizza.jobs + rescue.jobs + firejob.jobs') === 0, 'resetJobLadder zeroes the four job counters');
+ok(run('taxi.rides + pizza.jobs + rescue.jobs + firejob.jobs + trucker.deliveries') === 0, 'resetJobLadder zeroes the five job counters');
 
 run('var ambulance = { health: 100 }; admitPatient(ambulance)');
 ok(run('rescue.fragility') === 0 && run('rescue.condition') === 100, 'a level-1 patient is not fragile');
@@ -68,9 +68,9 @@ run('ambulance.health = 70');
 ok(run('patientLost(ambulance)') === true, '30 more damage loses the patient');
 
 console.log('6) wiring');
-const LADDER_FILES = ['missions/job-ladder.js', 'missions/job-ladder-sim.js', 'missions/missions.js'];
+const LADDER_FILES = ['missions/job-ladder.js', 'missions/job-ladder-sim.js', 'missions/freight-cargo.js', 'missions/missions.js'];
 const missionsIndex = runtime.SIM_FILES.indexOf('missions/missions.js');
-ok(LADDER_FILES.every((file, offset) => runtime.SIM_FILES[missionsIndex - 2 + offset] === file), 'SIM_FILES loads the ladder right before missions.js');
+ok(LADDER_FILES.every((file, offset) => runtime.SIM_FILES[missionsIndex - 3 + offset] === file), 'SIM_FILES loads the ladder right before missions.js');
 ok(readSource('sim-worker.js').includes(LADDER_FILES.map(file => `'${file}'`).join(', ')), 'the sim worker loads the ladder right before missions.js');
 const indexHtml = fs.readFileSync(new URL('../index.html', import.meta.url), 'utf8');
 ok(LADDER_FILES.every(file => indexHtml.includes(`<script src="js/${file}"></script>`)), 'index.html loads the ladder files');

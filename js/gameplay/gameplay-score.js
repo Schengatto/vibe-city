@@ -2,7 +2,7 @@ const SCORE = {
   civ: 10, cop: 50, soldier: 75,
   car: 25, carSpecial: 40,
   chainMax: 3,
-  mission: { taxi: 150, pizza: 150, ambulance: 200, patrol: 200, fire: 250 },
+  mission: { taxi: 150, pizza: 150, ambulance: 200, patrol: 200, fire: 250, trucker: 250 },
 };
 function pedScore(p) {
   if (p.role === 'robber') return 0;

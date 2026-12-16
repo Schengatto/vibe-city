@@ -1,7 +1,7 @@
 const SIM_HASH_OFFSET = 2166136261;
 const SIM_HASH_PRIME = 16777619;
-const SIM_HASH_JOBS = () => [taxi, pizza, rescue, patrol, firejob];
-const SIM_HASH_PHASES = ['idle', 'pickup', 'ride', 'deliver', 'chase', 'extinguish'];
+const SIM_HASH_JOBS = () => [taxi, pizza, rescue, patrol, firejob, trucker];
+const SIM_HASH_PHASES = ['idle', 'pickup', 'ride', 'deliver', 'chase', 'extinguish', 'load', 'haul'];
 const SIM_HASH_UNKNOWN_PHASE = 255;
 
 const simHashFloat = value => Math.round(value * 8) | 0;
@@ -36,6 +36,7 @@ function simStateWords() {
   words.push(simHashFloat(player.x), simHashFloat(player.y), simHashFloat(player.health), simHashInt(cash), simHashInt(player.score), Math.round(wantedHeat * 1000));
   words.push(...simHashCarWords(player.car));
   for (const job of SIM_HASH_JOBS()) words.push(simHashPhaseCode(job.phase), simHashFloat(job.pay), simHashFloat(job.timer));
+  words.push(simHashFloat(trucker.gross), simHashFloat(trucker.integrity));
   words.push(peds.length, cars.length, fires.length, coins.length, simHashPositionFold());
   return words;
 }
