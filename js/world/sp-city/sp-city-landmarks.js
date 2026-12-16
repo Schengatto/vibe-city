@@ -35,14 +35,24 @@ function mechanicCentreLandmass(x0, y0) {
   return spCityLandmassAt(x0 + (MECHANIC_DEF.w >> 1), y0 + (MECHANIC_DEF.h >> 1));
 }
 
+function mechanicDoorTouchesRoad(x0, y0) {
+  const door = landmarkDoor({ x0, y0, x1: x0 + MECHANIC_DEF.w - 1, y1: y0 + MECHANIC_DEF.h - 1, cx: 0, cy: 0 });
+  const doorX = Math.floor(door.x / T), doorY = Math.floor(door.y / T);
+  return [[0, 0], [1, 0], [-1, 0], [0, 1], [0, -1]].some(([dx, dy]) => tileAt(doorX + dx, doorY + dy) === ROAD);
+}
+
+function mechanicSpotFits(landmass, x0, y0, spacing) {
+  return mechanicCentreLandmass(x0, y0) === landmass && fitsLandmark(MECHANIC_DEF, x0, y0, spacing) && mechanicDoorTouchesRoad(x0, y0);
+}
+
 function spCityMechanicSpot(landmass, random) {
   const { w, h } = MECHANIC_DEF;
   for (let attempt = 0; attempt < LANDMARK_RANDOM_TRIES; attempt++) {
     const x0 = 6 + Math.floor(random() * (MAP_W - w - 11)), y0 = 6 + Math.floor(random() * (MAP_H - h - 11));
-    if (mechanicCentreLandmass(x0, y0) === landmass && fitsLandmark(MECHANIC_DEF, x0, y0, LANDMARK_SPACING)) return { x0, y0 };
+    if (mechanicSpotFits(landmass, x0, y0, LANDMARK_SPACING)) return { x0, y0 };
   }
   for (let y0 = 6; y0 <= MAP_H - h - 6; y0++) for (let x0 = 6; x0 <= MAP_W - w - 6; x0++) {
-    if (mechanicCentreLandmass(x0, y0) === landmass && fitsLandmark(MECHANIC_DEF, x0, y0, 0)) return { x0, y0 };
+    if (mechanicSpotFits(landmass, x0, y0, 0)) return { x0, y0 };
   }
   return null;
 }

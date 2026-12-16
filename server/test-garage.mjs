@@ -115,5 +115,46 @@ console.log('7) wiring: file lists, hooks and keys');
   ok(dock({ inCar: true, garage: true }).weapon === true && dock({ inCar: true }).weapon === false, 'the weapon button shows in a car only at the garage');
 }
 
+console.log('9) wheel and extra digit keys never buy at the garage');
+{
+  const { run } = loadGarageSim();
+  run('player.owned = player.owned.map(() => true); player.weaponIdx = 0; cash = 1000');
+  const cycleSource = extractTopLevel(readSource('ui/hud.js'), 'cycleWeapon') + extractTopLevel(readSource('ui/hud.js'), 'nextOwnedWeapon');
+  const queuedCycles = garage => {
+    const spy = { queued: 0 };
+    vm.runInNewContext(`${cycleSource}; cycleWeapon(1)`, {
+      peaceMode: () => false, atGarage: () => garage, player: { owned: [true, true, true], weaponIdx: 0 }, queueWeaponKey: () => spy.queued++,
+    });
+    return spy.queued;
+  };
+  ok(queuedCycles({}) === 0, 'cycleWeapon queues nothing at the garage');
+  ok(queuedCycles(null) === 1, 'cycleWeapon still cycles away from the garage');
+  for (const index of [4, 5, 6]) ok(run(`weaponKey(${index}); cash`) === 1000, `weapon key ${index} at the garage spends nothing`);
+}
+
+console.log('10) locked runs, sleighs and survival refuse services');
+{
+  const { run } = loadGarageSim();
+  run('var lockedRun = true; var isVehicleLockedRun = () => lockedRun; rideCar.health = 40');
+  ok(run('atGarage()') === null && run('buyGarageService(3)') === false && run('cash') === 1000, 'no garage in a vehicle-locked run');
+  run('lockedRun = false; rideCar.isSleigh = true');
+  ok(run('atGarage()') === null, 'no garage for a sleigh');
+  run('rideCar.isSleigh = false; wanted = 3; survivalRun = { ended: false }');
+  ok(run('buyGarageService(0)') === false && run('wanted') === 3 && run('cash') === 1000, 'respray is refused during a survival run');
+  run('survivalRun = null');
+  ok(run('buyGarageService(0)') === true && run('wanted') === 0, 'respray works again outside survival');
+}
+
+console.log('11) every island mechanic door touches a road');
+{
+  const { run } = loadSim('ISLAND');
+  ok(run(`landmarks.filter(l => l.type === 'mechanic').every(l => {
+    const dx = Math.floor(l.door.x / T), dy = Math.floor(l.door.y / T);
+    return [[0, 0], [1, 0], [-1, 0], [0, 1], [0, -1]].some(([ox, oy]) => tileAt(dx + ox, dy + oy) === ROAD);
+  })`), 'door tile is, or borders, a road tile');
+  ok(run(`landmarks.filter(l => l.type === 'mechanic').length`) === 2, 'both mechanics still placed');
+  ok(/mechanic: '#c8d23a'/.test(readSource('render/render-minimap.js')), 'the minimap colour is distinct from fire');
+}
+
 console.log(`\n${pass} passed, ${fail} failed`);
 process.exit(fail ? 1 : 0);

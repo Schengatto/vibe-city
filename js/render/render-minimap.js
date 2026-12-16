@@ -14,7 +14,7 @@ function bakeCityMinimap() {
   m.save();
   m.scale(1 / MINIMAP_STEP, 1 / MINIMAP_STEP);
   for (const lm of landmarks) {
-    m.fillStyle = { police: '#4a6fd2', hospital: '#e84a4a', fire: '#e07a2a', bank: '#e0c04a', market: '#3ab0a0', pizzeria: '#ff8a3a', gunshop: '#c04ad2', army: '#6a8a3a', mechanic: '#e08a2a' }[lm.type];
+    m.fillStyle = { police: '#4a6fd2', hospital: '#e84a4a', fire: '#e07a2a', bank: '#e0c04a', market: '#3ab0a0', pizzeria: '#ff8a3a', gunshop: '#c04ad2', army: '#6a8a3a', mechanic: '#c8d23a' }[lm.type];
     m.fillRect(lm.x0, lm.y0, lm.x1 - lm.x0 + 1, lm.y1 - lm.y0 + 1);
   }
   m.fillStyle = '#c9a24a';

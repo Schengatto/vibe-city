@@ -186,7 +186,7 @@ function toggleWeaponPicker() {
 }
 
 function cycleWeapon(step) {
-  if (peaceMode()) return;
+  if (peaceMode() || atGarage()) return;
   const next = nextOwnedWeapon(player.owned, player.weaponIdx, step);
   if (next !== player.weaponIdx) queueWeaponKey(next);
 }

@@ -7,22 +7,17 @@ const GARAGE_SERVICES = [
 const GARAGE_RADIUS = 30;
 const GARAGE_MAX_SPEED = 1;
 const CAR_STANDARD_HEALTH = 100;
-const CAR_TANK_HEALTH = 600;
 
-const garageCarOk = car => !!car && !car.isBike && !car.isTank && !car.isTrainSegment;
-
-function carFullHealth(car) {
-  return car.isTank ? CAR_TANK_HEALTH : CAR_STANDARD_HEALTH;
-}
+const garageCarOk = car => !!car && !car.isBike && !car.isTank && !car.isTrainSegment && !car.isSleigh;
 
 function atGarage() {
   const car = player.car;
-  if (!garageCarOk(car) || Math.abs(car.speed) >= GARAGE_MAX_SPEED) return null;
+  if (inVehicleLockedRun() || !garageCarOk(car) || Math.abs(car.speed) >= GARAGE_MAX_SPEED) return null;
   return landmarks.find(lm => lm.type === 'mechanic' && dist(car.x, car.y, lm.door.x, lm.door.y) < GARAGE_RADIUS) || null;
 }
 
 function repairCar(car) {
-  car.health = carFullHealth(car);
+  car.health = CAR_STANDARD_HEALTH;
   if (car.dentDamage) car.dentDamage.fill(0);
   car.dents = 0;
   car.smoking = false;
@@ -46,10 +41,10 @@ const GARAGE_APPLY = {
 };
 
 const GARAGE_NOTHING_TO_DO = {
-  respray: () => false,
+  respray: () => !!survivalRun,
   oil: car => (car.oil | 0) >= CAR_OIL_MAX,
   gun: car => (car.gunAmmo | 0) >= CAR_GUN_AMMO_MAX,
-  repair: car => car.health >= carFullHealth(car) && !car.dents && !car.smoking && !car.burning,
+  repair: car => car.health >= CAR_STANDARD_HEALTH && !car.dents && !car.smoking && !car.burning,
 };
 
 function refuseGarageService(key, params) {
