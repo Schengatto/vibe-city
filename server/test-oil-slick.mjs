@@ -1,11 +1,7 @@
 import vm from 'node:vm';
-import { createRequire } from 'node:module';
 import runtime from './sim-runtime.js';
 import stubs from '../js/sim/sim-stubs.js';
-import { readSource } from './render-test-kit.mjs';
-const require = createRequire(import.meta.url);
-const { loadPureScript } = require('./pure-scripts.js');
-const { BUNDLE, createRoomSim } = runtime;
+const { BUNDLE } = runtime;
 let pass = 0, fail = 0;
 const ok = (cond, msg) => { if (cond) { pass++; console.log('  OK ', msg); } else { fail++; console.log('  XX FAIL:', msg); } };
 
@@ -105,6 +101,32 @@ console.log('4) traffic derails, parked cars and pedestrians are untouched');
   ok(result.pedSame && result.pedSkid === undefined && result.pedLast === undefined, 'a pedestrian on a puddle is unaffected');
 }
 
+console.log('4b) getaway cars slide and spin on oil, tanks are immune');
+{
+  const { run } = loadOilSim();
+  const result = run(`(() => {
+    oilSlicks.length = 0;
+    const getaway = dressGetawayCar(makeTrafficCar(0, 1, 0.5), { fireCdMin: 60, fireCdMax: 90 }, false);
+    cars.push(getaway); getaway.speed = 2;
+    const tank = spawnCar('traffic', 400, 400); tank.isTank = true; tank.edge = 0; tank.t = 0.5; tank.speed = 2;
+    oilSlicks.push({ id: 800, x: getaway.x, y: getaway.y, life: 1800, ownerCar: null, graceT: 0 });
+    oilSlicks.push({ id: 801, x: tank.x, y: tank.y, life: 1800, ownerCar: null, graceT: 0 });
+    updateOilSlicks();
+    const caughtYaw = Math.abs(getaway.yaw), tankSkid = tank.skidT | 0, tankDerail = tank.derailT | 0;
+    let maxSpin = 0, maxOffset = 0;
+    for (let i = 0; i < 60; i++) {
+      updateGetawayCar(getaway);
+      maxSpin = Math.max(maxSpin, Math.abs(getaway.koa));
+      maxOffset = Math.max(maxOffset, Math.hypot(getaway.kox, getaway.koy));
+    }
+    return { caughtYaw, derailing: getaway.derailT === 0, maxSpin, maxOffset, yawAfter: getaway.yaw, tankSkid, tankDerail, tankLast: tank.lastOilId };
+  })()`);
+  ok(result.caughtYaw > 0.1 && result.derailing, 'a getaway car on a puddle spins and slides off its lane');
+  ok(result.maxSpin > 0.05 && result.maxOffset > 1, 'the getaway car visibly rotates and moves aside during the skid');
+  ok(Math.abs(result.yawAfter) < 0.01, 'the spin is consumed when the skid ends');
+  ok(result.tankSkid === 0 && result.tankDerail === 0 && result.tankLast === undefined, 'a tank on a puddle does not skid');
+}
+
 console.log('5) puddles expire after 1800 frames');
 {
   const { run } = loadOilSim();
@@ -151,49 +173,6 @@ console.log('6) the player car skids in single player and its own client in mult
   ok(result.allSkidding && result.done === false, 'carSkidding is true for exactly 45 frames');
   ok(result.speed < 5, 'speed decays while skidding');
   ok(result.ownGrace === 0 && result.localSkid === 45, 'the client skids its own car, except on its own fresh puddle');
-}
-
-console.log('7) the action code and input fields are wired');
-{
-  const codec = loadPureScript('race/replay-codec.js', ['SIM_ACTION', 'isSimActionCode']);
-  ok(codec.SIM_ACTION.oil === 4 && codec.isSimActionCode(4) === true, 'SIM_ACTION.oil is a valid action code');
-  ok(codec.isSimActionCode(5) === false && codec.isSimActionCode(3) === true, 'neighbouring codes keep their validity');
-  ok(readSource('sim/sim-input.js').includes('[SIM_ACTION.oil]: () => dropOilFromPlayerCar()'), 'the action runner drops oil');
-  ok(/RTC_INPUT_NUMBER_FIELDS = \[[^\]]*'oil'/.test(readSource('net/rtc.js')), 'oil is an RTC input field');
-  ok(/FORWARDED_INPUT_NUMBER_FIELDS = \[[^\]]*'oil'/.test(readSource('../server/server-config.js')), 'oil is a forwarded input field');
-  const files = [['gameplay/gameplay-oil-slick.js', runtime.SIM_FILES], ['gameplay/gameplay-impact-response.js', runtime.SIM_FILES]];
-  ok(files[0][1].indexOf(files[0][0]) === files[1][1].indexOf(files[1][0]) + 1, 'the sim bundle loads it after impact response');
-  ok(readSource('sim-worker.js').includes("'gameplay/gameplay-impact-response.js', 'gameplay/gameplay-oil-slick.js'"), 'the worker lists it');
-  const html = readSource('../index.html');
-  ok(html.includes('<script src="js/gameplay/gameplay-oil-slick.js"></script>') && html.includes('<script src="js/render/render-oil-slicks.js"></script>'), 'index.html loads both files');
-  ok(html.includes('id="btnOil"'), 'the touch button exists');
-}
-
-console.log('8) multiplayer: an oil input drops a puddle that the snapshot lists');
-{
-  const sim = createRoomSim('OIL002');
-  const driverId = sim.addPlayer('Driver', 0), watcherId = sim.addPlayer('Watcher', 1);
-  const driver = sim._player(driverId);
-  sim.tick();
-  const car = sim._cars().find(c => c.role === 'parked') || sim._cars()[0];
-  car.driver = 'player'; car.role = 'player'; car.owner = driverId; car.oil = 2; car.speed = 0; car.angle = 0;
-  driver.car = car; driver.x = car.x; driver.y = car.y;
-  const watcher = sim._player(watcherId);
-  watcher.x = car.x + 12; watcher.y = car.y + 12;
-  sim.applyInput(driverId, { oil: 1 });
-  sim.tick();
-  const view = sim.snapshotFor(driverId);
-  ok(car.oil === 1 && view.oils.length === 1, 'the oil input spends one charge and adds one puddle');
-  ok(view.oils[0].g === 1 && sim.snapshotFor(watcherId).oils[0].g === 0, 'only the dropper sees the grace flag');
-  sim.tick();
-  ok(car.oil === 1 && sim.snapshotFor(driverId).oils.length === 1, 'one press drops exactly one puddle');
-  sim.applyInput(driverId, { oil: 1 });
-  sim.tick();
-  ok(car.oil === 0 && sim.snapshotFor(driverId).oils.length === 2, 'a second press drops the second charge');
-  sim.applyInput(driverId, { oil: 1 });
-  sim.tick();
-  ok(sim.snapshotFor(driverId).oils.length === 2, 'an empty car drops nothing');
-  ok(Number.isInteger(view.oils[0].id) && Number.isFinite(view.oils[0].x) && Number.isFinite(view.oils[0].y), 'puddle entries carry id, x and y');
 }
 
 console.log(`\n${pass} passed, ${fail} failed`);

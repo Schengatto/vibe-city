@@ -16,12 +16,13 @@ function dropOilFromPlayerCar() {
   const car = player.car;
   if (!car || downT > 0) return false;
   if ((car.oil | 0) <= 0) { toast(t('oil.empty')); return false; }
-  if (authClient()) { net.oilReq = true; return true; }
   sfx.thud();
+  if (authClient()) { net.oilReq = true; return true; }
   return dropOil(car);
 }
 
-const oilSkiddable = car => !car.isTrainSegment && car.role !== 'parked' && !car.exploded;
+const oilSkiddable = car => !car.isTrainSegment && !car.isTank && car.role !== 'parked' && !car.exploded;
+const oilDerailable = car => derailable(car) || car.role === 'getaway';
 const slickGraceHolds = (slick, car) => slick.graceT > 0 && (!slick.ownerCar || slick.ownerCar === car);
 
 function slickCatchesCar(slick, car) {
@@ -32,7 +33,7 @@ function slickCatchesCar(slick, car) {
 function skidCar(car) {
   car.skidDir = car.lastOilId % 2 ? 1 : -1;
   car.yaw = car.skidDir * MAX_SPIN_RATE;
-  if (derailable(car)) { derailCar(car, 0); return; }
+  if (oilDerailable(car)) { derailCar(car, 0); return; }
   car.skidT = OIL_SLICK.skidFrames;
 }
 

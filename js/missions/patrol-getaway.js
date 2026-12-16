@@ -96,7 +96,6 @@ function holdDisabledGetaway(car) {
 
 function updateGetawayCar(car) {
   if (getawayDisabled(car)) { holdDisabledGetaway(car); return; }
-  if (carSkidding(car)) return;
   const edge = edges[car.edge];
   car.speed = Math.max(0, car.speed + clamp(getawaySpeedCap(car, edge) - car.speed, -TRAFFIC_BRAKE, car.accel * 1.4));
   advanceGetawayCar(car, edge);
