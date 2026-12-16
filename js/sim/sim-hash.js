@@ -1,7 +1,7 @@
 const SIM_HASH_OFFSET = 2166136261;
 const SIM_HASH_PRIME = 16777619;
-const SIM_HASH_JOBS = () => [taxi, pizza, rescue, patrol, firejob];
-const SIM_HASH_PHASES = ['idle', 'pickup', 'ride', 'deliver', 'chase', 'extinguish'];
+const SIM_HASH_JOBS = () => [taxi, pizza, rescue, patrol, firejob, trucker];
+const SIM_HASH_PHASES = ['idle', 'pickup', 'ride', 'deliver', 'chase', 'extinguish', 'load', 'haul'];
 const SIM_HASH_UNKNOWN_PHASE = 255;
 
 const simHashFloat = value => Math.round(value * 8) | 0;

@@ -1,5 +1,5 @@
 function resetJobLadder() {
-  taxi.rides = 0; pizza.jobs = 0; rescue.jobs = 0; firejob.jobs = 0;
+  taxi.rides = 0; pizza.jobs = 0; rescue.jobs = 0; firejob.jobs = 0; trucker.deliveries = 0;
 }
 
 function ladderTimerScale(completed) {

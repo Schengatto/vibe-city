@@ -64,12 +64,13 @@ const hashContext = vm.createContext({
   cash: 250.4, wantedHeat: 1.25, fires: [{}], coins: [{}, {}],
   taxi: { phase: 'ride', pay: 35, timer: 400.5 }, pizza: { phase: 'idle', pay: 0, timer: 0 }, rescue: { phase: 'pickup' },
   patrol: { phase: 'chase', pay: 60, timer: 90 }, firejob: { phase: 'mystery', pay: 1, timer: 2 },
+  trucker: { phase: 'haul', timer: 300.25 },
 });
 vm.runInContext(fs.readFileSync(new URL('../js/sim/sim-hash.js', import.meta.url), 'utf8'), hashContext);
 vm.runInContext(`var cars = [{ x: 100.2, y: 200.7, angle: -1.5708, speed: 3.25, health: 80 }, { x: 5, y: 6, angle: 0, speed: 0, health: 100 }];
   var peds = [{ x: 10.5, y: 11.49 }]; var player = { x: 101, y: 202, health: 97.5, score: 120, car: cars[0] };`, hashContext);
 const goldenHash = vm.runInContext('simStateHash()', hashContext);
-ok(goldenHash === 1413265756, `the fixed state hashes to the golden value (got ${goldenHash})`);
+ok(goldenHash === 3204079954, `the fixed state hashes to the golden value (got ${goldenHash})`);
 vm.runInContext('player.x += 0.01', hashContext);
 ok(vm.runInContext('simStateHash()', hashContext) === goldenHash, 'a drift below the 1/8 px quantum keeps the hash');
 vm.runInContext('player.car.speed += 0.01', hashContext);

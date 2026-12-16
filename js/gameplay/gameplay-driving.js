@@ -40,6 +40,7 @@ function updateDrive(c) {
     crashCar(c);
     crashBikeRider(c, Math.abs(c.speed));
     if (player.car !== c) return;
+    truckerCargoImpact(c, Math.abs(c.speed));
     c.speed *= 0.28;
   }
   applyKnockback(c);

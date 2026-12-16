@@ -48,6 +48,7 @@ function update() {
   updateRescue();
   updatePatrol();
   updateFirejob();
+  updateTrucker();
   if (inShiftRun()) endShiftOnVehicleLoss();
   if (typeof runConfig !== 'undefined' && runConfig && runConfig.mode === 'race') updateRace();
   if (typeof runConfig !== 'undefined' && runConfig && runConfig.mode === 'xmas') updateGiftRun();
