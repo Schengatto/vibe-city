@@ -4,6 +4,10 @@ const truckerTarget = () => trucker.phase === 'load' ? trucker.bay : trucker.pha
 const TRUCKER_RETRY_FRAMES = 60;
 const TRUCKER_NEXT_ORDER_FRAMES = 120;
 
+const truckerLevel = () => jobLevel(trucker.deliveries);
+const truckerCargoName = () => t('trucker.cargo.' + trucker.cargo);
+const freightKm = distance => (distance / 1000).toFixed(1);
+
 function resetTruckerOrder() {
   Object.assign(trucker, { phase: 'idle', cargo: null, urgent: false, bay: null, dest: null, gross: 0, timer: 0, waitCd: 0 });
 }

@@ -36,6 +36,7 @@ function simStateWords() {
   words.push(simHashFloat(player.x), simHashFloat(player.y), simHashFloat(player.health), simHashInt(cash), simHashInt(player.score), Math.round(wantedHeat * 1000));
   words.push(...simHashCarWords(player.car));
   for (const job of SIM_HASH_JOBS()) words.push(simHashPhaseCode(job.phase), simHashFloat(job.pay), simHashFloat(job.timer));
+  words.push(simHashFloat(trucker.gross), simHashFloat(trucker.integrity));
   words.push(peds.length, cars.length, fires.length, coins.length, simHashPositionFold());
   return words;
 }

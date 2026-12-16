@@ -1,10 +1,6 @@
 const TRUCKER_DAMAGE_TOAST_FRAMES = 45;
 const TRUCKER_DEST_FALLBACK_MIN_PX = 1200;
 
-const truckerLevel = () => jobLevel(trucker.deliveries);
-const truckerCargoName = () => t('trucker.cargo.' + trucker.cargo);
-const freightKm = distance => (distance / 1000).toFixed(1);
-
 function pickTruckerDestination(from, level) {
   const { minPx, maxPx } = freightDistanceWindow(level);
   const windows = [[minPx, maxPx], [TRUCKER_DEST_FALLBACK_MIN_PX, maxPx], [TRUCKER_DEST_FALLBACK_MIN_PX, Infinity]];

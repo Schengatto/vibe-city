@@ -44,6 +44,7 @@ function managePopulation() {
     const c = spawnTrafficNear(centre.x, centre.y, inMin, inMax);
     if (c) { if (!c.livery && !c.isBike && !c.isTaxi) makeDeliveryMoto(c); cars.push(c); }
   }
+  if (frame % FREIGHT_RESTOCK_EVERY_FRAMES === 0) restockFreightLorries();
   if (frame % 120 === 0) for (const lm of landmarks) {
     const d = distToNearestPlayer(lm.cx, lm.cy);
     if (d < 600 || d > despawnR) continue;

@@ -64,8 +64,51 @@ const inWindow = loaded.distance >= loaded.window.minPx && loaded.distance <= lo
 ok(inWindow || loaded.distance >= 1200, `destination is ${Math.round(loaded.distance)} px from the bay (window ${loaded.window.minPx}-${loaded.window.maxPx}, fallback 1200)`);
 ok(loaded.timerOk && loaded.carHealth, 'haul timer follows the trucker pace and the car health is recorded');
 
+console.log('2b) free play only and restocking');
+const nonFreePlay = worldContext('PABC12');
+const outside = nonFreePlay(`(() => {
+  const seeded = cars.filter(car => car.isFreight).length;
+  const parkedAgain = parkFreightLorries();
+  player.x = 0; player.y = 0; restockFreightLorries();
+  return { seeded, parkedAgain, after: cars.filter(car => car.isFreight).length };
+})()`);
+ok(outside.seeded === 0 && outside.parkedAgain === 0 && outside.after === 0, 'worlds outside single-player free play never get freight lorries');
+const restockProbe = `(() => {
+  MP = null;
+  const freight = () => cars.filter(car => car.isFreight);
+  const before = freight().length;
+  for (const lorry of freight()) cars.splice(cars.indexOf(lorry), 1);
+  const door = buildingDoor(freightDepotWarehouses()[0]);
+  player.x = door.x; player.y = door.y; restockFreightLorries();
+  const nearPlayer = freight().filter(lorry => dist(lorry.x, lorry.y, door.x, door.y) < 350).length;
+  player.x = 0; player.y = 0; restockFreightLorries();
+  const restocked = freight().length;
+  restockFreightLorries();
+  const stable = freight().length;
+  return { before, nearPlayer, restocked, stable, spots: freight().map(lorry => Math.round(lorry.x) + ':' + Math.round(lorry.y)).join() };
+})()`;
+const restock = worldContext('ISLAND')(restockProbe);
+ok(restock.nearPlayer === 0, 'no lorry is restocked in front of the player');
+ok(restock.restocked >= 1 && restock.restocked <= 4 && restock.restocked === restock.before, `destroyed lorries are replaced at the depots (${restock.before} -> ${restock.restocked})`);
+ok(restock.stable === restock.restocked, 'a full fleet is left alone');
+ok(worldContext('ISLAND')(restockProbe).spots === restock.spots, 'restocking is deterministic for the same world');
+ok(/frame % FREIGHT_RESTOCK_EVERY_FRAMES === 0\) restockFreightLorries\(\)/.test(readSource('gameplay/gameplay-population.js')), 'population management restocks the lorries on a timer');
+
+console.log('2c) impact hooks');
+const drivingSource = readSource('gameplay/gameplay-driving.js');
+ok(drivingSource.indexOf('truckerCargoImpact(c, Math.abs(c.speed))') > 0 && drivingSource.indexOf('truckerCargoImpact(c, Math.abs(c.speed))') < drivingSource.indexOf('if (player.car !== c) return;'), 'the wall impact reaches the cargo before the on-foot early return');
+ok(/if \(player\.car === a \|\| player\.car === b\) truckerCargoImpact\(player\.car, imp\)/.test(readSource('gameplay/gameplay-car-collisions.js')), 'car-to-car crashes reach the cargo');
+const wallBlast = island(`(() => {
+  resetTruckerTest(); startHaul(); trucker.cargo = 'explosive'; trucker.integrity = 1;
+  const lorry = player.car;
+  truckerCargoImpact(lorry, 10);
+  return { exploded: !!lorry.exploded, removed: !cars.includes(lorry), phase: trucker.phase };
+})()`);
+ok(wallBlast.exploded && wallBlast.removed && wallBlast.phase === 'idle', 'an explosive blow-up on impact destroys the lorry and ends the job');
+
 console.log('3) delivery');
 const delivered = island(`(() => {
+  resetTruckerTest(); startHaul();
   const cashBefore = cash, expected = freightPayout(trucker.gross, true, 100).total;
   driveTo(trucker.dest);
   const complete = jobEvents.find(event => event.type === 'job:complete');
@@ -101,12 +144,17 @@ const blast = island(`(() => {
 })()`);
 ok(blast.fails.join() === 'lost' && blast.health <= 0, 'explosive cargo at 0% fails once and blows the lorry up');
 const gunfire = island(`(() => {
-  resetTruckerTest(); startHaul(); trucker.cargo = 'explosive';
-  player.car.health -= 200;
-  for (let i = 0; i < 5; i++) updateTrucker();
-  return failsOf().length;
+  const hit = damage => {
+    resetTruckerTest(); startHaul(); trucker.cargo = 'explosive';
+    player.car.health -= damage;
+    const healthAfterHit = player.car.health;
+    for (let i = 0; i < 5; i++) updateTrucker();
+    return { healthAfterHit, reasons: failsOf().map(event => event.reason) };
+  };
+  return { wreck: hit(200), survivor: hit(90) };
 })()`);
-ok(gunfire === 1, 'a 200 hp hit on explosive cargo fails the job exactly once');
+ok(gunfire.wreck.healthAfterHit <= 0 && gunfire.wreck.reasons.join() === 'vehicle', 'a hit that wrecks the lorry fails the haul once with reason vehicle');
+ok(gunfire.survivor.healthAfterHit > 0 && gunfire.survivor.reasons.join() === 'lost', 'a hit that leaves the lorry alive but cracks explosive cargo fails once with reason lost');
 
 console.log('6) leaving and foreign lorries');
 const leaving = island(`(() => {
