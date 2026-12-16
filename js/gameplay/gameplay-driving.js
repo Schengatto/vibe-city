@@ -48,6 +48,7 @@ function updateDrive(c) {
     if (MP) runOverPlayer(c, false, player);
     if (c.livery === 'fire' && mDownL) sprayWater(c);
     if (c.isTank) { updateTankGun(c); tankCrush(c); }
+    updateCarGun();
   }
   player.x = c.x; player.y = c.y;
   if (c.isBike) updateBikeGun();

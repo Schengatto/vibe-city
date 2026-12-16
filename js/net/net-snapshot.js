@@ -16,7 +16,12 @@ function netMakePlayerCar(cp) {
   const c = netMakeWorldCar(cp);
   c.driver = 'player'; c.speed = 0; c.gear = 1;
   c.top = cp.top || 4; c.accel = cp.acc || 0.08; c.mass = cp.mass || 1; c.gears = cp.gears || 4;
+  netApplyCarEquipment(c, cp);
   return c;
+}
+function netApplyCarEquipment(car, payload) {
+  car.oil = payload.oil | 0;
+  car.gunAmmo = payload.ga | 0;
 }
 
 const TRAIN_CLOCK_SNAP = 30, TRAIN_CLOCK_DEADBAND = 2;

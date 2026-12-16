@@ -206,7 +206,7 @@ function carPayload(c) {
            burn: !!c.burning, smk: !!c.smoking, dn: c.dents || undefined };
 }
 function drivenCarPayload(c) {
-  return { ...carPayload(c), top: c.top, acc: c.accel, mass: c.mass, gears: c.gears };
+  return { ...carPayload(c), top: c.top, acc: c.accel, mass: c.mass, gears: c.gears, oil: c.oil | 0, ga: c.gunAmmo | 0 };
 }
 function pedPayload(p) {
   return { id: p.id, x: R2(p.x), y: R2(p.y), f: p.facing || 0, wk: round2(p.walk || 0),

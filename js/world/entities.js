@@ -279,7 +279,7 @@ function makeCar(x, y, role, dir) {
     color: isPolice ? '#f2f4f8' : pick(CAR_COLORS),
     dir: dir || pick(DIRS), turnCd: rndi(20, 60),
     gear: 1, shiftT: 0,
-    health: 100, driver: null, hitX: false, hitY: false, lightPhase: 0,
+    health: 100, oil: 0, gunAmmo: 0, driver: null, hitX: false, hitY: false, lightPhase: 0,
     kvx: 0, kvy: 0, kox: 0, koy: 0, koa: 0, yaw: 0, derailT: 0,               // residual shove from collisions (bounce)
     hue: rndi(0, 3),
     // Every car has its own voice: the horn stays the same for the car's whole life.

@@ -94,7 +94,7 @@ function netReconcileMe() {
   if (me.bty != null) { net.bounty = me.bty | 0; updateBountyHud(net.bounty); }
   if (me.car && !player.car) { player.car = netMakePlayerCar(me.car); }
   else if (!me.car && player.car) { player.car = null; engineGain(0); }
-  else if (me.car && player.car) { player.car.sirenOn = me.car.siren; player.car.dents = me.car.dn || 0; if (me.car.tur != null) player.car.turretA = me.car.tur; }
+  else if (me.car && player.car) { player.car.sirenOn = me.car.siren; player.car.dents = me.car.dn || 0; netApplyCarEquipment(player.car, me.car); if (me.car.tur != null) player.car.turretA = me.car.tur; }
   const bm = $('#bigMsg');
   if (me.down) {
     downT = me.dt || 1;
