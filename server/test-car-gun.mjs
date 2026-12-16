@@ -145,7 +145,7 @@ console.log('9) HUD readout shows rounds and oil only while equipped');
   ok(text({ oil: 3, gunAmmo: 0 }, false) === 'hud.carOilKey:3', 'on keyboard the oil readout names its key');
   ok(readSource('ui/ui-car-equipment.js').includes('carEquipmentText(player.car, usingTouch)'), 'the HUD picks the readout by input device');
   const i18nSource = readSource('core/i18n.js');
-  ok((i18nSource.match(/'hud\.carOilKey': '🛢️ \{n\} · F'/g) || []).length === 2, 'the keyboard oil readout shows F in it and en');
+  ok(i18nSource.includes("'hud.carOilKey': '🛢️ {n} · F / tasto destro'") && i18nSource.includes("'hud.carOilKey': '🛢️ {n} · F / right click'"), 'the keyboard oil readout shows F and right click in it and en');
 }
 
 console.log('10) the new file is wired into every sim file list');

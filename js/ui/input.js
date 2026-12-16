@@ -37,7 +37,10 @@ addEventListener('keydown', e => {
 addEventListener('keyup', e => { keys[e.code] = false; });
 addEventListener('blur', () => { releaseHeldInput(true); releaseTouchSticks(); });
 canvas.addEventListener('mousemove', e => { mouseX = e.clientX; mouseY = e.clientY; });
-canvas.addEventListener('mousedown', e => { if (e.button === 0) { initAudio(); writeFireInput(true, true); } });
+canvas.addEventListener('mousedown', e => {
+  if (e.button === 0) { initAudio(); writeFireInput(true, true); }
+  if (e.button === 2 && started && !paused) { initAudio(); queueSimAction(SIM_ACTION.oil); }
+});
 addEventListener('mouseup', e => { if (e.button === 0) writeFireInput(false, false); });
 canvas.addEventListener('contextmenu', e => e.preventDefault());
 canvas.addEventListener('wheel', e => { if (started && !paused) cycleWeaponByWheel(e.deltaY, performance.now()); }, { passive: true });
