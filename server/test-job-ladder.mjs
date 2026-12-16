@@ -68,9 +68,9 @@ run('ambulance.health = 70');
 ok(run('patientLost(ambulance)') === true, '30 more damage loses the patient');
 
 console.log('6) wiring');
-const LADDER_FILES = ['missions/job-ladder.js', 'missions/job-ladder-sim.js', 'missions/missions.js'];
+const LADDER_FILES = ['missions/job-ladder.js', 'missions/job-ladder-sim.js', 'missions/freight-cargo.js', 'missions/missions.js'];
 const missionsIndex = runtime.SIM_FILES.indexOf('missions/missions.js');
-ok(LADDER_FILES.every((file, offset) => runtime.SIM_FILES[missionsIndex - 2 + offset] === file), 'SIM_FILES loads the ladder right before missions.js');
+ok(LADDER_FILES.every((file, offset) => runtime.SIM_FILES[missionsIndex - 3 + offset] === file), 'SIM_FILES loads the ladder right before missions.js');
 ok(readSource('sim-worker.js').includes(LADDER_FILES.map(file => `'${file}'`).join(', ')), 'the sim worker loads the ladder right before missions.js');
 const indexHtml = fs.readFileSync(new URL('../index.html', import.meta.url), 'utf8');
 ok(LADDER_FILES.every(file => indexHtml.includes(`<script src="js/${file}"></script>`)), 'index.html loads the ladder files');
