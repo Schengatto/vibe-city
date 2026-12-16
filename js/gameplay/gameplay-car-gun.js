@@ -21,7 +21,7 @@ function fireCarGun(car) {
   const heading = car.angle + rnd(-CAR_GUN.spread, CAR_GUN.spread);
   const noseX = car.x + dcos(car.angle) * CAR_GUN_NOSE, noseY = car.y + dsin(car.angle) * CAR_GUN_NOSE;
   bullets.push({ x: noseX, y: noseY, vx: dcos(heading) * CAR_GUN.spd, vy: dsin(heading) * CAR_GUN.spd,
-                 life: CAR_GUN.life, fromPlayer: true, dmg: CAR_GUN.dmgCar, owner: player, pvp: CAR_GUN.pvp,
+                 life: CAR_GUN.life, fromPlayer: true, carGun: true, dmg: CAR_GUN.dmgCar, owner: player, pvp: CAR_GUN.pvp,
                  lagTicks: lagMsToTicks(player.input && player.input.lagMs) });
   car.gunAmmo--;
   player.aim = car.angle;

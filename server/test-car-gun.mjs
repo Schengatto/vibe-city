@@ -154,5 +154,22 @@ console.log('10) the new file is wired into every sim file list');
   ok(runtime.SIM_FILES.indexOf('gameplay/gameplay-car-gun.js') === runtime.SIM_FILES.indexOf('gameplay/gameplay-driving.js') + 1, 'it follows gameplay-driving.js');
 }
 
+console.log('11) the shooter sees their own car-gun tracers but not predicted own bullets');
+{
+  const { run, id } = loadGunSim();
+  run('gunCar.gunAmmo = 100; gunner.shootCd = 0;');
+  run(`__sim.applyInput(${JSON.stringify(id)}, { b: 1 }); __sim.tick();`);
+  const snapshotBullets = run(`__sim.snapshotFor(${JSON.stringify(id)}).bul`);
+  const ownGunBullets = snapshotBullets.filter(b => b.o === id);
+  ok(ownGunBullets.length > 0 && ownGunBullets.every(b => b.cg === 1), 'the snapshot flags car-gun bullets of the shooter');
+  const context = vm.createContext({});
+  vm.runInContext(extractTopLevel(readSource('net/net-client.js'), 'netWorldBulletsFrom'), context);
+  const mapped = incoming => vm.runInContext(`netWorldBulletsFrom(${JSON.stringify(incoming)}, ${JSON.stringify(id)})`, context);
+  ok(mapped(snapshotBullets).length === snapshotBullets.length, 'the client keeps its own car-gun bullets');
+  ok(mapped([{ x: 1, y: 2, a: 0, hostile: false, fl: 0, o: id }]).length === 0, 'the client still drops its own predicted foot bullets');
+  ok(mapped([{ x: 1, y: 2, a: 0, hostile: false, fl: 0, o: 'other', cg: 1 }]).length === 1, 'rival car-gun bullets still show');
+  ok(run('bullets.every(b => b.carGun === true)'), 'the server marks every car-gun bullet');
+}
+
 console.log(`\n${pass} passed, ${fail} failed`);
 process.exit(fail ? 1 : 0);

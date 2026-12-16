@@ -275,6 +275,7 @@ function snapshotFor(id) {
   for (const b of bullets) if (near(b.x, b.y)) {
     const entry = { x: R2(b.x), y: R2(b.y), a: round2(datan2(b.vy, b.vx)), hostile: !b.fromPlayer, fl: b.flame ? 1 : 0 };
     if (b.fromPlayer && b.owner && b.owner.id) entry.o = b.owner.id;
+    if (b.carGun) entry.cg = 1;
     out.bul.push(entry);
   }
   for (const r of rockets) if (near(r.x, r.y)) out.rkt.push({ x: R2(r.x), y: R2(r.y), a: round2(datan2(r.vy, r.vx)), gr: r.grenade ? 1 : 0 });
@@ -313,7 +314,7 @@ var __sim = {
       if (cmd.b & 2) i.fireEdge = true; if (cmd.b & 4) i.enterExit = true; if (cmd.b & 8) i.horn = true;
       if (cmd.b & 16) i.bikeFall = true;
     }
-    if (cmd.w != null) i.weapon = cmd.w;
+    if (Number.isInteger(cmd.w) && cmd.w >= 0 && cmd.w < WEAPONS.length) i.weapon = cmd.w;
     if (cmd.v) i.vest = true;
     if (cmd.oil) i.oil = true;
     if (!stale) {

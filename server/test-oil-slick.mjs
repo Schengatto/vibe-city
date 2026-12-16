@@ -175,5 +175,24 @@ console.log('6) the player car skids in single player and its own client in mult
   ok(result.ownGrace === 0 && result.localSkid === 45, 'the client skids its own car, except on its own fresh puddle');
 }
 
+console.log('7) the oil key does nothing in peace mode');
+{
+  const { run } = loadOilSim();
+  const result = run(`(() => {
+    oilSlicks.length = 0;
+    const car = spawnCar('player', 0, 0); car.driver = 'player'; car.oil = 3;
+    loadP(driver); player.car = car;
+    violenceOn = false;
+    const peaceDropped = dropOilFromPlayerCar();
+    const peaceOil = car.oil, peaceSlicks = oilSlicks.length;
+    violenceOn = true;
+    const dropped = dropOilFromPlayerCar();
+    saveP(driver);
+    return { peaceDropped, peaceOil, peaceSlicks, dropped, oil: car.oil, slicks: oilSlicks.length };
+  })()`);
+  ok(result.peaceDropped === false && result.peaceOil === 3 && result.peaceSlicks === 0, 'peace mode keeps the charges and lays no puddle');
+  ok(result.dropped === true && result.oil === 2 && result.slicks === 1, 'with violence on the same key drops a puddle');
+}
+
 console.log(`\n${pass} passed, ${fail} failed`);
 process.exit(fail ? 1 : 0);

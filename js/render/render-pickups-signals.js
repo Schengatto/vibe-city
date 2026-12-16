@@ -33,7 +33,7 @@ function drawCoins() {
     }
   }
 }
-const CRATE_ICONS = { [VEST_CRATE]: '🦺', [OIL_CRATE]: '🛢️', [CARGUN_CRATE]: '🔫' };
+const CRATE_ICONS = { [VEST_CRATE]: '🦺', [OIL_CRATE]: '🛢️', [CARGUN_CRATE]: '🎯' };
 function drawCrates() {
   for (const crate of crates) {
     const x = crate.x - camX, y = crate.y - camY;

@@ -5,7 +5,7 @@ function netGhostPunchEdge(ghost, punching) {
 function netWorldBulletsFrom(bul, myId) {
   const worldBullets = [];
   for (const b of bul) {
-    if (b.o != null && b.o === myId) continue;
+    if (b.o != null && b.o === myId && !b.cg) continue;
     const bullet = { x: b.x, y: b.y, vx: Math.cos(b.a) * 12, vy: Math.sin(b.a) * 12, hostile: b.hostile, flame: !!b.fl };
     if (b.o != null) bullet.fromPlayer = true;
     worldBullets.push(bullet);

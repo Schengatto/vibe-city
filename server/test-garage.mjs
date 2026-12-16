@@ -15,7 +15,7 @@ function loadSim(code) {
 
 function loadGarageSim() {
   const sim = loadSim('ISLAND');
-  sim.run(`var driver = player;
+  sim.run(`MP = null; var driver = player;
     var shop = landmarks.find(l => l.type === 'mechanic');
     var rideCar = makeParked(shop.door.x, shop.door.y, 0);
     rideCar.driver = 'player'; rideCar.role = 'player'; rideCar.speed = 0;
@@ -159,6 +159,38 @@ console.log('11) every island mechanic door touches a road');
   })`), 'door tile sits against a building face, never on a corner');
   ok(run(`landmarks.filter(l => l.type === 'mechanic').length`) === 2, 'both mechanics still placed');
   ok(/mechanic: '#c8d23a'/.test(readSource('render/render-minimap.js')), 'the minimap colour is distinct from fire');
+}
+
+console.log('10) the garage is closed in multiplayer and ignores crafted input');
+{
+  const { run } = loadGarageSim();
+  run('started = true; rideCar.health = 10; MP = players;');
+  ok(run('atGarage()') === null, 'a parked car at a mechanic door opens no garage in multiplayer');
+  run('weaponKey(3)');
+  ok(run('rideCar.health') === 10, 'the weapon key repairs nothing in multiplayer');
+  run('MP = null; cash = 1000');
+  ok(run('buyGarageService("length")') === false && run('buyGarageService(1.5)') === false && run('buyGarageService(undefined)') === false, 'a non-integer service index buys nothing');
+  ok(run('rideCar.health === 10 && cash === 1000'), 'rejected indexes cost nothing');
+}
+
+console.log('11) a crafted weapon value never reaches the server tick');
+{
+  const sim = loadSim('ISLAND');
+  const id = sim.run(`__sim.addPlayer('Crafty', 0)`);
+  const idArg = JSON.stringify(id);
+  let threw = false;
+  try {
+    sim.run(`var crafty = players.find(p => p.id === ${idArg});
+      var craftyShop = landmarks.find(l => l.type === 'mechanic');
+      var craftyCar = makeParked(craftyShop.door.x, craftyShop.door.y, 0);
+      craftyCar.driver = 'player'; craftyCar.role = 'player'; craftyCar.speed = 0; craftyCar.owner = crafty.id;
+      crafty.car = craftyCar; cars.push(craftyCar); crafty.cash = 1000;`);
+    for (const crafted of ['length', '1', 1.5, -1, 99, null, {}, [1]]) {
+      sim.run(`__sim.applyInput(${idArg}, { w: ${JSON.stringify(crafted)} }); for (let i = 0; i < 3; i++) __sim.tick();`);
+    }
+  } catch (error) { threw = true; }
+  ok(!threw, 'crafted weapon values do not throw and the room keeps ticking');
+  ok(sim.run('crafty.input.weapon') === null && sim.run('crafty.cash') === 1000, 'crafted weapon values buy nothing');
 }
 
 console.log(`\n${pass} passed, ${fail} failed`);

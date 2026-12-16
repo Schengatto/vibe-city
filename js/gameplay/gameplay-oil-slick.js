@@ -14,7 +14,7 @@ function dropOil(car) {
 
 function dropOilFromPlayerCar() {
   const car = player.car;
-  if (!car || downT > 0) return false;
+  if (!car || downT > 0 || peaceMode()) return false;
   if ((car.oil | 0) <= 0) { toast(t('oil.empty')); return false; }
   sfx.thud();
   if (authClient()) { net.oilReq = true; return true; }

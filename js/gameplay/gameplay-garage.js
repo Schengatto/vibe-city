@@ -10,9 +10,11 @@ const CAR_STANDARD_HEALTH = 100;
 
 const garageCarOk = car => !!car && !car.isBike && !car.isTank && !car.isTrainSegment && !car.isSleigh;
 
+const garageClosedInMultiplayer = () => !!MP || (typeof netActive === 'function' && netActive());
+
 function atGarage() {
   const car = player.car;
-  if (inVehicleLockedRun() || !garageCarOk(car) || Math.abs(car.speed) >= GARAGE_MAX_SPEED) return null;
+  if (garageClosedInMultiplayer() || inVehicleLockedRun() || !garageCarOk(car) || Math.abs(car.speed) >= GARAGE_MAX_SPEED) return null;
   return landmarks.find(lm => lm.type === 'mechanic' && dist(car.x, car.y, lm.door.x, lm.door.y) < GARAGE_RADIUS) || null;
 }
 
@@ -54,6 +56,7 @@ function refuseGarageService(key, params) {
 }
 
 function buyGarageService(index) {
+  if (!Number.isInteger(index)) return false;
   const service = GARAGE_SERVICES[index], car = player.car;
   if (!service || !atGarage()) return false;
   if (GARAGE_NOTHING_TO_DO[service.k](car)) return refuseGarageService('garage.nothingToDo');

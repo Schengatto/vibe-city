@@ -10,6 +10,7 @@ const { normalizedPlayerName } = require('./player-fields');
 const { startHostWatch } = require('./host-election');
 const { scheduleEnd, liveRooms, scheduleReaper, destroyRoom } = require('./room-lifecycle');
 const { addPlayer } = require('./room-join');
+const { roomCodeAllowed } = require('./room-code');
 const { roomArenaFields, recordArenaPlay } = require('./room-arena');
 
 const ROOM_TITLE_MAX_LENGTH = 24;
@@ -32,6 +33,7 @@ function newRoom(code, settings) {
 }
 function createRoom(ws, m) {
   const code = String(m.code || '').toUpperCase();
+  if (!roomCodeAllowed(code)) { sendRaw(ws, { t: 'no', r: 'badcode' }); return; }
   const existing = rooms.get(code);
   if (existing && existing.alwaysOn) { sendRaw(ws, { t: 'no', r: 'exists' }); return; }
   if (existing && !existing.ended && existing.players.size > 0) { sendRaw(ws, { t: 'no', r: 'exists' }); return; }
