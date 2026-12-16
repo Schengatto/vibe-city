@@ -105,6 +105,7 @@ function netOnSnapshot(m) {
   net.wrockets = m.rkt.map(r => ({ x: r.x, y: r.y, vx: Math.cos(r.a) * 6.5, vy: Math.sin(r.a) * 6.5, grenade: !!r.gr }));
   coins.length = 0; for (const k of m.coins) coins.push({ x: k.x, y: k.y, val: k.v, spin: fxRnd(0, TAU), bob: fxRnd(0, TAU) });
   crates.length = 0; for (const c of m.crates || []) crates.push({ x: c.x, y: c.y, k: c.k });
+  oilSlicks.length = 0; for (const o of m.oils || []) oilSlicks.push({ id: o.id, x: o.x, y: o.y, life: OIL_SLICK.life, ownerCar: null, graceT: o.g | 0 });
   fires.length = 0; for (const f of m.fires) fires.push({ x: f.x, y: f.y, r: 20, hp: 100 });
   netApplyWorldEvents(m.fx, m.me && m.me.ev);
   for (const pv of m.players) {

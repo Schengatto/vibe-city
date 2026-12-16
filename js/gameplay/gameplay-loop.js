@@ -32,6 +32,7 @@ function update() {
   if (flashT > 0) flashT--;
   updateLights();
   updateTrainKinematics();
+  updateOilSlicks();
   if (player.car) updateDrive(player.car); else updatePlayerFoot();
   for (const c of cars) updateCar(c);
   resolveCarCollisions();

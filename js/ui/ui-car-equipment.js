@@ -10,5 +10,7 @@ function updateCarEquipment() {
   const el = $('#carEquip'); if (!el) return;
   const text = carEquipmentText(player.car);
   el.classList.toggle('hidden', text === '');
+  const oilButton = $('#btnOil');
+  if (oilButton) oilButton.classList.toggle('hidden', !(player.car && (player.car.oil | 0) > 0));
   if (el.textContent !== text) el.textContent = text;
 }

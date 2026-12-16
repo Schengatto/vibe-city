@@ -1,5 +1,6 @@
 function updatePoliceCar(c) {
   c.lightPhase += 0.2;
+  if (coastSkidding(c)) return;
   const tp = nearestWantedPlayer(c.x, c.y);
   const target = datan2(tp.y - c.y, tp.x - c.x);
   c.angle = steerToward(c.angle, target, 0.07);

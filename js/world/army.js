@@ -205,6 +205,7 @@ function soldierShoot(p, tp) {
 }
 function updateArmyCar(c) {
   c.lightPhase += 0.2;
+  if (coastSkidding(c)) return;
   const tp = nearestArmyTarget(c.x, c.y);
   if (!tp) { c.speed = 0; return; }
   c.angle = steerToward(c.angle, datan2(tp.y - c.y, tp.x - c.x), 0.06);

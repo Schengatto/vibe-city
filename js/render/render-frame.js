@@ -10,6 +10,7 @@ function render() {
   ctx.fillStyle = '#26282e'; ctx.fillRect(0, 0, vw, vh);
   drawWorld();
   drawDecals();
+  drawOilSlicks();
   drawHealPads();
   drawGunPads();
   drawPickups();

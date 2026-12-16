@@ -146,7 +146,7 @@ function netShutdown() {
   net.trainOffset = null;
   netResetDayClock();
   net.predBullets.length = 0; net.predictedShots.length = 0;
-  crates.length = 0; player.armor = 0; player.spawnProtT = 0; updateHealth();
+  crates.length = 0; oilSlicks.length = 0; player.armor = 0; player.spawnProtT = 0; updateHealth();
   net.stats = createNetStats();
   net.score = 0; net.streak = 0; net.bounty = 0; updateBountyHud(0);
   policeOn = true;

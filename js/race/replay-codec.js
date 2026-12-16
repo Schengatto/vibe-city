@@ -3,10 +3,10 @@ const REPLAY_VIEW_MAX = 16384;
 const REPLAY_VARINT_MAX = 0xffffffff;
 const REPLAY_VARINT_MAX_BYTES = 5;
 const REPLAY_KIND = { dirs: 1, fire: 2, aim: 3, drive: 4, action: 5, view: 6, touch: 7 };
-const SIM_ACTION = { car: 1, horn: 2, jobs: 3, weapon0: 10 };
+const SIM_ACTION = { car: 1, horn: 2, jobs: 3, oil: 4, weapon0: 10 };
 const SIM_ACTION_WEAPON_MAX = 63;
 
-const isSimActionCode = code => (code >= SIM_ACTION.car && code <= SIM_ACTION.jobs) || (code >= SIM_ACTION.weapon0 && code <= SIM_ACTION_WEAPON_MAX);
+const isSimActionCode = code => (code >= SIM_ACTION.car && code <= SIM_ACTION.oil) || (code >= SIM_ACTION.weapon0 && code <= SIM_ACTION_WEAPON_MAX);
 const REPLAY_BYTE_RULES = {
   [REPLAY_KIND.dirs]: value => value <= 15,
   [REPLAY_KIND.fire]: value => value <= 3,

@@ -140,6 +140,7 @@ function netSendInput() {
   if (typeof touchDrive !== 'undefined' && touchDrive.active) cmd.drive = { active: true, angle: touchDrive.angle };
   if (net.weaponReq != null) { cmd.w = net.weaponReq; net.weaponReq = null; }
   if (net.vestReq) { cmd.v = 1; net.vestReq = false; }
+  if (net.oilReq) { cmd.oil = 1; net.oilReq = false; }
   if (Number.isFinite(net.snapshotAckTick)) cmd.sa = net.snapshotAckTick;
   const vr = Math.round(Math.max(vw, vh) * 0.5 + 250);
   if (vr !== net.lastVR) { cmd.vr = vr; net.lastVR = vr; }
@@ -159,6 +160,7 @@ function updateNetClient() {
   netReconcileMe();
   if (downT === 0) {
     player.aim = Math.atan2(mouseWY() - player.y, mouseWX() - player.x);
+    skidLocalCarOnSlicks();
     if (player.car) updateDrive(player.car); else updatePlayerFoot();
     resolveRemoteCarCollisions();
   }
