@@ -4,9 +4,10 @@ const { createRoomSim } = runtime;
 let pass = 0, fail = 0;
 const ok = (cond, msg) => { if (cond) { pass++; console.log('  OK ', msg); } else { fail++; console.log('  XX FAIL:', msg); } };
 
-const VEST = -1;
+const VEST = -1, OIL_CRATE = -2, CARGUN_CRATE = -3;
 const tickUntil = (sim, done, limit = 400) => { for (let i = 0; i < limit && !done(); i++) sim.tick(); return done(); };
 const freshCrates = sim => { const crates = sim._crates(); crates.length = 0; return crates; };
+const weaponCratesOf = sim => sim._crates().filter(crate => crate.k !== OIL_CRATE && crate.k !== CARGUN_CRATE);
 const eventKeys = pl => (pl.events || []).map(event => event.k);
 
 console.log('1) crates spawn up to the target in multiplayer');
@@ -14,14 +15,14 @@ console.log('1) crates spawn up to the target in multiplayer');
   const sim = createRoomSim('CRATES1');
   sim.addPlayer('Alice', 0);
   sim.tick();
-  const crates = sim._crates();
+  const crates = weaponCratesOf(sim);
   ok(crates.length === 40, `40 crates on a small map after the first tick (${crates.length})`);
   ok(crates.every(c => c.k === VEST || (Number.isInteger(c.k) && c.k >= 1 && c.k <= 6)), 'every crate holds a weapon 1..6 or the vest');
-  crates.length = 0;
+  sim._crates().length = 0;
   for (let i = 0; i < 119; i++) sim.tick();
-  ok(crates.length === 0, 'no refill before 2 s');
+  ok(weaponCratesOf(sim).length === 0, 'no refill before 2 s');
   sim.tick();
-  ok(crates.length === 1, 'one crate refilled after 2 s');
+  ok(weaponCratesOf(sim).length === 1, 'one crate refilled after 2 s');
 }
 
 console.log('1b) driving over a crate opens it');

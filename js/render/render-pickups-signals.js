@@ -33,11 +33,12 @@ function drawCoins() {
     }
   }
 }
+const CRATE_ICONS = { [VEST_CRATE]: '🦺', [OIL_CRATE]: '🛢️', [CARGUN_CRATE]: '🔫' };
 function drawCrates() {
   for (const crate of crates) {
     const x = crate.x - camX, y = crate.y - camY;
     if (x < -20 || y < -20 || x > vw + 20 || y > vh + 20) continue;
-    const icon = crate.k === VEST_CRATE ? '🦺' : WEAPONS[crate.k] && WEAPONS[crate.k].icon;
+    const icon = CRATE_ICONS[crate.k] || (WEAPONS[crate.k] && WEAPONS[crate.k].icon);
     if (!icon) continue;
     drawShadow(x, y + 9, 11, 3);
     ctx.fillStyle = '#8a5a2e'; roundRect(x - 11, y - 10, 22, 20, 3); ctx.fill();
