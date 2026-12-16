@@ -15,11 +15,11 @@ function isEmergencyVehicle(car) {
   return !!(car.wasPolice || car.livery === 'ambulance' || car.livery === 'fire');
 }
 
-function dockSlotsFor({ inCar, nearCar, multiplayer, tank, peace, pickerOpen, racing }) {
+function dockSlotsFor({ inCar, nearCar, multiplayer, tank, garage, peace, pickerOpen, racing }) {
   return {
     car: inCar ? (racing ? null : 'exit') : nearCar ? 'enter' : null,
     horn: !!inCar && !racing,
-    weapon: !peace && (!inCar || !!tank),
+    weapon: !peace && (!inCar || !!tank || !!garage),
     emote: !!multiplayer && !pickerOpen,
   };
 }
@@ -75,7 +75,7 @@ function updateActionDock(now) {
   if (!nearCar) dockCarTarget = null;
   if (dockFlags.inCar !== !!car) { dockFlags.inCar = !!car; closeAllPickers(); }
   const slots = dockSlotsFor({
-    inCar: !!car, nearCar, multiplayer: netActive(), tank: !!(car && car.isTank), peace: peaceMode(), pickerOpen: isPickerOpen('weapon'), racing: inRaceRun(),
+    inCar: !!car, nearCar, multiplayer: netActive(), tank: !!(car && car.isTank), garage: !!atGarage(), peace: peaceMode(), pickerOpen: isPickerOpen('weapon'), racing: inRaceRun(),
   });
   setDockCarLead(!!slots.car);
   setDockHidden('btnCar', !slots.car);
@@ -170,7 +170,7 @@ function buildWeaponPicker() {
 }
 
 function applyWeaponPickerOpen(isOpen) {
-  if (isOpen) buildWeaponPicker();
+  if (isOpen) atGarage() ? buildGaragePicker() : buildWeaponPicker();
   document.getElementById('weaponPicker').classList.toggle('open', isOpen);
 }
 

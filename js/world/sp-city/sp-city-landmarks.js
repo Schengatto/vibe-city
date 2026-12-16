@@ -27,3 +27,31 @@ function spCityEastLandmarkSpot(def) {
   }
   return null;
 }
+
+const MECHANIC_DEF = { type: 'mechanic', w: 6, h: 5 };
+const MECHANIC_LANDMASSES = [SP_CITY_LANDMASS.west, SP_CITY_LANDMASS.east];
+
+function mechanicCentreLandmass(x0, y0) {
+  return spCityLandmassAt(x0 + (MECHANIC_DEF.w >> 1), y0 + (MECHANIC_DEF.h >> 1));
+}
+
+function spCityMechanicSpot(landmass, random) {
+  const { w, h } = MECHANIC_DEF;
+  for (let attempt = 0; attempt < LANDMARK_RANDOM_TRIES; attempt++) {
+    const x0 = 6 + Math.floor(random() * (MAP_W - w - 11)), y0 = 6 + Math.floor(random() * (MAP_H - h - 11));
+    if (mechanicCentreLandmass(x0, y0) === landmass && fitsLandmark(MECHANIC_DEF, x0, y0, LANDMARK_SPACING)) return { x0, y0 };
+  }
+  for (let y0 = 6; y0 <= MAP_H - h - 6; y0++) for (let x0 = 6; x0 <= MAP_W - w - 6; x0++) {
+    if (mechanicCentreLandmass(x0, y0) === landmass && fitsLandmark(MECHANIC_DEF, x0, y0, 0)) return { x0, y0 };
+  }
+  return null;
+}
+
+function placeMechanics() {
+  if (!IS_ISLAND) return;
+  const random = makeRandomStream(hashStr(CITY_CODE + ':MECHANIC'));
+  for (const landmass of MECHANIC_LANDMASSES) {
+    const spot = spCityMechanicSpot(landmass, random);
+    if (spot) registerLandmark(MECHANIC_DEF, spot.x0, spot.y0);
+  }
+}

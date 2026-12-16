@@ -19,7 +19,7 @@ function drawLandmarkIfVisible(lm) {
 }
 function drawLandmark(lm, px, py, w, h) {
   const cx = px + w / 2, cy = py + h / 2;
-  const base = { police: '#3e5a8a', hospital: '#e8e9ee', fire: '#b03a34', bank: '#9a8756', market: '#3f7d78', pizzeria: '#a8522e', gunshop: '#4a4f5c', army: '#4c5a3a' }[lm.type];
+  const base = { police: '#3e5a8a', hospital: '#e8e9ee', fire: '#b03a34', bank: '#9a8756', market: '#3f7d78', pizzeria: '#a8522e', gunshop: '#4a4f5c', army: '#4c5a3a', mechanic: '#5a3f2a' }[lm.type];
   ctx.fillStyle = base; ctx.fillRect(px, py, w, h);
   ctx.fillStyle = 'rgba(255,255,255,.15)'; ctx.fillRect(px, py, w, 4); ctx.fillRect(px, py, 4, h);
   ctx.fillStyle = 'rgba(0,0,0,.28)'; ctx.fillRect(px, py + h - 4, w, 4); ctx.fillRect(px + w - 4, py, 4, h);
@@ -62,6 +62,8 @@ function drawLandmark(lm, px, py, w, h) {
     ctx.fillStyle = '#f2f4f8'; ctx.beginPath(); ctx.arc(cx, cy + 5, 4.5, 0, TAU); ctx.fill();
     ctx.fillStyle = '#d23434'; ctx.beginPath(); ctx.arc(cx, cy + 5, 1.8, 0, TAU); ctx.fill();
     lmLabel(cx, py + 12, t('lm.gunshop'), '#ffd9a0');
+  } else if (lm.type === 'mechanic') {
+    drawMechanicLandmark(lm, px, py, w, h);
   } else if (lm.type === 'army') {
     drawArmyCompound(lm);
     drawArmyFence(lm);

@@ -155,3 +155,4 @@ function placeArmyBase() {
 }
 placeLandmarks();
 placeArmyBase();
+placeMechanics();

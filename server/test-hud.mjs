@@ -46,6 +46,7 @@ const context = {
   peaceMode: () => false,
   inRaceRun: () => !!context.racing,
   nearGunshop: () => null,
+  atGarage: () => null,
   queueWeaponKey: index => weaponCalls.push(index),
   vestKey: () => { vestCalls++; },
   ARMOR_MAX: 100,

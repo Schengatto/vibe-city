@@ -426,6 +426,7 @@ function restoreArmyGuards(lm) {
 // room there, widens the search towards the nearest road (large blocks).
 // Army vehicles instead sit INSIDE the barracks fence.
 function parkServiceCar(lm) {
+  if (lm.type === 'mechanic') return;
   if (lm.type === 'army') {
     const sp = armySpotIn(motorPoolBay(lm), 70);
     if (sp) cars.push(makeServiceCar('army', sp));
