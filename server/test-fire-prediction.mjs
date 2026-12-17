@@ -109,17 +109,23 @@ function createDuel(code, rivalJoinsLate) {
   const shooter = sim._player(shooterId);
   shooter.owned[1] = true;
   shooter.weaponIdx = 1;
+  shooter.x = origin.x; shooter.y = origin.y;
+  const addPlacedRival = () => {
+    const id = sim.addPlayer('Rival', 1), rival = sim._player(id);
+    rival.x = origin.x + RIVAL_OFFSET_X; rival.y = origin.y;
+    return id;
+  };
   let rivalId = null;
   const reportBoth = (rivalDx, rivalDy) => {
     sim.applyInput(shooterId, { px: origin.x, py: origin.y });
     if (rivalId) sim.applyInput(rivalId, { px: origin.x + rivalDx, py: origin.y + rivalDy });
   };
   const settle = ticks => { for (let i = 0; i < ticks; i++) { reportBoth(RIVAL_OFFSET_X, 0); sim.tick(); } };
-  if (!rivalJoinsLate) { rivalId = sim.addPlayer('Rival', 1); settle(SHOOTER_SETTLE_TICKS); }
+  if (!rivalJoinsLate) { rivalId = addPlacedRival(); settle(SHOOTER_SETTLE_TICKS); }
   else settle(SHOOTER_SETTLE_TICKS);
   return {
     sim, shooterId, shooter, origin, reportBoth,
-    addRival() { rivalId = sim.addPlayer('Rival', 1); return rivalId; },
+    addRival() { rivalId = addPlacedRival(); return rivalId; },
     rival: () => sim._player(rivalId),
     settle,
     shoot(lagField, rivalDy) {

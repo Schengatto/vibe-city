@@ -155,11 +155,9 @@ function tickWorld() {
         // and starts reporting that position). The threshold is ABOVE the client's teleport
         // threshold (300, net-client.js): so once the client is close enough NOT to teleport, we
         // unblock here anyway (no stall).
-        if (dist(pl.rx, pl.ry, pl.x, pl.y) < 320) pl.teleHold = false;
+        if (dist(pl.rx, pl.ry, pl.x, pl.y) < 320) { pl.teleHold = false; resetReportedPositionGate(pl, pl.rx, pl.ry); }
       } else if (pl.hasReport && !playerIsFallen(pl)) {
-        pl.x = pl.rx; pl.y = pl.ry;
-        if (pl.car && pl.rcx != null) { pl.car.x = pl.rcx; pl.car.y = pl.rcy;
-          if (pl.rca != null) pl.car.angle = pl.rca; if (pl.rcsp != null) pl.car.speed = pl.rcsp; }
+        applyGatedPositionReport(pl);
       }
       updateHealPads();
     }
@@ -325,11 +323,7 @@ var __sim = {
       // CLIENT-AUTHORITATIVE POSITION: the player owns their own movement. We store it here
       // and tickWorld applies it after the player's sim (firing/interactions stay server-side,
       // from the position the client reported).
-      if (cmd.px != null) {
-        pl.rx = cmd.px; pl.ry = cmd.py; pl.hasReport = true;
-        if (cmd.cx != null) { pl.rcx = cmd.cx; pl.rcy = cmd.cy; pl.rca = cmd.ca; pl.rcsp = cmd.csp; }
-        else pl.rcx = null;
-      }
+      storeReportedPosition(pl, cmd);
     }
     // Adaptive area-of-interest radius requested by the client (clamped: never so small
     // that entities pop in on screen, never above the default cap).
