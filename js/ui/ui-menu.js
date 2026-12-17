@@ -47,6 +47,7 @@ function openSpHub() {
   const extraModesOff = !spExtraModesOn();
   for (const cardId of SP_EXTRA_MODE_CARD_IDS) $('#' + cardId)?.classList.toggle('hidden', extraModesOff);
   const raceButton = $('#raceBtn'); if (raceButton) raceButton.classList.toggle('hidden', netActive() || extraModesOff);
+  syncFreePlayCards();
   renderSpShiftTally();
   renderChallengeButton();
   syncXmasCard();
