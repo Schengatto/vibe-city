@@ -51,6 +51,7 @@ ok(run("jobLevelLine('taxi', 1)") === ' · jobs.level:2', 'generic level line fr
 ok(run("jobLevelLine('ambulance', 1)") === ' · jobs.level:2' && run("jobLevelLine('ambulance', 2)") === ' · rescue.levelFragile:3',
   'ambulance announces the fragile patient from level 3');
 ok(run("jobLevelLine('fire', 1)") === ' · fire.levelBig:2', 'fire announces a bigger fire');
+ok(run("jobLevelLineAt('taxi', 3)") === ' · jobs.level:3' && run("jobLevelLineAt('taxi', 1)") === '', 'jobLevelLineAt formats an explicit level');
 run('resetJobLadder()');
 ok(run('taxi.rides + pizza.jobs + rescue.jobs + firejob.jobs + trucker.deliveries') === 0, 'resetJobLadder zeroes the five job counters');
 

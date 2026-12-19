@@ -12,9 +12,12 @@ function jobLevelKey(job, level) {
   return 'jobs.level';
 }
 
-function jobLevelLine(job, completed) {
-  const level = jobLevel(completed);
+function jobLevelLineAt(job, level) {
   return level < 2 ? '' : ' · ' + t(jobLevelKey(job, level), { level });
+}
+
+function jobLevelLine(job, completed) {
+  return jobLevelLineAt(job, jobLevel(completed));
 }
 
 function admitPatient(car) {
@@ -29,4 +32,4 @@ function patientLost(car) {
   return rescue.condition <= 0;
 }
 
-if (typeof module !== 'undefined') module.exports = { resetJobLadder, ladderTimerScale, jobLevelLine, admitPatient, patientLost };
+if (typeof module !== 'undefined') module.exports = { resetJobLadder, ladderTimerScale, jobLevelLine, jobLevelLineAt, admitPatient, patientLost };

@@ -261,6 +261,15 @@ const fragileLoss = shift(`(() => {
 })()`);
 ok(fragileLoss.fails.join() === 'lost' && fragileLoss.phase === 'idle', 'losing fragile cargo in a shift fails the job with reason lost');
 ok(fragileLoss.waitCd === 120 && fragileLoss.sameLorry, 'the same lorry gets the next order after 120 frames');
+const orderToast = shift(`(() => {
+  runConfig = { mode: 'shift', job: 'trucker' };
+  resetTruckerTest(); trucker.deliveries = 1;
+  const messages = []; const realToast = toast; toast = message => messages.push(message);
+  boardFreshLorry(); trucker.waitCd = 1; updateTrucker();
+  toast = realToast; runConfig = null;
+  return { first: messages[0], expected: t('trucker.load') + jobLevelLineAt('trucker', freightShiftLevel(1)), freeLevelLine: jobLevelLine('trucker', 1) };
+})()`);
+ok(orderToast.first === orderToast.expected && orderToast.first.includes('Level 3') && orderToast.freeLevelLine.includes('Level 2'), `the order toast of a trucker shift run shows the shift level 3, not the free-play level 2 (${orderToast.first})`);
 
 console.log(`\n${pass} passed, ${fail} failed`);
 process.exit(fail ? 1 : 0);

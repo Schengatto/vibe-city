@@ -22,7 +22,7 @@ function offerTruckerOrder(car) {
   trucker.urgent = jobRandom() < freightUrgentChance(level);
   trucker.bay = bay;
   trucker.phase = 'load';
-  toast(t('trucker.load') + jobLevelLine('trucker', trucker.deliveries));
+  toast(t('trucker.load') + jobLevelLineAt('trucker', truckerLevel()));
 }
 
 function loadTruckerCargo(car) {
