@@ -4,6 +4,7 @@ const { registerValidator, framesToMs, checkElapsed, isInt, worldSize } = requir
 const { loadPureScript } = require('../pure-scripts');
 const { isoWeekId } = require('../boards');
 const { JOB_RULES } = require('./shift-rules');
+const { TRUCKER_TUPLE_FIELDS, TRUCKER_TUPLE_ALIASES, TRUCKER_FIELD_CHECKS } = require('./shift-trucker');
 
 const { jobScore, SHIFT_MINUTES } = loadPureScript('missions/job-score.js', ['jobScore', 'SHIFT_MINUTES']);
 const { FASTEST_VEHICLE_TOP } = loadPureScript('world/vehicle-profiles.js', ['FASTEST_VEHICLE_TOP']);
@@ -34,6 +35,7 @@ const TUPLE_FIELDS = {
   pd: ['downReason'],
   cc: ['multiplier', 'streak'],
   cb: ['breakReason', 'multiplier'],
+  ...TRUCKER_TUPLE_FIELDS,
 };
 const isCount = value => isInt(value, 0, MAX_FIELD_VALUE);
 const FIELD_CHECKS = {
@@ -50,6 +52,7 @@ const FIELD_CHECKS = {
   failReason: value => FAIL_REASONS.has(value),
   downReason: value => DOWN_REASONS.has(value),
   breakReason: value => typeof value === 'string' && COMBO_BREAK_REASON_PATTERN.test(value),
+  ...TRUCKER_FIELD_CHECKS,
 };
 
 function parseEvent(tuple, minFrame, maxFrame, world) {
@@ -58,7 +61,7 @@ function parseEvent(tuple, minFrame, maxFrame, world) {
   const fields = typeof type === 'string' && Object.hasOwn(TUPLE_FIELDS, type) ? TUPLE_FIELDS[type] : null;
   if (!fields || values.length !== fields.length || !isInt(frame, minFrame, maxFrame)) return null;
   if (!fields.every((field, index) => FIELD_CHECKS[field](values[index], world))) return null;
-  return Object.fromEntries([['type', type], ['frame', frame], ...fields.map((field, index) => [field, values[index]])]);
+  return Object.fromEntries([['type', TRUCKER_TUPLE_ALIASES[type] ?? type], ['frame', frame], ...fields.map((field, index) => [field, values[index]])]);
 }
 
 function parseEvents(tuples, maxFrame, world) {
@@ -75,10 +78,11 @@ function completionFailure(completion, openJob, rule, { timerScale, distanceCap,
   if (!openJob || (rule.pickup && openJob.pickupFrame === null)) return 'sequence';
   const { start, pickupFrame } = openJob;
   const { pay, tip, timerLeft, timerTotal, distance } = completion;
+  if (rule.check && rule.check(completion, start, completedJobs)) return 'formula';
   if (pay !== start.pay || timerTotal !== start.timerTotal || timerLeft > timerTotal) return 'formula';
   if (timerLeft > Math.max(0, timerTotal - (completion.frame - start.frame)) + TIMER_TOLERANCE) return 'formula';
-  if (Math.abs(pay - rule.pay(distance)) > (rule.payTolerance ?? PAY_TOLERANCE)) return 'formula';
-  if (Math.abs(timerTotal - rule.timer(distance, timerScale, completedJobs)) > TIMER_TOLERANCE) return 'formula';
+  if (Math.abs(pay - rule.pay(distance, completion)) > (rule.payTolerance ?? PAY_TOLERANCE)) return 'formula';
+  if (Math.abs(timerTotal - rule.timer(distance, timerScale, completedJobs, completion)) > TIMER_TOLERANCE) return 'formula';
   if (tip !== rule.tip(pay, timerLeft, timerTotal)) return 'formula';
   if (distance < rule.minDistance || distance > distanceCap) return 'distance';
   if (completion.frame - (pickupFrame ?? start.frame) < Math.ceil(distance / MAX_TRAVEL_PX_PER_FRAME)) return 'travel';
@@ -135,8 +139,8 @@ function checkShiftLog(log, run, { timerScale = 1, minutes = SHIFT_MINUTES } = {
   if (!events) return { ok: false, reason: 'events' };
   const { reason, completions } = walkJobs(events, JOB_RULES[log.job], timerScale, world);
   if (reason) return { ok: false, reason };
-  const score = completions.reduce((sum, { pay, tip, timerLeft, timerTotal }) =>
-    sum + jobScore({ job: log.job, pay, tip, timerLeft, timerTotal }), 0)
+  const score = completions.reduce((sum, { pay, tip, timerLeft, timerTotal, integrity }) =>
+    sum + jobScore({ job: log.job, pay, gross: pay, tip, timerLeft, timerTotal, integrity }), 0)
     + shiftScoreExtras.reduce((sum, extra) => sum + extra(events, log.job), 0);
   if (score !== log.score) return { ok: false, reason: SHIFT_RULES_VERSIONS.get(log.rules) };
   if (score <= 0) return { ok: false, reason: 'empty' };
