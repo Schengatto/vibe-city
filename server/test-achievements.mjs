@@ -45,17 +45,17 @@ const deepFreeze = value => {
 
 console.log('1) catalogue');
 const ids = ACH_CATALOGUE.map(row => row.id);
-ok(ACH_CATALOGUE.length === 34, `34 rows (${ACH_CATALOGUE.length})`);
-ok(new Set(ids).size === 34, 'ids are unique');
+ok(ACH_CATALOGUE.length === 38, `38 rows (${ACH_CATALOGUE.length})`);
+ok(new Set(ids).size === 38, 'ids are unique');
 ok(ids.every(id => /^[a-zA-Z0-9]{1,32}$/.test(id)), 'ids match ^[a-zA-Z0-9]{1,32}$');
 ok(ACH_CATALOGUE.every(row => ['jobs', 'skill', 'medals', 'chaos', 'combo', 'freight'].includes(row.cat)), 'every cat is valid');
 ok(ACH_CATALOGUE.every(row => ['flag', 'counter', 'set'].includes(row.kind)), 'every kind is valid');
 ok(ACH_CATALOGUE.every(row => Number.isInteger(row.goal) && row.goal >= 1 && (row.kind !== 'flag' || row.goal === 1)), 'goals are positive integers, flags have goal 1');
-ok(ids.join(',') === 'firstShift,taxi25,pizza25,ambulance25,patrol25,fire25,jobs200,allRounder,cleanTaxi10,photoFinish,speedDemon,onTheRun,bulletproof,backToWork,bronzeAny,silverAny,goldAny,goldAll,personalBest5,tankDriver,garage,slippery,fiveStars,pacifist,heavyMetal,comboX3,comboX5,comboShift,truckerFirst,trucker25,freightPristine5,explosive10,longHaul,justInTime', 'catalogue order');
+ok(ids.join(',') === 'firstShift,taxi25,pizza25,ambulance25,patrol25,fire25,jobs200,allRounder,cleanTaxi10,photoFinish,speedDemon,onTheRun,bulletproof,backToWork,bronzeAny,silverAny,goldAny,goldAll,personalBest5,tankDriver,garage,slippery,fiveStars,pacifist,heavyMetal,comboX3,comboX5,comboShift,truckerFirst,trucker25,freightPristine5,explosive10,longHaul,justInTime,truckerShift,truckerGold,intactLoad,powderKeg', 'catalogue order');
 const goals = Object.fromEntries(ACH_CATALOGUE.map(row => [row.id, row.goal]));
-ok(goals.taxi25 === 25 && goals.jobs200 === 200 && goals.allRounder === 5 && goals.cleanTaxi10 === 10 && goals.goldAll === 5 && goals.personalBest5 === 5 && goals.garage === 8, 'counter and set goals');
+ok(goals.taxi25 === 25 && goals.jobs200 === 200 && goals.allRounder === 5 && goals.cleanTaxi10 === 10 && goals.goldAll === 6 && goals.personalBest5 === 5 && goals.garage === 8, 'counter and set goals');
 ok(JSON.stringify(achInitial()) === JSON.stringify({ v: 1, unlocked: {}, counters: {}, sets: {} }), 'achInitial shape');
-ok(JSON.stringify(achSessionInitial()) === JSON.stringify({ rideDamaged: false, lastDownFrame: -1, slipperyArmed: false, runKills: 0, runComboBreaks: 0 }), 'achSessionInitial shape');
+ok(JSON.stringify(achSessionInitial()) === JSON.stringify({ rideDamaged: false, lastDownFrame: -1, slipperyArmed: false, runKills: 0, runComboBreaks: 0, runFreightDamaged: 0, runExplosiveDelivered: 0 }), 'achSessionInitial shape');
 ok(achInitial() !== achInitial() && achSessionInitial() !== achSessionInitial(), 'initial states are fresh objects');
 
 console.log('2) firstShift');
@@ -136,10 +136,15 @@ ok(medalIds(runEvents([shiftEnd({ medal: 'gold', complete: false })]).unlocked) 
 ok(medalIds(runEvents([shiftEnd({ medal: null })]).unlocked) === '', 'no medal unlocks no medal flag');
 
 console.log('12) goldAll');
-ok(unlocks(JOBS.map(job => shiftEnd({ job, medal: 'gold' })), 'goldAll'), 'gold in five distinct jobs unlocks');
+const SHIFT_JOB_IDS = [...JOBS, 'trucker'];
+ok(unlocks(SHIFT_JOB_IDS.map(job => shiftEnd({ job, medal: 'gold' })), 'goldAll'), 'gold in six distinct jobs unlocks');
+ok(!unlocks(JOBS.map(job => shiftEnd({ job, medal: 'gold' })), 'goldAll'), 'gold in the five old jobs no longer unlocks');
 const fourGolds = runEvents([...JOBS.slice(0, 4).map(job => shiftEnd({ job, medal: 'gold' })), shiftEnd({ job: 'taxi', medal: 'gold' }), shiftEnd({ job: 'fire', medal: 'silver' })]);
 ok(!fourGolds.unlocked.includes('goldAll') && fourGolds.progress.sets.goldAll.length === 4, 'four golds, a repeat and a silver do not unlock');
 ok(!unlocks([...JOBS.slice(0, 4).map(job => shiftEnd({ job, medal: 'gold' })), shiftEnd({ job: 'fire', medal: 'gold', complete: false })], 'goldAll'), 'quit gold shift does not count');
+const migrated = { ...achInitial(), unlocked: { goldAll: NOW }, sets: { goldAll: JOBS } };
+ok(JSON.stringify(achProgressOf(migrated, 'goldAll')) === JSON.stringify({ value: 5, goal: 6, done: true, date: NOW }), 'stored goldAll with five jobs still reports unlocked');
+ok(!runEvents([shiftEnd({ job: 'trucker', medal: 'gold' })], { progress: migrated }).unlocked.includes('goldAll'), 'an unlocked goldAll is not unlocked twice');
 
 console.log('13) personalBest5');
 const bestRun = mode => ['run:end', { mode, complete: true, newBest: true }];
@@ -239,8 +244,8 @@ ok(seeded.unlocked.join(',') === 'bronzeAny,silverAny,goldAny', `medal flags bac
 ok(JSON.stringify(seeded.progress.sets.goldAll) === '["taxi"]' && !seeded.progress.unlocked.goldAll, 'gold job added to goldAll');
 const silverFirst = achSeedFromBests(achInitial(), { pizza: { medal: 'silver' }, fire: { medal: 'bronze' } }, NOW);
 ok(silverFirst.unlocked.join(',') === 'bronzeAny,silverAny', 'catalogue order regardless of entry order');
-const allGold = achSeedFromBests(achInitial(), Object.fromEntries(JOBS.map(job => [job, { medal: 'gold' }])), NOW);
-ok(allGold.unlocked.join(',') === 'bronzeAny,silverAny,goldAny,goldAll' && allGold.progress.unlocked.goldAll === NOW, 'five gold bests unlock goldAll');
+const allGold = achSeedFromBests(achInitial(), Object.fromEntries([...JOBS, 'trucker'].map(job => [job, { medal: 'gold' }])), NOW);
+ok(allGold.unlocked.join(',') === 'bronzeAny,silverAny,goldAny,goldAll' && allGold.progress.unlocked.goldAll === NOW, 'six gold bests unlock goldAll');
 const base = achInitial();
 const garbageInputs = [null, undefined, 42, 'gold', [], [{ medal: 'gold' }], {}, { taxi: null, pizza: 7, fire: 'gold', patrol: [], ambulance: { medal: 'platinum' } }, { taxi: { medal: 'toString' } }, { taxi: { medal: '__proto__' } }];
 ok(garbageInputs.every(input => { const result = achSeedFromBests(base, input, NOW); return result.progress === base && result.unlocked.length === 0; }), 'garbage input keeps the reference and unlocks nothing');
@@ -256,8 +261,8 @@ console.log('24) immutability in strict mode');
 const strictContext = vm.createContext({});
 vm.runInContext(`'use strict';\n${fs.readFileSync(freightPath, 'utf8')}\n${fs.readFileSync(rulesPath, 'utf8')}\n${fs.readFileSync(modulePath, 'utf8')}`, strictContext);
 const strictApi = vm.runInContext('({ achInitial, achSessionInitial, achEvaluate, achSeedFromBests, achProgressOf })', strictContext);
-const frozenProgress = deepFreeze({ v: 1, unlocked: { firstShift: 1 }, counters: { taxi25: 24, jobs200: 199, cleanTaxi10: 9, personalBest5: 4 }, sets: { allRounder: ['taxi', 'pizza', 'fire', 'patrol'], garage: ['car'], goldAll: ['taxi', 'pizza', 'fire', 'patrol'] } });
-const frozenSession = deepFreeze({ rideDamaged: false, lastDownFrame: 10, slipperyArmed: true, runKills: 0, runComboBreaks: 0 });
+const frozenProgress = deepFreeze({ v: 1, unlocked: { firstShift: 1 }, counters: { taxi25: 24, jobs200: 199, cleanTaxi10: 9, personalBest5: 4 }, sets: { allRounder: ['taxi', 'pizza', 'fire', 'patrol'], garage: ['car'], goldAll: ['taxi', 'pizza', 'fire', 'patrol', 'trucker'] } });
+const frozenSession = deepFreeze({ rideDamaged: false, lastDownFrame: 10, slipperyArmed: true, runKills: 0, runComboBreaks: 0, runFreightDamaged: 0, runExplosiveDelivered: 0 });
 const frozenEvents = deepFreeze([
   ['job:complete', { job: 'taxi', timerLeft: 30, timerTotal: 40, frame: 100 }, { vehicleKind: 'taxi', wanted: 3 }],
   ['job:complete', { job: 'ambulance', timerLeft: 30, timerTotal: 40, frame: 100 }, { vehicleKind: 'taxi', wanted: 3 }],

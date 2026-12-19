@@ -18,7 +18,7 @@ function achInitial() {
 }
 
 function achSessionInitial() {
-  return { rideDamaged: false, lastDownFrame: -1, slipperyArmed: false, runKills: 0, runComboBreaks: 0 };
+  return { rideDamaged: false, lastDownFrame: -1, slipperyArmed: false, runKills: 0, runComboBreaks: 0, runFreightDamaged: 0, runExplosiveDelivered: 0 };
 }
 
 function achIsUnlocked(progress, id) {

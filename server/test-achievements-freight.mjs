@@ -16,7 +16,7 @@ let pass = 0, fail = 0;
 const ok = (cond, msg) => { if (cond) { pass++; console.log('  OK ', msg); } else { fail++; console.log('  XX FAIL:', msg); } };
 
 const NOW = 1700000000000;
-const FREIGHT_IDS = ['truckerFirst', 'trucker25', 'freightPristine5', 'explosive10', 'longHaul', 'justInTime'];
+const FREIGHT_IDS = ['truckerFirst', 'trucker25', 'freightPristine5', 'explosive10', 'longHaul', 'justInTime', 'truckerShift', 'truckerGold', 'intactLoad', 'powderKeg'];
 
 const unlocks = (events, id) => {
   let progress = achInitial();
@@ -35,9 +35,9 @@ const repeat = (count, event) => Array.from({ length: count }, () => event);
 
 console.log('1) catalogue');
 const ids = ACH_CATALOGUE.map(row => row.id);
-ok(ACH_CATALOGUE.length === 34 && new Set(ids).size === 34, 'catalogue has 34 unique ids');
+ok(ACH_CATALOGUE.length === 38 && new Set(ids).size === 38, 'catalogue has 38 unique ids');
 ok(ACH_FREIGHT_CATALOGUE.map(row => row.id).join() === FREIGHT_IDS.join(), 'freight rows in order');
-ok(ids.slice(-6).join() === FREIGHT_IDS.join(), 'freight rows close the catalogue');
+ok(ids.slice(-10).join() === FREIGHT_IDS.join(), 'freight rows close the catalogue');
 ok(ACH_FREIGHT_CATALOGUE.every(row => row.cat === 'freight'), 'freight rows use cat freight');
 const byId = Object.fromEntries(ACH_CATALOGUE.map(row => [row.id, row]));
 ok(byId.truckerFirst.kind === 'flag' && byId.longHaul.kind === 'flag' && byId.justInTime.kind === 'flag', 'flag rows');
@@ -90,6 +90,43 @@ const progressAfter = events => {
 ok(progressAfter(repeat(3, delivery())).counters.jobs200 === 3, 'jobs200 counts trucker deliveries');
 ok(!(progressAfter([delivery()]).sets.allRounder || []).includes('trucker'), 'allRounder does not accept trucker');
 ok(progressAfter([delivery({ job: 'taxi' })]).sets.allRounder.includes('taxi'), 'allRounder still accepts taxi');
+
+console.log('7c) trucker shift achievements');
+const SHIFT_IDS = ['truckerShift', 'truckerGold', 'intactLoad', 'powderKeg'];
+const shiftEnd = (extra = {}) => ['run:end', { mode: 'shift', complete: true, job: 'trucker', medal: 'gold', jobsDone: 5, jobsFailed: 0, newBest: false, ...extra }, {}];
+const unlockedAfter = (events, session = {}) => {
+  let progress = achInitial();
+  let current = { ...achSessionInitial(), ...session };
+  const unlocked = [];
+  for (const [type, payload, ctx] of events) {
+    const result = achEvaluate(progress, current, type, payload, ctx || {}, NOW);
+    progress = result.progress;
+    current = result.session;
+    unlocked.push(...result.unlocked);
+  }
+  return unlocked.filter(id => SHIFT_IDS.includes(id));
+};
+const cleanSession = { runFreightDamaged: 0, runExplosiveDelivered: 3 };
+ok(unlockedAfter([shiftEnd()], cleanSession).join() === SHIFT_IDS.join(), 'complete gold trucker run with clean session unlocks all four');
+ok(unlockedAfter([shiftEnd()], { ...cleanSession, runFreightDamaged: 1 }).join() === 'truckerShift,truckerGold,powderKeg', 'one damaged delivery blocks intactLoad');
+ok(!unlockedAfter([shiftEnd({ jobsDone: 4 })], cleanSession).includes('intactLoad'), 'four deliveries block intactLoad');
+ok(unlockedAfter([shiftEnd({ medal: 'silver' })], cleanSession).join() === 'truckerShift,intactLoad,powderKeg', 'silver run does not unlock truckerGold');
+ok(!unlockedAfter([shiftEnd()], { ...cleanSession, runExplosiveDelivered: 2 }).includes('powderKeg'), 'two explosive loads block powderKeg');
+ok(unlockedAfter([shiftEnd({ job: 'taxi' })], cleanSession).length === 0, 'a taxi shift unlocks none');
+ok(unlockedAfter([shiftEnd({ complete: false })], cleanSession).length === 0, 'a wrecked or quit run unlocks none');
+ok(unlockedAfter([shiftEnd({ mode: 'race' })], cleanSession).length === 0, 'a non-shift run unlocks none');
+
+console.log('7d) session tallies');
+const afterRun = events => events.reduce((state, [type, payload, ctx]) => achEvaluate(state.progress, state.session, type, payload, ctx || {}, NOW), { progress: achInitial(), session: achSessionInitial() }).session;
+const boom = delivery({ cargo: 'explosive', integrity: 100 });
+const dented = delivery({ cargo: 'fragile', integrity: 89 });
+const edge = delivery({ integrity: 90 });
+const tally = afterRun([['run:start', { mode: 'shift' }, {}], boom, boom, dented, edge, delivery({ job: 'taxi', cargo: 'explosive', integrity: 10 })]);
+ok(tally.runExplosiveDelivered === 2 && tally.runFreightDamaged === 1, 'tallies count trucker explosives and integrity below 90 only');
+const restarted = afterRun([boom, dented, ['run:start', { mode: 'shift' }, {}]]);
+ok(restarted.runExplosiveDelivered === 0 && restarted.runFreightDamaged === 0, 'run:start resets the tallies');
+const endToEnd = unlockedAfter([['run:start', { mode: 'shift' }, {}], boom, boom, boom, delivery(), delivery(), shiftEnd({ jobsDone: 5 })]);
+ok(endToEnd.join() === SHIFT_IDS.join(), 'tallies from real delivery events unlock all four');
 
 console.log('8) medals and text');
 ok(FREIGHT_IDS.every(id => ACH_MEDAL_LOOK[id]), 'every freight id has a medal look');

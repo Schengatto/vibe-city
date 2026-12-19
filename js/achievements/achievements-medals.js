@@ -33,6 +33,10 @@ const ACH_MEDAL_LOOK = {
   explosive10: { icon: 'warning-circle', metal: 'gold' },
   longHaul: { icon: 'map-trifold', metal: 'silver' },
   justInTime: { icon: 'timer', metal: 'gold' },
+  truckerShift: { icon: 'truck', metal: 'bronze' },
+  truckerGold: { icon: 'truck', metal: 'gold' },
+  intactLoad: { icon: 'shield-chevron', metal: 'silver' },
+  powderKeg: { icon: 'warning-circle', metal: 'gold' },
 };
 const ACH_MEDAL_FALLBACK = { icon: 'medal', metal: 'bronze' };
 
