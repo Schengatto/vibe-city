@@ -12,8 +12,10 @@ const {
 ]);
 const { JOB_TRAVEL_PX_PER_FRAME, jobLevel, jobTimerFactor } =
   loadPureScript('missions/job-ladder.js', ['JOB_TRAVEL_PX_PER_FRAME', 'jobLevel', 'jobTimerFactor']);
+const { VEHICLE_PROFILES } = loadPureScript('world/vehicle-profiles.js', ['VEHICLE_PROFILES']);
 
 const DISTANCE_ROUNDING_PX = 0.5;
+const LORRY_MAX_TRAVEL_PX_PER_FRAME = Math.ceil(Math.max(...[VEHICLE_PROFILES.lorry.top].flat()));
 
 const TRUCKER_TUPLE_FIELDS = {
   ts: ['x', 'y', 'pay', 'timerTotal', 'cargo', 'urgent'],
@@ -54,6 +56,7 @@ const TRUCKER_JOB_RULE = {
   tip: (gross, timerLeft) => freightPayout(gross, timerLeft > 0, 100).bonus,
   check: truckerOrderFailure,
   pickup: true,
+  maxTravelPxPerFrame: LORRY_MAX_TRAVEL_PX_PER_FRAME,
 };
 
 module.exports = { TRUCKER_TUPLE_FIELDS, TRUCKER_TUPLE_ALIASES, TRUCKER_FIELD_CHECKS, TRUCKER_JOB_RULE };

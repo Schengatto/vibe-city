@@ -131,6 +131,16 @@ console.log('# formula');
   ok(reasonOf(mutated(log, copy => { tuplesOf(copy, 'tc')[2][11] = 100; })) === 'combo_mismatch', 'integrity raised without the score -> combo_mismatch');
 }
 
+console.log('# lorry travel bound');
+{
+  const { VEHICLE_PROFILES, FASTEST_VEHICLE_TOP } = loadPureScript('world/vehicle-profiles.js', ['VEHICLE_PROFILES', 'FASTEST_VEHICLE_TOP']);
+  const lorryTop = VEHICLE_PROFILES.lorry.top;
+  const fasterThanLorry = Math.ceil(lorryTop) + 2;
+  ok(fasterThanLorry < FASTEST_VEHICLE_TOP, `fixture pace ${fasterThanLorry} px/frame sits between the lorry bound and the fastest vehicle`);
+  ok(verdictOf(truckerLog(withDelivery(0, { pxPerFrame: lorryTop }))).ok, `a haul at the lorry top speed ${lorryTop} px/frame passes`);
+  ok(reasonOf(truckerLog(withDelivery(0, { pxPerFrame: fasterThanLorry }))) === 'travel', 'a haul faster than the lorry but slower than the fastest vehicle -> travel');
+}
+
 console.log('# events');
 {
   const log = truckerLog();

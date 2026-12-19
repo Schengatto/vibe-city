@@ -250,16 +250,26 @@ ok(ladder.level === 5 && ladder.shiftWindow.minPx === 2500 && ladder.shiftWindow
 ok(ladder.phase === 'haul' && ladder.distance >= 1200 && ladder.distance <= 4600, `the shift destination lies within 1200-4600 px (${Math.round(ladder.distance)})`);
 ok(ladder.taxiRunLevel === ladder.freeLevelExpected, 'another shift job leaves the trucker on the free-play ladder');
 ok(ladder.freeLevel === ladder.freeLevelExpected && ladder.freeWindow.minPx === ladder.expectedFreeWindow.minPx && ladder.freeWindow.maxPx === ladder.expectedFreeWindow.maxPx, 'outside a run the free-play level and window are used');
+shift(readSource('runs/combo.js'));
+shift(readSource('runs/combo-run.js'));
 const fragileLoss = shift(`(() => {
-  runConfig = { mode: 'shift', job: 'trucker' };
+  runConfig = { mode: 'shift', job: 'trucker' }; globalThis.runState = { job: 'trucker' };
+  gameEvents.emit('run:start', {});
+  comboRun = { ...comboRun, streak: 2, multiplier: 2, best: 2 };
+  const comboBreaks = []; gameEvents.on('combo:break', payload => comboBreaks.push(payload));
   resetTruckerTest(); startHaul();
   const lorry = player.car;
   trucker.cargo = 'fragile';
   loseTruckerCargo(lorry);
+  const comboAfter = { ...comboRun };
+  gameEvents.emit('run:end', {});
   runConfig = null;
-  return { fails: failsOf().map(event => event.reason), waitCd: trucker.waitCd, phase: trucker.phase, sameLorry: player.car === lorry && !lorry.exploded && lorry.health > 0 };
+  return { fails: failsOf().map(event => event.reason), waitCd: trucker.waitCd, phase: trucker.phase, sameLorry: player.car === lorry && !lorry.exploded && lorry.health > 0,
+    comboBreaks, comboAfter };
 })()`);
 ok(fragileLoss.fails.join() === 'lost' && fragileLoss.phase === 'idle', 'losing fragile cargo in a shift fails the job with reason lost');
+ok(fragileLoss.comboBreaks.some(broke => broke.reason === 'fail' && broke.multiplier === 2) && fragileLoss.comboAfter.multiplier === 1 && fragileLoss.comboAfter.streak === 0,
+  'losing fragile cargo breaks an x2 combo back to x1');
 ok(fragileLoss.waitCd === 120 && fragileLoss.sameLorry, 'the same lorry gets the next order after 120 frames');
 const orderToast = shift(`(() => {
   runConfig = { mode: 'shift', job: 'trucker' };

@@ -25,6 +25,8 @@ const COMBO_BREAK_REASON_PATTERN = /^[a-z.]{1,16}$/;
 
 const SHIFT_RULES_VERSIONS = new Map([[4, 'combo_mismatch']]);
 const shiftScoreExtras = [];
+const completionScore = ({ pay, tip, timerLeft, timerTotal, integrity }, job) =>
+  jobScore({ job, pay, gross: pay, tip, timerLeft, timerTotal, integrity });
 
 const TUPLE_FIELDS = {
   js: ['x', 'y', 'pay', 'timerTotal'],
@@ -86,7 +88,8 @@ function completionFailure(completion, openJob, rule, { timerScale, distanceCap,
   if (Math.abs(timerTotal - rule.timer(distance, timerScale, completedJobs, completion)) > TIMER_TOLERANCE) return 'formula';
   if (tip !== rule.tip(pay, timerLeft, timerTotal)) return 'formula';
   if (distance < rule.minDistance || distance > distanceCap) return 'distance';
-  if (completion.frame - (pickupFrame ?? start.frame) < Math.ceil(distance / MAX_TRAVEL_PX_PER_FRAME)) return 'travel';
+  const maxTravelPxPerFrame = rule.maxTravelPxPerFrame ?? MAX_TRAVEL_PX_PER_FRAME;
+  if (completion.frame - (pickupFrame ?? start.frame) < Math.ceil(distance / maxTravelPxPerFrame)) return 'travel';
   return null;
 }
 
@@ -140,8 +143,7 @@ function checkShiftLog(log, run, { timerScale = 1, minutes = SHIFT_MINUTES } = {
   if (!events) return { ok: false, reason: 'events' };
   const { reason, completions } = walkJobs(events, JOB_RULES[log.job], timerScale, world);
   if (reason) return { ok: false, reason };
-  const score = completions.reduce((sum, { pay, tip, timerLeft, timerTotal, integrity }) =>
-    sum + jobScore({ job: log.job, pay, gross: pay, tip, timerLeft, timerTotal, integrity }), 0)
+  const score = completions.reduce((sum, completion) => sum + completionScore(completion, log.job), 0)
     + shiftScoreExtras.reduce((sum, extra) => sum + extra(events, log.job), 0);
   if (score !== log.score) return { ok: false, reason: SHIFT_RULES_VERSIONS.get(log.rules) };
   if (score <= 0) return { ok: false, reason: 'empty' };
@@ -169,6 +171,6 @@ function checkShiftStart({ roomCode, mutators }) {
 registerValidator('shift', { validate: validateShift, checkStart: checkShiftStart });
 
 module.exports = {
-  checkShiftLog, shiftScoreExtras, SHIFT_RULES_VERSIONS, JOB_RULES, SHIFT_ROOM_CODE,
+  checkShiftLog, shiftScoreExtras, completionScore, SHIFT_RULES_VERSIONS, JOB_RULES, SHIFT_ROOM_CODE,
   parseEvents, walkJobs, sameMutators, LOG_VERSION, FRAMES_PER_MINUTE, FRAME_SLACK, MAX_EVENTS,
 };
