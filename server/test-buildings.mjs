@@ -9,7 +9,7 @@ const DECLARATIONS = [
   ['render', 'shade'], ['render', 'SHADOW_LENGTH_PER_LIFT'], ['render', 'WINDOW_TONES'], ['render', 'WALL_LAYOUT'],
   ['render', 'tracePolygon'], ['render', 'fillPolygon'], ['render', 'buildingShadowPolygon'], ['render', 'hipRoofPlanes'],
   ['render', 'drawBuildingShadows'], ['render', 'windowTone'], ['render', 'drawBuildingWalls'],
-  ['render', 'pitchedRoofPlanes'], ['render', 'drawHouseRoof'], ['render', 'southRoofZone'], ['render', 'isDowntownTower'], ['render', 'buildingRoofColor'], ['render', 'buildingTrimColor'], ['render', 'visibleBuildingUnits'], ['render', 'drawBuildingUnits'], ['render', 'drawBuildings'],
+  ['render', 'pitchedRoofPlanes'], ['render', 'drawHouseRoof'], ['render', 'southRoofZone'], ['render', 'isDowntownTower'], ['render', 'PORT_ROOF_COLORS'], ['render', 'buildingRoofPalette'], ['render', 'buildingRoofColor'], ['render', 'buildingTrimColor'], ['render', 'visibleBuildingUnits'], ['render', 'drawBuildingUnits'], ['render', 'drawBuildings'],
   ['render', 'drawFacade'], ['render', 'drawPagodaRoof'], ['render', 'drawChinaSigns'], ['render', 'drawChinaGatePillars'], ['render', 'drawChinaGateBeam'],
   ['render', 'tileRandom'], ['render', 'buildingRandom'], ['render', 'rectsOverlap'], ['render', 'MATERIAL_TILE'],
   ['render', 'materialPatterns'], ['render', 'MATERIAL_PAINTERS'], ['render', 'materialPattern'], ['render', 'drawRoofSurface'],

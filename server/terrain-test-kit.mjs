@@ -25,6 +25,8 @@ const DECLARATIONS = [
   ['render', 'drawTile'], ['city', 'AWNING_COLS'], ['render', 'drawSandTile'], ['render', 'drawQuayTile'],
   ['render', 'drawPortCrane'], ['render', 'drawContainerStack'], ['render', 'drawBollard'], ['render', 'drawBeachUmbrella'],
   ['render', 'drawBeachTowel'], ['render', 'drawPortProps'],
+  ['render', 'ROAD_TILE_UNSET'], ['render', 'roadTileDistrictCache'], ['render', 'edgeDistrict'], ['render', 'roadTileDistrictAt'],
+  ['render', 'roadTileDistricts'], ['render', 'markEdgeRoadTiles'], ['render', 'markTilesAround'],
 ];
 const moduleSource = DECLARATIONS.map(([file, name]) => extractTopLevel(SOURCES[file], name)).join('\n');
 const EXPORTS = ['T', 'GRASS', 'TREE', 'WATER', 'SIDEWALK', 'DISTRICT_PALETTE', 'PARK_CAT', 'PLAZA_CAT',
@@ -37,6 +39,7 @@ const loadRenderer = new Function('ctx', 'camX', 'camY', 'frame', 'MAP_W', 'MAP_
   `const gi = (x, y) => y * MAP_W + x;
    const CITY_W = MAP_W;
    const IS_ISLAND = false;
+   const edges = [], nodes = [];
    const tileAt = (x, y) => x < 0 || y < 0 || x >= MAP_W || y >= MAP_H ? GRASS : grid[gi(x, y)];
    ${moduleSource}
    const vw = MAP_W * T, vh = MAP_H * T;

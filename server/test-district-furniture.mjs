@@ -12,7 +12,7 @@ const PRELUDE = [
   [RENDER, 'tileRandom'], [RENDER, 'smoothNoise'], [RENDER, 'grassColor'], [RENDER, 'drawGrass'], [RENDER, 'drawPavingSlabs'],
   [RENDER, 'districtCourtFill'], [RENDER, 'tracePolygon'], [RENDER, 'fillPolygon'], [RENDER, 'treeInPlanter'],
   [RENDER, 'drawPlanter'], [RENDER, 'drawTreeShadow'], [RENDER, 'canopyLobes'], [RENDER, 'fillLobes'],
-  [RENDER, 'drawBroadleaf'], [RENDER, 'drawConifer'], [RENDER, 'drawTreeOnTile'],
+  [RENDER, 'drawBroadleaf'], [RENDER, 'drawConifer'], [RENDER, 'drawTreeOnTile'], [RENDER, 'paintOffDecks'], [RENDER, 'edgeDistrict'],
 ].map(([source, name]) => extractTopLevel(source, name)).join('\n');
 const FURNITURE_FILES = ['render/render-district-furniture.js', 'render/render-street-furniture.js'];
 const SIZE = 12, KERB = 2.1 * 32 + 3.5, RIBBON = 2.1 * 32 + 1.65 * 32;

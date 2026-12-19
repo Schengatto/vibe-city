@@ -13,7 +13,10 @@ const RENDER_SOURCE = readRenderSource();
 const RENDER_HELPERS = [
   extractTopLevel(RENDER_SOURCE, 'roundRect'),
   extractTopLevel(RENDER_SOURCE, 'clipOutTiles'),
-  extractTopLevel(RENDER_SOURCE, 'drawArmyGate'),
+  ...['DISTRICT_PALETTE', 'renderDistrictAt', 'districtOfTile', 'ROAD_TILE_UNSET', 'roadTileDistrictCache', 'edgeDistrict',
+    'roadTileDistrictAt', 'roadTileDistricts', 'markEdgeRoadTiles', 'markTilesAround', 'BOLLARD_COLOR', 'BOLLARD_CAP_COLOR',
+    'drawKerbBollard', 'ARMY_GATE_BOLLARD_STEPS', 'armyGateRoadColor', 'drawArmyGateBollards', 'drawArmyGate',
+  ].map(name => extractTopLevel(RENDER_SOURCE, name)),
   RENDER_SOURCE.match(/^function drawShadow\(.*$/m)[0],
 ].join('\n');
 
@@ -157,7 +160,9 @@ const CHECK_GATE_DRAW = `(() => {
   camX = army.gate.x - 512; camY = army.gate.y - 512; vw = 1024; vh = 1024;
   const recorder = makeRecorder(); ctx = recorder.context;
   drawArmyGate(army);
-  const asphaltAt = recorder.calls.findIndex(([name, args]) => name === 'set:fillStyle' && args[0] === '#33363d');
+  const outsideTileX = horizontalFence ? gateTileX : gateTileX - inwardSign, outsideTileY = horizontalFence ? gateTileY - inwardSign : gateTileY;
+  const gateRoadColor = DISTRICT_PALETTE[roadTileDistrictAt(outsideTileX, outsideTileY)].road;
+  const asphaltAt = recorder.calls.findIndex(([name, args]) => name === 'set:fillStyle' && args[0] === gateRoadColor);
   const paving = asphaltAt < 0 ? null : recorder.calls.slice(asphaltAt).find(([name]) => name === 'fillRect')[1];
   const pavedAcross = paving && (horizontalFence ? [paving[1] + camY, paving[1] + paving[3] + camY] : [paving[0] + camX, paving[0] + paving[2] + camX]);
   const pavedAlong = paving && (horizontalFence ? [paving[0] + camX, paving[0] + paving[2] + camX] : [paving[1] + camY, paving[1] + paving[3] + camY]);
