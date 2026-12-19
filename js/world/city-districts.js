@@ -4,6 +4,8 @@ const DISTRICT_TUNING = {
   G: { weights: { [MIXED]: 1, [RESIDENTIAL]: 1.6, [INDUSTRIAL]: 1.15, [CHINATOWN]: 1.1, [DOWNTOWN]: 1.05 }, chinatownOffset: 0.15, industrialShift: 0.05, midtownRadius: 0.5, midtownSeeds: 5 },
 };
 const DISTRICT_NOISE = 0.6;
+const INCOMPATIBLE_DISTRICT_PAIRS = [[RESIDENTIAL, INDUSTRIAL], [RESIDENTIAL, PORT], [DOWNTOWN, INDUSTRIAL], [DOWNTOWN, PORT], [CHINATOWN, INDUSTRIAL]];
+const districtsClash = (first, second) => INCOMPATIBLE_DISTRICT_PAIRS.some(([a, b]) => (first === a && second === b) || (first === b && second === a));
 const citySizeKey = () => _mapDims === MAP_DIMS.G ? 'G' : _mapDims === MAP_DIMS.M ? 'M' : 'P';
 const districtTuning = () => DISTRICT_TUNING[citySizeKey()];
 function inSideBand(bx, by, side) {

@@ -86,6 +86,7 @@ const STYLE_ROOF = {
   },
 };
 const DOWNTOWN_TOWER_ROOF = { colors: ['#7f93a6', '#8799ab', '#76899c', '#8b9eb0'], trim: '#b8c8d8' };
+const PORT_ROOF_COLORS = ['#4f7d78', '#5d8b83', '#8e4a3a', '#9b5b43', '#8d9396', '#7c8589'];
 function volumeRoof(volumes, index) {
   const volume = volumes[index], wall = volume.lift - (volume.parent < 0 ? 0 : volumes[volume.parent].lift);
   return { x: volume.x, y: volume.y, w: volume.w - wall, h: volume.h - wall };

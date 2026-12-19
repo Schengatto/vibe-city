@@ -15,16 +15,15 @@ const streetFurnitureCache = { lanternStrings: null };
 
 function drawStreetFurniture() {
   const visibleEdges = edgesInView(HALF_ROAD + SW_BAND + 6);
-  paintByDistrict(district => {
-    if (district === PORT) drawPortKerbLines(visibleEdges);
-    else if (district === DOWNTOWN) drawDowntownCorners();
-  });
+  paintOffDecks(() => drawPortKerbLines(visibleEdges.filter(edge => edgeDistrict(edge) === PORT)));
+  paintByDistrict(district => district === DOWNTOWN && drawDowntownCorners());
   drawChinaLanterns();
 }
 function nearView(x, y, reach) {
   return x > camX - reach && x < camX + vw + reach && y > camY - reach && y < camY + vh + reach;
 }
 function drawPortKerbLines(visibleEdges) {
+  if (!visibleEdges.length) return;
   ctx.strokeStyle = PORT_LINE_COLOR; ctx.lineWidth = 3; ctx.beginPath();
   for (const e of visibleEdges) traceKerbLines(nodes[e.a], nodes[e.b]);
   ctx.stroke();
