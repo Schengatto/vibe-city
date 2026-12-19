@@ -55,19 +55,20 @@ const FIELD_CHECKS = {
   ...TRUCKER_FIELD_CHECKS,
 };
 
-function parseEvent(tuple, minFrame, maxFrame, world) {
+function parseEvent(tuple, minFrame, maxFrame, world, job) {
   if (!Array.isArray(tuple)) return null;
   const [type, frame, ...values] = tuple;
   const fields = typeof type === 'string' && Object.hasOwn(TUPLE_FIELDS, type) ? TUPLE_FIELDS[type] : null;
   if (!fields || values.length !== fields.length || !isInt(frame, minFrame, maxFrame)) return null;
+  if (Object.hasOwn(TRUCKER_TUPLE_ALIASES, type) && job !== 'trucker') return null;
   if (!fields.every((field, index) => FIELD_CHECKS[field](values[index], world))) return null;
   return Object.fromEntries([['type', TRUCKER_TUPLE_ALIASES[type] ?? type], ['frame', frame], ...fields.map((field, index) => [field, values[index]])]);
 }
 
-function parseEvents(tuples, maxFrame, world) {
+function parseEvents(tuples, maxFrame, world, job) {
   const events = [];
   for (const tuple of tuples) {
-    const event = parseEvent(tuple, events.length ? events[events.length - 1].frame : 0, maxFrame, world);
+    const event = parseEvent(tuple, events.length ? events[events.length - 1].frame : 0, maxFrame, world, job);
     if (!event) return null;
     events.push(event);
   }
@@ -135,7 +136,7 @@ function checkShiftLog(log, run, { timerScale = 1, minutes = SHIFT_MINUTES } = {
   const headerReason = headerFailure(log, run, minutes);
   if (headerReason) return { ok: false, reason: headerReason };
   const world = worldSize(run.roomCode);
-  const events = parseEvents(log.events, log.frames, world);
+  const events = parseEvents(log.events, log.frames, world, log.job);
   if (!events) return { ok: false, reason: 'events' };
   const { reason, completions } = walkJobs(events, JOB_RULES[log.job], timerScale, world);
   if (reason) return { ok: false, reason };

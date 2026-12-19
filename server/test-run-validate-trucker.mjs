@@ -118,6 +118,8 @@ console.log('# formula');
   ok(reasonOf(truckerLog(withDelivery(0, { cargo: 'explosive' }))) === 'formula', 'explosive cargo on the first delivery -> formula');
   ok(reasonOf(truckerLog(withDelivery(1, { cargo: 'explosive' }))) === 'formula', 'explosive cargo on the second delivery -> formula');
   ok(reasonOf(truckerLog(withDelivery(0, { urgent: true }))) === 'formula', 'urgent order at level 1 -> formula');
+  ok(reasonOf(truckerLog(withDelivery(1, { urgent: true }))) === 'formula', 'urgent order at level 3 -> formula');
+  ok(reasonOf(truckerLog(withDelivery(0, { distance: 1000.2 }))) === 'distance', 'delivery below 1200 px -> distance');
   ok(reasonOf(mutated(log, copy => { tuplesOf(copy, 'tc')[1][9] = 'normal'; })) === 'formula', 'tc cargo different from ts -> formula');
   ok(reasonOf(mutated(log, copy => { tuplesOf(copy, 'tc')[2][10] = 0; })) === 'formula', 'tc urgent different from ts -> formula');
   ok(reasonOf(mutated(log, copy => { tuplesOf(copy, 'tc')[0][5] += 5; })) === 'formula', 'bonus other than 25% of gross -> formula');
@@ -136,6 +138,12 @@ console.log('# events');
   ok(reasonOf(mutated(log, copy => { tuplesOf(copy, 'ts')[0][6] = 'gold'; })) === 'events', "cargo 'gold' -> events");
   ok(reasonOf(mutated(log, copy => { tuplesOf(copy, 'ts')[0][7] = 2; })) === 'events', 'urgent 2 -> events');
   ok(reasonOf(mutated(log, copy => { tuplesOf(copy, 'ts')[0][6] = 'constructor'; })) === 'events', "cargo 'constructor' -> events");
+  const taxiLogWithTc = mutated(log, copy => {
+    copy.job = 'taxi';
+    copy.events = copy.events.map(([code, frame, ...values]) => code === 'ts' ? ['js', frame, ...values.slice(0, 4)] : [code, frame, ...values]);
+  });
+  const taxiVerdict = validateRun({ run: { ...RUN, job: 'taxi' }, log: taxiLogWithTc, name: 'FEDE', now: NOW });
+  ok(taxiVerdict.reason === 'events', 'tc tuple in a taxi log -> events');
 }
 
 console.log(`\n${pass} passed, ${fail} failed`);

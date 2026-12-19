@@ -26,11 +26,10 @@ const TRUCKER_FIELD_CHECKS = {
   integrity: value => isInt(value, 0, 100),
 };
 
-function truckerGross(distance, event) {
-  const urgent = event.urgent === 1;
+function grossNearestToClaim(distance, event) {
   const unroundedBounds = [distance - DISTANCE_ROUNDING_PX, distance + DISTANCE_ROUNDING_PX];
-  const matchesBound = unroundedBounds.some(bound => freightGrossPay(bound, event.cargo, urgent) === event.pay);
-  return matchesBound ? event.pay : freightGrossPay(distance, event.cargo, urgent);
+  const candidates = unroundedBounds.map(bound => freightGrossPay(bound, event.cargo, event.urgent === 1));
+  return candidates.includes(event.pay) ? event.pay : candidates[0];
 }
 
 function truckerTimer(distance, timerScale, completedJobs, event) {
@@ -49,7 +48,7 @@ function truckerOrderFailure(completion, start, completedJobs) {
 const TRUCKER_JOB_RULE = {
   minDistance: 1200,
   maxDistance: null,
-  pay: truckerGross,
+  pay: grossNearestToClaim,
   payTolerance: 0,
   timer: truckerTimer,
   tip: (gross, timerLeft) => freightPayout(gross, timerLeft > 0, 100).bonus,
