@@ -1,6 +1,6 @@
 function drawTile(t, px, py, x, y) {
   if (t === ROAD) {
-    ctx.fillStyle = DISTRICT_PALETTE[districtOfTile(x, y)].road; ctx.fillRect(px, py, T, T);
+    ctx.fillStyle = DISTRICT_PALETTE[roadTileDistrictAt(x, y)].road; ctx.fillRect(px, py, T, T);
     if ((hash2(x, y) & 7) === 0) { ctx.fillStyle = 'rgba(255,255,255,.03)'; ctx.fillRect(px + 6, py + 8, 6, 4); }
   } else if (t === SIDEWALK) {
     ctx.fillStyle = DISTRICT_PALETTE[districtOfTile(x, y)].sidewalk; ctx.fillRect(px, py, T, T);
