@@ -1,4 +1,4 @@
-const CHALLENGE_JOB_GLYPHS = { taxi: '🚕', pizza: '🍕', ambulance: '🚑', patrol: '🚓', fire: '🚒' };
+const CHALLENGE_JOB_GLYPHS = { taxi: '🚕', pizza: '🍕', ambulance: '🚑', patrol: '🚓', fire: '🚒', trucker: '🚚' };
 const CHALLENGE_TOP_COUNT = 3;
 const CHALLENGE_NOTE_KEYS = { loading: 'chal.loading', practice: 'chal.offlineNote', stale: 'chal.staleNote' };
 

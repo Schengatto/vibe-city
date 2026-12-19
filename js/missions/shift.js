@@ -1,10 +1,10 @@
 const SHIFT_ROOM_CODE = 'PSHIFT';
-const SHIFT_JOBS = ['taxi', 'pizza', 'ambulance', 'patrol', 'fire'];
+const SHIFT_JOBS = ['taxi', 'pizza', 'ambulance', 'patrol', 'fire', 'trucker'];
 const SHIFT_SPAWN_MAX_DISTANCE = 400 - HALF_ROAD;
 const SHIFT_EARLY_END_TITLES = { wrecked: 'shift.wrecked', dead: 'shift.dead', busted: 'shift.busted', onFoot: 'shift.onFoot' };
 const SHIFT_GO_MESSAGE_MS = 2000;
 const SHIFT_MEDAL_ORDER = ['bronze', 'silver', 'gold'];
-const SHIFT_JOB_ICONS = { taxi: 'taxi', pizza: 'pizza', ambulance: 'ambulance', patrol: 'police-car', fire: 'fire-truck' };
+const SHIFT_JOB_ICONS = { taxi: 'taxi', pizza: 'pizza', ambulance: 'ambulance', patrol: 'police-car', fire: 'fire-truck', trucker: 'truck' };
 const SHIFT_SERVICE_TYPES = { pizza: 'pizzeria', ambulance: 'hospital', patrol: 'police', fire: 'fire' };
 
 const isShiftRun = () => !!runConfig && SHIFT_SCORED_MODES.includes(runConfig.mode);
@@ -15,6 +15,7 @@ const SHIFT_VEHICLE_JOBS = [
   ['ambulance', car => car.livery === 'ambulance'],
   ['fire', car => car.livery === 'fire'],
   ['patrol', car => car.wasPolice],
+  ['trucker', car => car.isFreight],
 ];
 const missionJobOfVehicle = car => (SHIFT_VEHICLE_JOBS.find(([, drivesJob]) => drivesJob(car)) || [null])[0];
 const isOffJobVehicle = car => isShiftRun() && missionJobOfVehicle(car) !== runConfig.job;
@@ -65,6 +66,7 @@ function nextShiftMedal(job, score) {
 
 function shiftVehicleFor(job, point) {
   if (job === 'taxi') return makeTaxi(makeParked(point.x, point.y, point.angle));
+  if (job === 'trucker') return makeFreightLorry(point);
   return makeServiceCar(SHIFT_SERVICE_TYPES[job], point);
 }
 

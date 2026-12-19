@@ -114,7 +114,7 @@ const extraPositions = extras.map(file => indexOrder.indexOf(file));
 ok(extraPositions.every((position, index) => position >= 0 && (index === 0 || position > extraPositions[index - 1])), 'the replay extras are index.html scripts in index.html order');
 ok(SIM_FILES.indexOf('sim/sim-hash.js') === SIM_FILES.indexOf('gameplay/gameplay-loop.js') + 1, 'sim-hash.js follows gameplay-loop.js in SIM_FILES');
 const shiftContext = createReplayContext(TAXI_BOOT);
-ok(same(vm.runInContext('SHIFT_JOBS', shiftContext), vm.runInContext('CHALLENGE_JOB_IDS', shiftContext)), 'the boot job list matches SHIFT_JOBS');
+ok(same(vm.runInContext("SHIFT_JOBS.filter(job => job !== 'trucker')", shiftContext), vm.runInContext('CHALLENGE_JOB_IDS', shiftContext)), 'the challenge job list is SHIFT_JOBS without the trucker');
 
 console.log(`\n${pass} passed, ${fail} failed`);
 process.exit(fail ? 1 : 0);

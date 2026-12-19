@@ -109,12 +109,13 @@ ok(wallBlast.exploded && wallBlast.removed && wallBlast.phase === 'idle', 'an ex
 console.log('3) delivery');
 const delivered = island(`(() => {
   resetTruckerTest(); startHaul();
-  const cashBefore = cash, expected = freightPayout(trucker.gross, true, 100).total;
+  const cashBefore = cash, expected = freightPayout(trucker.gross, true, 100).total, gross = trucker.gross;
   driveTo(trucker.dest);
   const complete = jobEvents.find(event => event.type === 'job:complete');
-  return { gained: cash - cashBefore, expected, tip: complete && complete.tip, pay: complete && complete.pay, deliveries: trucker.deliveries, phase: trucker.phase, target: truckerTarget() };
+  return { gained: cash - cashBefore, expected, gross, completeGross: complete && complete.gross, tip: complete && complete.tip, pay: complete && complete.pay, deliveries: trucker.deliveries, phase: trucker.phase, target: truckerTarget() };
 })()`);
 ok(delivered.tip > 0 && delivered.pay === delivered.expected, `on-time delivery pays ${delivered.pay} with a bonus of ${delivered.tip}`);
+ok(delivered.gross > 0 && delivered.completeGross === delivered.gross, 'job:complete carries the gross pay fixed at load time');
 ok(delivered.gained === delivered.expected, 'cash grows by the payout total');
 ok(delivered.deliveries === 1 && delivered.phase === 'idle' && delivered.target === null, 'the delivery counts and the job goes idle');
 
@@ -228,6 +229,38 @@ const bare = city(`(() => {
 })()`);
 ok(bare.count === 0, 'a map without warehouses parks no freight lorry');
 ok(bare.idleTarget === null && bare.phase === 'idle' && bare.waitCd === 60, 'without warehouses the job stays idle and retries later');
+
+console.log('9) trucker shift ladder, window and cargo loss');
+ok(island('typeof isShiftRun') === 'undefined' && island('(resetTruckerTest(), trucker.deliveries = 2, truckerLevel())') === island('jobLevel(2)'), 'without shift.js (sim worker) the free-play level is used');
+const shift = worldContext('PSHIFT');
+shift(`globalThis.runConfig = null; globalThis.isShiftRun = () => !!runConfig && runConfig.mode === 'shift';`);
+const ladder = shift(`(() => {
+  runConfig = { mode: 'shift', job: 'trucker' };
+  resetTruckerTest(); trucker.deliveries = 2;
+  const level = truckerLevel(), shiftWindow = truckerDistanceWindow();
+  startHaul();
+  const distance = trucker.dest ? dist(trucker.bay.x, trucker.bay.y, trucker.dest.x, trucker.dest.y) : -1;
+  runConfig = { mode: 'shift', job: 'taxi' };
+  const taxiRunLevel = truckerLevel();
+  runConfig = null;
+  return { level, shiftWindow, distance, phase: trucker.phase, taxiRunLevel, freeLevel: truckerLevel(), freeWindow: truckerDistanceWindow(),
+    expectedFreeWindow: freightDistanceWindow(jobLevel(2)), freeLevelExpected: jobLevel(2) };
+})()`);
+ok(ladder.level === 5 && ladder.shiftWindow.minPx === 2500 && ladder.shiftWindow.maxPx === 4600, `a trucker shift run after 2 deliveries is level 5 with the shift window (${ladder.level}, ${ladder.shiftWindow.minPx}-${ladder.shiftWindow.maxPx})`);
+ok(ladder.phase === 'haul' && ladder.distance >= 1200 && ladder.distance <= 4600, `the shift destination lies within 1200-4600 px (${Math.round(ladder.distance)})`);
+ok(ladder.taxiRunLevel === ladder.freeLevelExpected, 'another shift job leaves the trucker on the free-play ladder');
+ok(ladder.freeLevel === ladder.freeLevelExpected && ladder.freeWindow.minPx === ladder.expectedFreeWindow.minPx && ladder.freeWindow.maxPx === ladder.expectedFreeWindow.maxPx, 'outside a run the free-play level and window are used');
+const fragileLoss = shift(`(() => {
+  runConfig = { mode: 'shift', job: 'trucker' };
+  resetTruckerTest(); startHaul();
+  const lorry = player.car;
+  trucker.cargo = 'fragile';
+  loseTruckerCargo(lorry);
+  runConfig = null;
+  return { fails: failsOf().map(event => event.reason), waitCd: trucker.waitCd, phase: trucker.phase, sameLorry: player.car === lorry && !lorry.exploded && lorry.health > 0 };
+})()`);
+ok(fragileLoss.fails.join() === 'lost' && fragileLoss.phase === 'idle', 'losing fragile cargo in a shift fails the job with reason lost');
+ok(fragileLoss.waitCd === 120 && fragileLoss.sameLorry, 'the same lorry gets the next order after 120 frames');
 
 console.log(`\n${pass} passed, ${fail} failed`);
 process.exit(fail ? 1 : 0);
