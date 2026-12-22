@@ -6,7 +6,7 @@ function drawPlanter(px, py, x, y, district = districtOfTile(x, y)) {
   const cat = blockCat(Math.floor(x / PERIOD), Math.floor(y / PERIOD));
   if (cat === PARK_CAT) drawGrass(px, py, x, y, district);
   else {
-    ctx.fillStyle = cat === PLAZA_CAT ? DISTRICT_PALETTE[district].sidewalk : districtCourtFill('#7e838c', district); ctx.fillRect(px, py, T, T);
+    ctx.fillStyle = cat === PLAZA_CAT ? districtColorAt(x, y, 'sidewalk') : districtCourtFillAt('#7e838c', district, x, y); ctx.fillRect(px, py, T, T);
     drawPavingSlabs(px, py, x, y);
   }
   ctx.fillStyle = 'rgba(0,0,0,.25)'; ctx.fillRect(px + 6, py + 6, T - 8, T - 8);
