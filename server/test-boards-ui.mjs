@@ -86,9 +86,9 @@ console.log('2) chip and period switching builds the board id');
   await settle();
   ok(fetchCalls.length === 1 && fetchCalls[0] === 'http://board.test/boards?id=shift:taxi:all&limit=20&name=Ada', 'default is taxi all time with the nickname');
   const chips = byTag(viewOf(elements), 'button');
-  ok(chips.length === 7, 'five job chips and two period chips');
+  ok(chips.length === 8, 'six job chips and two period chips');
   ok(chips[0].attributes['aria-pressed'] === 'true' && chips[0].className === 'boardTab active', 'taxi chip active and pressed');
-  ok(chips[5].attributes['aria-pressed'] === 'true', 'all time chip pressed');
+  ok(chips[6].attributes['aria-pressed'] === 'true', 'all time chip pressed');
   click('shift.job.pizza');
   await settle();
   ok(fetchCalls[1].includes('id=shift:pizza:all&'), 'pizza chip loads shift:pizza:all');
@@ -233,7 +233,7 @@ console.log('7) Contro il tempo: one card per job, the selected one opens in pla
   const view = viewOf(elements);
   ok(view.children[0].className === 'you-slot' && view.children[1].className === 'jobs-list', 'view holds the you-slot above the job list');
   const cards = () => byClass(viewOf(elements), 'job-card');
-  ok(cards().length === 5 && cards().length === jobs.length, 'five job cards');
+  ok(cards().length === 6 && cards().length === jobs.length, 'six job cards');
   const cardOf = job => cards()[jobs.indexOf(job)];
   ok(cardOf('taxi').className === 'job-card open' && byClass(cardOf('taxi'), 'job-top')[0].attributes['aria-expanded'] === 'true', 'the selected job opens in place');
   ok(jobs.filter(job => job !== 'taxi').every(job => byClass(cardOf(job), 'job-open').length === 0 && byClass(cardOf(job), 'job-top')[0].attributes['aria-expanded'] === 'false'), 'other cards stay closed');
@@ -254,7 +254,7 @@ console.log('7) Contro il tempo: one card per job, the selected one opens in pla
 
   byClass(cardOf('fire'), 'job-top')[0].onclick();
   ok(cardOf('fire').className.split(' ').includes('open') && cardOf('taxi').className === 'job-card', 'selecting another card moves the open state');
-  ok(fetchCalls.length === 7 && fetchCalls[6] === 'http://board.test/boards?id=shift:fire:all&limit=20&name=Ada', 'only the new open board is fetched, world ranks are kept');
+  ok(fetchCalls.length === 8 && fetchCalls[7] === 'http://board.test/boards?id=shift:fire:all&limit=20&name=Ada', 'only the new open board is fetched, world ranks are kept');
   ok(byClass(cardOf('taxi'), 'world-rank')[0].textContent === 'board.rankAllShort{"rank":7}', 'world rank label survives the redraw');
 
   const anonymous = makeContext({ playerName: '', shiftBests, fetchHandler });

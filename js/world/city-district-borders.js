@@ -1,6 +1,4 @@
 const DISTRICT_PRIORITY = { [MIXED]: 0, [RESIDENTIAL]: 1, [INDUSTRIAL]: 2, [CHINATOWN]: 3, [DOWNTOWN]: 4, [PORT]: 5 };
-const INCOMPATIBLE_DISTRICT_PAIRS = [[RESIDENTIAL, INDUSTRIAL], [RESIDENTIAL, PORT], [DOWNTOWN, INDUSTRIAL], [DOWNTOWN, PORT], [CHINATOWN, INDUSTRIAL]];
-const districtsClash = (first, second) => INCOMPATIBLE_DISTRICT_PAIRS.some(([a, b]) => (first === a && second === b) || (first === b && second === a));
 function districtNeighbours(cell) {
   const bx = cell % DISTRICT_COLS, by = (cell - bx) / DISTRICT_COLS, neighbours = [];
   if (bx > 0) neighbours.push(cell - 1);

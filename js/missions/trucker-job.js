@@ -4,7 +4,9 @@ const truckerTarget = () => trucker.phase === 'load' ? trucker.bay : trucker.pha
 const TRUCKER_RETRY_FRAMES = 60;
 const TRUCKER_NEXT_ORDER_FRAMES = 120;
 
-const truckerLevel = () => jobLevel(trucker.deliveries);
+const inTruckerShiftRun = () => typeof isShiftRun === 'function' && isShiftRun() && runConfig.job === 'trucker';
+const truckerLevel = () => inTruckerShiftRun() ? freightShiftLevel(trucker.deliveries) : jobLevel(trucker.deliveries);
+const truckerDistanceWindow = () => inTruckerShiftRun() ? freightShiftDistanceWindow(truckerLevel()) : freightDistanceWindow(truckerLevel());
 const truckerCargoName = () => t('trucker.cargo.' + trucker.cargo);
 const freightKm = distance => (distance / 1000).toFixed(1);
 
@@ -20,11 +22,11 @@ function offerTruckerOrder(car) {
   trucker.urgent = jobRandom() < freightUrgentChance(level);
   trucker.bay = bay;
   trucker.phase = 'load';
-  toast(t('trucker.load') + jobLevelLine('trucker', trucker.deliveries));
+  toast(t('trucker.load') + jobLevelLineAt('trucker', truckerLevel()));
 }
 
 function loadTruckerCargo(car) {
-  const dest = pickTruckerDestination(trucker.bay, truckerLevel());
+  const dest = pickTruckerDestination(trucker.bay, truckerDistanceWindow());
   if (!dest) { resetTruckerOrder(); trucker.waitCd = TRUCKER_RETRY_FRAMES; return; }
   const distance = dist(trucker.bay.x, trucker.bay.y, dest.x, dest.y);
   const urgencyScale = trucker.urgent ? FREIGHT_URGENT_TIMER : 1;
@@ -43,7 +45,7 @@ function completeTrucker() {
   const integrity = Math.round(trucker.integrity);
   const { bonus, total } = freightPayout(trucker.gross, trucker.timer > 0, trucker.integrity);
   cash += total; updateCash(); sfx.coin();
-  gameEvents.emit('job:complete', { job: 'trucker', x: trucker.dest.x, y: trucker.dest.y, pay: total, tip: bonus,
+  gameEvents.emit('job:complete', { job: 'trucker', x: trucker.dest.x, y: trucker.dest.y, pay: total, gross: trucker.gross, tip: bonus,
     timerLeft: trucker.timer, timerTotal: trucker.timer0, distance: trucker.legDistance, cargo: trucker.cargo, integrity, urgent: trucker.urgent });
   addScore(SCORE.mission.trucker, player.x, player.y);
   trucker.deliveries++;

@@ -1,6 +1,7 @@
 'use strict';
 
 const { loadPureScript } = require('../pure-scripts');
+const { TRUCKER_JOB_RULE } = require('./shift-trucker');
 
 const { patrolLevel } = loadPureScript('missions/patrol-ladder.js', ['patrolLevel']);
 const { JOB_TRAVEL_PX_PER_FRAME: pace, jobLevel, jobTimerFactor } =
@@ -27,6 +28,7 @@ const JOB_RULES = {
   ambulance: { minDistance: 0, maxDistance: null, pay: steppedPay(30, 0.03), timer: laddered(scaledTimer(pace.ambulance, 240)), tip: fareTip, pickup: true },
   patrol: { minDistance: 0, maxDistance: 2700, pay: () => 45, payTolerance: 0, timer: patrolTimer, tip: inTimeBonus, pickup: false },
   fire: { minDistance: 570, maxDistance: 1900, pay: steppedPay(35, 0.02), timer: laddered(scaledTimer(pace.fire, 960)), tip: quickBonus, pickup: false },
+  trucker: TRUCKER_JOB_RULE,
 };
 
 module.exports = { JOB_RULES };

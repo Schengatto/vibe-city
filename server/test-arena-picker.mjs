@@ -21,26 +21,20 @@ const roma = { id: 'abc123def456', name: 'Roma <img src=x onerror=alert(1)>', si
 const milano = { id: 'zzz999yyy888', name: 'Milano', size: 'M', plays: 0, created: 1 };
 const listPayload = { ok: true, arenas: [roma, milano, { id: 'BAD', name: 'Bad id', size: 'P' }, { id: '000000000000', name: 7, size: 'P' }, { id: '111111111111', name: 'Bad size', size: 'X' }, null] };
 
-function createSegment() {
-  return { attributes: {}, setAttribute(name, value) { this.attributes[name] = value; } };
-}
-
 function createHostPage({ apiBase = 'https://api.test', listAnswer = () => ({ ok: true, json: async () => listPayload }), fetchResult = { ok: true }, bootState = { state: 'none', id: null }, duringFetch = () => {}, enabled = true } = {}) {
-  const calls = { listFetches: [], arenaFetches: [], reloads: [], pageReloads: 0, panels: [], segments: [], hostClicks: 0 };
+  const calls = { listFetches: [], arenaFetches: [], reloads: [], pageReloads: 0, panels: [], summarySizes: [], hostClicks: 0 };
   const storage = {};
-  const sizeSegment = createSegment();
   const elements = {
     hostVisibility: { value: 'public' }, hostPass: { value: '' }, hostTitle: { value: 'Roma' }, hostMax: { value: '4' },
-    hostDuration: { value: '10' }, hostSize: { value: 'P' }, hostPolice: { value: 'on' }, hostDayNight: { value: 'on' },
+    hostDuration: { value: '10' }, hostPolice: { value: 'on' }, hostDayNight: { value: 'on' },
     hostStatus: { textContent: '' }, hostGo: { disabled: false },
     hostPanel: { hidden: false, classList: { contains: name => name === 'hidden' && elements.hostPanel.hidden } },
     hostArena: { value: '', options: [], replaceChildren(...options) { this.options = options; }, addEventListener(type, listener) { this.listeners = { [type]: listener }; } },
-    hostSizeField: { dim: false, classList: { toggle: (name, on) => { elements.hostSizeField[name] = on; } }, querySelector: () => sizeSegment },
     mpHostBtn: { onclick: () => { calls.hostClicks++; calls.panels.push('hostPanel'); elements.hostStatus.textContent = ''; } },
   };
   const handlers = {};
   const context = vm.createContext({
-    calls, storage, elements, handlers, sizeSegment, playerName: 'Ann', ARENA_ROOM_BOOT: bootState,
+    calls, storage, elements, handlers, playerName: 'Ann', ARENA_ROOM_BOOT: bootState,
     $: selector => elements[selector.slice(1)] || null,
     t: key => key,
     onClick: (id, handler) => { handlers[id] = handler; },
@@ -48,14 +42,14 @@ function createHostPage({ apiBase = 'https://api.test', listAnswer = () => ({ ok
     runApiBase: () => apiBase,
     fetch: async url => { calls.listFetches.push(url); return listAnswer(); },
     store: { set: (key, value) => { storage[key] = value; } },
-    setSegmentValue: (inputId, value) => { calls.segments.push(value); elements[inputId].value = value; },
+    renderHostSummary: () => { calls.summarySizes.push(vm.runInContext('hostMapSize()', context)); },
     showPanel: id => { calls.panels.push(id); },
     arenaRoomFetch: async id => { calls.arenaFetches.push(id); duringFetch(elements); return fetchResult; },
     arenaRoomReload: (code, arenaId) => { calls.reloads.push({ code, arenaId }); },
     location: { reload: () => { calls.pageReloads++; } },
   });
   vm.runInContext('const ARENA_EDITOR_ENABLED = ' + enabled + ';\n' + supportSource + '\n' + pickerSource + '\n' + hostGoSource, context);
-  return { context, calls, storage, elements, handlers, sizeSegment, run: expression => vm.runInContext(expression, context) };
+  return { context, calls, storage, elements, handlers, run: expression => vm.runInContext(expression, context) };
 }
 
 console.log('1) /arenas payload');
@@ -71,7 +65,7 @@ ok(page.calls.listFetches.join() === 'https://api.test/arenas', 'the list comes 
 ok(options.length === 3 && options[0].value === '' && options[0].text === 'host.arenaRandom' && options[0].dataset.i18n === 'host.arenaRandom', 'the first option is the random city, translated');
 ok(options[1].value === roma.id && options[1].text === roma.name + ' · common.sizeShortL' && options[2].text === 'Milano · common.sizeShortM', 'each arena shows its name and size');
 ok(!/innerHTML|insertAdjacentHTML/.test(pickerSource) && /option\.text = text;/.test(pickerSource), 'arena names go through option.text, never innerHTML');
-ok(page.elements.hostArena.value === '' && page.elements.hostSizeField.dim === false && page.calls.segments.length === 0, 'opening keeps the random city and leaves the size picker alone');
+ok(page.elements.hostArena.value === '' && page.calls.summarySizes.join() === 'P', 'opening keeps the random city on the small map');
 
 for (const [label, setup] of [
   ['offline', { apiBase: null }],
@@ -84,23 +78,19 @@ for (const [label, setup] of [
   ok(failing.elements.hostArena.options.length === 1 && failing.elements.hostArena.options[0].value === '' && failing.elements.hostStatus.textContent === '', label + ': only the random city, no error');
 }
 
-console.log('3) picking locks the size');
-page.elements.hostSize.value = 'M';
+console.log('3) the summary follows the picked arena');
 page.elements.hostArena.value = roma.id;
 page.elements.hostArena.listeners.change();
-ok(page.elements.hostSize.value === 'G' && page.sizeSegment.attributes['aria-disabled'] === 'true' && page.elements.hostSizeField.dim === true, 'an arena sets its size and disables the size picker');
 page.elements.hostArena.value = milano.id;
 page.elements.hostArena.listeners.change();
-ok(page.elements.hostSize.value === 'M' && page.sizeSegment.attributes['aria-disabled'] === 'true', 'switching arena follows the new arena size');
 page.elements.hostArena.value = '';
 page.elements.hostArena.listeners.change();
-ok(page.elements.hostSize.value === 'M' && page.calls.segments.at(-1) === 'M' && page.sizeSegment.attributes['aria-disabled'] === 'false' && page.elements.hostSizeField.dim === false, 'back to the random city restores the size picked before and unlocks it');
+ok(page.calls.summarySizes.join() === 'P,G,M,P', 'each pick refreshes the summary with the arena size, and the random city goes back to small');
 page.elements.hostArena.value = roma.id;
 await page.run('arenaPickerOpen()');
-ok(page.elements.hostArena.value === roma.id && page.elements.hostSize.value === 'G', 'reopening keeps a still listed arena');
+ok(page.elements.hostArena.value === roma.id && page.calls.summarySizes.at(-1) === 'G', 'reopening keeps a still listed arena');
 
 console.log('4) hostGo on an arena');
-page.elements.hostSize.value = 'P';
 await page.handlers.hostGo();
 ok(page.calls.arenaFetches.join() === roma.id, 'the arena definition is fetched and cached before the reload');
 const intent = page.storage.hostIntent;
@@ -133,10 +123,9 @@ for (const [label, duringFetch] of [
 console.log('5) hostGo without an arena');
 const plain = createHostPage();
 await plain.run('arenaPickerOpen()');
-plain.elements.hostSize.value = 'M';
 await plain.handlers.hostGo();
 ok(plain.calls.arenaFetches.length === 0 && plain.calls.reloads.length === 1 && plain.calls.reloads[0].arenaId === null && plain.elements.hostStatus.textContent === 'host.creating', 'no fetch, and the reload goes to the plain room hash');
-ok(plain.storage.hostIntent.code[0] === 'M' && !('arenaId' in plain.storage.hostIntent), 'the code follows the size picker and hostIntent has no arenaId field');
+ok(/^P[A-Z0-9]{5}$/.test(plain.storage.hostIntent.code) && !('arenaId' in plain.storage.hostIntent), 'a random city room is always small and hostIntent has no arenaId field');
 ok(/'room=' \+ code \+ \(arenaId \?/.test(readSource('arena/arena-room.js')), 'a null arena keeps the bare room hash');
 
 console.log('6) resumed host on an arena that cannot boot');
@@ -164,7 +153,7 @@ ok(/onClick\('mpHostBtn'[\s\S]*?arenaPickerOpen\(\);[\s\S]*?\}\);/.test(hostSour
 const html = readSource('../index.html');
 const hostMarkup = html.slice(html.indexOf('<div id="hostPanel"'), html.indexOf('<div id="queuePanel"'));
 ok(/<select id="hostArena" class="txt"><option value="" data-i18n="host\.arenaRandom">/.test(hostMarkup) && hostMarkup.includes('data-i18n="host.arena"'), 'the host panel has the arena select with the random city default');
-ok(hostMarkup.indexOf('id="hostArena"') < hostMarkup.indexOf('id="hostSizeField"') && hostMarkup.indexOf('id="hostSizeField"') < hostMarkup.indexOf('data-input="hostSize"'), 'the arena select sits right above the size picker');
+ok(!hostMarkup.includes('hostSize') && !/hostSize/.test(hostSource + pickerSource), 'the host panel offers no map size choice');
 ok(html.indexOf('js/arena/arena-room.js') < html.indexOf('js/arena/arena-picker.js') && html.indexOf('js/arena/arena-picker.js') < html.indexOf('js/ui/ui-startup.js'), 'arena-picker.js loads between arena-room.js and ui-startup.js');
 ok(hostSource.split('\n').length - 1 <= 180 && pickerSource.split('\n').length - 1 <= 180, 'ui-host.js and arena-picker.js stay within 180 lines');
 
@@ -197,7 +186,7 @@ ok(disabledPage.run('arenaPickerSelected()') === null, 'flag off: arenaPickerSel
 await disabledPage.handlers.hostGo();
 const disabledIntent = disabledPage.storage.hostIntent;
 ok(disabledPage.calls.arenaFetches.length === 0 && disabledIntent && !disabledIntent.arenaId && disabledPage.calls.reloads[0].arenaId === null, 'flag off: hostGo creates a room without an arena');
-ok(disabledPage.elements.hostSizeField.dim === false, 'flag off: the size picker stays enabled');
+ok(disabledIntent.code[0] === 'P', 'flag off: the room is small');
 
 const flagHtmlIndex = html.indexOf('js/arena/arena-editor-flag.js');
 ok(html.includes('id="hostArenaField"') && html.includes('id="mpArenaEditBtn"'), 'index.html keeps the arena card and the host arena field, tagged for the flag');

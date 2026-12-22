@@ -1,9 +1,8 @@
 'use strict';
 
 const { loadPureScript } = require('../pure-scripts');
-const { shiftScoreExtras } = require('./shift');
+const { shiftScoreExtras, completionScore } = require('./shift');
 
-const { jobScore } = loadPureScript('missions/job-score.js', ['jobScore']);
 const { COMBO_MAX, comboInitial, comboApply } = loadPureScript('runs/combo.js', ['COMBO_MAX', 'comboInitial', 'comboApply']);
 
 const LOGGED_WANTED_BREAK = 'wanted';
@@ -33,8 +32,7 @@ function replayedComboTuple(outcome, frame) {
 }
 
 function comboBonus(completion, job, multiplier) {
-  const { pay, tip, timerLeft, timerTotal } = completion;
-  const basePoints = jobScore({ job, pay, tip, timerLeft, timerTotal });
+  const basePoints = completionScore(completion, job);
   return Math.round(basePoints * multiplier) - basePoints;
 }
 

@@ -34,7 +34,7 @@ ok(jobScore({ ...taxi, timerLeft: undefined }) === 0, 'missing timerLeft -> 0');
 ok(jobScore({ ...taxi, pay: -500, tip: 0 }) === 0, 'never negative');
 ok(jobScore() === 0 && jobScore({}) === 0, 'missing input -> 0');
 ok(Number.isInteger(jobScore({ ...taxi, pay: 33, tip: 7, timerLeft: 13, timerTotal: 29 })), 'result is an integer');
-for (const job of Object.keys(MEDAL_THRESHOLDS)) ok(jobScore({ ...taxi, job }) === 203, `${job} is scored with the same formula`);
+for (const job of Object.keys(MEDAL_THRESHOLDS).filter(job => job !== 'trucker')) ok(jobScore({ ...taxi, job }) === 203, `${job} is scored with the same formula`);
 
 console.log('3) scaled timer keeps the same score');
 const scaledScores = [1, 2, 3.5, 10].map(scale => jobScore({ ...taxi, timerLeft: 40 * scale, timerTotal: 100 * scale }));
@@ -47,6 +47,8 @@ const medalCases = [
   ['pizza', 2500, 'bronze'], ['ambulance', 11000, 'gold'],
   ['patrol', 1999, null], ['patrol', 2000, 'bronze'], ['patrol', 4500, 'silver'], ['patrol', 7999, 'silver'], ['patrol', 8000, 'gold'],
   ['fire', 2000, 'bronze'], ['fire', 8000, 'gold'], ['bus', 99999, null],
+  ['trucker', 999, null], ['trucker', 1000, 'bronze'], ['trucker', 2199, 'bronze'], ['trucker', 2200, 'silver'],
+  ['trucker', 3799, 'silver'], ['trucker', 3800, 'gold'],
 ];
 for (const [job, score, expected] of medalCases) ok(shiftMedal(job, score) === expected, `${job} ${score} -> ${expected}`);
 
@@ -58,10 +60,27 @@ const RULES_2_THRESHOLDS = {
   patrol: { bronze: 2000, silver: 4500, gold: 8000 },
   fire: { bronze: 2000, silver: 4500, gold: 8000 },
 };
-ok(JSON.stringify(MEDAL_THRESHOLDS) === JSON.stringify(RULES_2_THRESHOLDS), 'rules-2 threshold table');
+const { trucker: truckerThresholds, ...fiveJobThresholds } = MEDAL_THRESHOLDS;
+ok(JSON.stringify(fiveJobThresholds) === JSON.stringify(RULES_2_THRESHOLDS), 'rules-2 threshold table is unchanged for the five original jobs');
+ok(JSON.stringify(truckerThresholds) === JSON.stringify({ bronze: 1000, silver: 2200, gold: 3800 }), 'trucker thresholds');
 for (const [job, levels] of Object.entries(MEDAL_THRESHOLDS))
   ok(levels.bronze < levels.silver && levels.silver < levels.gold, `${job} thresholds strictly increasing`);
-ok(Object.keys(MEDAL_THRESHOLDS).join(',') === 'taxi,pizza,ambulance,patrol,fire', 'the five jobs are covered');
+ok(Object.keys(MEDAL_THRESHOLDS).join(',') === 'taxi,pizza,ambulance,patrol,fire,trucker', 'the six jobs are covered');
+
+console.log('5b) trucker score');
+const { truckerJobScore } = scoring;
+const truckerRun = { gross: 50, tip: 10, timerLeft: 40, timerTotal: 100, integrity: 80 };
+ok(truckerJobScore(truckerRun) === 151, `gross 50 tip 10 at 40% timer, 80% integrity -> 151 (${truckerJobScore(truckerRun)})`);
+ok(jobScore({ job: 'trucker', ...truckerRun }) === 151, 'jobScore routes trucker to truckerJobScore');
+ok(truckerJobScore({ ...truckerRun, integrity: 100 }) === 189, 'full integrity keeps the whole score');
+ok(truckerJobScore({ ...truckerRun, integrity: 0 }) === 0 && truckerJobScore({ ...truckerRun, integrity: -20 }) === 0, 'zero or negative integrity scores 0');
+ok(truckerJobScore({ ...truckerRun, integrity: 250 }) === 189, 'integrity above 100 clamps to 100');
+ok(truckerJobScore({ ...truckerRun, timerLeft: 400 }) === Math.round(210 * 1.5 * 0.8), 'efficiency clamps to 1.5x');
+ok(truckerJobScore({ ...truckerRun, timerTotal: 0 }) === Math.round(210 * 0.5 * 0.8), 'timerTotal 0 gives 0.5x');
+ok(truckerJobScore({ ...truckerRun, gross: NaN }) === 0 && truckerJobScore({ ...truckerRun, integrity: undefined }) === 0, 'non-finite input scores 0');
+ok(truckerJobScore() === 0 && jobScore({ job: 'trucker' }) === 0, 'missing input scores 0');
+ok(jobScore({ job: 'trucker', pay: 50, tip: 10, timerLeft: 40, timerTotal: 100 }) === 0, 'trucker needs gross and integrity, not pay');
+ok(Number.isInteger(truckerJobScore({ gross: 33, tip: 7, timerLeft: 13, timerTotal: 29, integrity: 71 })), 'result is an integer');
 
 console.log('6) loads in a bare vm context');
 const bareContext = vm.createContext({});

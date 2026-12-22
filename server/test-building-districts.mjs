@@ -7,7 +7,7 @@ const RENDER_NAMES = [
   'shade', 'SHADOW_LENGTH_PER_LIFT', 'tracePolygon', 'fillPolygon', 'buildingShadowPolygon', 'tileRandom', 'buildingRandom',
   'rectsOverlap', 'planRoofProps', 'drawPropBox', 'drawRoundPropShadow', 'drawRoofProp', 'STYLE_ROOF', 'volumeRoof',
   'planVolumes', 'planRoofShape', 'southRoofZone', 'planBuilding', 'STORAGE_TANK_MIN_SIZE', 'drawStorageTank', 'drawSiloCap', 'drawSiloGroup',
-  'DOWNTOWN_TOWER_ROOF', 'isDowntownTower', 'buildingRoofColor', 'buildingTrimColor',
+  'DOWNTOWN_TOWER_ROOF', 'isDowntownTower', 'PORT_ROOF_COLORS', 'buildingRoofPalette', 'buildingRoofColor', 'buildingTrimColor',
 ];
 const moduleSource = [
   extractTopLevel(SOURCES.core, 'TAU'), extractTopLevel(SOURCES.city, 'ROOF_COLS'), extractTopLevel(SOURCES.city, 'MIXED'),

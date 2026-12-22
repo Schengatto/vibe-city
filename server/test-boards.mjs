@@ -27,6 +27,8 @@ console.log('# board id grammar and kinds');
 {
   ok(boards.submit('shift:taxi:all', { name: 'A', value: 1 }) !== null, 'shift all-time id accepted');
   ok(boards.submit('shift:fire:2026-W48', { name: 'A', value: 1 }) !== null, 'shift weekly id accepted');
+  ok(boards.submit('shift:trucker:all', { name: 'A', value: 1 }) !== null, 'trucker all-time id accepted');
+  ok(boards.submit('shift:trucker:2026-W51', { name: 'A', value: 1 }) !== null, 'trucker weekly id accepted');
   ok(boards.submit('shift:bus:all', { name: 'A', value: 1 }) === null, 'unknown job refused');
   ok(boards.submit('shift:taxi:2026-48', { name: 'A', value: 1 }) === null, 'malformed week refused');
   ok(boards.submit('daily:2026-11-27', { name: 'A', value: 1 }) === null, 'unregistered kind refused on write');

@@ -24,11 +24,14 @@ function districtCellsInView() {
   }
   return cellsById;
 }
-function paintByDistrict(paint) {
-  if (!IS_ISLAND) return paintDistrictCells(paint);
+function paintOffDecks(paint) {
+  if (!IS_ISLAND) return paint();
   ctx.save(); clipOutSpCityDecks();
-  paintDistrictCells(paint);
+  paint();
   ctx.restore();
+}
+function paintByDistrict(paint) {
+  paintOffDecks(() => paintDistrictCells(paint));
 }
 function paintDistrictCells(paint) {
   const cellsById = districtCellsInView(), span = PERIOD * T;

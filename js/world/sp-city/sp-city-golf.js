@@ -2,6 +2,12 @@ const SP_CITY_GOLF_POND_LEVEL = 0.56;
 const SP_CITY_GOLF_BUNKER_LEVEL = 0.68;
 const SP_CITY_GOLF_GROVE_LEVEL = 0.72;
 const SP_CITY_GOLF_SHORE_CLEARANCE = 4;
+const SP_CITY_GOLF_ROAD_CLEARANCE = 2;
+
+const SP_CITY_GOLF_ROAD_STEPS = Array.from({ length: (2 * SP_CITY_GOLF_ROAD_CLEARANCE + 1) ** 2 }, (_, index) =>
+  [index % (2 * SP_CITY_GOLF_ROAD_CLEARANCE + 1) - SP_CITY_GOLF_ROAD_CLEARANCE, Math.floor(index / (2 * SP_CITY_GOLF_ROAD_CLEARANCE + 1)) - SP_CITY_GOLF_ROAD_CLEARANCE]);
+const spCityIsRoadside = tile => tile === ROAD || tile === SIDEWALK;
+const spCityGolfNearRoad = (tx, ty) => SP_CITY_GOLF_ROAD_STEPS.some(([dx, dy]) => spCityIsRoadside(grid[gi(tx + dx, ty + dy)]));
 
 function spCityGolfTile(tx, ty) {
   if (spCityValueNoise(tx, ty, 13, 41) > SP_CITY_GOLF_POND_LEVEL) return WATER;
@@ -16,6 +22,6 @@ function spCityBakeGolf() {
     if (spCityLand[index] !== SP_CITY_LANDMASS.golf || grid[index] !== GRASS) continue;
     const x = index % MAP_W, y = (index - x) / MAP_W, tile = spCityGolfTile(x, y);
     const needsInland = tile === WATER || tile === SAND;
-    grid[index] = needsInland && spCitySeaDistance[index] < SP_CITY_GOLF_SHORE_CLEARANCE ? GRASS : tile;
+    grid[index] = needsInland && (spCitySeaDistance[index] < SP_CITY_GOLF_SHORE_CLEARANCE || spCityGolfNearRoad(x, y)) ? GRASS : tile;
   }
 }

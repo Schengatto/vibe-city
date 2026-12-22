@@ -20,7 +20,7 @@ const ACH_CATALOGUE = [
   { id: 'bronzeAny', cat: 'medals', kind: 'flag', goal: 1 },
   { id: 'silverAny', cat: 'medals', kind: 'flag', goal: 1 },
   { id: 'goldAny', cat: 'medals', kind: 'flag', goal: 1 },
-  { id: 'goldAll', cat: 'medals', kind: 'set', goal: 5 },
+  { id: 'goldAll', cat: 'medals', kind: 'set', goal: 6 },
   { id: 'personalBest5', cat: 'medals', kind: 'counter', goal: 5 },
   { id: 'tankDriver', cat: 'chaos', kind: 'flag', goal: 1 },
   { id: 'garage', cat: 'chaos', kind: 'set', goal: 8 },
@@ -41,6 +41,9 @@ const ACH_SLIPPERY_ARM_WANTED = 4;
 const ACH_COMBO_TRIPLE = 3;
 const ACH_COMBO_TOP = 5;
 const ACH_COMBO_SHIFT_JOBS = 8;
+const ACH_FREIGHT_INTACT_INTEGRITY = 90;
+const ACH_INTACT_LOAD_JOBS = 5;
+const ACH_POWDER_KEG_LOADS = 3;
 
 function achMedalRank(medal) {
   return Object.prototype.hasOwnProperty.call(ACH_MEDAL_RANK, medal) ? ACH_MEDAL_RANK[medal] : 0;
@@ -65,6 +68,18 @@ function achBackInTime(payload, session) {
 
 function achUnbrokenComboShift(payload, session) {
   return achShiftComplete(payload) && payload.jobsDone >= ACH_COMBO_SHIFT_JOBS && session.runComboBreaks === 0;
+}
+
+function achTruckerShiftComplete(payload) {
+  return achShiftComplete(payload) && payload.job === 'trucker';
+}
+
+function achTruckerDeliveryTally(payload, ctx, session) {
+  if (payload.job !== 'trucker') return null;
+  return {
+    runFreightDamaged: session.runFreightDamaged + (payload.integrity < ACH_FREIGHT_INTACT_INTEGRITY ? 1 : 0),
+    runExplosiveDelivered: session.runExplosiveDelivered + (payload.cargo === 'explosive' ? 1 : 0),
+  };
 }
 
 const ACH_RULES = {
@@ -105,10 +120,15 @@ const ACH_RULES = {
   comboX5: { 'combo:change': payload => payload.multiplier === ACH_COMBO_TOP },
   comboShift: { 'run:end': (payload, ctx, session) => achUnbrokenComboShift(payload, session) },
   ...ACH_FREIGHT_RULESET.ACH_FREIGHT_RULES,
+  truckerShift: { 'run:end': achTruckerShiftComplete },
+  truckerGold: { 'run:end': payload => achTruckerShiftComplete(payload) && payload.medal === 'gold' },
+  intactLoad: { 'run:end': (payload, ctx, session) => achTruckerShiftComplete(payload) && payload.jobsDone >= ACH_INTACT_LOAD_JOBS && session.runFreightDamaged === 0 },
+  powderKeg: { 'run:end': (payload, ctx, session) => achTruckerShiftComplete(payload) && session.runExplosiveDelivered >= ACH_POWDER_KEG_LOADS },
 };
 
 const ACH_SESSION_TRANSITIONS = {
-  'run:start': () => ({ runKills: 0, runComboBreaks: 0 }),
+  'run:start': () => ({ runKills: 0, runComboBreaks: 0, runFreightDamaged: 0, runExplosiveDelivered: 0 }),
+  'job:complete': achTruckerDeliveryTally,
   'job:start': payload => (payload.job === 'taxi' ? { rideDamaged: false } : null),
   'vehicle:damage': () => ({ rideDamaged: true }),
   kill: (payload, ctx, session) => ({ runKills: session.runKills + 1 }),

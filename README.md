@@ -91,9 +91,10 @@ One city per room, hosted by an authoritative Node server. The world — traffic
 locally so controls stay responsive regardless of ping. Remote players and world entities are
 smoothed with snapshot interpolation.
 
-**Rooms.** The host picks a match length (5, 10 or 15 minutes), a player cap (2–8, default 4) and a
-map size, then shares the six-character room code. Its **first letter is the map size**, which is
-how both sides can build the same city without exchanging it:
+**Rooms.** The host picks a match length (5, 10 or 15 minutes) and a player cap (2–8, default 4),
+then shares the six-character room code. Its **first letter is the map size**, which is how both
+sides can build the same city without exchanging it. New rooms always use the small map; codes for
+the larger ones still work:
 
 | Code starts with | Map | Size |
 | --- | --- | --- |

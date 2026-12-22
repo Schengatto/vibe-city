@@ -40,7 +40,19 @@ const resetRun = (job) => run(`(() => {
 console.log('1) PSHIFT city holds the four landmark types');
 const landmarkTypes = run('[...new Set(landmarks.map(l => l.type))]');
 for (const type of ['police', 'hospital', 'fire', 'pizzeria']) ok(landmarkTypes.includes(type), `landmark ${type} exists`);
-ok(run('SHIFT_ROOM_CODE') === 'PSHIFT' && run('SHIFT_JOBS').join() === 'taxi,pizza,ambulance,patrol,fire', 'room code and job list');
+ok(run('SHIFT_ROOM_CODE') === 'PSHIFT' && run('SHIFT_JOBS').join() === 'taxi,pizza,ambulance,patrol,fire,trucker', 'room code and job list');
+const lorryJobs = run(`(() => {
+  const lorry = shiftVehicleFor('trucker', { x: player.x, y: player.y, angle: 0 });
+  runConfig = { mode: 'shift', job: 'taxi', minutes: 5, roomCode: 'PSHIFT', mutators: [] };
+  const offInTaxiRun = isOffJobVehicle(lorry);
+  runConfig = { mode: 'shift', job: 'trucker', minutes: 5, roomCode: 'PSHIFT', mutators: [] };
+  const offInTruckerRun = isOffJobVehicle(lorry);
+  runConfig = null;
+  return { isFreight: lorry.isFreight === true, job: missionJobOfVehicle(lorry), offInTaxiRun, offInTruckerRun, icon: SHIFT_JOB_ICONS.trucker };
+})()`);
+ok(lorryJobs.isFreight && lorryJobs.job === 'trucker', 'the trucker shift vehicle is a freight lorry that arms the trucker job');
+ok(lorryJobs.offInTaxiRun && !lorryJobs.offInTruckerRun, 'the lorry is off-job in a taxi run and on-job in a trucker run');
+ok(lorryJobs.icon === 'truck', 'the trucker job uses the truck icon');
 
 console.log('2) scoring from synthetic events');
 resetRun('taxi');
@@ -76,6 +88,10 @@ resetRun('taxi');
 exec(`pops.length = 0; runScoreMultiplier = () => 3; gameEvents.emit('job:complete', ${JSON.stringify(taxiComplete)})`);
 ok(run('pops[0].text') === '+' + expectedPoints * 3 + ' x3', 'a combo job pops the points and the multiplier');
 exec('MP = savedMultiplayerState; pops.length = 0');
+resetRun('trucker');
+const truckerComplete = { job: 'trucker', pay: 70, gross: 100, tip: 25, timerLeft: 50, timerTotal: 100, integrity: 50 };
+exec(`gameEvents.emit('job:complete', ${JSON.stringify(truckerComplete)})`);
+ok(run('runState.score') === 163 && run('runState.jobsDone') === 1, `a trucker delivery scores from gross, tip, timer and integrity (${run('runState.score')} = 163)`);
 
 console.log('3) HUD, medals and result');
 resetRun('taxi');
@@ -96,7 +112,7 @@ exec('comboRun = null');
 
 console.log('4) shift start seats the player in the right vehicle');
 const startedVehicles = {};
-for (const [job, check] of [['taxi', 'car.isTaxi'], ['pizza', 'car.isDelivery'], ['ambulance', "car.livery === 'ambulance'"], ['patrol', 'car.wasPolice'], ['fire', "car.livery === 'fire'"]]) {
+for (const [job, check] of [['taxi', 'car.isTaxi'], ['pizza', 'car.isDelivery'], ['ambulance', "car.livery === 'ambulance'"], ['patrol', 'car.wasPolice'], ['fire', "car.livery === 'fire'"], ['trucker', 'car.isFreight']]) {
   startedVehicles[job] = run(`(() => {
     runConfig = { mode: 'shift', job: '${job}', minutes: 5, roomCode: 'PSHIFT', mutators: [] };
     runState = { mode: 'shift', job: '${job}', score: 0, jobsDone: 0, jobsFailed: 0, startFrame: 0, log: [], logTruncated: false, ended: false };
@@ -154,6 +170,21 @@ const wreck = run(`(() => {
 })()`);
 ok(wreck.whileDriving === 0, 'no end while the player drives');
 ok(wreck.beforeEnd === 0 && wreck.calls.join() === 'wrecked', 'losing the vehicle ends the run as wrecked after a short beat');
+resetRun('trucker');
+const explosiveLoss = run(`(() => {
+  endCalls.length = 0; shiftWreckFrames = 0;
+  const multiplayerState = MP; MP = null;
+  const lorry = shiftVehicleFor('trucker', { x: player.x, y: player.y, angle: 0 });
+  resetShiftVehicle(lorry); cars.push(lorry);
+  player.car = lorry; lorry.driver = 'player';
+  Object.assign(trucker, { phase: 'haul', cargo: 'explosive', integrity: 0 });
+  loseTruckerCargo(lorry);
+  for (let i = 0; i < SHIFT_WRECK_END_FRAMES; i++) endShiftOnVehicleLoss();
+  MP = multiplayerState;
+  return { exploded: lorry.exploded === true, seated: player.car !== null, calls: endCalls.slice(), waitCd: trucker.waitCd };
+})()`);
+ok(explosiveLoss.exploded && !explosiveLoss.seated, 'losing explosive cargo blows up the shift lorry');
+ok(explosiveLoss.calls.join() === 'wrecked' && explosiveLoss.waitCd === 0, 'an explosive loss ends the trucker run as wrecked, with no next order');
 for (const kind of ['dead', 'busted']) {
   resetRun('taxi');
   const down = run(`(() => {
@@ -222,9 +253,9 @@ const panel = run(`globalRegistry['#shiftList'].children.map(row => {
     go: go.textContent, goClass: go.className,
   };
 })`);
-ok(panel.length === 5, 'five job rows');
+ok(panel.length === 6, 'six job rows');
 ok(panel.every(row => row.tag === 'job' && row.goClass === 'job-go' && row.go === run("t('shift.start')")), 'each row is a job button with the start label');
-ok(JSON.stringify(panel.map(row => row.icon)) === JSON.stringify(['taxi', 'pizza', 'ambulance', 'police-car', 'fire-truck']) && panel.every(row => row.iconClass === 'job-ico'), 'job icons follow the sprite names');
+ok(JSON.stringify(panel.map(row => row.icon)) === JSON.stringify(['taxi', 'pizza', 'ambulance', 'police-car', 'fire-truck', 'truck']) && panel.every(row => row.iconClass === 'job-ico'), 'job icons follow the sprite names');
 ok(panel[0].name === run("t('shift.job.taxi')") && !/[\u{1F300}-\u{1FAFF}]/u.test(panel[0].name), 'job name has no emoji');
 ok(panel[0].best === run("t('shift.best', { score: '6,420' })") && panel[0].best.includes('6,420') && panel[0].bestClass === 'job-best', `taxi shows its record (${panel[0].best})`);
 ok(panel[0].next === run("t('shift.goal.gold', { score: '11,000' })") && panel[0].next.includes('11,000'), `taxi next goal is gold (${panel[0].next})`);

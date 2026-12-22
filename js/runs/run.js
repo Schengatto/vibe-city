@@ -16,6 +16,7 @@ const JOB_UNIFORMS = {
   pizza: { shirt: '#c8322a', cap: '#f4efe4' },
   ambulance: { shirt: '#eef2f0', cap: '#d0312d' },
   fire: { shirt: '#a8843c', helmet: '#c8241e' },
+  trucker: { shirt: '#f08a24', cap: '#2a2a2e' },
 };
 const jobUniform = () => !!runConfig && SHIFT_SCORED_MODES.includes(runConfig.mode) ? JOB_UNIFORMS[runConfig.job] || null : null;
 const playerOutfit = person => isXmasRun() ? SANTA_OUTFIT : ({ hair: person.hair, cop: false, ...(jobUniform() || { shirt: typeof lookShirtColor === 'function' ? lookShirtColor(person) : person.shirt }) });

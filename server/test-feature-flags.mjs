@@ -33,6 +33,7 @@ function hubContext(metaContent, { online = false } = {}) {
   Object.assign(context, {
     $: selector => element(selector.slice(1)),
     netActive: () => online,
+    syncFreePlayCards: () => calls.push('freePlay'),
     renderSpShiftTally: () => calls.push('tally'),
     renderChallengeButton: () => calls.push('challengeTime'),
     syncXmasCard: () => calls.push('xmas'),
@@ -111,12 +112,12 @@ console.log('5) single player hub gating');
 {
   const off = hubContext('');
   ok(GATED_CARD_IDS.every(id => off.hidden[id] === true), 'flag off hides daily challenge, shifts, races and survival');
-  ok(off.hidden.spFreeBtn === undefined && off.hidden.loadBtn === undefined, 'free play and resume are never touched');
+  ok(off.hidden.spResumeBtn === undefined && off.hidden.spNewGameBtn === undefined, 'the flag never touches resume or new game');
   ok(off.calls.at(-1) === 'show:spHubPanel', 'the hub still opens');
   const on = hubContext('spExtraModes');
   ok(GATED_CARD_IDS.every(id => on.hidden[id] === false), 'flag on shows every mode card');
   ok(hubContext('spExtraModes', { online: true }).hidden.raceBtn === true, 'flag on keeps hiding races while online');
-  ok(sameList(on.calls, ['tally', 'challengeTime', 'xmas', 'show:spHubPanel']), 'flag on keeps the existing refresh order');
+  ok(sameList(on.calls, ['freePlay', 'tally', 'challengeTime', 'xmas', 'show:spHubPanel']), 'flag on keeps the existing refresh order');
 }
 
 console.log('6) gated launches');

@@ -120,5 +120,43 @@ console.log('5) reset progress in settings');
   ok(keys.every(key => i18n.split(`'${key}':`).length === 3), 'every reset key exists in it and en');
 }
 
+console.log('6) resume and new game cards');
+{
+  const game = createGame('ISLAND');
+  const setupSource = readSource('ui/ui-sp-setup.js');
+  const resumeCard = { hidden: null, classList: { toggle: (name, force) => { resumeCard.hidden = force; } } };
+  const newGameSubtitle = { attributes: {}, textContent: '', setAttribute(name, value) { this.attributes[name] = value; }, getAttribute(name) { return this.attributes[name]; } };
+  const elements = { spResumeBtn: resumeCard, spNewGameSub: newGameSubtitle };
+  const fakeLocation = { hash: '', reloads: 0, reload() { this.reloads++; } };
+  Object.assign(game.context, { $: selector => elements[selector.slice(1)], t: key => 'text:' + key, playerName: 'Tester', location: fakeLocation });
+  game.run(setupSource.slice(0, setupSource.indexOf("onClick('playBtn'")));
+
+  game.run('syncFreePlayCards()');
+  ok(resumeCard.hidden === true, 'no save: the resume card is hidden');
+  game.run('startNewFreePlay()');
+  const freshIntent = game.run("store.get('spIntent', null)");
+  ok(fakeLocation.reloads === 1 && fakeLocation.hash === 'room=ISLAND' && freshIntent && freshIntent.seedNonce, 'no save: new game starts a fresh island at once');
+
+  game.run("store.set('spIntent', null); started = true; autosaveFreePlay()");
+  fakeLocation.reloads = 0;
+  game.run('syncFreePlayCards()');
+  ok(resumeCard.hidden === false, 'with a save: the resume card is shown');
+  ok(newGameSubtitle.textContent === 'text:spHub.newGameSub', 'opening the hub shows the plain new game subtitle');
+  game.run('startNewFreePlay()');
+  ok(fakeLocation.reloads === 0 && game.run('savedFreePlay()') !== null, 'with a save: the first tap on new game only arms it');
+  ok(newGameSubtitle.textContent === 'text:spHub.newGameConfirm', 'the armed card asks for a second tap');
+  game.run('syncFreePlayCards()');
+  game.run('startNewFreePlay()');
+  ok(fakeLocation.reloads === 0, 'reopening the hub disarms new game');
+  game.run('startNewFreePlay()');
+  ok(fakeLocation.reloads === 1 && game.run('savedFreePlay()') === null && game.run("store.get('spIntent', null)") !== null, 'the second tap deletes the save and starts a fresh island');
+
+  game.run("store.set('spIntent', null); autosaveFreePlay()");
+  fakeLocation.reloads = 0;
+  game.run('startFreePlay()');
+  ok(fakeLocation.reloads === 1 && game.run("store.get('loadIntent', null)") === true && game.run('savedFreePlay()') !== null, 'resume loads the save');
+  game.run('armNewGame(false)');
+}
+
 console.log(`\n${pass} passed, ${fail} failed`);
 process.exit(fail ? 1 : 0);

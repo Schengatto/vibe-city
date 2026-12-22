@@ -48,8 +48,6 @@ function spCityStrokeMaskedRoadLayer(visibleEdges, districts, layer) {
 
 function drawSpCityBlendedRoads(visibleEdges) {
   const districts = spCityDistrictsInBlend();
-  ctx.save(); clipOutSpCityDecks();
   strokeRoadLayers(visibleEdges, roadLayers(districts[0]));
   for (let layer = 1; layer < districts.length; layer++) spCityStrokeMaskedRoadLayer(visibleEdges, districts, layer);
-  ctx.restore();
 }

@@ -304,8 +304,8 @@ const beamOrigins = recording => {
       && html.includes('<input type="hidden" id="hostDayNight" value="on">')
       && !html.includes('<select id="hostDayNight">'), 'host panel has a day/night segmented control defaulting to on');
     ok(/id="hostDuration" value="10">\s*<\/div>\s*<div class="field">\s*<span class="lbl" data-i18n="sp\.dayNight">/.test(html), 'hostDayNight sits right after the duration field');
-    const hostOrder = ['id="hostDuration"', 'data-input="hostDayNight"', 'data-input="hostSize"'].map(marker => html.indexOf(marker));
-    ok(hostOrder.every(position => position > 0) && hostOrder[0] < hostOrder[1] && hostOrder[1] < hostOrder[2], 'host fields run duration, day and night, then map tiles');
+    const hostOrder = ['id="hostDuration"', 'data-input="hostDayNight"', 'id="hostArena"'].map(marker => html.indexOf(marker));
+    ok(hostOrder.every(position => position > 0) && hostOrder[0] < hostOrder[1] && hostOrder[1] < hostOrder[2], 'host fields run duration, day and night, then arena');
   }
 
   const i18n = readSource('core/i18n.js');

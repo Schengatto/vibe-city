@@ -74,8 +74,12 @@ function drawSawtoothRoof(b, x, y, w, h, color) {
 function isDowntownTower(b) {
   return b.style === 'tower' && b.district === DOWNTOWN;
 }
+function buildingRoofPalette(b) {
+  if (isDowntownTower(b)) return DOWNTOWN_TOWER_ROOF.colors;
+  return b.district === PORT ? PORT_ROOF_COLORS : STYLE_ROOF[b.style].colors;
+}
 function buildingRoofColor(b) {
-  const palette = isDowntownTower(b) ? DOWNTOWN_TOWER_ROOF.colors : STYLE_ROOF[b.style].colors;
+  const palette = buildingRoofPalette(b);
   return palette[(b.h >>> 7) % palette.length];
 }
 function buildingTrimColor(b) {

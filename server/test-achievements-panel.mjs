@@ -46,7 +46,7 @@ const NOW = 1700000000000;
 console.log('empty progress');
 const empty = model(emptyProgress());
 ok(empty.unlockedCount === 0, 'nothing unlocked');
-ok(empty.total === catalogue.length && empty.total === 34, `total is the catalogue length of 34 (${empty.total})`);
+ok(empty.total === catalogue.length && empty.total === 38, `total is the catalogue length of 38 (${empty.total})`);
 ok(empty.sections.map(section => section.cat).join() === 'jobs,skill,medals,chaos,combo,freight', 'sections follow category order and include freight');
 ok(empty.sections[4].rows.map(row => row.id).join() === 'comboX3,comboX5,comboShift', 'combo section lists the three combo achievements');
 ok(empty.sections.flatMap(section => section.rows).length === catalogue.length, 'every catalogue row is listed once');

@@ -11,11 +11,12 @@ function edgeVisible(e, pad) {
   const miny = Math.min(A.y, B.y, e.cy) - pad, maxy = Math.max(A.y, B.y, e.cy) + pad;
   return !(maxx < camX || minx > camX + vw || maxy < camY || miny > camY + vh);
 }
+const ROAD_LAYER_SLOTS = 4;
 function drawRoads() {
   const pad = HALF_ROAD + SW_BAND + 6, visibleEdges = edgesInView(pad);
   ctx.save();
   ctx.lineJoin = 'miter'; ctx.lineCap = 'square';
-  paintByDistrict(district => strokeRoadLayers(visibleEdges, roadLayers(district)));
+  paintOffDecks(() => IS_ISLAND ? drawSpCityBlendedRoads(visibleEdges) : strokeDistrictRoads(edgesByDistrict(visibleEdges)));
   if (IS_ISLAND) drawSpCityDeckRoads(visibleEdges);
   ctx.restore();
 }
@@ -24,13 +25,21 @@ function roadLayers(district) {
   return roadLayerStack(palette.sidewalk, palette.road, district === RESIDENTIAL ? RESIDENTIAL_VERGE_COLOR : null);
 }
 function roadLayerStack(sidewalk, road, vergeColour) {
-  const kerbWidth = 2 * HALF_ROAD + 7, verge = vergeColour ? [[vergeColour, kerbWidth + 24]] : [];
-  return [[sidewalk, 2 * (HALF_ROAD + SW_BAND)], ...verge, ['#767d87', kerbWidth], [road, 2 * HALF_ROAD]];
+  const kerbWidth = 2 * HALF_ROAD + 7;
+  return [[sidewalk, 2 * (HALF_ROAD + SW_BAND)], vergeColour && [vergeColour, kerbWidth + 24], ['#767d87', kerbWidth], [road, 2 * HALF_ROAD]];
 }
 function strokeRoadLayers(visibleEdges, layers) {
+  const paintedLayers = layers.filter(Boolean);
+  if (!paintedLayers.length) return;
   ctx.beginPath();
   for (const e of visibleEdges) traceEdge(e);
-  for (const [colour, width] of layers) {
-    ctx.strokeStyle = colour; ctx.lineWidth = width; ctx.stroke();
+  for (const layer of paintedLayers) {
+    ctx.strokeStyle = layer[0]; ctx.lineWidth = layer[1]; ctx.stroke();
+  }
+}
+function strokeDistrictRoads(districtGroups) {
+  const stacks = districtGroups.map(([district, groupEdges]) => ({ groupEdges, layers: roadLayers(district) }));
+  for (let layer = 0; layer < ROAD_LAYER_SLOTS; layer++) {
+    for (const { groupEdges, layers } of stacks) strokeRoadLayers(groupEdges, [layers[layer]]);
   }
 }
