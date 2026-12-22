@@ -1,98 +1,39 @@
-import fs from 'node:fs';
-import os from 'node:os';
-import path from 'node:path';
-import vm from 'node:vm';
+import {
+  shiftScoreExtras, truckerJobScore, freightGrossPay, freightShiftLevel, planDeliveries, truckerLogOf,
+  mutated, tuplesOf, verdictOf, reasonOf, validateRun, RUN, NOW,
+} from './trucker-validate-kit.mjs';
 import { createRequire } from 'node:module';
 
 const require = createRequire(import.meta.url);
+const { freightShiftDistanceWindow } = require('./pure-scripts.js').loadPureScript('missions/freight-cargo.js', ['freightShiftDistanceWindow']);
+const { VEHICLE_PROFILES, FASTEST_VEHICLE_TOP } = require('./pure-scripts.js').loadPureScript('world/vehicle-profiles.js', ['VEHICLE_PROFILES', 'FASTEST_VEHICLE_TOP']);
+
 let pass = 0, fail = 0;
 const ok = (condition, message) => {
   if (condition) { pass++; console.log('  OK ', message); } else { fail++; console.log('  XX FAIL:', message); }
 };
 
-process.env.BOARDS_FILE = path.join(fs.mkdtempSync(path.join(os.tmpdir(), 'lc-trucker-validator-')), 'boards.json');
-
-const { validateRun } = require('./run-validate.js');
-require('./validators');
-const { shiftScoreExtras } = require('./validators/shift.js');
 shiftScoreExtras.length = 0;
-const { loadPureScript } = require('./pure-scripts.js');
-const { truckerJobScore, SHIFT_MINUTES } = loadPureScript('missions/job-score.js', ['truckerJobScore', 'SHIFT_MINUTES']);
-const { freightGrossPay, freightPayout, freightShiftLevel, freightShiftDistanceWindow, FREIGHT_TIMER_BASE_FRAMES, FREIGHT_URGENT_TIMER } =
-  loadPureScript('missions/freight-cargo.js', ['freightGrossPay', 'freightPayout', 'freightShiftLevel', 'freightShiftDistanceWindow', 'FREIGHT_TIMER_BASE_FRAMES', 'FREIGHT_URGENT_TIMER']);
-const { JOB_TRAVEL_PX_PER_FRAME, jobLevel, jobTimerFactor } =
-  loadPureScript('missions/job-ladder.js', ['JOB_TRAVEL_PX_PER_FRAME', 'jobLevel', 'jobTimerFactor']);
 
-const clientContext = vm.createContext({});
-for (const file of ['missions/job-score.js', 'runs/run-log.js']) {
-  vm.runInContext(fs.readFileSync(new URL(`../js/${file}`, import.meta.url), 'utf8'), clientContext, { filename: file });
-}
-const encodeShiftLog = (state, frames) => {
-  clientContext.encodeInput = state;
-  return vm.runInContext(`encodeShiftLog(encodeInput, ${frames})`, clientContext);
-};
-
-const STARTED_AT = Date.UTC(2026, 10, 25, 12);
-const SHIFT_FRAMES = SHIFT_MINUTES * 3600;
-const NOW = STARTED_AT + SHIFT_FRAMES * 1000 / 60 + 5000;
-const RUN = { mode: 'shift', job: 'trucker', roomCode: 'PSHIFT', mutators: [], startedAt: STARTED_AT, nonce: 'nonce' };
-const DELIVERIES = [
-  { cargo: 'normal', urgent: false, distance: 1800.3, pxPerFrame: 4, integrity: 100 },
-  { cargo: 'fragile', urgent: false, distance: 2749.7, pxPerFrame: 1.2, integrity: 80 },
-  { cargo: 'explosive', urgent: true, distance: 3600.4, pxPerFrame: 5, integrity: 55 },
-];
-
-const clientTimer = (distance, deliveries, urgent) => Math.round((Math.round(distance / JOB_TRAVEL_PX_PER_FRAME.trucker) + FREIGHT_TIMER_BASE_FRAMES)
-  * jobTimerFactor(jobLevel(deliveries)) * (urgent ? FREIGHT_URGENT_TIMER : 1));
-
-function deliveryEntries(delivery, deliveries, frame) {
-  const { cargo, urgent, distance, pxPerFrame, integrity } = delivery;
-  const gross = freightGrossPay(distance, cargo, urgent);
-  const timerTotal = clientTimer(distance, deliveries, urgent);
-  const travelFrames = Math.ceil(distance / pxPerFrame);
-  const timerLeft = Math.max(0, timerTotal - travelFrames);
-  const { bonus, total } = freightPayout(gross, timerLeft > 0, integrity);
-  const endFrame = frame + travelFrames;
-  const order = { job: 'trucker', x: 2200, y: 1300, cargo };
-  return {
-    entries: [
-      { ...order, type: 'job:pickup', frame },
-      { ...order, type: 'job:start', frame, pay: gross, timerTotal, urgent },
-      { ...order, type: 'job:complete', frame: endFrame, pay: total, gross, tip: bonus, timerLeft, timerTotal, distance, integrity, urgent },
-    ],
-    endFrame,
-    points: truckerJobScore({ gross, tip: bonus, timerLeft, timerTotal, integrity }),
-  };
-}
-
-function truckerLog(deliveries = DELIVERIES) {
-  const log = [];
-  let frame = 120, score = 0;
-  deliveries.forEach((delivery, index) => {
-    const built = deliveryEntries(delivery, index, frame);
-    log.push(...built.entries);
-    score += built.points;
-    frame = built.endFrame + 200;
-  });
-  return encodeShiftLog({ job: 'trucker', startFrame: 0, score, log, logTruncated: false }, SHIFT_FRAMES);
-}
-
-const mutated = (log, change) => { const copy = structuredClone(log); change(copy); return copy; };
-const tuplesOf = (log, code) => log.events.filter(tuple => tuple[0] === code);
-const verdictOf = log => validateRun({ run: RUN, log, name: 'FEDE', now: NOW });
-const reasonOf = log => verdictOf(log).reason;
-const withDelivery = (index, change) => DELIVERIES.map((delivery, position) => position === index ? { ...delivery, ...change } : delivery);
+const FIXTURE_OVERRIDES = { 1: { pxPerFrame: 1.2, integrity: 80 }, 3: { integrity: 55 } };
+const DELIVERY_COUNT = 6;
+const FRAGILE_URGENT_INDEX = 4;
+const baseDeliveries = () => planDeliveries(DELIVERY_COUNT, FIXTURE_OVERRIDES);
+const truckerLog = (plans = baseDeliveries()) => truckerLogOf(plans);
+const withDelivery = (index, change) => baseDeliveries().map((plan, position) => position === index ? { ...plan, ...change } : plan);
 
 console.log('# fixture follows the client');
 {
   const log = truckerLog();
-  ok(tuplesOf(log, 'ts').length === 3 && tuplesOf(log, 'tc').length === 3 && tuplesOf(log, 'jp').length === 3, 'client encoder writes jp, ts and tc tuples');
-  ok(DELIVERIES.every((delivery, index) => {
+  ok(tuplesOf(log, 'ts').length === DELIVERY_COUNT && tuplesOf(log, 'tc').length === DELIVERY_COUNT && tuplesOf(log, 'jp').length === DELIVERY_COUNT, 'client encoder writes jp, ts and tc tuples');
+  ok(baseDeliveries().every((delivery, index) => {
     const { minPx, maxPx } = freightShiftDistanceWindow(freightShiftLevel(index));
     return delivery.distance >= minPx && delivery.distance <= maxPx;
   }), 'fixture distances sit inside the shift window of their level');
-  ok(tuplesOf(log, 'tc')[1][6] === 0 && tuplesOf(log, 'tc')[1][5] === 0, 'fixture fragile delivery is late with no bonus');
-  ok(tuplesOf(log, 'tc')[1][4] !== freightGrossPay(Math.round(DELIVERIES[1].distance), 'fragile', false), 'fixture fragile gross differs from the rounded-distance gross');
+  ok(tuplesOf(log, 'tc')[1][6] === 0 && tuplesOf(log, 'tc')[1][5] === 0, 'fixture slow delivery is late with no bonus');
+  const fragileUrgent = baseDeliveries()[FRAGILE_URGENT_INDEX];
+  ok(fragileUrgent.cargo === 'fragile' && fragileUrgent.urgent, 'fixture holds a fragile urgent order');
+  ok(tuplesOf(log, 'tc')[FRAGILE_URGENT_INDEX][4] === freightGrossPay(fragileUrgent.distance, 'fragile', true), 'fixture gross is the gross of the unrounded server distance');
 }
 
 console.log('# valid trucker shift');
@@ -102,7 +43,7 @@ console.log('# valid trucker shift');
   const expected = tuplesOf(log, 'tc').reduce((sum, [, , , , gross, tip, timerLeft, timerTotal, , , , integrity]) =>
     sum + truckerJobScore({ gross, tip, timerLeft, timerTotal, integrity }), 0);
   ok(verdict.ok && verdict.value === expected && expected === log.score && expected > 0, `passes, value ${verdict.value} equals the sum of truckerJobScore`);
-  ok(verdict.meta && verdict.meta.jobs === 3, 'meta.jobs counts the deliveries');
+  ok(verdict.meta && verdict.meta.jobs === DELIVERY_COUNT, 'meta.jobs counts the deliveries');
   ok(verdict.boards && verdict.boards.join() === 'shift:trucker:all,shift:trucker:2026-W48', 'all-time and ISO-week trucker boards');
 }
 
@@ -120,20 +61,19 @@ console.log('# formula');
   ok(reasonOf(truckerLog(withDelivery(0, { urgent: true }))) === 'formula', 'urgent order at level 1 -> formula');
   ok(reasonOf(truckerLog(withDelivery(1, { urgent: true }))) === 'formula', 'urgent order at level 3 -> formula');
   ok(reasonOf(truckerLog(withDelivery(0, { distance: 1000.2 }))) === 'distance', 'delivery below 1200 px -> distance');
-  ok(reasonOf(mutated(log, copy => { tuplesOf(copy, 'tc')[1][9] = 'normal'; })) === 'formula', 'tc cargo different from ts -> formula');
-  ok(reasonOf(mutated(log, copy => { tuplesOf(copy, 'tc')[2][10] = 0; })) === 'formula', 'tc urgent different from ts -> formula');
+  ok(reasonOf(mutated(log, copy => { tuplesOf(copy, 'tc')[FRAGILE_URGENT_INDEX][9] = 'normal'; })) === 'formula', 'tc cargo different from ts -> formula');
+  ok(reasonOf(mutated(log, copy => { tuplesOf(copy, 'tc')[FRAGILE_URGENT_INDEX][10] = 0; })) === 'formula', 'tc urgent different from ts -> formula');
   ok(reasonOf(mutated(log, copy => { tuplesOf(copy, 'tc')[0][5] += 5; })) === 'formula', 'bonus other than 25% of gross -> formula');
   const plainTuples = mutated(log, copy => {
     copy.events = copy.events.map(([code, frame, ...values]) =>
       code === 'ts' ? ['js', frame, ...values.slice(0, 4)] : code === 'tc' ? ['jc', frame, ...values.slice(0, 7)] : [code, frame, ...values]);
   });
   ok(reasonOf(plainTuples) === 'formula', 'trucker log with plain js/jc tuples -> formula');
-  ok(reasonOf(mutated(log, copy => { tuplesOf(copy, 'tc')[2][11] = 100; })) === 'combo_mismatch', 'integrity raised without the score -> combo_mismatch');
+  ok(reasonOf(mutated(log, copy => { tuplesOf(copy, 'tc')[1][11] = 100; })) === 'combo_mismatch', 'integrity raised without the score -> combo_mismatch');
 }
 
 console.log('# lorry travel bound');
 {
-  const { VEHICLE_PROFILES, FASTEST_VEHICLE_TOP } = loadPureScript('world/vehicle-profiles.js', ['VEHICLE_PROFILES', 'FASTEST_VEHICLE_TOP']);
   const lorryTop = VEHICLE_PROFILES.lorry.top;
   const fasterThanLorry = Math.ceil(lorryTop) + 2;
   ok(fasterThanLorry < FASTEST_VEHICLE_TOP, `fixture pace ${fasterThanLorry} px/frame sits between the lorry bound and the fastest vehicle`);

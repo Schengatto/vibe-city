@@ -7,6 +7,7 @@ require('./http-api');
 const ghostStore = require('./ghost-store');
 const { buildRaceCities } = require('./race-cities');
 const { warmXmasHouseDoors } = require('./xmas-city');
+const { warmShiftCity } = require('./shift-city');
 require('./public-arena');
 require('./validators');
 require('./arena-api');
@@ -30,6 +31,7 @@ server.listen(PORT, HOST, () => {
     + (STATIC_DIR ? ` · serve i file statici da ${STATIC_DIR}` : ' · solo WebSocket'));
   buildRaceCities();
   setImmediate(warmXmasHouseDoors);
+  setImmediate(warmShiftCity);
 });
 
 for (const sig of ['SIGTERM', 'SIGINT']) {
