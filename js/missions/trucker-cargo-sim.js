@@ -1,14 +1,29 @@
 const TRUCKER_DAMAGE_TOAST_FRAMES = 45;
 const TRUCKER_DEST_FALLBACK_MIN_PX = 1200;
 
-function pickTruckerDestination(from, distanceWindow) {
+const TRUCKER_ORDER_SEED_SUFFIX = ':32';
+
+function truckerShiftOrder(deliveries) {
+  const orderRandom = makeRandomStream(hashStr(ROOM_CODE + ':ORDER:' + deliveries + TRUCKER_ORDER_SEED_SUFFIX));
+  const level = freightShiftLevel(deliveries);
+  const cargo = pickFreightCargo(level, orderRandom());
+  const urgent = orderRandom() < freightUrgentChance(level);
+  return { cargo, urgent, destinationRoll: orderRandom() };
+}
+
+function pickTruckerDestination(from, distanceWindow, nextRoll = jobRandom) {
   const { minPx, maxPx } = distanceWindow;
   const windows = [[minPx, maxPx], [TRUCKER_DEST_FALLBACK_MIN_PX, maxPx], [TRUCKER_DEST_FALLBACK_MIN_PX, Infinity]];
   for (const [windowMin, windowMax] of windows) {
     const doors = freightDoorsBetween(from, windowMin, windowMax);
-    if (doors.length) return jobPick(doors);
+    if (doors.length) return doors[Math.floor(nextRoll() * doors.length)];
   }
   return null;
+}
+
+function truckerShiftDestination(bay, deliveries) {
+  const { destinationRoll } = truckerShiftOrder(deliveries);
+  return pickTruckerDestination(bay, freightShiftDistanceWindow(freightShiftLevel(deliveries)), () => destinationRoll);
 }
 
 function loseTruckerCargo(car) {

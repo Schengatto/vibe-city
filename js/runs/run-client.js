@@ -65,7 +65,7 @@ const runBoardStatusFor = answer => (answer.ok ? 'ranked' : RUN_BOARD_ERROR_STAT
 function rankedRunRequest(config) {
   if (!config) return null;
   const mutators = Array.isArray(config.mutators) ? config.mutators : [];
-  if (config.mode === 'shift') return mutators.length ? null : { mode: 'shift', job: config.job, roomCode: config.roomCode };
+  if (config.mode === 'shift') return mutators.length || config.practice ? null : { mode: 'shift', job: config.job, roomCode: config.roomCode };
   if (config.mode === 'race') return mutators.length ? null : { mode: 'race', roomCode: config.roomCode, race: config.race, mutators: [] };
   if (config.mode === 'survival') return mutators.length ? null : { mode: 'survival', roomCode: config.roomCode, mutators: [] };
   if (config.mode === 'xmas') return mutators.length ? null : { mode: 'xmas', roomCode: config.roomCode, mutators: [] };

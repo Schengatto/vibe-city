@@ -12,13 +12,12 @@ const {
 ]);
 const { JOB_TRAVEL_PX_PER_FRAME, jobLevel, jobTimerFactor } =
   loadPureScript('missions/job-ladder.js', ['JOB_TRAVEL_PX_PER_FRAME', 'jobLevel', 'jobTimerFactor']);
-const { VEHICLE_PROFILES } = loadPureScript('world/vehicle-profiles.js', ['VEHICLE_PROFILES']);
+const { truckerLogFailure, LORRY_MAX_TRAVEL_PX_PER_FRAME } = require('./shift-trucker-replay');
 
 const DISTANCE_ROUNDING_PX = 0.5;
-const LORRY_MAX_TRAVEL_PX_PER_FRAME = Math.ceil(Math.max(...[VEHICLE_PROFILES.lorry.top].flat()));
 
 const TRUCKER_TUPLE_FIELDS = {
-  ts: ['x', 'y', 'pay', 'timerTotal', 'cargo', 'urgent'],
+  ts: ['x', 'y', 'pay', 'timerTotal', 'cargo', 'urgent', 'bayX', 'bayY'],
   tc: ['x', 'y', 'pay', 'tip', 'timerLeft', 'timerTotal', 'distance', 'cargo', 'urgent', 'integrity'],
 };
 const TRUCKER_TUPLE_ALIASES = { ts: 'js', tc: 'jc' };
@@ -26,6 +25,8 @@ const TRUCKER_FIELD_CHECKS = {
   cargo: value => typeof value === 'string' && Object.hasOwn(FREIGHT_CLASSES, value),
   urgent: value => value === 0 || value === 1,
   integrity: value => isInt(value, 0, 100),
+  bayX: (value, world) => isInt(value, 0, world.w),
+  bayY: (value, world) => isInt(value, 0, world.h),
 };
 
 function grossNearestToClaim(distance, event) {
@@ -55,6 +56,7 @@ const TRUCKER_JOB_RULE = {
   timer: truckerTimer,
   tip: (gross, timerLeft) => freightPayout(gross, timerLeft > 0, 100).bonus,
   check: truckerOrderFailure,
+  logFailure: truckerLogFailure,
   pickup: true,
   maxTravelPxPerFrame: LORRY_MAX_TRAVEL_PX_PER_FRAME,
 };

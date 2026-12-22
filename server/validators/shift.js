@@ -143,6 +143,8 @@ function checkShiftLog(log, run, { timerScale = 1, minutes = SHIFT_MINUTES } = {
   if (!events) return { ok: false, reason: 'events' };
   const { reason, completions } = walkJobs(events, JOB_RULES[log.job], timerScale, world);
   if (reason) return { ok: false, reason };
+  const logReason = JOB_RULES[log.job].logFailure?.(events);
+  if (logReason) return { ok: false, reason: logReason };
   const score = completions.reduce((sum, completion) => sum + completionScore(completion, log.job), 0)
     + shiftScoreExtras.reduce((sum, extra) => sum + extra(events, log.job), 0);
   if (score !== log.score) return { ok: false, reason: SHIFT_RULES_VERSIONS.get(log.rules) };
