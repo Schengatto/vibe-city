@@ -41,6 +41,9 @@ function startFailure(city, start, deliveries, previousPoint) {
   return travelFailure(previousPoint, { x: start.bayX, y: start.bayY, frame: start.frame });
 }
 
+const pacingFailure = (start, previousCompletionFrame, nextOrderFrames) =>
+  previousCompletionFrame !== null && start.frame - previousCompletionFrame < nextOrderFrames ? 'pacing' : null;
+
 function completionFailure(completion, openHaul, deliveries) {
   if (isPlainCompletion(completion)) return 'events';
   if (!openHaul) return 'sequence';
@@ -56,10 +59,10 @@ function completionFailure(completion, openHaul, deliveries) {
 
 function truckerLogFailure(events, city = shiftCity()) {
   if (!city) return null;
-  let deliveries = 0, openHaul = null, previousPoint = null;
+  let deliveries = 0, openHaul = null, previousPoint = null, previousCompletionFrame = null;
   for (const event of events) {
     if (event.type === 'js') {
-      const reason = startFailure(city, event, deliveries, previousPoint);
+      const reason = startFailure(city, event, deliveries, previousPoint) ?? pacingFailure(event, previousCompletionFrame, city.nextOrderFrames);
       if (reason) return reason;
       openHaul = { start: event, haul: city.haulFor(event.bayX, event.bayY, deliveries), damages: [] };
       previousPoint = { x: event.bayX, y: event.bayY, frame: event.frame };
@@ -71,6 +74,7 @@ function truckerLogFailure(events, city = shiftCity()) {
       const reason = completionFailure(event, openHaul, deliveries);
       if (reason) return reason;
       previousPoint = { x: event.x, y: event.y, frame: event.frame };
+      previousCompletionFrame = event.frame;
       openHaul = null;
       deliveries++;
     }

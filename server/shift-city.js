@@ -19,7 +19,7 @@ const CITY_PROBES = `(() => {
     const distance = dist(bay.x, bay.y, destination.x, destination.y);
     return { cargo, urgent, x: destination.x, y: destination.y, distance, gross: freightGrossPay(distance, cargo, urgent) };
   };
-  return { doorsByKey, haulFrom };
+  return { doorsByKey, haulFrom, nextOrderFrames: TRUCKER_NEXT_ORDER_FRAMES };
 })()`;
 
 const log = (...parts) => console.log(new Date().toISOString(), '[shift-city]', ...parts);
@@ -27,7 +27,7 @@ const log = (...parts) => console.log(new Date().toISOString(), '[shift-city]', 
 const doorKey = (x, y) => Math.round(x) + ',' + Math.round(y);
 
 function buildShiftCity() {
-  const { doorsByKey, haulFrom } = vm.runInContext(CITY_PROBES, bundleContext(SHIFT_CITY_ROOM_CODE));
+  const { doorsByKey, haulFrom, nextOrderFrames } = vm.runInContext(CITY_PROBES, bundleContext(SHIFT_CITY_ROOM_CODE));
   const memo = new Map();
   const haulFor = (bayX, bayY, deliveries) => {
     const bay = doorsByKey.get(doorKey(bayX, bayY));
@@ -40,7 +40,7 @@ function buildShiftCity() {
     return memo.get(memoKey);
   };
   const doors = () => Array.from(doorsByKey.values(), door => ({ x: Math.round(door.x), y: Math.round(door.y) }));
-  return { isWarehouseDoor: (x, y) => doorsByKey.has(doorKey(x, y)), haulFor, doors };
+  return { isWarehouseDoor: (x, y) => doorsByKey.has(doorKey(x, y)), haulFor, doors, nextOrderFrames };
 }
 
 function createShiftCityProvider({ now = Date.now, build = buildShiftCity } = {}) {

@@ -25,6 +25,7 @@ const ARRIVAL_PX_WITH_SLACK = 182;
 const ROUNDING_SLACK_PX = 2;
 const PROBE_INDEX = 4;
 const TS_LENGTH_WITHOUT_BAY = 8;
+const NEAR_NEXT_BAY = { x: 2448, y: 5072 };
 
 const fastPaces = (count, overrides = {}) => Object.fromEntries(Array.from({ length: count }, (_, index) => [index, { pxPerFrame: FAST_PACE, ...overrides[index] }]));
 function forgedLastLog(count, bay, change = () => ({})) {
@@ -151,6 +152,14 @@ console.log('# integrity');
   ok(verdictOf(damagedLog(bigCrashAt(() => 0), () => 100).log).ok, 'a vd on the frame of the ts does not count');
   ok(verdictOf(damagedLog(bigCrashAt(probe => Math.ceil(probe.distance / probe.pxPerFrame)), () => 100).log).ok, 'a vd on the frame of the tc does not count');
   ok(reasonOf(damagedLog(bigCrashAt(() => 1), () => 100).log) === 'integrity', 'a vd one frame after the ts counts');
+}
+
+console.log('# wait between orders');
+{
+  const nearBay = doors.find(door => door.x === NEAR_NEXT_BAY.x && door.y === NEAR_NEXT_BAY.y);
+  const logWithGap = gapFrames => truckerLogOf(planDeliveries(3, { 0: { bay: nearBay }, 1: { gapFrames } }));
+  ok(reasonOf(logWithGap(city.nextOrderFrames - 1)) === 'pacing', 'an order one frame before the client wait ends -> pacing');
+  ok(verdictOf(logWithGap(city.nextOrderFrames)).ok, 'an order exactly when the client wait ends passes');
 }
 
 console.log('# server city missing');
