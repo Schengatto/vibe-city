@@ -12,7 +12,7 @@ const SHIFT_LOG_TUPLES = {
 };
 const SHIFT_JOB_LOG_TUPLES = {
   trucker: {
-    'job:start': entry => ['ts', Math.round(entry.x), Math.round(entry.y), Math.round(entry.pay), Math.round(entry.timerTotal), entry.cargo, entry.urgent ? 1 : 0],
+    'job:start': entry => ['ts', Math.round(entry.x), Math.round(entry.y), Math.round(entry.pay), Math.round(entry.timerTotal), entry.cargo, entry.urgent ? 1 : 0, Math.round(entry.bayX), Math.round(entry.bayY)],
     'job:complete': entry => ['tc', Math.round(entry.x), Math.round(entry.y), Math.round(entry.gross), Math.round(entry.tip),
       Math.round(entry.timerLeft), Math.round(entry.timerTotal), Math.round(entry.distance), entry.cargo, entry.urgent ? 1 : 0, Math.round(entry.integrity)],
   },

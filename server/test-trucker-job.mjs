@@ -281,5 +281,54 @@ const orderToast = shift(`(() => {
 })()`);
 ok(orderToast.first === orderToast.expected && orderToast.first.includes('Level 3') && orderToast.freeLevelLine.includes('Level 2'), `the order toast of a trucker shift run shows the shift level 3, not the free-play level 2 (${orderToast.first})`);
 
+console.log('10) reproducible order and loading bay in the log');
+const shiftTruckerContext = () => {
+  const context = worldContext('PSHIFT');
+  context(`globalThis.runConfig = { mode: 'shift', job: 'trucker' }; globalThis.isShiftRun = () => !!runConfig && runConfig.mode === 'shift';`);
+  return context;
+};
+const sameOrder = shiftTruckerContext()(`(() => {
+  resetTruckerTest(); trucker.deliveries = 3;
+  const expected = truckerShiftOrder(3), seen = [];
+  const offerAgain = () => { boardFreshLorry(); trucker.waitCd = 1; updateTrucker(); seen.push({ cargo: trucker.cargo, urgent: trucker.urgent, phase: trucker.phase }); };
+  offerAgain();
+  loadTruckerCargo(player.car); cancelTrucker('trucker.destroyed', 'lost');
+  offerAgain();
+  dropTruckerVehicle();
+  offerAgain();
+  return { expected, seen };
+})()`);
+ok(sameOrder.seen.length === 3 && sameOrder.seen.every(seen => seen.phase === 'load' && seen.cargo === sameOrder.expected.cargo && seen.urgent === sameOrder.expected.urgent), 'the same completed deliveries offer the same order after a lost and after a dropped order');
+const orderPurity = island(`(() => {
+  const first = truckerShiftOrder(4), second = truckerShiftOrder(4), other = truckerShiftOrder(5);
+  boardFreshLorry(); const bay = nearestWarehouseDoor(player.car.x, player.car.y);
+  const destination = truckerShiftDestination(bay, 4), again = truckerShiftDestination(bay, 4);
+  return { stable: JSON.stringify(first) === JSON.stringify(second), differs: JSON.stringify(first) !== JSON.stringify(other),
+    destinationStable: !!destination && destination.x === again.x && destination.y === again.y, isShiftRun: typeof isShiftRun };
+})()`);
+ok(orderPurity.stable && orderPurity.differs && orderPurity.destinationStable && orderPurity.isShiftRun === 'undefined', 'the shift order and destination are pure functions of the deliveries and run without shift.js');
+const freeDraws = worldContext('ISLAND')(`(() => {
+  resetTruckerTest(); trucker.deliveries = 5; startHaul();
+  return { next: jobRandom(), cargo: trucker.cargo, urgent: trucker.urgent, destination: trucker.dest, bay: trucker.bay, phase: trucker.phase };
+})()`);
+const freeReference = worldContext('ISLAND')(`(() => {
+  resetTruckerTest(); trucker.deliveries = 5; boardFreshLorry();
+  const level = jobLevel(5), cargoRoll = jobRandom(), urgentRoll = jobRandom(), destinationRoll = jobRandom();
+  const bay = nearestWarehouseDoor(player.car.x, player.car.y);
+  const destination = pickTruckerDestination(bay, freightDistanceWindow(level), () => destinationRoll);
+  return { next: jobRandom(), cargo: pickFreightCargo(level, cargoRoll), urgent: urgentRoll < freightUrgentChance(level), destination, bay };
+})()`);
+ok(freeDraws.phase === 'haul' && freeDraws.next === freeReference.next, 'free play consumes exactly 3 jobRandom draws per loaded order');
+ok(freeDraws.cargo === freeReference.cargo && freeDraws.urgent === freeReference.urgent && freeDraws.destination.x === freeReference.destination.x && freeDraws.destination.y === freeReference.destination.y,
+  'free play picks cargo, urgency and destination from the three draws in the old order');
+const shiftDraws = shiftTruckerContext()(`(() => {
+  resetTruckerTest(); trucker.deliveries = 2; startHaul();
+  const start = jobEvents.find(event => event.type === 'job:start');
+  return { next: jobRandom(), phase: trucker.phase, start, bay: trucker.bay };
+})()`);
+const shiftReference = shiftTruckerContext()(`(() => { resetTruckerTest(); boardFreshLorry(); return { next: jobRandom() }; })()`);
+ok(shiftDraws.phase === 'haul' && shiftDraws.next === shiftReference.next, 'a shift order consumes no jobRandom draw');
+ok(shiftDraws.start.bayX === shiftDraws.bay.x && shiftDraws.start.bayY === shiftDraws.bay.y, 'job:start carries the loading bay');
+
 console.log(`\n${pass} passed, ${fail} failed`);
 process.exit(fail ? 1 : 0);

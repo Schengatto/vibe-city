@@ -14,19 +14,25 @@ function resetTruckerOrder() {
   Object.assign(trucker, { phase: 'idle', cargo: null, urgent: false, bay: null, dest: null, gross: 0, timer: 0, waitCd: 0 });
 }
 
+function freeTruckerOrder() {
+  const level = truckerLevel();
+  const cargo = pickFreightCargo(level, jobRandom());
+  return { cargo, urgent: jobRandom() < freightUrgentChance(level) };
+}
+
 function offerTruckerOrder(car) {
   const bay = nearestWarehouseDoor(car.x, car.y);
   if (!bay) { trucker.waitCd = TRUCKER_RETRY_FRAMES; return; }
-  const level = truckerLevel();
-  trucker.cargo = pickFreightCargo(level, jobRandom());
-  trucker.urgent = jobRandom() < freightUrgentChance(level);
+  const order = inTruckerShiftRun() ? truckerShiftOrder(trucker.deliveries) : freeTruckerOrder();
+  trucker.cargo = order.cargo;
+  trucker.urgent = order.urgent;
   trucker.bay = bay;
   trucker.phase = 'load';
   toast(t('trucker.load') + jobLevelLineAt('trucker', truckerLevel()));
 }
 
 function loadTruckerCargo(car) {
-  const dest = pickTruckerDestination(trucker.bay, truckerDistanceWindow());
+  const dest = inTruckerShiftRun() ? truckerShiftDestination(trucker.bay, trucker.deliveries) : pickTruckerDestination(trucker.bay, truckerDistanceWindow());
   if (!dest) { resetTruckerOrder(); trucker.waitCd = TRUCKER_RETRY_FRAMES; return; }
   const distance = dist(trucker.bay.x, trucker.bay.y, dest.x, dest.y);
   const urgencyScale = trucker.urgent ? FREIGHT_URGENT_TIMER : 1;
@@ -35,7 +41,7 @@ function loadTruckerCargo(car) {
   trucker.timer = Math.round((Math.round(distance / JOB_TRAVEL_PX_PER_FRAME.trucker) + FREIGHT_TIMER_BASE_FRAMES) * ladderTimerScale(trucker.deliveries) * urgencyScale);
   trucker.timer0 = trucker.timer;
   gameEvents.emit('job:pickup', { job: 'trucker', x: dest.x, y: dest.y, cargo: trucker.cargo });
-  gameEvents.emit('job:start', { job: 'trucker', x: dest.x, y: dest.y, pay: trucker.gross, timerTotal: trucker.timer0, cargo: trucker.cargo, urgent: trucker.urgent });
+  gameEvents.emit('job:start', { job: 'trucker', x: dest.x, y: dest.y, pay: trucker.gross, timerTotal: trucker.timer0, cargo: trucker.cargo, urgent: trucker.urgent, bayX: trucker.bay.x, bayY: trucker.bay.y });
   const loaded = t('trucker.loaded', { cargo: truckerCargoName(), km: freightKm(distance), pay: trucker.gross });
   toast(trucker.urgent ? loaded + ' · ' + t('trucker.urgent') : loaded);
   sfx.door();
