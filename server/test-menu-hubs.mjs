@@ -189,12 +189,12 @@ console.log('create game');
   };
   ok(hostStart > 0 && /<div id="hostPanel" class="menu-screen hidden">/.test(hostMarkup), '#hostPanel is a menu screen');
   ok(hostMarkup.includes('id="hostBack"') && hostMarkup.includes('class="back-arrow"') && hostMarkup.includes('data-i18n="host.title"'), 'header has the back arrow and the title');
-  ok([['hostVisibility', 'public'], ['hostMax', '4'], ['hostPolice', 'on'], ['hostDuration', '10'], ['hostDayNight', 'on'], ['hostSize', 'P']].every(([id, value]) => hostMarkup.includes('<input type="hidden" id="' + id + '" value="' + value + '">')), 'the six value inputs are hidden inputs with their defaults');
+  ok([['hostVisibility', 'public'], ['hostMax', '4'], ['hostPolice', 'on'], ['hostDuration', '10'], ['hostDayNight', 'on']].every(([id, value]) => hostMarkup.includes('<input type="hidden" id="' + id + '" value="' + value + '">')), 'the five value inputs are hidden inputs with their defaults');
   ok((hostMarkup.match(/<select/g) || []).length === 1 && hostMarkup.includes('<select id="hostArena" class="txt">'), 'the only select in the host panel is the arena picker, styled as a text field');
-  ok(segmentValues('hostVisibility') === 'public,private' && segmentValues('hostMax') === '2,3,4,6,8' && segmentValues('hostPolice') === 'on,off' && segmentValues('hostDuration') === '5,10,15,30,60' && segmentValues('hostDayNight') === 'on,off' && segmentValues('hostSize') === 'P,M,G', 'segment values per field');
+  ok(segmentValues('hostVisibility') === 'public,private' && segmentValues('hostMax') === '2,3,4,6,8' && segmentValues('hostPolice') === 'on,off' && segmentValues('hostDuration') === '5,10,15,30,60' && segmentValues('hostDayNight') === 'on,off' && !hostMarkup.includes('hostSize'), 'segment values per field, with no map size choice');
   ok(/<button[^>]*id="hostPassToggle"[\s\S]*?data-i18n="host\.addPass"/.test(hostMarkup) && /id="hostPassField"[^>]*>/.test(hostMarkup) && inOrder(hostMarkup, ['id="hostPassToggle"', 'id="hostPassField"', 'id="hostPass"']), 'password link and field exist, link first');
   ok(!hostMarkup.includes('spMutators') && !hostMarkup.includes('mut-card') && !hostMarkup.includes('mut-grid'), 'no mutators in multiplayer');
-  ok(inOrder(hostMarkup, ['id="hostTitle"', 'data-input="hostVisibility"', 'id="hostPassToggle"', 'data-input="hostMax"', 'data-input="hostPolice"', 'data-input="hostDuration"', 'data-input="hostDayNight"', 'data-input="hostSize"', 'id="hostSummary"', 'id="hostGo"']), 'fields run name, visibility, password, players, police, duration, day and night, map, then the footer');
+  ok(inOrder(hostMarkup, ['id="hostTitle"', 'data-input="hostVisibility"', 'id="hostPassToggle"', 'data-input="hostMax"', 'data-input="hostPolice"', 'data-input="hostDuration"', 'data-input="hostDayNight"', 'id="hostArena"', 'id="hostSummary"', 'id="hostGo"']), 'fields run name, visibility, password, players, police, duration, day and night, arena, then the footer');
   ok(/id="hostGo" class="btn-gold"/.test(hostMarkup) && hostMarkup.includes('data-i18n="host.go"') && hostMarkup.includes('id="hostStatus"'), 'create button is the gold button and the status line stays');
   ok(!/<p[\s>]/.test(hostMarkup), 'no paragraph inside the panel, so the game #start p rules cannot leak in');
   ok(['host.visPublic', 'host.visPrivate', 'host.addPass', 'host.max', 'host.policeOn', 'host.policeOff', 'host.go'].every(key => (i18nSource.match(new RegExp("'" + key + "':", 'g')) || []).length === 2), 'the host copy keys exist in both languages');
@@ -216,8 +216,7 @@ console.log('create game');
   ok(mobileDeclares('#hostPanel .field.row .lbl', 'white-space:nowrap') && mobileDeclares('#hostPanel .field.row .seg button', 'min-width:38px'), 'mobile: inline rows keep the label on one line with 38px buttons');
   ok(mobileDeclares('#start:has(#hostPanel:not(.hidden)) #credits', 'display:none'), 'mobile: credits are hidden while the create panel is open');
   ok(mobileDeclares('#start:has(#hostPanel:not(.hidden))', 'padding-left:0') && mobileDeclares('#start:has(#hostPanel:not(.hidden))', 'padding-right:0'), 'mobile: #start has no side padding while the create panel is open');
-  ok(mobileDeclares('#hostPanel .seg:not(.maps) button', 'height:38px') && !mobileRules.some(rule => rule.selectors.includes('#hostPanel .seg button') && rule.body.includes('height:')), 'mobile: the 38px segment height stays off the map tiles');
-  ok(mobileDeclares('#hostPanel .maps button', 'padding:8px 6px') && mobileDeclares('#hostPanel .maps .sq', 'calc(var(--s) * .7)'), 'mobile: map tiles are smaller');
+  ok(mobileDeclares('#hostPanel .seg button', 'height:38px'), 'mobile: segments are 38px high');
   ok(mobileDeclares('#hostPanel .setup-body', 'grid-template-columns:1fr'), 'mobile: one column');
   ok(mobileDeclares('#hostPanel .setup-foot', 'position:sticky; bottom:-20px;'), 'mobile: the sticky create footer reaches down to the credits');
   const shortScreenStart = html.indexOf('@media (max-height:560px) {');
@@ -229,15 +228,15 @@ console.log('create game');
   const ruleOpenBrace = html.indexOf('{', mediaOpenBrace + 1);
   const transitionSelectors = html.slice(mediaOpenBrace + 1, ruleOpenBrace).split(',').map(selector => selector.trim());
   const hostTransitionSelectors = [...html.matchAll(/\n\s*([^{}\n]*#hostPanel[^{}]*)\{[^}]*transition:/g)].flatMap(match => match[1].split(',').map(selector => selector.trim())).filter(selector => selector.includes('#hostPanel'));
-  ok(hostTransitionSelectors.length > 0 && hostTransitionSelectors.every(selector => transitionSelectors.includes(selector)), 'every #hostPanel transition is listed under reduced motion');
+  ok(hostTransitionSelectors.every(selector => transitionSelectors.includes(selector)), 'every #hostPanel transition is listed under reduced motion');
 
   const functionBody = name => uiSource.slice(uiSource.indexOf('function ' + name + '('), uiSource.indexOf('\n}', uiSource.indexOf('function ' + name + '(')) + 2);
-  const makeHostWorld = ({ visibility, pass }) => {
+  const makeHostWorld = ({ visibility, pass, mapSize = 'P' }) => {
     const elements = {};
     const element = (id, value = '') => elements[id] = { value, classes: new Set(), focused: false, textContent: '', classList: { toggle(name, force) { force ? elements[id].classes.add(name) : elements[id].classes.delete(name); } }, focus() { elements[id].focused = true; } };
     element('hostVisibility', visibility); element('hostPass', pass); element('hostPassField'); element('hostPassToggle');
-    element('hostMax', '6'); element('hostPolice', 'off'); element('hostDuration', '15'); element('hostDayNight', 'off'); element('hostSize', 'M'); element('hostSummary');
-    const context = vm.createContext({ $: selector => elements[selector.slice(1)] || null, matchSummaryParts: options => [JSON.stringify(options)] });
+    element('hostMax', '6'); element('hostPolice', 'off'); element('hostDuration', '15'); element('hostDayNight', 'off'); element('hostSummary');
+    const context = vm.createContext({ $: selector => elements[selector.slice(1)] || null, matchSummaryParts: options => [JSON.stringify(options)], hostMapSize: () => mapSize });
     vm.runInContext('let hostPassRevealed = false;\n' + ['syncHostPassField', 'revealHostPass', 'renderHostSummary'].map(functionBody).join('\n'), context);
     return { elements, run: code => vm.runInContext(code, context) };
   };
@@ -262,11 +261,14 @@ console.log('create game');
   ok(switchedWorld.elements.hostPassField.classes.has('hidden') && !switchedWorld.elements.hostPassToggle.classes.has('hidden'), 'back to private the password starts closed and empty');
   filledWorld.run('renderHostSummary()');
   const summaryOptions = JSON.parse(filledWorld.elements.hostSummary.textContent);
-  ok(summaryOptions.visibility === 'private' && summaryOptions.maxPlayers === 6 && summaryOptions.police === false && summaryOptions.minutes === 15 && summaryOptions.size === 'M' && summaryOptions.dayNight === false, 'the summary carries visibility, players, police, minutes, size and day and night from the inputs');
+  ok(summaryOptions.visibility === 'private' && summaryOptions.maxPlayers === 6 && summaryOptions.police === false && summaryOptions.minutes === 15 && summaryOptions.size === 'P' && summaryOptions.dayNight === false, 'the summary carries visibility, players, police, minutes, day and night from the inputs, and the small map by default');
+  const arenaWorld = makeHostWorld({ visibility: 'public', pass: '', mapSize: 'G' });
+  arenaWorld.run('renderHostSummary()');
+  ok(JSON.parse(arenaWorld.elements.hostSummary.textContent).size === 'G', 'the summary shows the size of the picked arena');
 
   const openBody = uiSource.slice(uiSource.indexOf("onClick('mpHostBtn'"), uiSource.indexOf("onClick('hostBack'"));
   const hostInputIds = (uiSource.match(/const HOST_INPUT_IDS = \[([^\]]*)\];/) || ['', ''])[1].split(',').map(id => id.trim().replace(/'/g, ''));
-  ok(hostInputIds.join(',') === 'hostVisibility,hostMax,hostPolice,hostDuration,hostDayNight,hostSize' && openBody.includes('for (const inputId of HOST_INPUT_IDS) syncSegmentedControl(inputId);') && openBody.indexOf('renderHostSummary();') > openBody.indexOf('syncSegmentedControl') && openBody.indexOf('renderHostSummary();') < openBody.indexOf('syncHostPassField();'), 'opening the form syncs the six segments, then the summary, then the password field');
+  ok(hostInputIds.join(',') === 'hostVisibility,hostMax,hostPolice,hostDuration,hostDayNight' && openBody.includes('for (const inputId of HOST_INPUT_IDS) syncSegmentedControl(inputId);') && openBody.indexOf('renderHostSummary();') > openBody.indexOf('syncSegmentedControl') && openBody.indexOf('renderHostSummary();') < openBody.indexOf('syncHostPassField();'), 'opening the form syncs the five segments, then the summary, then the password field');
   ok(uiSource.includes("input.addEventListener('change', refreshHostSetup)") && uiSource.includes("onClick('hostPassToggle', revealHostPass)"), 'segment changes refresh the form and the link reveals the password');
 }
 

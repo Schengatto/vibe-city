@@ -1,7 +1,7 @@
 onClick('pubHaveCode', showJoinPanel);
 onClick('pubCreate', () => { const hostButton = $('#mpHostBtn'); if (hostButton) hostButton.onclick(); });
 onClick('publicBack', () => showPanel('mpPanel'));
-const HOST_INPUT_IDS = ['hostVisibility', 'hostMax', 'hostPolice', 'hostDuration', 'hostDayNight', 'hostSize'];
+const HOST_INPUT_IDS = ['hostVisibility', 'hostMax', 'hostPolice', 'hostDuration', 'hostDayNight'];
 let hostPassRevealed = false;
 function syncHostPassField() {
   const visibility = $('#hostVisibility');
@@ -32,7 +32,7 @@ function renderHostSummary() {
     maxPlayers: +$('#hostMax').value,
     police: $('#hostPolice').value !== 'off',
     minutes: +$('#hostDuration').value,
-    size: $('#hostSize').value,
+    size: hostMapSize(),
     dayNight: $('#hostDayNight').value !== 'off'
   }).join(' · ');
 }
@@ -75,10 +75,9 @@ onClick('hostGo', async () => {
   const title = typedTitle || t('host.titleDefault', { name: playerName });
   const maxP = $('#hostMax') ? +$('#hostMax').value : 4;
   const mins = $('#hostDuration') ? +$('#hostDuration').value : 10;
-  const size = arena ? arena.size : $('#hostSize') ? $('#hostSize').value : 'P';
   const police = $('#hostPolice') ? $('#hostPolice').value !== 'off' : true;
   const dayNight = $('#hostDayNight') ? $('#hostDayNight').value !== 'off' : true;
-  const code = makeSizedRoomCode(size);
+  const code = makeSizedRoomCode(hostMapSize());
   if (!(await arenaPickerHostReady(arena))) return;
   store.set('hostIntent', { code, pass, maxP, mins, police, dayNight, title, isPublic, name: playerName, ...(arena ? { arenaId: arena.id } : {}) });
   arenaRoomReload(code, arena ? arena.id : null);

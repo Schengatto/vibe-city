@@ -1,5 +1,4 @@
 let arenaPickerArenas = [];
-let arenaPickerSizeBeforePick = null;
 
 function arenaPickerEntries(payload) {
   if (!payload || payload.ok !== true || !Array.isArray(payload.arenas)) return [];
@@ -38,7 +37,7 @@ async function arenaPickerOpen() {
   const selectedId = select.value;
   select.replaceChildren(...arenaPickerOptions(arenaPickerArenas));
   select.value = arenaPickerArenas.some(arena => arena.id === selectedId) ? selectedId : '';
-  arenaPickerSync();
+  renderHostSummary();
 }
 
 function arenaPickerSelected() {
@@ -46,25 +45,9 @@ function arenaPickerSelected() {
   return select && ARENA_EDITOR_ENABLED ? arenaPickerArenas.find(arena => arena.id === select.value) || null : null;
 }
 
-function arenaPickerLockSize(locked) {
-  const sizeField = $('#hostSizeField');
-  if (!sizeField) return;
-  sizeField.classList.toggle('dim', locked);
-  const sizeSegment = sizeField.querySelector('.seg');
-  if (sizeSegment) sizeSegment.setAttribute('aria-disabled', String(locked));
-}
-
-function arenaPickerSync() {
+function hostMapSize() {
   const arena = arenaPickerSelected();
-  arenaPickerLockSize(!!arena);
-  if (arena) {
-    if (arenaPickerSizeBeforePick === null) arenaPickerSizeBeforePick = $('#hostSize').value;
-    setSegmentValue('hostSize', arena.size);
-    return;
-  }
-  if (arenaPickerSizeBeforePick === null) return;
-  setSegmentValue('hostSize', arenaPickerSizeBeforePick);
-  arenaPickerSizeBeforePick = null;
+  return arena ? arena.size : 'P';
 }
 
 function arenaPickerShowStatus(text) {
@@ -114,5 +97,5 @@ function arenaPickerResumeHost() {
 
 {
   const arenaSelect = $('#hostArena');
-  if (arenaSelect) arenaSelect.addEventListener('change', arenaPickerSync);
+  if (arenaSelect) arenaSelect.addEventListener('change', renderHostSummary);
 }
