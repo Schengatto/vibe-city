@@ -81,7 +81,7 @@ context.truckerState = {
   mode: 'shift', job: 'trucker', score: 900, startFrame: 100, logTruncated: false,
   log: [
     { type: 'job:pickup', frame: 200, job: 'trucker', x: 500.4, y: 600.6, cargo: 'fragile' },
-    { type: 'job:start', frame: 200, job: 'trucker', x: 500.4, y: 600.6, pay: 182, timerTotal: 1640.2, cargo: 'fragile', urgent: true },
+    { type: 'job:start', frame: 200, job: 'trucker', x: 500.4, y: 600.6, pay: 182, timerTotal: 1640.2, cargo: 'fragile', urgent: true, bayX: 120.4, bayY: 80.6 },
     { type: 'job:start', frame: 210, job: 'taxi', x: 10, y: 10, pay: 20, timerTotal: 300 },
     { type: 'job:complete', frame: 1500, job: 'trucker', x: 500.4, y: 600.6, pay: 160, gross: 182, tip: 45.5, timerLeft: 320.4, timerTotal: 1640.2,
       distance: 3010.7, cargo: 'fragile', integrity: 80, urgent: true },
@@ -90,12 +90,12 @@ context.truckerState = {
 };
 ok(same(evaluate(context, 'encodeShiftLog(truckerState, 18000)').events, [
   ['jp', 100, 500, 601],
-  ['ts', 100, 500, 601, 182, 1640, 'fragile', 1],
+  ['ts', 100, 500, 601, 182, 1640, 'fragile', 1, 120, 81],
   ['tc', 1400, 500, 601, 182, 46, 320, 1640, 3011, 'fragile', 1, 80],
   ['jf', 1500, 'lost'],
 ]), 'a trucker run encodes ts and tc with gross, cargo, urgent and integrity');
-context.urgentFreeState = { ...context.truckerState, log: [{ type: 'job:start', frame: 100, job: 'trucker', x: 1, y: 2, pay: 50, timerTotal: 900, cargo: 'normal', urgent: false }] };
-ok(same(evaluate(context, 'encodeShiftLog(urgentFreeState, 18000)').events, [['ts', 0, 1, 2, 50, 900, 'normal', 0]]), 'a non-urgent trucker start encodes urgent 0');
+context.urgentFreeState = { ...context.truckerState, log: [{ type: 'job:start', frame: 100, job: 'trucker', x: 1, y: 2, pay: 50, timerTotal: 900, cargo: 'normal', urgent: false, bayX: 7, bayY: 9 }] };
+ok(same(evaluate(context, 'encodeShiftLog(urgentFreeState, 18000)').events, [['ts', 0, 1, 2, 50, 900, 'normal', 0, 7, 9]]), 'a non-urgent trucker start encodes urgent 0');
 ok(encoded.events.some(tuple => tuple[0] === 'js') && encoded.events.some(tuple => tuple[0] === 'jc') && !encoded.events.some(tuple => tuple[0] === 'ts' || tuple[0] === 'tc'), 'a taxi run still encodes js and jc');
 
 function playTaxiBusRun(config) {
