@@ -1,8 +1,8 @@
 const TRUCKER_DAMAGE_TOAST_FRAMES = 45;
 const TRUCKER_DEST_FALLBACK_MIN_PX = 1200;
 
-function pickTruckerDestination(from, level) {
-  const { minPx, maxPx } = freightDistanceWindow(level);
+function pickTruckerDestination(from, distanceWindow) {
+  const { minPx, maxPx } = distanceWindow;
   const windows = [[minPx, maxPx], [TRUCKER_DEST_FALLBACK_MIN_PX, maxPx], [TRUCKER_DEST_FALLBACK_MIN_PX, Infinity]];
   for (const [windowMin, windowMax] of windows) {
     const doors = freightDoorsBetween(from, windowMin, windowMax);

@@ -14,7 +14,7 @@ const MAX_META_BYTES = 256;
 const DEFAULT_LIMIT = 20;
 
 const BOARD_ID_PATTERNS = {
-  shift: /^shift:(taxi|pizza|ambulance|patrol|fire):(all|\d{4}-W\d{2})$/,
+  shift: /^shift:(taxi|pizza|ambulance|patrol|fire|trucker):(all|\d{4}-W\d{2})$/,
   daily: /^daily:\d{4}-\d{2}-\d{2}$/,
   weekly: /^weekly:\d{4}-W\d{2}$/,
   survival: /^survival:all$/,

@@ -5,6 +5,10 @@ const ACH_FREIGHT_CATALOGUE = [
   { id: 'explosive10', cat: 'freight', kind: 'counter', goal: 10 },
   { id: 'longHaul', cat: 'freight', kind: 'flag', goal: 1 },
   { id: 'justInTime', cat: 'freight', kind: 'flag', goal: 1 },
+  { id: 'truckerShift', cat: 'freight', kind: 'flag', goal: 1 },
+  { id: 'truckerGold', cat: 'freight', kind: 'flag', goal: 1 },
+  { id: 'intactLoad', cat: 'freight', kind: 'flag', goal: 1 },
+  { id: 'powderKeg', cat: 'freight', kind: 'flag', goal: 1 },
 ];
 
 const ACH_FREIGHT_LONG_HAUL_DISTANCE = 10000;

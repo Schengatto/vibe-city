@@ -23,7 +23,7 @@ function sanitizeImportedScores(value) {
   return kept.length || !value.length ? kept : null;
 }
 
-const IMPORT_SHIFT_JOBS = ['taxi', 'pizza', 'ambulance', 'patrol', 'fire'];
+const IMPORT_SHIFT_JOBS = ['taxi', 'pizza', 'ambulance', 'patrol', 'fire', 'trucker'];
 const IMPORT_SHIFT_MEDALS = [null, 'bronze', 'silver', 'gold'];
 const IMPORT_SHIFT_SCORE_MAX = 1000000;
 const IMPORT_SHIFT_JOBS_MAX = 1000;

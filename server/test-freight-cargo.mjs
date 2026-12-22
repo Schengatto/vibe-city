@@ -38,6 +38,19 @@ ok(freightDistanceWindow(1).minPx === 2500 && freightDistanceWindow(1).maxPx ===
 ok(freightDistanceWindow(13).minPx === 8500 && freightDistanceWindow(13).maxPx === 16000, 'level 13 window is 8500-16000');
 ok(freightDistanceWindow(30).minPx === 9000 && freightDistanceWindow(30).maxPx === 16000, 'window caps at 9000-16000');
 
+console.log('4b) shift ladder');
+const { freightShiftLevel, freightShiftDistanceWindow, freightCargoAllowed, freightUrgentAllowed } = freight;
+ok(freightShiftLevel(0) === 1 && freightShiftLevel(1) === 3 && freightShiftLevel(4) === 9, 'shift level is 2 * deliveries + 1');
+ok(freightShiftDistanceWindow(1).minPx === 1500 && freightShiftDistanceWindow(1).maxPx === 3000, 'shift level 1 window is 1500-3000');
+ok(freightShiftDistanceWindow(3).minPx === 2000 && freightShiftDistanceWindow(3).maxPx === 3800, 'shift level 3 window is 2000-3800');
+ok(freightShiftDistanceWindow(9).minPx === 3500 && freightShiftDistanceWindow(9).maxPx === 5200, 'shift level 9 window reaches both caps');
+ok(freightShiftDistanceWindow(40).minPx === 3500 && freightShiftDistanceWindow(40).maxPx === 5200, 'shift window caps at 3500-5200');
+ok(freightCargoAllowed('normal', 1) && !freightCargoAllowed('fragile', 1) && !freightCargoAllowed('explosive', 1), 'level 1 allows only normal cargo');
+ok(freightCargoAllowed('fragile', 3) && !freightCargoAllowed('explosive', 3), 'level 3 adds fragile cargo');
+ok(freightCargoAllowed('explosive', 5) && freightCargoAllowed('explosive', 9), 'level 5 adds explosive cargo');
+ok(!freightCargoAllowed('gold', 9) && !freightCargoAllowed('constructor', 9) && !freightCargoAllowed(undefined, 9), 'unknown cargo is never allowed');
+ok(!freightUrgentAllowed(1) && !freightUrgentAllowed(3) && freightUrgentAllowed(4) && freightUrgentAllowed(9), 'urgent orders start above level 3');
+
 console.log('5) damage');
 ok(freightImpactLoss('normal', 2.5, 1) === 0 && freightImpactLoss('normal', 1, 1) === 0, 'impacts under the threshold cost nothing');
 ok(close(freightImpactLoss('normal', 4, 1), 9), 'normal impact 4 loses 9');

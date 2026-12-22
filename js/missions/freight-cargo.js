@@ -42,6 +42,25 @@ function freightDistanceWindow(level) {
   };
 }
 
+function freightShiftLevel(deliveries) {
+  return 2 * deliveries + 1;
+}
+
+function freightShiftDistanceWindow(level) {
+  return {
+    minPx: Math.min(3500, 1500 + 250 * (level - 1)),
+    maxPx: Math.min(5200, 3000 + 400 * (level - 1)),
+  };
+}
+
+function freightCargoAllowed(cargo, level) {
+  return Object.prototype.hasOwnProperty.call(FREIGHT_CLASSES, cargo) && freightCargoMix(level)[cargo] > 0;
+}
+
+function freightUrgentAllowed(level) {
+  return freightUrgentChance(level) > 0;
+}
+
 function freightImpactLoss(cargo, impact, level) {
   const { threshold, sensitivity } = FREIGHT_CLASSES[cargo];
   return Math.max(0, impact - threshold) * sensitivity * freightLevelSensitivity(level);
@@ -66,5 +85,5 @@ function freightPayout(gross, onTime, integrity) {
 if (typeof module !== 'undefined') module.exports = {
   FREIGHT_CLASSES, FREIGHT_URGENT_TIMER, FREIGHT_URGENT_PAY, FREIGHT_TIMER_BASE_FRAMES, FREIGHT_ARRIVAL_PX, FREIGHT_ARRIVAL_SPEED,
   FREIGHT_LATE_PAY, FREIGHT_ON_TIME_BONUS, freightCargoMix, freightUrgentChance, pickFreightCargo, freightLevelSensitivity, freightDistanceWindow,
-  freightImpactLoss, freightHealthLoss, freightGrossPay, freightPayout,
+  freightShiftLevel, freightShiftDistanceWindow, freightCargoAllowed, freightUrgentAllowed, freightImpactLoss, freightHealthLoss, freightGrossPay, freightPayout,
 };
