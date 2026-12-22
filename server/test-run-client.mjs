@@ -161,6 +161,11 @@ ok(rankedRequest({ ...DAILY_CONFIG, challengeId: undefined }) === 'null', 'chall
 ok(rankedRequest({ mode: 'shift', job: 'taxi', roomCode: 'PSHIFT', mutators: ['night'] }) === 'null', 'shift with mutators asks no token');
 ok(rankedRequest({ mode: 'free', job: 'taxi', roomCode: 'PSHIFT', mutators: [] }) === 'null', 'free play asks no token');
 ok(rankedRequest(null) === 'null', 'no run config asks no token');
+for (const job of ['taxi', 'pizza', 'ambulance', 'patrol', 'fire', 'trucker']) {
+  const shiftConfig = { mode: 'shift', job, roomCode: 'PSHIFT', mutators: [] };
+  ok(rankedRequest({ ...shiftConfig, practice: true }) === 'null', `practice ${job} shift asks no token`);
+  ok(rankedRequest(shiftConfig) === JSON.stringify({ mode: 'shift', job, roomCode: 'PSHIFT' }), `${job} shift without practice keeps its request`);
+}
 
 harness = makeRunClientContext(answerByPath({ ...okAnswers, '/runs/submit': { ok: true, value: 900, boards: [{ id: 'daily:2026-12-03', rank: 4, best: 900, improved: true, total: 37 }] } }));
 await playChallenge(harness, DAILY_CONFIG);
@@ -178,6 +183,11 @@ harness = makeRunClientContext(answerByPath(okAnswers));
 await playChallenge(harness, { ...DAILY_CONFIG, practice: true });
 ok(harness.calls.length === 0, 'practice challenge never calls the server');
 ok(harness.element.textContent === 'board.status.label  chal.practiceUnranked' && !harness.element.classList.contains('hidden'), 'practice result shows the not ranked status');
+
+harness = makeRunClientContext(answerByPath(okAnswers));
+await playChallenge(harness, { mode: 'shift', job: 'trucker', minutes: 5, roomCode: 'PSHIFT', mutators: [], practice: true });
+ok(startCalls(harness.calls).length === 0 && submitCalls(harness.calls).length === 0, 'complete practice shift run sends no start and no submit');
+ok(harness.element.textContent === 'board.status.label  chal.practiceUnranked' && !harness.element.classList.contains('hidden'), 'practice shift run shows the not ranked status');
 
 console.log('10) race runs: token without mutators, submit the race log with its ghost');
 const RACE_CONFIG = { mode: 'race', roomCode: 'PRACE1', race: 0, ghost: 'none', mutators: [] };

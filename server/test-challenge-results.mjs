@@ -64,6 +64,9 @@ console.log('5) practice and run results');
 const dailyConfig = { mode: 'daily', challengeId: ids.daily, job: 'taxi', minutes: 5, roomCode: 'PSHIFT', mutators: ['night'] };
 ok(run(`rankedRunRequest(${JSON.stringify({ ...dailyConfig, practice: true })})`) === null, 'practice asks no token');
 ok(run(`rankedRunRequest(${JSON.stringify(dailyConfig)})`).challengeId === ids.daily, 'ranked daily asks a token');
+const trucker = { mode: 'shift', job: 'trucker', roomCode: 'PSHIFT', mutators: [] };
+ok(run(`rankedRunRequest(${JSON.stringify({ ...trucker, practice: true })})`) === null, 'practice shift asks no token');
+ok(run(`rankedRunRequest(${JSON.stringify(trucker)})`).job === 'trucker', 'ranked shift asks a token');
 const finish = (config, score, outcome) => run(`(() => {
   runConfig = ${JSON.stringify(config)};
   return runModes[runConfig.mode].result({ mode: runConfig.mode, job: 'taxi', score: ${score}, jobsDone: 3, jobsFailed: 0 }, '${outcome}');
