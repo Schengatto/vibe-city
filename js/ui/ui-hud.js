@@ -18,11 +18,14 @@ function updateHealth() {
   armorBox.classList.toggle('hidden', armor <= 0);
   armorBar.style.width = clamp(armor, 0, ARMOR_MAX) + '%';
 }
-function updateCash() { const c = $('#cash'); if (c) c.textContent = '$' + cash; }
+function setTextIfChanged(element, text) {
+  if (element.textContent !== text) element.textContent = text;
+}
+function updateCash() { const c = $('#cash'); if (c) setTextIfChanged(c, '$' + cash); }
 function updateScore() {
   const el = $('#score'); if (!el) return;
   el.classList.toggle('hidden', isShiftRun());
-  el.textContent = '🏆 ' + (netActive() ? (net.score | 0) : (player.score | 0));
+  setTextIfChanged(el, '🏆 ' + (netActive() ? (net.score | 0) : (player.score | 0)));
 }
 function updateTimer() {
   const el = $('#timer'); if (!el) return;
