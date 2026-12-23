@@ -1,6 +1,6 @@
 const spCityPaletteRgbCache = new Map();
-const spCityGrassTintState = { canvas: null, key: '', tileX: 0, tileY: 0 };
-registerCanvasCacheReset(() => { spCityGrassTintState.canvas = null; spCityGrassTintState.key = ''; });
+const spCityGrassTintState = { surface: null, canvas: null, key: '', tileX: 0, tileY: 0 };
+registerCanvasCacheReset(() => { Object.assign(spCityGrassTintState, { surface: null, canvas: null, key: '' }); });
 
 function spCityHexRgb(hex) {
   let rgb = spCityPaletteRgbCache.get(hex);
@@ -40,21 +40,32 @@ const spCityBlendedPaletteColor = (x, y, key) =>
 const spCityBlendedCourtColor = (x, y, blockKindFill) =>
   spCityRgbCss(spCityBlendRgb(x + 0.5, y + 0.5, district => spCityHexRgb(district === MIXED ? blockKindFill : DISTRICT_PALETTE[district].court)));
 
-function spCityBuildTileField(tileX, tileY, columns, rows, writePixel) {
+function spCityCreateTileSurface(columns, rows) {
   const canvas = document.createElement('canvas');
   canvas.width = columns; canvas.height = rows;
-  const context = canvas.getContext('2d'), image = context.createImageData(columns, rows);
+  const context = canvas.getContext('2d');
+  return { canvas, context, image: context.createImageData(columns, rows) };
+}
+
+function spCityTileSurface(reusable, columns, rows) {
+  const isReusable = reusable && reusable.canvas.width === columns && reusable.canvas.height === rows;
+  return isReusable ? reusable : spCityCreateTileSurface(columns, rows);
+}
+
+function spCityFillTileSurface({ context, image }, tileX, tileY, writePixel) {
+  const { width: columns, height: rows } = image;
   for (let row = 0; row < rows; row++) {
     for (let column = 0; column < columns; column++) writePixel(image.data, (row * columns + column) * 4, tileX + column, tileY + row);
   }
   context.putImageData(image, 0, 0);
-  return canvas;
 }
 
-function spCityViewTileField(writePixel) {
+function spCityViewTileField(writePixel, reusableSurface = null) {
   const { x0, y0, x1, y1 } = visibleTileRange();
   const tileX = x0 - 1, tileY = y0 - 1;
-  return { canvas: spCityBuildTileField(tileX, tileY, x1 - x0 + 3, y1 - y0 + 3, writePixel), tileX, tileY };
+  const surface = spCityTileSurface(reusableSurface, x1 - x0 + 3, y1 - y0 + 3);
+  spCityFillTileSurface(surface, tileX, tileY, writePixel);
+  return { surface, canvas: surface.canvas, tileX, tileY };
 }
 
 function spCityDrawTileField(field) {
@@ -64,16 +75,20 @@ function spCityDrawTileField(field) {
 
 function spCityWriteGrassTint(data, offset, x, y) {
   const lushness = 0.7 * smoothNoise(x / 7, y / 7) + 0.3 * smoothNoise(x / 2.3 + 50, y / 2.3 + 50);
-  const dark = spCityBlendRgb(x + 0.5, y + 0.5, district => DISTRICT_PALETTE[district].grass[0]);
-  const light = spCityBlendRgb(x + 0.5, y + 0.5, district => DISTRICT_PALETTE[district].grass[1]);
-  for (let channel = 0; channel < 3; channel++) data[offset + channel] = dark[channel] + (light[channel] - dark[channel]) * lushness;
-  data[offset + 3] = 255;
+  let red = 0, green = 0, blue = 0;
+  for (const [district, weight] of spCityBlendWeights(x + 0.5, y + 0.5)) {
+    const [dark, light] = DISTRICT_PALETTE[district].grass, lightWeight = weight * lushness, darkWeight = weight - lightWeight;
+    red += dark[0] * darkWeight + light[0] * lightWeight;
+    green += dark[1] * darkWeight + light[1] * lightWeight;
+    blue += dark[2] * darkWeight + light[2] * lightWeight;
+  }
+  data[offset] = red; data[offset + 1] = green; data[offset + 2] = blue; data[offset + 3] = 255;
 }
 
 function spCityGrassTint() {
   const key = `${camX},${camY},${vw},${vh}`;
   if (spCityGrassTintState.key === key && spCityGrassTintState.canvas) return spCityGrassTintState;
-  Object.assign(spCityGrassTintState, spCityViewTileField(spCityWriteGrassTint), { key });
+  Object.assign(spCityGrassTintState, spCityViewTileField(spCityWriteGrassTint, spCityGrassTintState.surface), { key });
   return spCityGrassTintState;
 }
 

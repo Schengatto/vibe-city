@@ -26,7 +26,7 @@ function drawSpCityGroundCaps(view, px, py, x, y, field, rimWidth, rimColorOf) {
   const kind = spCityViewKind(view, x, y), isHigh = field.isHigh(kind), isOpposite = isHigh ? field.isLow : field.isHigh;
   if (!isHigh && !field.isLow(kind)) return;
   const corners = SP_CITY_DIAGONALS
-    .filter(([dx, dy]) => isOpposite(spCityViewKind(view, x + dx, y)) && isOpposite(spCityViewKind(view, x, y + dy)))
+    .filter(([dx, dy]) => isOpposite(field.paintedKindAt(view, x + dx, y)) && isOpposite(field.paintedKindAt(view, x, y + dy)))
     .map(([dx, dy]) => ({ x: px + (dx + 1) * T / 2, y: py + (dy + 1) * T / 2, outwardX: dx, outwardY: dy }));
   if (!corners.length) return;
   const source = spCityNearestGround(view, x, y, isOpposite), sourceKind = spCityViewKind(view, source.x, source.y);

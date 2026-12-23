@@ -9,8 +9,18 @@ function spCityPavingFillAt(x, y) {
 }
 
 function spCityNearestGround(view, x, y, accepts) {
-  const offset = SP_CITY_SHORE_SOURCES.find(([dx, dy]) => accepts(spCityViewKind(view, x + dx, y + dy)));
-  return offset ? { x: x + offset[0], y: y + offset[1] } : null;
+  const accepted = SP_CITY_SHORE_SOURCES.filter(([dx, dy]) => accepts(spCityViewKind(view, x + dx, y + dy)));
+  if (!accepted.length) return null;
+  const distance = ([dx, dy]) => dx * dx + dy * dy, nearest = accepted.filter(offset => distance(offset) === distance(accepted[0]));
+  const [dx, dy] = nearest.find(offset => spCityViewKind(view, x + offset[0], y + offset[1]) === SP_CITY_GROUND.grass) || nearest[0];
+  return { x: x + dx, y: y + dy };
+}
+
+function spCityKindUnderSand(view, x, y) {
+  const kind = spCityViewKind(view, x, y);
+  if (kind !== SP_CITY_GROUND.sand) return kind;
+  const source = spCityNearestGround(view, x, y, SP_CITY_SAND_FIELD.isLow);
+  return source ? spCityViewKind(view, source.x, source.y) : kind;
 }
 
 function drawSpCityGroundMaterial(kind, source, px, py, x, y) {
@@ -21,6 +31,7 @@ function drawSpCityGroundMaterial(kind, source, px, py, x, y) {
 }
 
 function drawSpCityGroundEdge(view, px, py, x, y, field, rimWidth, rimColorOf) {
+  if (!field.isMixedNear(view, spCityViewIndex(view, x, y))) return;
   const edge = spCityGroundEdgeCorners(view, x, y, field);
   if (!edge) return drawSpCityGroundCaps(view, px, py, x, y, field, rimWidth, rimColorOf);
   const { corners, isHigh } = edge, level = SP_CITY_EDGE_LEVEL, reachesHigh = Math.max(...corners) > level;
