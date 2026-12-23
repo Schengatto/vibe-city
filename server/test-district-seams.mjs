@@ -8,7 +8,7 @@ const CITY = readCitySource(), RENDER = readRenderSource(), CORE = readSource('c
 const PRELUDE = [
   [CORE, 'TAU'], [CITY, 'T'], [CITY, 'HALF_ROAD'], [CITY, 'MIXED'], [CITY, 'ROOF_COLS'], [CITY, 'bez'],
   [RENDER, 'DISTRICT_PALETTE'], [RENDER, 'ROAD_TILE_UNSET'], [RENDER, 'roadTileDistrictCache'], [RENDER, 'edgeDistrict'],
-  [RENDER, 'roadTileDistrictAt'], [RENDER, 'roadTileDistricts'], [RENDER, 'markEdgeRoadTiles'], [RENDER, 'markTilesAround'],
+  [RENDER, 'roadColorAt'], [RENDER, 'roadTileDistrictAt'], [RENDER, 'roadTileDistricts'], [RENDER, 'markEdgeRoadTiles'], [RENDER, 'markTilesAround'],
   [RENDER, 'BOLLARD_COLOR'], [RENDER, 'BOLLARD_CAP_COLOR'], [RENDER, 'drawKerbBollard'], [RENDER, 'ARMY_GATE_BOLLARD_STEPS'],
   [RENDER, 'armyGateRoadColor'], [RENDER, 'drawArmyGateBollards'], [RENDER, 'drawArmyGate'],
   [RENDER, 'STYLE_ROOF'], [RENDER, 'DOWNTOWN_TOWER_ROOF'], [RENDER, 'PORT_ROOF_COLORS'], [RENDER, 'isDowntownTower'],

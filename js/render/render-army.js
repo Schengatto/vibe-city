@@ -118,7 +118,7 @@ function drawArmyFence(lm) {
 }
 const ARMY_GATE_BOLLARD_STEPS = [0.8, 1.8, 2.8];
 function armyGateRoadColor(outsideTileX, outsideTileY) {
-  return DISTRICT_PALETTE[roadTileDistrictAt(outsideTileX, outsideTileY)].road;
+  return roadColorAt(outsideTileX, outsideTileY);
 }
 function drawArmyGateBollards(gateX, gateY, alongFence, inward) {
   const kerbside = HALF_ROAD + 9;

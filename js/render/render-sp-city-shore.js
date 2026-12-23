@@ -94,8 +94,8 @@ function drawSpCityShoreMaterial(material, source, px, py, x, y) {
   if (material === 'sand') return drawSpCitySandTile(px, py, x, y);
   if (material === 'quay') return drawQuayTile(px, py, x, y);
   const district = districtOfTile(source.x, source.y);
-  if (material === 'grass') return drawGrass(px, py, x, y, district);
-  ctx.fillStyle = DISTRICT_PALETTE[district].sidewalk; ctx.fillRect(px, py, T, T);
+  if (material === 'grass') { drawSpCityGrassTintPatch(x, y); return drawGrass(px, py, x, y, district); }
+  ctx.fillStyle = spCityBlendedPaletteColor(source.x, source.y, 'sidewalk'); ctx.fillRect(px, py, T, T);
   drawPavingSlabs(px, py, x, y);
 }
 

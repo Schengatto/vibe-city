@@ -10,7 +10,7 @@ function genSpCity() {
   spCityBakePortCoast();
   if (!PEACE_CITY) spCityPlaceArmy();
   spCityBakeGolf();
-  spCityBuildVillaLots();
   carveAlleys();
   spCityBakeBeach();
+  spCityBuildVillaLots();
 }

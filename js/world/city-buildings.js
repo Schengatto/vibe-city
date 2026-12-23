@@ -29,15 +29,20 @@ function bakeLot(xa, xb, ya, yb, villaLot) {
     const footprint = villaLot ? spCityBakeVilla(x0, y0, x1, y1) : { x0, y0, x1, y1 };
     if (footprint) addLotBuilding(footprint);
   }
+  courtLotLeftovers(xa, xb, ya, yb);
+}
+function courtLotLeftovers(xa, xb, ya, yb) {
+  const isB = lotTileIsBuilding;
   for (let y = ya; y <= yb; y++) for (let x = xa; x <= xb; x++) {
     if (!isB(x, y) || bldgIdx[gi(x, y)] !== NO_BLDG) continue;
     const cellX = Math.floor(x / PERIOD), cellY = Math.floor(y / PERIOD);
     const k = blockKind(cellX, cellY), hh = hash2(x + 21, y + 33);
     const residentialTreeStep = districtAt(cellX, cellY) === RESIDENTIAL ? 4 : 7;
-    const treed = (k === RES_KIND && hh % residentialTreeStep === 0) || (k === OFF_KIND && hh % 23 === 0) || (k === VILLA_KIND && hh % 9 === 0 && spCityVillaTileTakesTree(x, y)) || (k === HOTEL_KIND && hh % 6 === 0);
-    grid[gi(x, y)] = treed && !(IS_ISLAND && spCityOnPortApron(x, y)) ? TREE : COURT;
+    const treed = (k === RES_KIND && hh % residentialTreeStep === 0) || (k === OFF_KIND && hh % 23 === 0) || (k === VILLA_KIND && hh % 9 === 0) || (k === HOTEL_KIND && hh % 6 === 0);
+    grid[gi(x, y)] = treed && !islandTileRefusesTree(x, y) ? TREE : COURT;
   }
 }
+const islandTileRefusesTree = (x, y) => IS_ISLAND && (spCityOnPortApron(x, y) || !spCityVillaTileTakesTree(x, y));
 function addLotBuilding({ x0, y0, x1, y1, lot }) {
   const id = bldgs.length;
   const building = { x0, y0, x1, y1, h: hash2(x0 * 7 + y0 * 3 + 1, x1 * 5 + y1 * 11 + 2) };
@@ -45,12 +50,16 @@ function addLotBuilding({ x0, y0, x1, y1, lot }) {
   bldgs.push(building);
   for (let y = y0; y <= y1; y++) for (let x = x0; x <= x1; x++) bldgIdx[gi(x, y)] = id;
 }
+function bakeSpCityVillaArea() {
+  for (const { xa, xb, ya, yb } of spCityVillaLots) bakeLot(xa, xb, ya, yb, true);
+  if (spCityVillaBox) courtLotLeftovers(spCityVillaBox.minX, spCityVillaBox.maxX, spCityVillaBox.minY, spCityVillaBox.maxY);
+}
 function bakeBuildings() {
   for (const [ya, yb] of lotSegments(LOTY)) for (const [xa, xb] of lotSegments(LOTX)) {
     if (IS_ISLAND && spCityLotInVillaArea(xa, xb, ya, yb)) continue;
     bakeLot(xa, xb, ya, yb, false);
   }
-  if (IS_ISLAND) for (const { xa, xb, ya, yb } of spCityVillaLots) bakeLot(xa, xb, ya, yb, true);
+  if (IS_ISLAND) bakeSpCityVillaArea();
   for (const b of bldgs) {
     const w = b.x1 - b.x0 + 1, h = b.y1 - b.y0 + 1, area = w * h;
     const midx = (b.x0 + b.x1) >> 1, midy = (b.y0 + b.y1) >> 1;

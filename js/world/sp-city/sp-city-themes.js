@@ -35,6 +35,64 @@ function spCityFindCoralBox() {
   return box.maxX < 0 ? null : box;
 }
 
+const spCityVillaLotFits = (width, height) =>
+  width >= SP_CITY_VILLA_MIN_SIDE && height >= SP_CITY_VILLA_MIN_SIDE && width * height >= SP_CITY_VILLA_MIN_AREA;
+
+function spCityVillaSpans(from, to, base, spread, salt) {
+  const ranges = spCityVillaRanges(from, to, base, spread, salt);
+  const tail = ranges[ranges.length - 1];
+  if (ranges.length < 2 || tail[1] - tail[0] + 1 >= SP_CITY_VILLA_MIN_SIDE) return ranges;
+  ranges.pop();
+  ranges[ranges.length - 1][1] = tail[1];
+  return ranges;
+}
+
+function spCityVillaBlockTile(x, y, used) {
+  const index = gi(x, y);
+  return !used[index] && grid[index] === BUILDING && spCityLand[index] === SP_CITY_LANDMASS.coral;
+}
+
+function spCityKeepBiggerBlock(best, left, right, height, bottomY) {
+  const width = right - left + 1;
+  if (!spCityVillaLotFits(width, height) || width * height <= best.area) return;
+  best.area = width * height;
+  best.rect = { x0: spCityVillaBox.minX + left, x1: spCityVillaBox.minX + right, y0: bottomY - height + 1, y1: bottomY };
+}
+
+function spCityBestBlockOnRow(heights, bottomY, best) {
+  const stack = [];
+  for (let column = 0; column <= heights.length; column++) {
+    const height = column < heights.length ? heights[column] : 0;
+    while (stack.length && heights[stack[stack.length - 1]] >= height) {
+      const tallest = heights[stack.pop()];
+      const left = stack.length ? stack[stack.length - 1] + 1 : 0;
+      spCityKeepBiggerBlock(best, left, column - 1, tallest, bottomY);
+    }
+    stack.push(column);
+  }
+}
+
+function spCityLargestCoralBlock(used) {
+  const heights = new Int32Array(spCityVillaBox.maxX - spCityVillaBox.minX + 1);
+  const best = { area: 0, rect: null };
+  for (let y = spCityVillaBox.minY; y <= spCityVillaBox.maxY; y++) {
+    for (let column = 0; column < heights.length; column++) {
+      heights[column] = spCityVillaBlockTile(spCityVillaBox.minX + column, y, used) ? heights[column] + 1 : 0;
+    }
+    spCityBestBlockOnRow(heights, y, best);
+  }
+  return best.rect;
+}
+
+function spCitySplitBlockIntoLots(block, used) {
+  for (let y = block.y0; y <= block.y1; y++) used.fill(1, gi(block.x0, y), gi(block.x1, y) + 1);
+  const columns = spCityVillaSpans(block.x0, block.x1, 12, 4, 5);
+  const rows = spCityVillaSpans(block.y0, block.y1, 7, 2, 9);
+  for (const [ya, yb] of rows) for (const [xa, xb] of columns) {
+    if (spCityVillaLotFits(xb - xa + 1, yb - ya + 1)) spCityVillaLots.push({ xa, xb, ya, yb });
+  }
+}
+
 function spCityBuildVillaLots() {
   spCityVillaBox = spCityFindCoralBox();
   spCityVillaLots = [];
@@ -42,9 +100,8 @@ function spCityBuildVillaLots() {
   spCityVillaLotGrid = new Uint16Array(MAP_W * MAP_H);
   spCityVillaLotCount = 0;
   if (!spCityVillaBox) return;
-  const columns = spCityVillaRanges(spCityVillaBox.minX, spCityVillaBox.maxX, 12, 4, 5);
-  const rows = spCityVillaRanges(spCityVillaBox.minY, spCityVillaBox.maxY, 9, 3, 9);
-  for (const [ya, yb] of rows) for (const [xa, xb] of columns) spCityVillaLots.push({ xa, xb, ya, yb });
+  const used = new Uint8Array(MAP_W * MAP_H);
+  for (let block = spCityLargestCoralBlock(used); block; block = spCityLargestCoralBlock(used)) spCitySplitBlockIntoLots(block, used);
 }
 
 const spCityLotInVillaArea = (xa, xb, ya, yb) =>

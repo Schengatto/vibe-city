@@ -28,13 +28,16 @@ function grassColor(tileX, tileY, [grassDark, grassLight] = DISTRICT_PALETTE[MIX
   const channel = i => Math.round(grassDark[i] + (grassLight[i] - grassDark[i]) * lushness);
   return `rgb(${channel(0)},${channel(1)},${channel(2)})`;
 }
-function drawGrass(px, py, x, y, district = districtOfTile(x, y)) {
-  const half = T / 2, districtGrass = DISTRICT_PALETTE[district].grass;
+function drawGrassQuarters(px, py, x, y, districtGrass) {
+  const half = T / 2;
   for (let quarter = 0; quarter < 4; quarter++) {
     const qx = quarter & 1, qy = quarter >> 1;
     ctx.fillStyle = grassColor(x + qx / 2, y + qy / 2, districtGrass);
     ctx.fillRect(px + qx * half, py + qy * half, half, half);
   }
+}
+function drawGrass(px, py, x, y, district = districtOfTile(x, y)) {
+  if (!IS_ISLAND) drawGrassQuarters(px, py, x, y, DISTRICT_PALETTE[district].grass);
   const rand = tileRandom(hash2(x * 3 + 1, y * 5 + 2));
   for (let blade = 0; blade < 7; blade++) {
     ctx.fillStyle = blade % 3 ? 'rgba(20,60,20,.16)' : 'rgba(215,240,160,.12)';
@@ -66,7 +69,7 @@ function drawPavingSlabs(px, py, x, y) {
 }
 function drawAsphaltGrain(px, py, x, y) {
   const rand = tileRandom(hash2(x * 5 + 3, y * 9 + 1));
-  const roadWear = (IS_ISLAND && spCityDeckTilePalette(x, y)?.roadWear) || DISTRICT_PALETTE[roadTileDistrictAt(x, y)].roadWear;
+  const roadWear = IS_ISLAND ? spCityRoadWearAt(x, y) : DISTRICT_PALETTE[roadTileDistrictAt(x, y)].roadWear;
   for (let speck = 0; speck < 10; speck++) {
     ctx.fillStyle = speck & 1 ? roadWear : 'rgba(0,0,0,.16)';
     ctx.fillRect(px + rand() * T, py + rand() * T, 1 + rand() * 1.5, 1);

@@ -1,5 +1,6 @@
 const ROAD_TILE_UNSET = 255;
 const roadTileDistrictCache = { source: null, districts: null };
+const roadColorAt = (x, y) => IS_ISLAND ? spCityBlendedPaletteColor(x, y, 'road') : DISTRICT_PALETTE[roadTileDistrictAt(x, y)].road;
 const edgeDistrict = edge => districtOfTile(edge.cx / T, edge.cy / T);
 
 function edgesByDistrict(edgeList) {

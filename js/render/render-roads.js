@@ -16,8 +16,8 @@ function drawRoads() {
   const pad = HALF_ROAD + SW_BAND + 6, visibleEdges = edgesInView(pad);
   ctx.save();
   ctx.lineJoin = 'miter'; ctx.lineCap = 'square';
-  paintOffDecks(() => strokeDistrictRoads(edgesByDistrict(visibleEdges)));
-  if (IS_ISLAND) drawSpCityDeckRoads(visibleEdges);
+  paintOffDecks(() => IS_ISLAND ? drawSpCityBlendedRoads(visibleEdges) : strokeDistrictRoads(edgesByDistrict(visibleEdges)));
+  if (IS_ISLAND) { drawSpCityRoadEnds(visibleEdges); drawSpCityDeckRoads(visibleEdges); }
   ctx.restore();
 }
 function roadLayers(district) {

@@ -12,6 +12,7 @@ const DISTRICT_PALETTE = {
 const RESIDENTIAL_VERGE_COLOR = '#6d9a4c';
 const renderDistrictAt = (bx, by) => IS_ISLAND ? spCityRenderDistrictAt(bx, by) : districtAt(bx, by);
 const districtOfTile = (x, y) => renderDistrictAt(Math.floor(x / PERIOD), Math.floor(y / PERIOD));
+const districtColorAt = (x, y, key) => IS_ISLAND ? spCityBlendedPaletteColor(x, y, key) : DISTRICT_PALETTE[districtOfTile(x, y)][key];
 
 function districtCellsInView() {
   const span = PERIOD * T, cellsById = new Map();

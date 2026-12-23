@@ -101,6 +101,7 @@ function isRoadSurfaceTile(tile, x, y) {
 }
 function drawGroundTiles(firstRow = 0, hasTime = unlimitedBakeTime) {
   const { x0, y0, x1, y1 } = visibleTileRange();
+  if (IS_ISLAND && firstRow <= y0) drawSpCityGrassBase();
   for (let y = Math.max(y0, firstRow); y <= y1; y++) {
     drawGroundRow(y, x0, x1);
     if (y < y1 && !hasTime()) return y + 1;
@@ -116,6 +117,7 @@ function drawGroundRow(y, x0, x1) {
     const px = Math.floor(x * T - camX), py = Math.floor(y * T - camY);
     if (IS_ISLAND && spCityGolfHazardAt(x, y)) drawGrass(px, py, x, y);
     else drawTile(t, px, py, x, y);
+    if (IS_ISLAND) drawSpCityGroundEdgeTile(px, py, x, y);
     if (IS_ISLAND) drawSpCityShoreTile(t, px, py, x, y);
   }
 }

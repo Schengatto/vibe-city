@@ -192,7 +192,9 @@ ok(villaWalk.poolSteps === 0, `no pedestrian steps into a villa pool (${villaWal
 ok(villaWalk.gardenEntries === 0, `no pedestrian crosses a villa hedge from the street (${villaWalk.gardenEntries} steps)`);
 
 console.log('--- villa lots are clipped out of the street layer');
-vm.runInContext(fs.readFileSync(new URL('../js/render/render-villa-lawn.js', import.meta.url), 'utf8'), context);
+for (const file of ['render-sp-city-district', 'render-district-palette', 'render-tiles', 'render-trees', 'render-sp-city-ground-field', 'render-villa-lawn']) {
+  vm.runInContext(fs.readFileSync(new URL(`../js/render/${file}.js`, import.meta.url), 'utf8'), context);
+}
 const streetClip = read(`(() => {
   let lotTiles = 0, lotTilesPainted = 0, streetTilesClipped = 0;
   for (let y = 0; y < MAP_H; y++) for (let x = 0; x < MAP_W; x++) {
