@@ -1,4 +1,6 @@
+const treeOnSpCityLawn = (x, y) => IS_ISLAND && (spCityLandmassAt(x, y) === SP_CITY_LANDMASS.golf || spCityVillaLotGrid[gi(x, y)] > 0);
 function treeInPlanter(x, y) {
+  if (treeOnSpCityLawn(x, y)) return false;
   const bx = Math.floor(x / PERIOD), by = Math.floor(y / PERIOD), cat = blockCat(bx, by);
   return x < CITY_W && (cat === PLAZA_CAT || (cat === BUILD_CAT && blockKind(bx, by) === OFF_KIND));
 }

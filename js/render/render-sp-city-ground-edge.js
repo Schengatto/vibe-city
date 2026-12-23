@@ -22,7 +22,7 @@ function drawSpCityGroundMaterial(kind, source, px, py, x, y) {
 
 function drawSpCityGroundEdge(view, px, py, x, y, field, rimWidth, rimColorOf) {
   const edge = spCityGroundEdgeCorners(view, x, y, field);
-  if (!edge) return;
+  if (!edge) return drawSpCityGroundCaps(view, px, py, x, y, field, rimWidth, rimColorOf);
   const { corners, isHigh } = edge, level = SP_CITY_EDGE_LEVEL, reachesHigh = Math.max(...corners) > level;
   const source = spCityNearestGround(view, x, y, isHigh ? field.isLow : field.isHigh);
   if (!source) return;

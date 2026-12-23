@@ -17,7 +17,7 @@ function drawRoads() {
   ctx.save();
   ctx.lineJoin = 'miter'; ctx.lineCap = 'square';
   paintOffDecks(() => IS_ISLAND ? drawSpCityBlendedRoads(visibleEdges) : strokeDistrictRoads(edgesByDistrict(visibleEdges)));
-  if (IS_ISLAND) drawSpCityDeckRoads(visibleEdges);
+  if (IS_ISLAND) { drawSpCityRoadEnds(visibleEdges); drawSpCityDeckRoads(visibleEdges); }
   ctx.restore();
 }
 function roadLayers(district) {

@@ -11,7 +11,7 @@ function spCityTreeGround(x, y) {
 }
 
 function spCityCourtGround(x, y) {
-  const kind = blockKind(Math.floor(x / PERIOD), Math.floor(y / PERIOD));
+  const kind = courtKindAt(x, y);
   return kind === RES_KIND || kind === VILLA_KIND ? SP_CITY_GROUND.grass : SP_CITY_GROUND.paving;
 }
 

@@ -31,7 +31,7 @@ function drawTile(t, px, py, x, y) {
   } else if (t === QUAY || t === PROP) {
     drawQuayTile(px, py, x, y);
   } else if (t === COURT) {
-    const k = blockKind(Math.floor(x / PERIOD), Math.floor(y / PERIOD));
+    const k = courtKindAt(x, y);
     const h = hash2(x + 9, y + 27), district = districtOfTile(x, y);
     if (k === RES_KIND) {
       drawGrass(px, py, x, y, district);
@@ -70,6 +70,8 @@ function drawTile(t, px, py, x, y) {
   }
 }
 
+const isInVillaLot = (x, y) => IS_ISLAND && spCityVillaLotGrid[gi(x, y)] > 0;
+const courtKindAt = (x, y) => isInVillaLot(x, y) ? VILLA_KIND : blockKind(Math.floor(x / PERIOD), Math.floor(y / PERIOD));
 const COURT_KIND_FILLS = { [HOTEL_KIND]: '#dccfb4', [OFF_KIND]: '#7e838c', [CHINA_KIND]: '#8a6a5c' };
 const courtKindFill = kind => COURT_KIND_FILLS[kind] || '#4d5058';
 function districtCourtFill(blockKindFill, district) {
