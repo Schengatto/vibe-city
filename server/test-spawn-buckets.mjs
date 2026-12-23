@@ -4,7 +4,7 @@ const { createRoomSim } = runtime;
 let pass = 0, fail = 0;
 const ok = (cond, msg) => { if (cond) { pass++; console.log('  OK ', msg); } else { fail++; console.log('  XX FAIL:', msg); } };
 
-const PINNED_SNAPSHOTS = { GABC12: 117991193, PABC12: -1449133885, MABC12: -1898099581 };
+const PINNED_SNAPSHOTS = { GABC12: 1539442567, PABC12: 915310985, MABC12: -493080947 };
 const SNAPSHOT_TICKS = 300;
 
 function snapshotHash(sim) {

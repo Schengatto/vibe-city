@@ -103,7 +103,7 @@ function driveStolenCarAway(owner, car) {
   const spot = nearestRoadSpot(car.x, car.y);
   if (!spot) { calmOwnerDown(owner); return; }
   car.role = 'traffic'; car.driver = null; car.owner = null;
-  car.edge = spot.edgeIndex; car.t = spot.t;
+  car.edge = spot.edgeIndex; car.t = spot.t; car.junctionTurn = null;
   car.ed = directionAwayFrom(spot.edgeIndex, spot.t, nearestPlayer(car.x, car.y));
   railPlace(car);
   peds.splice(peds.indexOf(owner), 1);

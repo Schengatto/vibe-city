@@ -1,9 +1,8 @@
 function railPlace(c) {
-  const e = edges[c.edge], p = edgePos(e, c.t), tan = edgeTangent(e, c.t);
-  const dx = tan.x * c.ed, dy = tan.y * c.ed;
-  c.x = p.x - dy * LANE; c.y = p.y + dx * LANE;
-  c.dir = { x: dx, y: dy };
-  c.angle = datan2(dy, dx);
+  const pose = junctionPose(c) || lanePose(c.edge, c.ed, c.t);
+  c.x = pose.x; c.y = pose.y;
+  c.dir = { x: pose.dx, y: pose.dy };
+  c.angle = datan2(pose.dy, pose.dx);
 }
 
 function boxHits(cx, cy, hw, hh) {

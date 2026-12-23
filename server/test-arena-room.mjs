@@ -75,6 +75,8 @@ async function exchange(hello, ip) {
   return waitFor(() => ws.inbox.find(m => m.t === 'ok' || m.t === 'no' || m.t === 'end'));
 }
 const fetchJson = async route => (await withConnectRetry(() => fetch(`http://127.0.0.1:${PORT}${route}`))).json();
+const quitMatch = socket => socket.send(JSON.stringify({ t: 'leave', quit: true }));
+const closeNewestRoom = () => quitMatch(clients[clients.length - 1]);
 const listedRoom = async code => (await fetchJson('/rooms')).rooms.find(r => r.code === code);
 const arenaPlays = async () => (await fetchJson('/arenas')).arenas.find(entry => entry.id === arena.id)?.plays;
 const createHello = fields => ({ t: 'create', name: 'Ann', max: 4, minutes: 5, public: true, title: 'Arena room', ...fields });
@@ -100,6 +102,7 @@ try {
   ok(plainOk?.t === 'ok' && !('arenaId' in plainOk), 'create ok has no arenaId key');
   const plainEntry = await listedRoom('PLAIN1');
   ok(!!plainEntry && !('arenaId' in plainEntry), '/rooms entry has no arenaId key');
+  closeNewestRoom();
 
   console.log('\n3) unknown or malformed arena ids are refused');
   for (const [label, arenaId] of [['unknown', 'zzzzzzzzzzzz'], ['short', 'abc'], ['uppercase', arena.id.toUpperCase()], ['number', 42], ['object', { id: arena.id }]]) {
@@ -113,10 +116,13 @@ try {
   console.log('\n4) one play per arena, owner and day');
   const sameOwner = await exchange(createHello({ code: 'ARNA02', arenaId: arena.id }));
   ok(sameOwner?.t === 'ok' && await arenaPlays() === 1, 'a second room from the same address records no new play');
+  closeNewestRoom();
   const otherOwner = await exchange(createHello({ code: 'ARNA03', arenaId: arena.id }), '203.0.113.9');
   ok(otherOwner?.t === 'ok' && await arenaPlays() === 2, 'a room from another address records one more play');
+  closeNewestRoom();
   const otherOwnerAgain = await exchange(createHello({ code: 'ARNA04', arenaId: arena.id }), '203.0.113.9');
   ok(otherOwnerAgain?.t === 'ok' && await arenaPlays() === 2, 'that address counts once a day');
+  closeNewestRoom();
 
   console.log('\n5) fractional minutes floor to one');
   const tiny = await exchange(createHello({ code: 'TINY01', minutes: 1e-9 }));
@@ -124,13 +130,16 @@ try {
   ok(tiny?.t === 'ok' && tiny.minutes === 1, `minutes 1e-9 becomes 1 (${tiny?.minutes})`);
   await wait(300);
   ok(!tinySocket.inbox.some(m => m.t === 'end'), 'the room has not ended 300 ms later');
+  quitMatch(tinySocket);
   const untimed = await exchange(createHello({ code: 'UNTIM1', minutes: 0 }));
   ok(untimed?.t === 'ok' && untimed.minutes === 0, 'minutes 0 keeps the room without a time limit');
+  closeNewestRoom();
   const huge = await exchange(createHello({ code: 'HUGE01', minutes: 1e9 }));
   const hugeSocket = clients[clients.length - 1];
   ok(huge?.t === 'ok' && huge.minutes === 60, `minutes 1e9 is capped at 60 (${huge?.minutes})`);
   await wait(300);
   ok(!hugeSocket.inbox.some(m => m.t === 'end'), 'the capped room has not ended 300 ms later');
+  quitMatch(hugeSocket);
 
   console.log('\n6) leave frees the seat at once');
   const hostSocket = clients[0];
@@ -164,10 +173,10 @@ try {
   const quitHost = await exchange(createHello({ code: 'QUIT01' }), '203.0.113.30');
   const quitHostSocket = clients[clients.length - 1];
   const quitGuest = await exchange({ t: 'join', code: 'QUIT01', name: 'Quitter' }, '203.0.113.31');
-  clients[clients.length - 1].send(JSON.stringify({ t: 'leave', quit: true }));
+  quitMatch(clients[clients.length - 1]);
   const quitSeen = await waitFor(() => quitHostSocket.inbox.find(m => m.t === 'leave' && m.id === quitGuest?.id));
   ok(quitHost?.t === 'ok' && quitGuest?.t === 'ok' && !!quitSeen, 'a quitting guest leaves the room before the grace period');
-  quitHostSocket.send(JSON.stringify({ t: 'leave', quit: true }));
+  quitMatch(quitHostSocket);
   await wait(300);
   ok(!await listedRoom('QUIT01'), 'the last player quitting closes the room at once');
   const reopened = await exchange(createHello({ code: 'QUIT01' }), '203.0.113.32');

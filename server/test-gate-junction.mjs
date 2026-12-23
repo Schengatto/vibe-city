@@ -31,9 +31,9 @@ const INSPECT_JOG = `(() => {
 
   let uTurns = 0;
   for (let k = 0; k < ${LEAVING_CARS_PER_SEED}; k++) {
-    const car = { edge: stubIndex, ed: stubTowardsStreet, t: stubTowardsStreet > 0 ? 1 : 0, dir: { ...arrivalDir } };
-    enterNode(car, streetIndex);
-    if (car.dir.x * arrivalDir.x + car.dir.y * arrivalDir.y < -0.99) uTurns++;
+    const exit = pickTrafficExit(streetIndex, { edgeIndex: stubIndex, direction: stubTowardsStreet });
+    const departure = lanePose(exit.edgeIndex, exit.direction, exit.direction > 0 ? 0 : 1);
+    if (departure.dx * arrivalDir.x + departure.dy * arrivalDir.y < -0.99) uTurns++;
   }
 
   const approach = edges[approachIndex];
