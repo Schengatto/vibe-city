@@ -2,6 +2,8 @@ import { createRequire } from 'node:module';
 const require = createRequire(import.meta.url);
 const { createRoomSim } = require('./sim-runtime.js');
 
+const ROUNDING_TOLERANCE = 1e-9;
+
 let ok = 0, fail = 0;
 const check = (cond, msg, extra) => {
   if (cond) { ok++; console.log('  OK  ' + msg); }
@@ -68,7 +70,7 @@ for (let round = 0; round < 40; round++) {
       gapQueries++;
       const expected = referenceGapAhead(cars, c, tileSize * 5, push);
       if (expected < tileSize * 5) blockedGaps++;
-      if (sim._gapAhead(c, tileSize * 5, push) !== expected) gapMismatches++;
+      if (Math.abs(sim._gapAhead(c, tileSize * 5, push) - expected) > ROUNDING_TOLERANCE) gapMismatches++;
     }
   }
 }

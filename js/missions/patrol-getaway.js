@@ -53,30 +53,22 @@ function spawnGetawayCar(x, y, rules, armed) {
 function getawaySpeedCap(car, edge) {
   const tangentNow = edgeTangent(edge, car.t), tangentAhead = edgeTangent(edge, clamp(car.t + car.ed * 0.06, 0, 1));
   const turn = Math.abs(angDiff(datan2(tangentNow.y, tangentNow.x), datan2(tangentAhead.y, tangentAhead.x)));
-  const bendCap = car.maxSpeed * (1 - clamp(turn * 1.6, 0, 0.6));
+  const bendCap = car.maxSpeed * Math.min(junctionSpeedShare(car), 1 - clamp(turn * 1.6, 0, 0.6));
   const gap = gapAhead(car, T * 5, true);
   return Math.min(bendCap, clamp((gap - SAFE_GAP) * 0.16, 0, car.maxSpeed));
 }
 
-function enterGetawayNode(car, nodeIndex) {
+function pickGetawayExit(nodeIndex, arrival) {
   const node = nodes[nodeIndex], threat = nearestPlayer(node.x, node.y);
-  let choice = { edgeIndex: car.edge, direction: -car.ed, score: -Infinity };
+  let choice = { edgeIndex: arrival.edgeIndex, direction: -arrival.direction, score: -Infinity };
   for (const edgeIndex of node.edges) {
-    if (edgeIndex === car.edge && node.edges.length > 1) continue;
+    if (edgeIndex === arrival.edgeIndex && node.edges.length > 1) continue;
     const edge = edges[edgeIndex], direction = edge.a === nodeIndex ? 1 : -1;
     const farNode = nodes[direction > 0 ? edge.b : edge.a];
     const score = dist(farNode.x, farNode.y, threat.x, threat.y) + rnd(0, 120);
     if (score > choice.score) choice = { edgeIndex, direction, score };
   }
-  car.edge = choice.edgeIndex; car.ed = choice.direction; car.t = choice.direction > 0 ? 0 : 1;
-  railPlace(car);
-}
-
-function advanceGetawayCar(car, edge) {
-  car.t += car.ed * (car.speed / Math.max(1, edge.len));
-  if (car.ed > 0 && car.t >= 1) enterGetawayNode(car, edge.b);
-  else if (car.ed < 0 && car.t <= 0) enterGetawayNode(car, edge.a);
-  else railPlace(car);
+  return choice;
 }
 
 function getawayShoot(car) {
@@ -98,7 +90,7 @@ function updateGetawayCar(car) {
   if (getawayDisabled(car)) { holdDisabledGetaway(car); return; }
   const edge = edges[car.edge];
   car.speed = Math.max(0, car.speed + clamp(getawaySpeedCap(car, edge) - car.speed, -TRAFFIC_BRAKE, car.accel * 1.4));
-  advanceGetawayCar(car, edge);
+  advanceAlongRoad(car, pickGetawayExit);
   applyRailKnockback(car);
   getawayShoot(car);
   runOverPlayer(car, false);

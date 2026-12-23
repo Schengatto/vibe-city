@@ -39,24 +39,19 @@ function signalStop(c) {
   const gap = distToNode - HALF_ROAD * 1.1;
   return gap > 0 ? gap : Infinity;
 }
-function enterNode(c, nodeIdx) {
-  const node = nodes[nodeIdx], inDir = c.dir, outs = [];
+function pickTrafficExit(nodeIdx, arrival) {
+  const node = nodes[nodeIdx], inDir = arrivalHeading(arrival), outs = [];
   for (const ei of node.edges) {
-    if (ei === c.edge && node.edges.length > 1) continue;
+    if (ei === arrival.edgeIndex && node.edges.length > 1) continue;
     const e = edges[ei], startsHere = e.a === nodeIdx, ed = startsHere ? 1 : -1;
     const tan = edgeTangent(e, startsHere ? 0 : 1);
     const align = (tan.x * ed) * inDir.x + (tan.y * ed) * inDir.y;
-    outs.push({ ei, ed, align });
+    outs.push({ edgeIndex: ei, direction: ed, align });
   }
-  let ch;
-  if (!outs.length) ch = { ei: c.edge, ed: -c.ed };
-  else {
-    outs.sort((p, q) => q.align - p.align);
-    while (outs.length > 1 && outs[outs.length - 1].align < -0.99) outs.pop();
-    ch = random() < 0.6 ? outs[0] : pick(outs);
-  }
-  c.edge = ch.ei; c.ed = ch.ed; c.t = ch.ed > 0 ? 0 : 1;
-  railPlace(c);
+  if (!outs.length) return { edgeIndex: arrival.edgeIndex, direction: -arrival.direction };
+  outs.sort((p, q) => q.align - p.align);
+  while (outs.length > 1 && outs[outs.length - 1].align < -0.99) outs.pop();
+  return random() < 0.6 ? outs[0] : pick(outs);
 }
 function carTargetNode(c) {
   const e = edges[c.edge];
@@ -90,7 +85,7 @@ function updateCar(c) {
   if (c.role === 'armycar') { updateArmyCar(c); return; }
   if (c.role === 'getaway' && typeof updateGetawayCar === 'function') { updateGetawayCar(c); return; }
   const e = edges[c.edge];
-  let cap = c.maxSpeed;
+  let cap = c.maxSpeed * junctionSpeedShare(c);
   const tA = edgeTangent(e, c.t), tB = edgeTangent(e, clamp(c.t + c.ed * 0.06, 0, 1));
   const turn = Math.abs(angDiff(datan2(tA.y, tA.x), datan2(tB.y, tB.x)));
   cap = Math.min(cap, c.maxSpeed * (1 - clamp(turn * 1.6, 0, 0.6)));
@@ -114,10 +109,7 @@ function updateCar(c) {
     if (c.stuckT > 70 && fxRandom() < 0.03) sfx.horn(hear(c.x, c.y, 850), c);
     if (c.stuckT > 150) { c.pushT = 90; c.stuckT = 0; }
   } else c.stuckT = 0;
-  c.t += c.ed * (c.speed / Math.max(1, e.len));
-  if (c.ed > 0 && c.t >= 1) enterNode(c, e.b);
-  else if (c.ed < 0 && c.t <= 0) enterNode(c, e.a);
-  else railPlace(c);
+  advanceAlongRoad(c, pickTrafficExit);
   applyRailKnockback(c);
   runOverPlayer(c, false);
   runOver(c, false);

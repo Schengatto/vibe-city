@@ -98,10 +98,8 @@ const nodeChoice = run(`(() => {
   const choices = node.edges.map(edgeIndex => ({ edgeIndex, end: farEnd(edgeIndex) }));
   const nearest = choices.reduce((best, choice) => dist(choice.end.x, choice.end.y, node.x, node.y) < dist(best.end.x, best.end.y, node.x, node.y) ? choice : best);
   player.x = nearest.end.x; player.y = nearest.end.y;
-  const car = dressGetawayCar(makeTrafficCar(choices[0].edgeIndex, 1, 0.5), RULES, false);
-  car.edge = -1;
   let pickedNearest = 0;
-  for (let trial = 0; trial < 40; trial++) { enterGetawayNode(car, nodeIndex); if (car.edge === nearest.edgeIndex) pickedNearest++; car.edge = -1; }
+  for (let trial = 0; trial < 40; trial++) if (pickGetawayExit(nodeIndex, { edgeIndex: -1, direction: 1 }).edgeIndex === nearest.edgeIndex) pickedNearest++;
   return pickedNearest;
 })()`);
 ok(nodeChoice === 0, `at a junction it never takes the street that leads to the player (${nodeChoice}/40)`);
