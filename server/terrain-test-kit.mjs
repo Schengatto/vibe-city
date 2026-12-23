@@ -27,6 +27,8 @@ const DECLARATIONS = [
   ['render', 'drawBeachTowel'], ['render', 'drawPortProps'],
   ['render', 'ROAD_TILE_UNSET'], ['render', 'roadTileDistrictCache'], ['render', 'edgeDistrict'], ['render', 'roadTileDistrictAt'],
   ['render', 'roadTileDistricts'], ['render', 'markEdgeRoadTiles'], ['render', 'markTilesAround'],
+  ['render', 'drawGrassQuarters'], ['render', 'districtColorAt'], ['render', 'roadColorAt'], ['render', 'treeOnSpCityLawn'], ['render', 'isInVillaLot'], ['render', 'courtKindAt'],
+  ['render', 'COURT_KIND_FILLS'], ['render', 'courtKindFill'], ['render', 'districtCourtFillAt'],
 ];
 const moduleSource = DECLARATIONS.map(([file, name]) => extractTopLevel(SOURCES[file], name)).join('\n');
 const EXPORTS = ['T', 'GRASS', 'TREE', 'WATER', 'SIDEWALK', 'DISTRICT_PALETTE', 'PARK_CAT', 'PLAZA_CAT',
