@@ -4,6 +4,7 @@ const SP_CITY_GRASS_RIM = { width: 0.05, color: 'rgba(30,58,24,.30)' };
 
 function spCityPavingFillAt(x, y) {
   const tile = grid[gi(x, y)], kind = blockKind(Math.floor(x / PERIOD), Math.floor(y / PERIOD));
+  if (tile === TREE) return planterPavingFillAt(x, y);
   if (tile === COURT) return spCityBlendedCourtColor(x, y, courtKindFill(kind));
   return spCityBlendedPaletteColor(x, y, tile === ALLEY ? 'alley' : 'sidewalk');
 }

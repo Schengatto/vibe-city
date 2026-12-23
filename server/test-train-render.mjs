@@ -14,7 +14,7 @@ const RENDER_HELPERS = [
   extractTopLevel(RENDER_SOURCE, 'roundRect'),
   extractTopLevel(RENDER_SOURCE, 'clipOutTiles'),
   ...['DISTRICT_PALETTE', 'renderDistrictAt', 'districtOfTile', 'ROAD_TILE_UNSET', 'roadTileDistrictCache', 'edgeDistrict',
-    'roadTileDistrictAt', 'roadTileDistricts', 'markEdgeRoadTiles', 'markTilesAround', 'BOLLARD_COLOR', 'BOLLARD_CAP_COLOR',
+    'roadColorAt', 'roadTileDistrictAt', 'roadTileDistricts', 'markEdgeRoadTiles', 'markTilesAround', 'BOLLARD_COLOR', 'BOLLARD_CAP_COLOR',
     'drawKerbBollard', 'ARMY_GATE_BOLLARD_STEPS', 'armyGateRoadColor', 'drawArmyGateBollards', 'drawArmyGate',
   ].map(name => extractTopLevel(RENDER_SOURCE, name)),
   RENDER_SOURCE.match(/^function drawShadow\(.*$/m)[0],

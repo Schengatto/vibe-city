@@ -1,5 +1,21 @@
 const spCityRoadBlendState = { scratch: null };
+const spCityRoadWearCache = new Map();
 registerCanvasCacheReset(() => { spCityRoadBlendState.scratch = null; });
+
+function spCityRoadWearChannels(district) {
+  if (!spCityRoadWearCache.has(district)) spCityRoadWearCache.set(district, spCityParseColour(DISTRICT_PALETTE[district].roadWear));
+  return spCityRoadWearCache.get(district);
+}
+
+function spCityBlendedRoadWear(x, y) {
+  const mixed = [0, 0, 0, 0];
+  for (const [district, weight] of spCityBlendWeights(x + 0.5, y + 0.5)) {
+    spCityRoadWearChannels(district).forEach((channel, index) => { mixed[index] += channel * weight; });
+  }
+  return `rgba(${mixed.slice(0, 3).map(Math.round)},${+mixed[3].toFixed(3)})`;
+}
+
+const spCityRoadWearAt = (x, y) => spCityDeckTilePalette(x, y)?.roadWear || spCityBlendedRoadWear(x, y);
 
 function spCityDistrictsInBlend() {
   const { x0, y0, x1, y1 } = visibleTileRange(), districts = [];
@@ -36,13 +52,16 @@ function spCityRoadScratch() {
 function spCityStrokeMaskedRoadLayer(visibleEdges, districts, layer) {
   const scratch = spCityRoadScratch(), target = ctx;
   ctx = scratch.getContext('2d');
-  ctx.clearRect(0, 0, scratch.width, scratch.height);
-  ctx.lineJoin = 'miter'; ctx.lineCap = 'square';
-  strokeRoadLayers(visibleEdges, roadLayers(districts[layer]));
-  ctx.globalCompositeOperation = 'destination-in';
-  spCityDrawTileField(spCityViewTileField((data, offset, x, y) => { data[offset + 3] = Math.round(255 * spCityLayerAlpha(districts, layer, x, y)); }));
-  ctx.globalCompositeOperation = 'source-over';
-  ctx = target;
+  try {
+    ctx.clearRect(0, 0, scratch.width, scratch.height);
+    ctx.lineJoin = 'miter'; ctx.lineCap = 'square';
+    strokeRoadLayers(visibleEdges, roadLayers(districts[layer]));
+    ctx.globalCompositeOperation = 'destination-in';
+    spCityDrawTileField(spCityViewTileField((data, offset, x, y) => { data[offset + 3] = Math.round(255 * spCityLayerAlpha(districts, layer, x, y)); }));
+  } finally {
+    ctx.globalCompositeOperation = 'source-over';
+    ctx = target;
+  }
   ctx.drawImage(scratch, 0, 0);
 }
 

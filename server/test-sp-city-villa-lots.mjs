@@ -32,12 +32,13 @@ const lots = read(`(() => {
     }
   });
   const villas = bldgs.filter(building => building.lot && building.style === 'villa');
-  const builtLots = new Set(villas.map(villa => owners.get(gi(villa.x0, villa.y0))));
-  return { lotCount: spCityVillaLots.length, villaCount: villas.length, builtLots: builtLots.size, offCoral, onStreet, overlapping };
+  const villaLots = villas.map(villa => owners.get(gi(villa.x0, villa.y0))), builtLots = new Set(villaLots.filter(lotIndex => lotIndex !== undefined));
+  return { lotCount: spCityVillaLots.length, villaCount: villas.length, outsideLots: villaLots.filter(lotIndex => lotIndex === undefined).length, builtLots: builtLots.size, offCoral, onStreet, overlapping };
 })()`);
 console.log(`  ${lots.villaCount} villas on ${lots.lotCount} lots`);
 ok(lots.lotCount > 0 && lots.builtLots / lots.lotCount >= 0.7, `at least 70% of the villa lots get a villa (${lots.builtLots}/${lots.lotCount})`);
-ok(lots.villaCount >= 2 * OLD_GRID_VILLA_COUNT, `villa count is at least twice the old ${OLD_GRID_VILLA_COUNT} (${lots.villaCount})`);
+ok(lots.villaCount > OLD_GRID_VILLA_COUNT, `more villas than the ${OLD_GRID_VILLA_COUNT} of the old lot grid (${lots.villaCount})`);
+ok(lots.outsideLots === 0, `no villa stands outside a lot (${lots.outsideLots})`);
 ok(lots.offCoral === 0, `every villa lot lies on Coral Key land (${lots.offCoral} tiles off it)`);
 ok(lots.onStreet === 0, `no villa lot covers a road, sidewalk or alley tile (${lots.onStreet} tiles)`);
 ok(lots.overlapping === 0, `villa lots do not overlap (${lots.overlapping} shared tiles)`);

@@ -8,7 +8,7 @@ const DECLARATIONS = [
   ['render', 'CONIFER_PALETTE'], ['render', 'WATER_SIDES'], ['render', 'SOFT_SHORES'],
   ['render', 'tileRandom'], ['render', 'smoothNoise'], ['render', 'grassColor'], ['render', 'drawGrass'],
   ['render', 'drawPavingSlabs'], ['render', 'drawAsphaltGrain'], ['render', 'edgeBand'], ['render', 'fadeFromEdge'],
-  ['render', 'drawWaterTile'], ['render', 'treeInPlanter'], ['render', 'drawPlanter'], ['render', 'drawTreeShadow'],
+  ['render', 'drawWaterTile'], ['render', 'treeInPlanter'], ['render', 'planterPavingFillAt'], ['render', 'drawPlanter'], ['render', 'drawTreeShadow'],
   ['render', 'canopyLobes'], ['render', 'fillLobes'], ['render', 'drawBroadleaf'], ['render', 'drawConifer'],
   ['render', 'drawTreeOnTile'], ['render', 'drawTrees'],
   ['render', 'GLASS_COLOR'], ['render', 'BRAKE_DECELERATION'], ['render', 'drawVehicleShadow'], ['render', 'bodyPaint'],

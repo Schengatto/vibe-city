@@ -11,7 +11,7 @@ const PRELUDE = [
   [RENDER, 'FLOWER_COLS'], [RENDER, 'BROADLEAF_PALETTES'], [RENDER, 'BLOSSOM_PALETTES'], [RENDER, 'CONIFER_PALETTE'],
   [RENDER, 'tileRandom'], [RENDER, 'smoothNoise'], [RENDER, 'grassColor'], [RENDER, 'drawGrass'], [RENDER, 'drawPavingSlabs'],
   [RENDER, 'districtCourtFill'], [RENDER, 'tracePolygon'], [RENDER, 'fillPolygon'], [RENDER, 'drawGrassQuarters'], [RENDER, 'treeOnSpCityLawn'], [RENDER, 'treeInPlanter'],
-  [RENDER, 'drawPlanter'], [RENDER, 'drawTreeShadow'], [RENDER, 'canopyLobes'], [RENDER, 'fillLobes'],
+  [RENDER, 'planterPavingFillAt'], [RENDER, 'drawPlanter'], [RENDER, 'drawTreeShadow'], [RENDER, 'canopyLobes'], [RENDER, 'fillLobes'],
   [RENDER, 'drawBroadleaf'], [RENDER, 'drawConifer'], [RENDER, 'drawTreeOnTile'], [RENDER, 'paintOffDecks'], [RENDER, 'edgeDistrict'],
 ].map(([source, name]) => extractTopLevel(source, name)).join('\n');
 const FURNITURE_FILES = ['render/render-district-furniture.js', 'render/render-street-furniture.js'];

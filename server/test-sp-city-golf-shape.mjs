@@ -97,6 +97,14 @@ console.log('golf hazards of the island');
     const sharpest = Math.max(...loops.flatMap(turnDegrees));
     ok(sharpest < 60, `${name} outlines have no tile-step corners (sharpest turn ${sharpest.toFixed(1)} deg)`);
   }
+  const roadsideHazards = vm.runInContext(`(() => {
+    const bounds = spCityGolfBounds(), reach = [-2, -1, 0, 1, 2];
+    const isNearRoadside = (x, y) => reach.some(dy => reach.some(dx => [ROAD, SIDEWALK].includes(grid[gi(x + dx, y + dy)])));
+    let count = 0;
+    for (let y = bounds.y0; y <= bounds.y1; y++) for (let x = bounds.x0; x <= bounds.x1; x++) if (spCityGolfHazardAt(x, y) && isNearRoadside(x, y)) count++;
+    return count;
+  })()`, island);
+  ok(roadsideHazards === 0, `no pond or bunker tile lies within 2 tiles of a road or sidewalk (${roadsideHazards})`);
 }
 
 console.log('golf hazards render wiring');
