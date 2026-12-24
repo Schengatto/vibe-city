@@ -51,7 +51,7 @@ function netApplyFx(e) {
 function netInterpWorld() {
   const stats = net.stats;
   stats.interpDelay = netInterpDelayStep(stats.interpDelay, netInterpDelayTarget(stats.snapshotWindow));
-  const renderT = performance.now() - stats.interpDelay;
+  const renderT = logicStepTime - stats.interpDelay;
   for (const c of net.wcars.values()) interpSample(c, renderT);
   if (net.authoritative) netLeadNearbyTraffic(net.wcars.values(), netTrafficLeadFrames(stats), player);
   for (const p of net.wpeds.values()) interpSample(p, renderT);

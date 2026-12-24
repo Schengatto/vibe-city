@@ -77,8 +77,8 @@ function loop(nowT) {
   _loopAcc += Math.min(t - _loopLast, LOGIC_STEP * LOGIC_MAX);
   _loopLast = t;
   let n = 0;
-  while (_loopAcc >= LOGIC_STEP && n < LOGIC_MAX) { update(); _loopAcc -= LOGIC_STEP; n++; }
-  if (shouldRenderFrame(t)) render();
+  while (_loopAcc >= LOGIC_STEP && n < LOGIC_MAX) { logicStepTime = t - _loopAcc + LOGIC_STEP; captureMotion(); update(); _loopAcc -= LOGIC_STEP; n++; }
+  if (shouldRenderFrame(t)) renderBetweenSteps(_loopAcc / LOGIC_STEP);
   if ((frame & 7) === 0) { updateCash(); updateScore(); updatePauseClock(); }
   if ((frame & 3) === 0) { updateGear(); updateCarEquipment(); updateActionDock(t); }
   updateToast();

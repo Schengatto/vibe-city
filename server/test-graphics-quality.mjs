@@ -160,7 +160,7 @@ console.log('7) wiring');
   const hud = readSource('ui/ui-hud.js');
   ok(/if \(paused\b[^{]*\{[^}]*resetFrameMonitor\(\)/.test(hud), 'pausing resets the frame monitor');
   ok(hud.includes('recordFrameInterval(t - _loopLast)'), 'the loop feeds the frame monitor');
-  ok(hud.includes('if (shouldRenderFrame(t)) render();'), 'the loop throttles render only');
+  ok(hud.includes('if (shouldRenderFrame(t)) renderBetweenSteps(_loopAcc / LOGIC_STEP);'), 'the loop throttles render only');
   const html = readSource('../index.html');
   const at = file => html.indexOf(`<script src="js/${file}"></script>`);
   ok(at('render/graphics-quality.js') > at('world/entities.js') && at('render/graphics-quality.js') < at('world/daynight.js') && at('render/graphics-quality.js') < at('ui/ui-hud.js'), 'graphics-quality.js loads after the store and before its users');
