@@ -108,6 +108,14 @@ ok(featureListFromEnv('spExtraModes, beta') === 'spExtraModes,beta', 'LC_FEATURE
   fs.rmSync(distDir, { recursive: true, force: true });
 }
 
+{
+  const deployWorkflow = fs.readFileSync(path.join(ROOT_DIR, '.github', 'workflows', 'deploy.yml'), 'utf8').replace(/\r\n/g, '\n');
+  const workflowEnv = (deployWorkflow.match(/^env:\n((?: {2}.*\n)+)/m) || [])[1] || '';
+  const releasedFeatures = (workflowEnv.match(/^ {2}LC_FEATURES: (.*)$/m) || [])[1];
+  ok(parseFeatureList(releasedFeatures).includes(SP_EXTRA_MODES_FEATURE), 'the deploy workflow releases the extra modes in every build');
+  ok(deployWorkflow.match(/LC_FEATURES/g).length === 1, 'no job or step overrides the released features');
+}
+
 console.log('5) single player hub gating');
 {
   const off = hubContext('');

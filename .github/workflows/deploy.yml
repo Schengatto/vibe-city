@@ -17,6 +17,7 @@ permissions:
 env:
   PUBLIC_URL: https://vibecity.schengatto.com
   SERVER_URL: wss://vibecity.schengatto.com
+  LC_FEATURES: spExtraModes
 
 jobs:
   test:
