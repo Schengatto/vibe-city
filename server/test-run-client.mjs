@@ -50,7 +50,7 @@ ok(rankedText.endsWith('board.newBest'), 'new best marker when a board improved'
 
 console.log('4) 8 s timeout and one retry after 3 s on network error');
 harness = makeRunClientContext(hangingFetch);
-const timedOut = await vm.runInContext("runClient.submit('tok', { v: 1 })", harness.context);
+const timedOut = await vm.runInContext("runClient.status('tok')", harness.context);
 ok(harness.calls.length === 2, 'two attempts in total');
 ok(harness.delays.filter(ms => ms === 8000).length === 2, 'each attempt has an 8 s abort timer');
 ok(harness.delays.includes(3000) && harness.delays.indexOf(3000) === 1, 'retry waits 3 s after the first failure');

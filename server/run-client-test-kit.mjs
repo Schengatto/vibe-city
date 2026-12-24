@@ -28,12 +28,13 @@ export function makeRunClientContext(fetchHandler) {
   const delays = [];
   const callsAtDelay = [];
   const element = makeStatusElement();
+  const verifyElement = makeStatusElement();
   const context = vm.createContext({
-    console, AbortController, URLSearchParams,
+    console, AbortController, URLSearchParams, Blob, Response, CompressionStream,
     fetch: (url, init) => { calls.push({ url, body: init.body ? JSON.parse(init.body) : null }); return fetchHandler(url, init); },
     setTimeout: (callback, ms) => { delays.push(ms); callsAtDelay.push(calls.length); setImmediate(callback); return delays.length; },
     clearTimeout: () => {},
-    $: selector => (selector === '#runBoardStatus' ? element : null),
+    $: selector => ({ '#runBoardStatus': element, '#runResultVerify': verifyElement })[selector] || null,
   });
   vm.runInContext(`
     var matchElapsedFrames = 0;
@@ -44,8 +45,9 @@ export function makeRunClientContext(fetchHandler) {
     var t = (key, params) => (params ? key + ':' + Object.values(params).join(',') : key);
     var nowForTest = 1000;
     var renderWhatNext = () => {};
+    var violenceOn = true, policeOn = true;
     Date.now = () => nowForTest;
   `, context);
-  for (const file of ['core/game-events.js', 'missions/job-score.js', 'runs/run.js', 'ui/result-screen.js', 'runs/run-log.js', 'challenges/challenge-results.js', 'runs/run-client.js']) vm.runInContext(readJs(file), context, { filename: file });
-  return { context, calls, delays, callsAtDelay, element };
+  for (const file of ['core/game-events.js', 'missions/job-score.js', 'runs/run.js', 'ui/result-screen.js', 'runs/run-log.js', 'challenges/challenge-results.js', 'runs/run-client.js', 'race/replay-codec.js', 'race/replay-pack.js', 'runs/run-verify.js']) vm.runInContext(readJs(file), context, { filename: file });
+  return { context, calls, delays, callsAtDelay, element, verifyElement };
 }

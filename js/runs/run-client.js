@@ -1,4 +1,5 @@
 const RUN_API_TIMEOUT_MS = 8000;
+const RUN_SUBMIT_TIMEOUT_MS = 25000;
 const RUN_API_RETRY_MS = 3000;
 const RUN_API_NETWORK_ERROR = Object.freeze({ ok: false, error: 'network' });
 const RUN_PAUSE_BUDGET_MS = 600000;
@@ -6,11 +7,11 @@ const RUN_FRAME_MS = 1000 / 60;
 const RUN_BOARD_STATUS_KEYS = {
   sending: 'board.status.sending', offline: 'board.status.offline', pausedTooLong: 'board.status.pausedTooLong',
   noName: 'board.status.noName', badName: 'board.status.badName', serverRestarted: 'board.status.serverRestarted', tooLong: 'board.status.tooLong',
-  rejected: 'board.status.rejected', practice: 'chal.practiceUnranked', closed: 'xmas.closed',
+  rejected: 'board.status.rejected', practice: 'chal.practiceUnranked', closed: 'xmas.closed', stale: 'board.status.stale',
 };
 const RUN_BOARD_ERROR_STATUS = {
   bad_name: 'badName', bad_token: 'serverRestarted', token_expired: 'pausedTooLong', too_large: 'tooLong', rejected: 'rejected',
-  event_closed: 'closed',
+  event_closed: 'closed', stale_build: 'stale',
 };
 
 let runBoardSession = null;
@@ -22,34 +23,48 @@ function runApiBase() {
 
 const waitRunApi = ms => new Promise(resolve => setTimeout(resolve, ms));
 
-async function postRunApiOnce(url, body) {
+const runBuild = () => (typeof window !== 'undefined' && window.LC_BUILD) || '';
+
+function retryAfterOf(response) {
+  const seconds = Number(response.headers && response.headers.get && response.headers.get('retry-after'));
+  return seconds > 0 ? seconds : 0;
+}
+
+async function postRunApiOnce(url, body, { timeoutMs = RUN_API_TIMEOUT_MS, signal } = {}) {
   const controller = new AbortController();
-  const timer = setTimeout(() => controller.abort(), RUN_API_TIMEOUT_MS);
+  const timer = setTimeout(() => controller.abort(), timeoutMs);
+  if (signal) signal.addEventListener('abort', () => controller.abort(), { once: true });
   try {
     const response = await fetch(url, {
       method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(body), signal: controller.signal,
     });
     const answer = await response.json().catch(() => null);
-    return answer && typeof answer === 'object' ? answer : { ok: false, error: 'server_error' };
+    if (!answer || typeof answer !== 'object') return { ok: false, error: 'server_error' };
+    const retryAfter = retryAfterOf(response);
+    return retryAfter ? { ...answer, retryAfter } : answer;
   } finally {
     clearTimeout(timer);
   }
 }
 
-function postRunApi(path, body) {
+function postRunApi(path, body, options = {}) {
   const base = runApiBase();
   if (!base) return Promise.resolve(RUN_API_NETWORK_ERROR);
-  const attempt = () => postRunApiOnce(base + path, body);
-  return attempt().catch(() => waitRunApi(RUN_API_RETRY_MS).then(attempt)).catch(() => RUN_API_NETWORK_ERROR);
+  const attempt = () => postRunApiOnce(base + path, body, options);
+  const retryUnlessAborted = error => (options.signal && options.signal.aborted ? Promise.reject(error) : waitRunApi(RUN_API_RETRY_MS).then(attempt));
+  return attempt().catch(retryUnlessAborted).catch(() => RUN_API_NETWORK_ERROR);
 }
 
 const runClient = {
   async start({ mode, job, roomCode, challengeId, race, mutators }) {
-    const answer = await postRunApi('/runs/start', { mode, job, roomCode, challengeId, race, mutators });
+    const answer = await postRunApi('/runs/start', { mode, job, roomCode, challengeId, race, mutators, build: runBuild() || undefined });
     return answer.ok ? { ok: true, token: answer.token, startedAt: answer.startedAt } : { ok: false, error: answer.error };
   },
-  submit(token, log) {
-    return postRunApi('/runs/submit', { token, name: playerName, log });
+  submit(token, log, replayFields, options) {
+    return postRunApi('/runs/submit', { token, name: playerName, log, ...replayFields }, { timeoutMs: RUN_SUBMIT_TIMEOUT_MS, ...options });
+  },
+  status(token, options) {
+    return postRunApi('/runs/status', { token }, options);
   },
   boardsUrl(boardId, limit, name) {
     const base = runApiBase();
@@ -104,12 +119,12 @@ function hideRunBoardStatus() {
   if (element) element.classList.add('hidden');
 }
 
-function submitShiftRun(session, log, job) {
+function submitShiftRun(session, log, job, replayFields) {
   if (log && !(log.score > 0)) return hideRunBoardStatus();
-  return submitRankedRun(session, log, job);
+  return submitRankedRun(session, log, job, replayFields);
 }
 
-async function submitRankedRun(session, log, job) {
+async function submitRankedRun(session, log, job, replayFields) {
   if (!log) return showRunBoardStatus('tooLong');
   if (!String(playerName || '').trim()) return showRunBoardStatus('noName');
   if (Date.now() - session.startedLocally > log.frames * RUN_FRAME_MS + RUN_PAUSE_BUDGET_MS) return showRunBoardStatus('pausedTooLong');
@@ -118,6 +133,7 @@ async function submitRankedRun(session, log, job) {
     const started = await session.tokenRequest;
     if (!started.ok) return showRunBoardStatus(runBoardStatusFor(started));
     await waitRunApi(Math.max(0, log.frames * RUN_FRAME_MS - (Date.now() - session.tokenReadyAt)));
+    if (replayFields) return await submitReplayRun(started.token, log, job, replayFields);
     const answer = await runClient.submit(started.token, log);
     showRunBoardStatus(runBoardStatusFor(answer), { boards: answer.boards, job });
   } catch {
@@ -132,22 +148,25 @@ gameEvents.on('run:start', () => {
   const session = { startedLocally: Date.now(), tokenReadyAt: null, tokenRequest: null };
   session.tokenRequest = runClient.start(request).then(started => {
     session.tokenReadyAt = Date.now();
+    if (started.error === 'stale_build') promptStaleBuild();
     return started;
   });
   runBoardSession = session;
 });
 
-gameEvents.on('run:end', payload => {
+gameEvents.on('run:end', async payload => {
   const session = runBoardSession;
   runBoardSession = null;
   if (payload.complete !== true) return;
   if (session && runConfig.mode === 'race') return submitRankedRun(session, raceRunLog(raceState), null);
   if (session && runConfig.mode === 'survival') return submitSurvivalRun(session);
   if (session && runConfig.mode === 'xmas') return submitShiftRun(session, encodeShiftLog(runState, payload.frame - runState.startFrame, runConfig), null);
-  if (session) return submitShiftRun(session, encodeShiftLog(runState, payload.frame - runState.startFrame, runConfig), payload.job);
+  const log = session && encodeShiftLog(runState, payload.frame - runState.startFrame, runConfig);
+  if (session && RUN_REPLAY_MODES.includes(runConfig.mode)) return submitShiftRun(session, log, payload.job, await replayFieldsFor(log, runConfig, runState.replay));
+  if (session) return submitShiftRun(session, log, payload.job);
   if (runConfig && runConfig.practice) showRunBoardStatus('practice');
 });
 
 if (typeof module !== 'undefined') {
-  module.exports = { runClient, runBoardStatusFor, showRunBoardStatus, rankedRunRequest, RUN_API_TIMEOUT_MS, RUN_API_RETRY_MS };
+  module.exports = { runClient, runBoardStatusFor, showRunBoardStatus, rankedRunRequest, RUN_API_TIMEOUT_MS, RUN_SUBMIT_TIMEOUT_MS, RUN_API_RETRY_MS };
 }
