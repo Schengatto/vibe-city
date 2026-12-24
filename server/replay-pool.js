@@ -24,7 +24,12 @@ function createReplayPool({ createWorker = createDefaultWorker, budgetMs = REPLA
   let nextJobId = 1;
   let tail = Promise.resolve();
 
-  const readCpuMs = target => Promise.resolve().then(() => target.worker.cpuUsage()).then(cpuMsOf);
+  function readCpuMs(target) {
+    return new Promise((resolve, reject) => {
+      const timer = setTimeout(() => reject(new Error('cpu_reading_timeout')), watchIntervalMs);
+      Promise.resolve().then(() => target.worker.cpuUsage()).then(cpuMsOf).then(resolve, reject).finally(() => clearTimeout(timer));
+    });
+  }
 
   function retire(target) {
     if (target.retired) return;
@@ -58,7 +63,7 @@ function createReplayPool({ createWorker = createDefaultWorker, budgetMs = REPLA
   function onWallLimit(target, job) {
     if (job.settled) return;
     clearInterval(job.watchTimer);
-    readCpuMs(target).then(now => now - job.baselineMs, () => job.lastCpuMs).then(cpuMs => {
+    readCpuMs(target).then(now => (job.baselineMs === null ? job.lastCpuMs : now - job.baselineMs), () => job.lastCpuMs).then(cpuMs => {
       const reason = cpuMs >= budgetMs ? 'replay_budget' : 'replay_load';
       settle(target, job, failure(reason, 'wall_limit', cpuMs));
     });
@@ -66,12 +71,12 @@ function createReplayPool({ createWorker = createDefaultWorker, budgetMs = REPLA
 
   function startJob(target, job) {
     job.started = true;
-    readCpuMs(target).then(baselineMs => {
+    readCpuMs(target).then(baselineMs => baselineMs, () => null).then(baselineMs => {
       if (job.settled) return;
       job.baselineMs = baselineMs;
       target.worker.postMessage({ type: 'job', jobId: job.id, replay: job.replay, budgetMs });
-      job.watchTimer = setInterval(() => watch(target, job), watchIntervalMs);
-    }, error => settle(target, job, failure('replay_crash', 'cpu_baseline: ' + describe(error))));
+      if (baselineMs !== null) job.watchTimer = setInterval(() => watch(target, job), watchIntervalMs);
+    });
   }
 
   function onMessage(target, message) {
@@ -104,7 +109,7 @@ function createReplayPool({ createWorker = createDefaultWorker, budgetMs = REPLA
     const target = slot;
     if (target.worker.ref) target.worker.ref();
     return new Promise(resolve => {
-      const job = { id: nextJobId++, replay, resolve, settled: false, started: false, reading: false, baselineMs: 0, lastCpuMs: 0 };
+      const job = { id: nextJobId++, replay, resolve, settled: false, started: false, reading: false, baselineMs: null, lastCpuMs: 0 };
       target.job = job;
       job.wallTimer = setTimeout(() => onWallLimit(target, job), wallLimitMs);
       if (target.ready) startJob(target, job);

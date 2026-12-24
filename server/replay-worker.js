@@ -1,6 +1,10 @@
 'use strict';
 
 const { parentPort } = require('node:worker_threads');
+const { lowerWorkerPriority } = require('./replay-priority');
+
+lowerWorkerPriority();
+
 const { warmReplayRuntime, replayRun, unpackReplayPayload } = require('./replay-runtime');
 
 const MICROSECONDS_PER_MS = 1000;

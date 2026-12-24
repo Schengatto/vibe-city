@@ -21,7 +21,17 @@ console.log('1) constants and worker options');
 ok(REPLAY_CPU_BUDGET_MS === 20000 && REPLAY_WALL_LIMIT_MS === 120000 && REPLAY_WORKER_JOBS === 20 && REPLAY_QUEUE_MAX === 32, 'budget 20 s, wall limit 120 s, 20 jobs per worker, 32 queued');
 ok(JSON.stringify(REPLAY_WORKER_OPTIONS.env) === '{}' && REPLAY_WORKER_OPTIONS.resourceLimits.maxOldGenerationSizeMb === 256 && REPLAY_WORKER_OPTIONS.resourceLimits.stackSizeMb === 4, 'worker options: env {} and resourceLimits 256 MB old generation, 4 MB stack');
 ok(typeof process.threadCpuUsage === 'function' && typeof Worker.prototype.cpuUsage === 'function', 'process.threadCpuUsage and Worker.prototype.cpuUsage exist');
-ok(!/build/.test(fs.readFileSync(new URL('./replay-worker.js', import.meta.url), 'utf8')), 'the worker never touches the build text');
+const workerSource = fs.readFileSync(new URL('./replay-worker.js', import.meta.url), 'utf8');
+ok(!/build/.test(workerSource), 'the worker never touches the build text');
+ok(workerSource.indexOf('lowerWorkerPriority()') > 0 && workerSource.indexOf('lowerWorkerPriority()') < workerSource.indexOf('warmReplayRuntime()'), 'the worker lowers its priority before warming the runtime');
+{
+  const { lowerWorkerPriority } = require('./replay-priority.js');
+  const calls = [];
+  const record = (...args) => calls.push(args);
+  ok(lowerWorkerPriority({ platform: 'linux', setPriority: record }) && JSON.stringify(calls) === '[[0,19]]', 'on linux the thread priority is set to 19');
+  ok(!lowerWorkerPriority({ platform: 'win32', setPriority: record }) && calls.length === 1, 'on other platforms the priority is left alone');
+  ok(lowerWorkerPriority({ platform: 'linux', setPriority: () => { throw new Error('denied'); } }) === false, 'a failing priority call is ignored');
+}
 
 console.log('2) fake worker: job flow');
 {
@@ -49,7 +59,7 @@ console.log('3) fake worker: parent cpu watch');
   ok(created.length === 1 && created[0].terminated === 1, 'no retry, the worker is terminated');
   const rejecting = fakePool({ budgetMs: 100, watchIntervalMs: 5, wallLimitMs: 150 }, { cpuUsage: () => Promise.reject(new Error('gone')) });
   const rejected = await rejecting.pool.run({});
-  ok(rejected.reason === 'replay_crash', 'a rejected baseline reading is a crash');
+  ok(rejected.reason === 'replay_load', 'a rejected cpu reading falls back to replay_load at the wall limit');
 }
 
 console.log('4) fake worker: wall limit');
@@ -59,6 +69,14 @@ console.log('4) fake worker: wall limit');
   ok(loaded.reason === 'replay_load' && slow.created.length === 1, 'wall limit with cpu left is replay_load, no retry');
   const spent = fakePool({ budgetMs: 10, wallLimitMs: 30, watchIntervalMs: 1000 }, { cpuUsage: rampingCpu(20000) });
   ok((await spent.pool.run({})).reason === 'replay_budget', 'wall limit with the budget used is replay_budget');
+}
+
+{
+  const hung = fakePool({ wallLimitMs: 30, watchIntervalMs: 20 }, { cpuUsage: () => new Promise(() => {}) }, answering());
+  const started = performance.now();
+  const loaded = await hung.pool.run({});
+  ok(loaded.reason === 'replay_load' && performance.now() - started < 500, 'a cpu reading that never resolves still settles as replay_load after the wall limit');
+  ok((await hung.pool.run({})).ok && hung.created.length === 2, 'the next job runs on a new worker');
 }
 
 console.log('5) fake worker: crash, retry, replacement');
