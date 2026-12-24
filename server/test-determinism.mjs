@@ -1,10 +1,11 @@
 import fs from 'node:fs';
+import path from 'node:path';
 import vm from 'node:vm';
 import { createRequire } from 'node:module';
 import { TAXI_BOOT, bootWith, loadReplayFixture, replayPrefix, runClientScript } from './replay-test-kit.mjs';
 
 const require = createRequire(import.meta.url);
-const { createReplayContext, createReplaySim, replayRun, REPLAY_FILES } = require('./replay-runtime.js');
+const { createReplayContext, createReplaySim, replayRun, replayBundleSource, REPLAY_FILES, REPLAY_JS_DIR } = require('./replay-runtime.js');
 const { SIM_FILES } = require('./sim-runtime.js');
 
 let pass = 0, fail = 0;
@@ -113,8 +114,32 @@ const extras = REPLAY_FILES.filter(file => !SIM_FILES.includes(file) && file !==
 const extraPositions = extras.map(file => indexOrder.indexOf(file));
 ok(extraPositions.every((position, index) => position >= 0 && (index === 0 || position > extraPositions[index - 1])), 'the replay extras are index.html scripts in index.html order');
 ok(SIM_FILES.indexOf('sim/sim-hash.js') === SIM_FILES.indexOf('gameplay/gameplay-loop.js') + 1, 'sim-hash.js follows gameplay-loop.js in SIM_FILES');
-const shiftContext = createReplayContext(TAXI_BOOT);
-ok(same(vm.runInContext("SHIFT_JOBS.filter(job => job !== 'trucker')", shiftContext), vm.runInContext('CHALLENGE_JOB_IDS', shiftContext)), 'the challenge job list is SHIFT_JOBS without the trucker');
+const shiftRead = createReplayContext(TAXI_BOOT, { testReader: true }).__replayRead;
+ok(same(shiftRead("SHIFT_JOBS.filter(job => job !== 'trucker')"), shiftRead('CHALLENGE_JOB_IDS')), 'the challenge job list is SHIFT_JOBS without the trucker');
+
+console.log('8) the wrapped bundle hides its names unless a test asks for the reader');
+const WRAP_HEAD = '(function(){const Math=globalThis.Math;\n', WRAP_TAIL = '\n})();';
+const defaultBundle = replayBundleSource(), readerBundle = replayBundleSource({ testReader: true });
+ok(defaultBundle.startsWith(WRAP_HEAD) && defaultBundle.endsWith(WRAP_TAIL) && !defaultBundle.includes('__replayRead'), 'the default bundle is one function with a local Math and no reader');
+ok(readerBundle.startsWith(WRAP_HEAD) && readerBundle.endsWith(WRAP_TAIL) && readerBundle.includes('__replayRead'), 'the reader bundle adds the reader inside the same function');
+const exposedNames = context => vm.runInContext('[typeof runState, typeof SHIFT_JOBS, typeof __replayRead]', context).join();
+const plainBefore = createReplayContext(TAXI_BOOT);
+const readerContext = createReplayContext(TAXI_BOOT, { testReader: true });
+const plainAfter = createReplayContext(TAXI_BOOT);
+ok([plainBefore, plainAfter].every(context => exposedNames(context) === 'undefined,undefined,undefined'), 'a default context exposes neither runState nor __replayRead, also after a reader context exists');
+ok(readerContext.__replayRead('SHIFT_JOBS.length') > 0 && readerContext.__replayRead('simFrameFeed = null') === null, 'with testReader the reader reads and assigns inner names');
+
+console.log('9) no replay file reads a name through the global object');
+const GLOBAL_ACCESS = /(?<![\w$.])(window|globalThis|self)\s*(?:\.\s*([A-Za-z_$][\w$]*)|\[\s*(?:(['"`])([^'"`]*)\3)?[^\]]*\])/g;
+const ALLOWED_GLOBAL_ACCESS = new Set(['window.visualViewport', 'globalThis.ISLAND_SEED_NONCE', 'globalThis.ARENA_JSON', 'globalThis.__replay']);
+const globalAccesses = source => [...source.matchAll(GLOBAL_ACCESS)].map(match => match[1] + '.' + (match[2] || match[4] || '[dynamic]'));
+const forbiddenAccesses = source => globalAccesses(source).filter(access => !ALLOWED_GLOBAL_ACCESS.has(access));
+ok(same(forbiddenAccesses('x = window.innerWidth; self["fooBar"]; globalThis[name]; window . scrollY'), ['window.innerWidth', 'self.fooBar', 'globalThis.[dynamic]', 'window.scrollY']), 'the matcher catches dot, bracket and dynamic reads');
+ok(forbiddenAccesses('globalThis.__replay = 1; window["visualViewport"]; const myself = 1; thing.self.x; selfie.y').length === 0, 'the matcher lets the four allowed names and look-alike identifiers pass');
+const violations = REPLAY_FILES.flatMap(file => forbiddenAccesses(fs.readFileSync(path.join(REPLAY_JS_DIR, file), 'utf8')).map(access => file + ': ' + access));
+ok(violations.length === 0, 'no file of REPLAY_FILES reads a name through window, globalThis or self except the four allowed ones' + (violations.length ? ' ' + violations.join(', ') : ''));
+const plantedViolation = fs.readFileSync(path.join(REPLAY_JS_DIR, REPLAY_FILES[0]), 'utf8') + '\nconst planted = window["runState"];';
+ok(same(forbiddenAccesses(plantedViolation), ['window.runState']), 'a planted bracket read in a replay file is reported');
 
 console.log(`\n${pass} passed, ${fail} failed`);
 process.exit(fail ? 1 : 0);
