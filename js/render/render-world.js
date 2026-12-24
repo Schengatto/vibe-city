@@ -2,6 +2,7 @@ const WORLD_CHUNK = 512;
 const WORLD_CHUNKS_X = Math.ceil(WORLD_W / WORLD_CHUNK);
 const WORLD_CHUNKS_Y = Math.ceil(WORLD_H / WORLD_CHUNK);
 const WORLD_PREFETCH_BUDGET_MS = 4;
+const WORLD_CHUNK_CACHE_SIZE = 23;
 const WORLD_BAKE_STEPS = [
   (resumeAt, hasTime) => drawGroundTiles(resumeAt, hasTime),
   (resumeAt, hasTime) => drawBuildings(resumeAt, hasTime),
@@ -46,9 +47,14 @@ function worldChunkEntry(cx, cy) {
   if (!chunk) { chunk = createWorldChunk(); worldChunks.set(key, chunk); }
   return chunk;
 }
+function markWorldChunkShown(key, chunk) {
+  worldChunks.delete(key);
+  worldChunks.set(key, chunk);
+}
 function worldChunkAt(cx, cy) {
   const chunk = worldChunkEntry(cx, cy);
   if (!worldChunkBaked(chunk)) advanceWorldChunkBake(chunk, cx, cy, unlimitedBakeTime);
+  markWorldChunkShown(cx + ',' + cy, chunk);
   return chunk;
 }
 function bakeTimeBudget(budgetMs) {
@@ -84,10 +90,12 @@ function drawWorld() {
   evictFarWorldChunks(cx0, cy0, cx1, cy1);
 }
 function evictFarWorldChunks(cx0, cy0, cx1, cy1) {
-  if (worldChunks.size <= (cx1 - cx0 + 3) * (cy1 - cy0 + 3)) return;
+  const limit = Math.max(WORLD_CHUNK_CACHE_SIZE, (cx1 - cx0 + 3) * (cy1 - cy0 + 3));
+  if (worldChunks.size <= limit) return;
   for (const key of [...worldChunks.keys()]) {
-    const i = key.indexOf(','), kx = +key.slice(0, i), ky = +key.slice(i + 1);
-    if (kx < cx0 - 1 || kx > cx1 + 1 || ky < cy0 - 1 || ky > cy1 + 1) worldChunks.delete(key);
+    if (worldChunks.size <= limit) return;
+    const [cx, cy] = key.split(',').map(Number);
+    if (cx < cx0 - 1 || cx > cx1 + 1 || cy < cy0 - 1 || cy > cy1 + 1) worldChunks.delete(key);
   }
 }
 function visibleTileRange() {
