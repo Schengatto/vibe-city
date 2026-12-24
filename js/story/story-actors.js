@@ -22,7 +22,7 @@ function removeStoryLeftoverVehicle(vehicleKey, place) {
   for (let i = cars.length - 1; i >= 0; i--) {
     const car = cars[i];
     const isLeftover = car.storyVehicleKey === vehicleKey && !car.storyOwned && !car.driver;
-    if (isLeftover && dist(car.x, car.y, place.x, place.y) < STORY_VEHICLE_SPOT_REACH) cars.splice(i, 1);
+    if (isLeftover && storyDistanceToCarBox(car, place.x, place.y) < STORY_VEHICLE_SPOT_REACH) cars.splice(i, 1);
   }
 }
 

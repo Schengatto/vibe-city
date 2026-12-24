@@ -53,6 +53,20 @@ console.log('3) leftovers and other cars that must stay');
   ok(carsOnSpot() === 1 && run("storyVehicle('accountantCar')") === null, 'an ordinary car on the spot is never removed');
 }
 
+console.log('3b) a leftover whose centre is off the spot but whose box reaches it');
+{
+  sim.reset();
+  sim.startMission([ACCOUNTANT_STEP, SAY_IRIS]);
+  run("putPlayerAtPlace('accountantCar', 100)");
+  run("endStoryMission('failed', 'story.fail.time')");
+  run("shifted = cars.find(c => c.storyVehicleKey === 'accountantCar'); shifted.x += 40 * Math.cos(shifted.angle); shifted.y += 40 * Math.sin(shifted.angle)");
+  ok(run("dist(shifted.x, shifted.y, STORY_PLACES.accountantCar.x, STORY_PLACES.accountantCar.y)") > 28, 'the leftover centre is past the vehicle reach');
+  ok(run("!storySpotFree(STORY_PLACES.accountantCar.x, STORY_PLACES.accountantCar.y, STORY_VEHICLE_SPOT_REACH)"), 'the leftover box still blocks the spot');
+  sim.startMission([ACCOUNTANT_STEP, SAY_IRIS]);
+  ok(run('!cars.includes(shifted)'), 'the shifted leftover is removed');
+  ok(run("storyVehicle('accountantCar') !== null") && carsOnSpot() === 1, 'the mission vehicle is placed on the spot');
+}
+
 console.log('4) the free spot check uses the car box');
 {
   const spotFree = (spot, car, reach) => run(`(() => {
