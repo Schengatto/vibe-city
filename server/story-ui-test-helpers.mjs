@@ -5,7 +5,7 @@ import runtime from './sim-runtime.js';
 import { createRuntimeSim } from './story-runtime-test-helpers.mjs';
 
 const { JS_DIR } = runtime;
-const STORY_UI_FILES = ['ui/story-panel.js', 'ui/story-card.js', 'render/render-pads-guides.js', 'render/render-story.js'];
+const STORY_UI_FILES = ['ui/story-panel.js', 'ui/story-card.js', 'render/render-pads-guides.js'];
 
 const UI_STUBS = `
   var storyTimers = [], missionLineHistory = [], guideCalls = [];

@@ -1,6 +1,8 @@
 const STORY_GUIDE_COLOR = '#ffd23a';
 const STORY_TRIGGER_COLORS = { phone: '#ffd23a', person: '#4fe0c0', car: '#ff9a3a' };
 const STORY_MARKER_CULL = 40;
+const STORY_BOOTH_BODY_COLOR = '#b3302a';
+const STORY_BOOTH_ROOF_COLOR = '#6e1c18';
 
 let storySpotsProgress = null;
 let storySpotsCache = [];
@@ -21,9 +23,24 @@ function storyMapDots() {
   return storyTriggerSpots().filter(spot => spot.id !== runningId).map(({ x, y, color }) => ({ x, y, color }));
 }
 
+function isStoryScreenSpotVisible(x, y) {
+  return x >= -STORY_MARKER_CULL && y >= -STORY_MARKER_CULL && x <= vw + STORY_MARKER_CULL && y <= vh + STORY_MARKER_CULL;
+}
+
+function drawStoryBooth(spot) {
+  const x = spot.x - camX, y = spot.y - camY;
+  if (!isStoryScreenSpotVisible(x, y)) return;
+  const shake = spot.id === storyRingSpotId ? Math.sin(frame * 1.9) * 1.5 : 0;
+  ctx.fillStyle = 'rgba(0,0,0,.25)'; ctx.beginPath(); ctx.ellipse(x + 3, y + 6, 9, 6, 0, 0, TAU); ctx.fill();
+  ctx.fillStyle = STORY_BOOTH_BODY_COLOR; ctx.fillRect(x - 7 + shake, y - 11, 14, 20);
+  ctx.fillStyle = 'rgba(190,230,255,.8)'; ctx.fillRect(x - 5 + shake, y - 8, 10, 11);
+  ctx.fillStyle = STORY_BOOTH_ROOF_COLOR; ctx.fillRect(x - 8 + shake, y - 13, 16, 3); ctx.fillRect(x - 5 + shake, y + 5, 10, 2);
+  ctx.fillStyle = spot.color; ctx.fillRect(x - 1 + shake, y - 6, 2, 6);
+}
+
 function drawStoryMarker(spot) {
   const x = spot.x - camX, y = spot.y - camY;
-  if (x < -STORY_MARKER_CULL || y < -STORY_MARKER_CULL || x > vw + STORY_MARKER_CULL || y > vh + STORY_MARKER_CULL) return;
+  if (!isStoryScreenSpotVisible(x, y)) return;
   const pulse = 15 + Math.sin(frame * 0.12) * 3;
   ctx.strokeStyle = spot.color; ctx.fillStyle = spot.color; ctx.lineWidth = 3;
   ctx.globalAlpha = 0.85;
@@ -44,7 +61,9 @@ function drawStoryMarker(spot) {
 
 function drawStoryWorld() {
   if (!isStoryAvailable() || isStoryActive()) return;
-  for (const spot of storyTriggerSpots()) if (spot.type !== 'phone') drawStoryMarker(spot);
+  for (const spot of storyTriggerSpots()) {
+    if (spot.type === 'phone') drawStoryBooth(spot); else drawStoryMarker(spot);
+  }
 }
 
 function storyJobsBusy() {

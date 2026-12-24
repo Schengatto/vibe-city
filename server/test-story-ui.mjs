@@ -58,6 +58,7 @@ console.log('3) the daily phone and the story');
   const ringsBefore = sim.calls('playPhoneRing').length;
   tick(130);
   ok(run('phoneRing.phase') === 'waiting' && sim.calls('playPhoneRing').length === ringsBefore, 'no daily ring during a mission');
+  run("putPlayerAtPlace('spawnPhone', 600)");
   run("endStoryMission('failed', 'story.fail.time')");
   tick(1);
   ok(run('phoneRing.dueAt > phoneNowMs()'), 'the end of the mission schedules the next daily ring');

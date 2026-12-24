@@ -11,7 +11,7 @@ function isStoryActive() {
 }
 
 function isStoryBusy() {
-  return isStoryActive();
+  return isStoryActive() || (typeof storyOffer !== 'undefined' && storyOffer !== null);
 }
 
 function registerStoryStep(type, handler) {
@@ -71,6 +71,7 @@ function storyAdvance(mission) {
 function startStoryMission(def, triggerCar = null) {
   if (!isStoryAvailable() || isStoryActive()) return false;
   if (typeof hideStoryCard === 'function') hideStoryCard();
+  storyResetTriggers();
   saveGame();
   cancelFreePlayJobs();
   storyMission = {
@@ -115,6 +116,7 @@ function endStoryMission(outcome, reasonKey = null) {
 }
 
 function quitStory() {
+  storyResetTriggers();
   if (typeof hideStoryCard === 'function') hideStoryCard();
   const wasActive = isStoryActive();
   endStoryMission('quit');
@@ -153,7 +155,7 @@ function storyFailureKey(mission) {
 
 function tickStory() {
   const mission = storyMission;
-  if (!mission) return;
+  if (!mission) { tickStoryTriggers(); return; }
   storyForgetLostGift(mission);
   const failKey = storyFailureKey(mission);
   if (failKey) { endStoryMission('failed', failKey); return; }

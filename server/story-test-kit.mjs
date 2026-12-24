@@ -19,6 +19,7 @@ const STORY_FILES_IN_LOAD_ORDER = [
   'story/story-places.js', 'story/story-missions.js', 'story/story-progress.js', 'story/story-route.js',
   'story/story-actors.js', 'story/story-runtime.js', 'story/story-steps.js', 'story/story-drive.js',
   'story/story-steps-tail.js', 'story/story-steps-fire.js', 'story/story-steps-escape.js', 'story/story-triggers.js',
+  'render/render-story.js',
 ];
 
 const SANDBOX_STUBS = `
@@ -58,7 +59,7 @@ function loadScript(context, file) {
   vm.runInContext(fs.readFileSync(path.join(JS_DIR, file), 'utf8'), context, { filename: file });
 }
 
-export function createStorySim({ violence = true, police = true } = {}) {
+export function createStorySim({ violence = true, police = true, loadStory = true } = {}) {
   const storage = new Map();
   const context = vm.createContext(stubs.makeSimStubs('ISLAND', 900, { setTimeout, clearTimeout, setInterval, clearInterval }));
   context.localStorage = {
@@ -74,7 +75,7 @@ export function createStorySim({ violence = true, police = true } = {}) {
   vm.runInContext(endGameSource(), context, { filename: 'ui/ui-match.js' });
   run(SANDBOX_STUBS);
   PHONE_CALL_FILES.forEach(file => loadScript(context, file));
-  STORY_FILES_IN_LOAD_ORDER.filter(file => fs.existsSync(path.join(JS_DIR, file))).forEach(file => loadScript(context, file));
+  STORY_FILES_IN_LOAD_ORDER.filter(file => loadStory && fs.existsSync(path.join(JS_DIR, file))).forEach(file => loadScript(context, file));
   run(`started = true; paused = false; violenceOn = ${violence}; policeOn = ${police};`);
   return {
     run,
