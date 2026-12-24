@@ -11,7 +11,7 @@ function hasTooManyContainers(buffer) {
 }
 
 function parseJsonObject(buffer) {
-  if (hasTooManyContainers(buffer)) return { error: 'too_large' };
+  if (hasTooManyContainers(buffer)) return { error: 'bad_request' };
   try {
     const body = JSON.parse(buffer.toString('utf8'));
     return body && typeof body === 'object' && !Array.isArray(body) ? { body } : { error: 'bad_request' };

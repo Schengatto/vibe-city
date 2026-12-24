@@ -254,7 +254,7 @@ console.log('# hostile sizes');
   ok(api.normalizeName('e\u0301'.repeat(14)) === '\u00e9'.repeat(14), 'a decomposed name of 14 letters is still accepted');
   const containersBody = count => '{"pad":[' + '[],'.repeat(count - 3) + '[]]}';
   const overLimit = await request('POST', '/runs/status', { rawBody: containersBody(MAX_JSON_CONTAINERS + 1) });
-  ok(overLimit.status === 413 && overLimit.body.error === 'too_large', 'a body with too many arrays and objects is refused before the parse');
+  ok(overLimit.status === 400 && overLimit.body.error === 'bad_request', 'a body with too many arrays and objects is refused before the parse');
   ok((await request('POST', '/runs/status', { rawBody: containersBody(MAX_JSON_CONTAINERS) })).status === 401, 'a body at the limit reaches the route');
 }
 
