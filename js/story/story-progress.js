@@ -6,8 +6,14 @@ function storyIsPlainObject(value) {
   return value !== null && typeof value === 'object' && !Array.isArray(value);
 }
 
+function storyCatalogue() {
+  if (typeof STORY_MISSIONS !== 'undefined') return { missions: STORY_MISSIONS, total: STORY_TOTAL };
+  const catalogue = require('./story-missions.js');
+  return { missions: catalogue.STORY_MISSIONS, total: catalogue.STORY_TOTAL };
+}
+
 function storyIsValidMissionId(id) {
-  return Number.isInteger(id) && id >= 1 && id <= STORY_TOTAL;
+  return Number.isInteger(id) && id >= 1 && id <= storyCatalogue().total;
 }
 
 function storyCleanDone(done) {
@@ -23,7 +29,7 @@ function cleanStoryProgress(raw) {
   };
 }
 
-function availableStoryMissions(progress, missions = STORY_MISSIONS) {
+function availableStoryMissions(progress, missions = storyCatalogue().missions) {
   return missions.filter(mission => !progress.done.includes(mission.id)
     && mission.after.every(id => progress.done.includes(id)));
 }
@@ -32,7 +38,7 @@ function markStoryDone(progress, id) {
   return { done: storyCleanDone([...progress.done, id]), choices: { ...progress.choices } };
 }
 
-function isStoryActComplete(progress, act, missions = STORY_MISSIONS) {
+function isStoryActComplete(progress, act, missions = storyCatalogue().missions) {
   const required = missions.filter(mission => mission.act === act && !mission.optional);
   return required.length > 0 && required.every(mission => progress.done.includes(mission.id));
 }

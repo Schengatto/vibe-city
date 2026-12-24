@@ -1,6 +1,7 @@
 import vm from 'node:vm';
 import fs from 'node:fs';
 import path from 'node:path';
+import { createRequire } from 'node:module';
 import { fileURLToPath } from 'node:url';
 
 const here = path.dirname(fileURLToPath(import.meta.url));
@@ -74,7 +75,8 @@ ok(missions.every(mission => ['phone', 'person', 'car'].includes(mission.trigger
 ok(steps.every(({ step }) => STEP_TYPES.includes(step.type)), 'every step type is one of the nine');
 ok(missions.every(mission => placeKeysOf(mission).every(key => key in story.STORY_PLACES)), 'every place exists');
 ok(missions.every(mission => vehicleKeysOf(mission).every(key => key in story.STORY_VEHICLES)), 'every vehicle exists');
-ok(steps.every(({ step }) => typeof step.line === 'string'), 'every step has a line key');
+ok(missions.every(mission => mission.steps.every((step, index) => step.line === `story.${mission.key}.line${index + 1}`)), 'line keys follow the 1-based step position');
+ok(missions.every(mission => mission.steps.every((step, index) => step.type !== 'say' || step.text === `story.${mission.key}.say${index + 1}`)), 'say keys follow the 1-based step position');
 ok(steps.filter(({ step }) => step.type === 'say').every(({ step }) => typeof step.who === 'string' && typeof step.text === 'string'), 'every say has who and text');
 ok(steps.filter(({ step }) => 'slack' in step).every(({ step }) => step.slack >= 1.25), 'slack is at least 1.25 everywhere');
 ok(missions[0].steps.filter(step => 'slack' in step).every(step => step.slack >= 1.5), 'slack is at least 1.5 in mission 1');
@@ -110,6 +112,10 @@ const before = progressWith([1]);
 const after = story.markStoryDone(before, 2);
 ok(same(after, { done: [1, 2], choices: {} }) && after !== before && same(before, progressWith([1])), 'markStoryDone returns a new object and leaves the old one');
 ok(same(story.markStoryDone(after, 2).done, [1, 2]), 'markStoryDone adds no duplicates');
+
+const standalone = createRequire(import.meta.url)(path.join(jsRoot, 'story', 'story-progress.js'));
+ok(same(idsOf(standalone.availableStoryMissions(standalone.emptyStoryProgress())), [1]), 'require of story-progress.js alone finds the first mission');
+ok(same(standalone.cleanStoryProgress({ done: [2, 99] }), { done: [2], choices: {} }), 'require of story-progress.js alone cleans progress');
 
 console.log('5) isStoryActComplete');
 ok(!story.isStoryActComplete(progressWith(range(1, 8)), 1), 'act 1 is not complete with 1 to 8');
