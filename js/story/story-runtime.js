@@ -84,6 +84,7 @@ function startStoryMission(def, triggerCar = null) {
 
 function storyAdoptTriggerCar(def, car) {
   car.storyOwned = true;
+  if (def.trigger && def.trigger.vehicle) car.storyVehicleKey = def.trigger.vehicle;
   if (!storyMission.actors.cars.includes(car)) storyMission.actors.cars.push(car);
   if (def.trigger && def.trigger.vehicle) storyMission.vehicles[def.trigger.vehicle] = car;
 }
@@ -150,11 +151,12 @@ function storyFailureKey(mission) {
 function tickStory() {
   const mission = storyMission;
   if (!mission) return;
+  storyForgetLostGift(mission);
   const failKey = storyFailureKey(mission);
   if (failKey) { endStoryMission('failed', failKey); return; }
   if (mission.stepState.pendingProps.length > 0) spawnStoryProps(mission);
   const result = storyStepHandler(mission).tick(mission.step, mission);
-  if (!result) return;
-  if (result.failKey) endStoryMission('failed', result.failKey);
-  else if (result.done) storyAdvance(mission);
+  if (!result || storyMission !== mission) return;
+  if (result.failKey) { endStoryMission('failed', result.failKey); return; }
+  if (result.done && mission.stepState.pendingProps.length === 0) storyAdvance(mission);
 }

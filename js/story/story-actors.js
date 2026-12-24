@@ -1,13 +1,29 @@
-const STORY_PERSON_SPOT_REACH = 24;
-const STORY_VEHICLE_SPOT_REACH = 40;
+const STORY_PERSON_SPOT_REACH = 12;
+const STORY_VEHICLE_SPOT_REACH = 28;
 const STORY_HANDOVER_RADIUS = 900;
 const STORY_FIRE_RADIUS = 26;
 const STORY_FIRE_HP = 140;
 const STORY_WANTED_HEAT_OFFSET = 0.5;
 const STORY_WANTED_CRIME_COOLDOWN = 540;
 
+function storyDistanceToCarBox(car, x, y) {
+  const dx = x - car.x, dy = y - car.y;
+  const cos = Math.cos(car.angle), sin = Math.sin(car.angle);
+  const outsideAlong = Math.max(Math.abs(dx * cos + dy * sin) - car.w / 2, 0);
+  const outsideAcross = Math.max(Math.abs(-dx * sin + dy * cos) - car.h / 2, 0);
+  return Math.hypot(outsideAlong, outsideAcross);
+}
+
 function storySpotFree(x, y, reach) {
-  return !cars.some(car => dist(car.x, car.y, x, y) < reach);
+  return !cars.some(car => storyDistanceToCarBox(car, x, y) < reach);
+}
+
+function removeStoryLeftoverVehicle(vehicleKey, place) {
+  for (let i = cars.length - 1; i >= 0; i--) {
+    const car = cars[i];
+    const isLeftover = car.storyVehicleKey === vehicleKey && !car.storyOwned && !car.driver;
+    if (isLeftover && dist(car.x, car.y, place.x, place.y) < STORY_VEHICLE_SPOT_REACH) cars.splice(i, 1);
+  }
 }
 
 function storyTrack(kind, entity) {
@@ -33,8 +49,11 @@ function storyBuildVehicle(make, place) {
 
 function spawnStoryVehicle(vehicleKey, placeKey) {
   const place = storyPlace(placeKey);
-  if (!storyMission || !storySpotFree(place.x, place.y, STORY_VEHICLE_SPOT_REACH)) return null;
+  if (!storyMission) return null;
+  removeStoryLeftoverVehicle(vehicleKey, place);
+  if (!storySpotFree(place.x, place.y, STORY_VEHICLE_SPOT_REACH)) return null;
   const car = storyBuildVehicle(STORY_VEHICLES[vehicleKey].make, place);
+  car.storyVehicleKey = vehicleKey;
   cars.push(car);
   storyMission.vehicles[vehicleKey] = car;
   return storyTrack('cars', car);
@@ -72,6 +91,10 @@ function raiseStoryWanted(stars) {
   wanted = stars;
   updateStars();
   gameEvents.emit('wanted:change', { from: before, to: stars });
+}
+
+function storyForgetLostGift(mission) {
+  if (wanted === 0) mission.giftedStars = 0;
 }
 
 function storyClearGiftedWanted(mission) {

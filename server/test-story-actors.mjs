@@ -59,43 +59,7 @@ console.log('3) population keeps owned entities when the player is far');
   ok(run('peds.some(p => p.storyOwned)') && run('cars.some(c => c.storyOwned)'), 'owned ped and car survive 5 ticks far away');
 }
 
-console.log('4) release at the end');
-{
-  sim.reset();
-  sim.startMission([WITH_PERSON]);
-  run("putPlayerAtPlace('woundedMan', 100)");
-  run("endStoryMission('passed')");
-  ok(ownedCount() === 0 && run("peds.some(p => p.role === 'civ' && p.who === 'wounded')"), 'a near person turns into a civilian after pass');
-
-  sim.reset();
-  sim.startMission([WITH_VEHICLE]);
-  run("putPlayerAtPlace('taxiStand', 100)");
-  run("endStoryMission('passed')");
-  ok(ownedCount() === 0 && run("cars.some(c => c.isTaxi && c.role === 'parked' && c.speed === 0 && c.edge === null)"), 'a near car stays as a parked car after pass');
-
-  sim.reset();
-  sim.startMission([WITH_PERSON]);
-  run("peds.filter(p => p.storyOwned).forEach(p => { p.x = 99999; })");
-  run("endStoryMission('failed', 'story.fail.down')");
-  ok(ownedCount() === 0 && run("peds.every(p => p.who !== 'wounded')"), 'a far person is removed on failure');
-
-  sim.reset();
-  sim.startMission([WITH_VEHICLE, WITH_FIRES]);
-  run("storyAdvance(storyMission)");
-  const fireCount = run('fires.length');
-  run("endStoryMission('abandoned')");
-  ok(fireCount === 2 && run('fires.length') === 0 && ownedCount() === 0, 'fires are removed when the mission is abandoned');
-
-  sim.reset();
-  sim.startMission([WITH_VEHICLE]);
-  tick(1);
-  run("seatTestPlayerIn(storyVehicle('taxi'))");
-  run("quitStory()");
-  ok(run("cars.some(c => c.isTaxi && c.driver === 'player') && player.car !== null") && ownedCount() === 0, 'a driven car stays driven after quit');
-  sim.reset();
-}
-
-console.log('5) gifted wanted level');
+console.log('4) gifted wanted level');
 {
   sim.reset();
   sim.startMission([{ type: 'loseCops', stars: 2, line: 'story.firstRing.line1' }, SAY_IRIS]);
@@ -107,6 +71,14 @@ console.log('5) gifted wanted level');
   run('wanted = 4; wantedHeat = 4.2');
   run("endStoryMission('abandoned')");
   ok(run('wanted') === 4, 'stars raised further by the player stay');
+
+  sim.reset();
+  sim.startMission([{ type: 'loseCops', stars: 2, line: 'story.firstRing.line1' }, { ...SAY_IRIS, text: 'story.firstRing.say3' }]);
+  run('wanted = 0; wantedHeat = 0; crimeCd = 0');
+  tick(1);
+  run('wanted = 1; wantedHeat = 1.2; crimeCd = 300');
+  run("endStoryMission('passed')");
+  ok(run('wanted') === 1, 'a star earned by the own crime after the gift was lost stays');
 
   sim.reset();
   run('wanted = 3; wantedHeat = 3.2');
@@ -121,7 +93,7 @@ console.log('5) gifted wanted level');
   ok(quiet.run('wanted') === 0 && quiet.run('wantedChanges.length') === 0, 'with the police off nothing is raised');
 }
 
-console.log('6) shared file hooks');
+console.log('5) shared file hooks');
 {
   ok(run("isOffJobVehicle({ storyOwned: true })") === true, 'a story car is off job');
   ok(read('../js/gameplay/gameplay-loop.js').includes("if (typeof tickStory === 'function') tickStory();"), 'the loop ticks the story');

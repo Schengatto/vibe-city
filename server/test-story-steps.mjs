@@ -1,5 +1,4 @@
 import { createChecker, createRuntimeSim, REACH_MILO, SAY_IRIS } from './story-runtime-test-helpers.mjs';
-
 const { ok, finish } = createChecker();
 const sim = createRuntimeSim();
 const { run, tick } = sim;
@@ -34,12 +33,24 @@ console.log('2) reach waits for a stopped player inside the radius');
   run("putPlayerAtPlace('miloHouse', 300)");
   tick(1);
   ok(run('storyMission') !== null && missionLine() === run("t('story.firstRing.line1')"), 'far away the line is the objective');
-  run("putPlayerAtPlace('miloHouse', 200)");
+  run("putPlayerAtPlace('miloHouse', 140)");
   tick(1);
-  ok(run('storyMission') !== null, '200 px away on foot is outside the 150 px radius');
-  run("putPlayerAtPlace('miloHouse', 100)");
+  ok(run('storyMission') !== null, 'on foot 140 px away is outside the 40 px radius');
+  run("putPlayerAtPlace('miloHouse', 39)");
   tick(1);
-  ok(run('storyMission') === null && run('storyEnds[0].outcome') === 'passed', '100 px away it completes');
+  ok(run('storyMission') === null && run('storyEnds[0].outcome') === 'passed', 'on foot 39 px away it completes');
+
+  sim.reset();
+  sim.startMission([reachStep({})]);
+  run("seatTestPlayerIn(placeTestCar('miloHouse')); player.car.x += 140; player.car.speed = 0; player.x = player.car.x");
+  tick(1);
+  ok(run('storyEnds.length') === 1 && run('storyEnds[0].outcome') === 'passed', 'a driver 140 px away completes the 150 px radius');
+
+  sim.reset();
+  sim.startMission([reachStep({ onFoot: true })]);
+  run("seatTestPlayerIn(placeTestCar('miloHouse')); player.car.x += 140; player.x = player.car.x");
+  tick(1);
+  ok(run('storyMission') !== null && missionLine() === needLine('foot'), 'a driver 140 px away on an onFoot step sees the foot line');
 
   sim.reset();
   sim.startMission([reachStep({ radius: 400, rolling: true })]);
@@ -123,7 +134,40 @@ console.log('5) loseCops raises the wanted level and ends at 0');
   ok(quiet.run('storyMission.stepIndex') === 1 && quiet.run('wanted') === 0, 'with the police off it completes at once and wanted stays 0');
 }
 
-console.log('6) the mission line and target follow the step');
+console.log('6) loseCops with a vehicle modifier');
+{
+  const loseInCar = { type: 'loseCops', stars: 1, vehicle: 'taxi', line: 'story.firstRing.line1' };
+  for (const police of [true, false]) {
+    const world = createRuntimeSim({ police });
+    const state = label => `${label} (police ${police ? 'on' : 'off'})`;
+    world.reset();
+    world.startMission([loseInCar, SAY_IRIS], { vehicleKey: 'taxi', carPlace: 'taxiStand' });
+    world.run('wanted = 0; wantedHeat = 0; crimeCd = 0');
+    world.tick(1);
+    ok(world.run('storyMission.stepIndex') === 0 && world.run("storyMissionLine()") === world.run("t('story.need.vehicle')"), state('on foot it waits and asks for the vehicle'));
+    world.run("seatTestPlayerIn(placeTestCar('miloHouse'))");
+    world.tick(1);
+    ok(world.run('storyMission.stepIndex') === 0, state('in another car it waits'));
+    world.run("player.car.driver = null; player.car.role = 'parked'; player.car = null");
+    world.run("seatTestPlayerIn(storyVehicle('taxi'))");
+    world.run('wanted = 0; wantedHeat = 0; crimeCd = 0');
+    world.tick(1);
+    ok(world.run('storyMission.stepIndex') === 1, state('in the right car with no stars it completes'));
+  }
+  sim.reset();
+  sim.startMission([loseInCar, SAY_IRIS], { vehicleKey: 'taxi', carPlace: 'taxiStand' });
+  run("seatTestPlayerIn(storyVehicle('taxi'))");
+  tick(1);
+  ok(run('storyMission.stepIndex') === 0, 'with stars on, the right car alone does not complete the step');
+  const noVehicle = { type: 'loseCops', stars: 1, line: 'story.firstRing.line1' };
+  sim.reset();
+  sim.startMission([noVehicle, SAY_IRIS]);
+  run('wanted = 0; wantedHeat = 0; crimeCd = 0');
+  tick(1);
+  ok(run('storyMission.stepIndex') === 1, 'without a vehicle on the step, being on foot is enough');
+}
+
+console.log('7) the mission line and target follow the step');
 {
   sim.reset();
   sim.startMission([REACH_MILO, SAY_IRIS]);
