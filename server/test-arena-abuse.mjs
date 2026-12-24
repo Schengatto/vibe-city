@@ -180,6 +180,9 @@ console.log('# deep JSON');
   const rawBody = `{"a":${'['.repeat(depth)}${']'.repeat(depth)}}`;
   const deep = await request('POST', '/arenas', { rawBody });
   ok(deep.status === 400 && deep.body.error === 'bad_request', '30000-deep body answers 400 bad_request');
+  const depthUnderContainerBound = 8000;
+  const unserializable = await request('POST', '/arenas', { rawBody: `{"a":${'['.repeat(depthUnderContainerBound)}${']'.repeat(depthUnderContainerBound)}}` });
+  ok(unserializable.status === 400 && unserializable.body.error === 'bad_request', '8000-deep body passes the container bound and still answers 400 bad_request');
 }
 
 console.log('# bearer scheme');
