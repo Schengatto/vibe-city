@@ -5,12 +5,6 @@ const STORY_FIRE_RADIUS = 26;
 const STORY_FIRE_HP = 140;
 const STORY_WANTED_HEAT_OFFSET = 0.5;
 const STORY_WANTED_CRIME_COOLDOWN = 540;
-const STORY_GUNMAN_RING_RADII = [200, 240, 280];
-const STORY_GUNMAN_RING_ANGLES = 16;
-const STORY_GUNMAN_LEASH = 500;
-const STORY_GUNMAN_STEP = 2.15;
-const STORY_GUNMAN_RETURN_SPEED = 2;
-const STORY_GUNMAN_RULES = { fireCdMin: 45, fireCdMax: 80 };
 
 function storyDistanceToCarBox(car, x, y) {
   const dx = x - car.x, dy = y - car.y;
@@ -45,39 +39,6 @@ function spawnStoryPerson(who, placeKey) {
   person.who = who;
   peds.push(person);
   return storyTrack('people', person);
-}
-
-function storyGunmanRingSpots(x, y) {
-  return STORY_GUNMAN_RING_RADII.flatMap(radius => Array.from({ length: STORY_GUNMAN_RING_ANGLES }, (_, index) => {
-    const angle = index * TAU / STORY_GUNMAN_RING_ANGLES;
-    return { x: x + dcos(angle) * radius, y: y + dsin(angle) * radius };
-  }));
-}
-
-function storyGunmanSpotFree(spot) {
-  return !boxHits(spot.x, spot.y, 7, 7) && storySpotFree(spot.x, spot.y, STORY_PERSON_SPOT_REACH);
-}
-
-function spawnStoryGunman(spot) {
-  const gunman = makeCrook(spot.x, spot.y, STORY_GUNMAN_RULES, true);
-  gunman.storyHome = { x: spot.x, y: spot.y };
-  peds.push(gunman);
-  return storyTrack('people', gunman);
-}
-
-function spawnStoryGunmen(count, x, y) {
-  if (!storyMission) return [];
-  return storyGunmanRingSpots(x, y).filter(storyGunmanSpotFree).slice(0, count).map(spawnStoryGunman);
-}
-
-function holdStoryGunman(gunman) {
-  const home = gunman.storyHome;
-  if (dist(gunman.x, gunman.y, home.x, home.y) <= STORY_GUNMAN_LEASH - STORY_GUNMAN_STEP) return false;
-  const angle = datan2(home.y - gunman.y, home.x - gunman.x);
-  gunman.speed = STORY_GUNMAN_RETURN_SPEED;
-  moveBox(gunman, dcos(angle) * gunman.speed, dsin(angle) * gunman.speed, gunman.r, gunman.r);
-  gunman.walk += 0.25; gunman.facing = angle;
-  return true;
 }
 
 function storyBuildVehicle(make, place) {

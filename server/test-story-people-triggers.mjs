@@ -76,6 +76,11 @@ console.log('5) the offer');
   ok(offerOpen(), 'an offer again after the player was 121 px away');
   run('declineStoryOffer()');
   ok(run('storyBlockedSpot.id === 2') && !offerOpen(), 'a decline blocks the same spot');
+  startAfterMissionOne();
+  atSal(-100); check(); atSal(31); check();
+  ok(offerOpen(), 'the offer is open again after a reset');
+  run("peds.find(ped => ped.who === 'sal').ko = true"); check();
+  ok(!offerOpen(), 'the offer closes when Sal is knocked out');
 }
 
 console.log('6) a vehicle declines the offer');

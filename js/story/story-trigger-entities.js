@@ -55,6 +55,15 @@ function storyReleaseTriggerEntity(id) {
   if (record.kind === 'person' && !record.entity.dead) record.entity.role = 'civ';
 }
 
+function storyLoseTriggerEntity(id) {
+  storyReleaseTriggerEntity(id);
+  storyLostSpots[id] = true;
+}
+
+function storyForgetLostSpots() {
+  storyLostSpots = {};
+}
+
 function storyRemoveTriggerEntity(id) {
   const record = storyForgetTriggerEntity(id);
   if (!record) return;
@@ -68,7 +77,6 @@ function storyRemoveTriggerEntity(id) {
 
 function storyRemoveAllTriggerEntities() {
   Object.keys(storyTriggerEntities).forEach(id => storyRemoveTriggerEntity(+id));
-  storyLostSpots = {};
 }
 
 function storyTriggerEntityLost({ entity }) {
@@ -79,12 +87,12 @@ function storyTriggerEntityMissing({ kind, entity }) {
   return !(kind === 'person' ? peds : cars).includes(entity);
 }
 
+function storyTriggerCarDrivenAway(spot, { entity }) {
+  return entity.driver === 'player' && !storyOffer && dist(entity.x, entity.y, spot.x, spot.y) > STORY_OFFER_AGAIN_RADIUS;
+}
+
 function storyUpkeepTriggerEntity(spot, record) {
-  if (storyTriggerEntityLost(record)) {
-    storyReleaseTriggerEntity(spot.id);
-    storyLostSpots[spot.id] = true;
-    return;
-  }
+  if (storyTriggerEntityLost(record) || storyTriggerCarDrivenAway(spot, record)) { storyLoseTriggerEntity(spot.id); return; }
   if (storyTriggerEntityMissing(record)) { storyForgetTriggerEntity(spot.id); return; }
   const tooFar = dist(player.x, player.y, spot.x, spot.y) > STORY_REMOVE_RADIUS;
   if (tooFar && record.entity.driver !== 'player') storyRemoveTriggerEntity(spot.id);
@@ -119,11 +127,13 @@ function storyCheckTriggerCar() {
   if (!car || !storyTriggerReady()) return;
   const id = storyTriggerIdOfCar(car);
   if (id === null) return;
-  const def = storyDefById(id);
-  if (wanted <= 0) { openStoryCarOffer(def, car); return; }
-  storyBlockSpotOf(def);
-  storyReleaseTriggerEntity(id);
+  if (wanted <= 0) { openStoryCarOffer(storyDefById(id), car); return; }
+  storyLoseTriggerEntity(id);
   toast(t('story.wantedFirst'));
 }
 
-gameEvents.on('vehicle:enter', storyCheckTriggerCar);
+function storyOfferEnteredCar() {
+  if (wanted <= 0) storyCheckTriggerCar();
+}
+
+gameEvents.on('vehicle:enter', storyOfferEnteredCar);

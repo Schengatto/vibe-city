@@ -17,10 +17,14 @@ function storyTriggerSpots() {
   return storySpotsCache;
 }
 
+function storyOpenSpots() {
+  return storyTriggerSpots().filter(spot => !storyLostSpots[spot.id]);
+}
+
 function storyMapDots() {
   if (!isStoryAvailable()) return [];
   const runningId = storyMission ? storyMission.def.id : 0;
-  return storyTriggerSpots().filter(spot => spot.id !== runningId).map(({ x, y, color }) => ({ x, y, color }));
+  return storyOpenSpots().filter(spot => spot.id !== runningId).map(({ x, y, color }) => ({ x, y, color }));
 }
 
 function isStoryScreenSpotVisible(x, y) {
@@ -61,7 +65,7 @@ function drawStoryMarker(spot) {
 
 function drawStoryWorld() {
   if (!isStoryAvailable() || isStoryActive()) return;
-  for (const spot of storyTriggerSpots()) {
+  for (const spot of storyOpenSpots()) {
     if (spot.type === 'phone') drawStoryBooth(spot); else drawStoryMarker(spot);
   }
 }
@@ -73,7 +77,7 @@ function storyJobsBusy() {
 
 function nearestStoryTrigger() {
   let nearest = null, nearestDistance = Infinity;
-  for (const spot of storyTriggerSpots()) {
+  for (const spot of storyOpenSpots()) {
     const distance = dist(player.x, player.y, spot.x, spot.y);
     if (spot.optional || distance >= nearestDistance) continue;
     nearest = spot; nearestDistance = distance;

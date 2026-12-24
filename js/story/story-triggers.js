@@ -74,9 +74,8 @@ function storyBlockSpotOf(def) {
 function declineStoryOffer() {
   const offer = storyOffer;
   if (!offer) return;
-  storyBlockSpotOf(offer.def);
   storyCloseOffer();
-  if (offer.car) storyReleaseTriggerEntity(offer.def.id);
+  if (offer.car) storyLoseTriggerEntity(offer.def.id); else storyBlockSpotOf(offer.def);
 }
 
 function storyNearestSpot(radiusOf) {
@@ -99,12 +98,27 @@ function storyFootTriggerRadius(spot) {
   return STORY_FOOT_TRIGGER_RADIUS[spot.type] || 0;
 }
 
+function storyOfferPersonGone({ def }) {
+  return def.trigger.type === 'person' && !storyHasTriggerEntity(def.id);
+}
+
+function storyStarsStopCarOffer() {
+  return !!storyOffer.car && player.car === storyOffer.car && wanted > 0;
+}
+
 function storyOfferShouldClose() {
   if (downT > 0 || playerIsFallen(player)) return true;
-  if (storyOffer.car) return player.car !== storyOffer.car;
-  if (player.car) return true;
+  if (storyOffer.car) return player.car !== storyOffer.car || wanted > 0;
+  if (player.car || storyOfferPersonGone(storyOffer)) return true;
   const place = storyPlace(storyOffer.def.trigger.place);
   return dist(player.x, player.y, place.x, place.y) > STORY_OFFER_AGAIN_RADIUS;
+}
+
+function storyCloseStaleOffer() {
+  if (!storyOffer || !storyOfferShouldClose()) return;
+  const stoppedByStars = storyStarsStopCarOffer();
+  declineStoryOffer();
+  if (stoppedByStars) toast(t('story.wantedFirst'));
 }
 
 function storyReleaseBlock() {
@@ -144,7 +158,7 @@ function tickStoryCarOffer() {
 function tickStoryTriggers() {
   if (!isStoryAvailable()) { storyResetTriggers(); return; }
   tickStoryTriggerEntities();
-  if (storyOffer && storyOfferShouldClose()) declineStoryOffer();
+  storyCloseStaleOffer();
   tickStoryCarOffer();
   storyReleaseBlock();
   tickStoryOffering();

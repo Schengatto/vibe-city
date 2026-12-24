@@ -18,7 +18,7 @@ const enterTaxi = () => {
   run("seatTestPlayerIn(cars.find(car => car.storyOwned && car.isTaxi)); gameEvents.emit('vehicle:enter', { vehicleKind: 'taxi' })");
   return run('player.car');
 };
-const leaveCar = () => run("player.car.driver = null; player.car.role = 'parked'; player.car = null");
+const leaveCar = () => run("globalThis.leftTaxi = player.car; player.car.driver = null; player.car.role = 'parked'; player.car = null");
 
 console.log('1) the trigger car appears, goes and is replaced');
 {
@@ -70,13 +70,18 @@ console.log('2) getting in opens a timed offer');
 console.log('3) leaving the car declines');
 {
   prepare();
-  enterTaxi(); tick(100);
+  enterTaxi(); tick(200);
   leaveCar(); tick(1);
-  ok(!offerOpen() && !run('isStoryActive()') && run('missionsOn === true'), 'leaving at 100 ticks declines and gives the jobs switch back');
-  ok(run('cars.some(car => car.isTaxi && !car.storyOwned && car.driver === null)') && taxiCount() === 0, 'the taxi is a normal car');
+  ok(!offerOpen() && !run('isStoryActive()') && run('missionsOn === true'), 'leaving at 200 ticks declines and gives the jobs switch back');
+  ok(run('cars.includes(leftTaxi) && !leftTaxi.storyOwned && leftTaxi.driver === null') && taxiCount() === 0, 'the taxi stays beside the player as a normal car');
   tick(400);
   ok(!run('isStoryActive()') && !offerOpen(), 'no mission starts later');
-  ok(run('storyBlockedSpot && storyBlockedSpot.id === 3'), 'the spot is blocked until the player walks away');
+  run('cars.splice(cars.indexOf(leftTaxi), 1)'); check();
+  ok(taxiCount() === 0, 'no new taxi takes the place of the declined one, even on a free spot');
+  atStand(-899); check(); atStand(-300); check();
+  ok(taxiCount() === 0 && run('storyLostSpots[3] === true'), 'the spot stays empty within 899 px');
+  atStand(-901); check(); atStand(-800); check();
+  ok(taxiCount() === 1, 'one taxi is back after the player was more than 900 px away');
 }
 
 console.log('4) the jobs switch comes back whatever the ending');
@@ -99,8 +104,19 @@ console.log('5) stars');
   prepare(); run('wanted = 2');
   const before = toasts();
   enterTaxi();
+  run("toast(t('taxi.enter'))"); check();
   ok(!offerOpen() && toasts() === before + 1 && run('missionsOn === true'), 'with stars: a toast, no offer and the jobs switch untouched');
+  ok(sim.calls('toast').at(-1)[0] === run("t('story.wantedFirst')"), 'the wanted toast is the last one, after the toast of the taxi');
   ok(run('cars.some(car => car === player.car && !car.storyOwned)') && taxiCount() === 0, 'the taxi is a normal car at once');
+  run('wanted = 0'); leaveCar();
+  run('cars.splice(cars.indexOf(leftTaxi), 1)'); check();
+  ok(taxiCount() === 0, 'no new taxi takes the place of the wanted one, even on a free spot');
+  prepare();
+  const beforeOffer = toasts();
+  enterTaxi(); tick(100);
+  run('wanted = 1'); check();
+  ok(!offerOpen() && !run('isStoryActive()') && run('missionsOn === true'), 'stars gained during the 5 seconds decline the offer');
+  ok(toasts() === beforeOffer + 1 && taxiCount() === 0, 'the player is told why and the taxi is a normal car');
   run('wanted = 0'); leaveCar();
 }
 
@@ -117,7 +133,29 @@ console.log('6) a quit and a match end leave nothing');
   ok(taxiCount() === 0 && run('Object.keys(storyTriggerEntities).length === 0'), 'a match end removes the trigger car');
 }
 
-console.log('7) missions 2 and 3 both stand after mission 1');
+console.log('7) a daily fetch and a mission start')
+{
+  prepare();
+  run('phoneFetch = { car: { x: 0, y: 0 } }');
+  const car = enterTaxi();
+  check();
+  ok(!offerOpen() && taxiCount() === 1, 'a daily fetch opens no offer and the taxi waits at the stand');
+  run('player.car.x += 121; player.x = player.car.x'); check();
+  ok(taxiCount() === 0 && run('storyLostSpots[3] === true'), 'a taxi driven off the stand is a normal car');
+  atStand(-2100); leaveCar(); check();
+  ok(run('cars').includes(car), 'it does not vanish beside the player');
+  run('phoneFetch = null');
+  prepare();
+  enterTaxi(); run('player.car.x += 400; player.x = player.car.x'); check();
+  ok(offerOpen() && taxiCount() === 1, 'driving during the 5 seconds keeps the offer');
+  run('storyLostSpots[2] = true'); tick(300);
+  ok(run('isStoryActive() && storyLostSpots[2] === true'), 'a mission start keeps the lost spots');
+  run('quitStory()');
+  ok(run('Object.keys(storyLostSpots).length') === 0, 'a quit clears them');
+  leaveCar();
+}
+
+console.log('8) missions 2 and 3 both stand after mission 1');
 {
   sim.reset();
   run('storyProgress = markStoryDone(emptyStoryProgress(), 1)');

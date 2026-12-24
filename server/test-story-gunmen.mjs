@@ -42,9 +42,11 @@ console.log('2) a blocked ring spot is skipped');
 {
   const sim = createUiSim();
   startEscape(sim, { ...ESCAPE, gunmen: 0 });
-  sim.run("globalThis.blocker = makeParked(player.x + 200, player.y, 0); blocker.runVehicle = true; cars.push(blocker)");
-  const gunmen = sim.run('spawnStoryGunmen(1, player.x, player.y).map(ped => Math.round(dist(ped.x, ped.y, player.x, player.y)))');
-  ok(gunmen.length === 1 && gunmen[0] !== 0, 'the first free spot is used');
+  const first = sim.run('globalThis.freeSpot = { ...spawnStoryGunmen(1, player.x, player.y)[0].storyHome }');
+  sim.run("globalThis.blocker = makeParked(freeSpot.x, freeSpot.y, 0); blocker.runVehicle = true; cars.push(blocker)");
+  const second = sim.run('spawnStoryGunmen(1, player.x, player.y)[0].storyHome');
+  ok(second.x !== first.x || second.y !== first.y, 'a car on the first spot moves the gunman to another one');
+  ok(sim.run('storyDistanceToCarBox(blocker, storyMission.actors.people.at(-1).x, storyMission.actors.people.at(-1).y) >= STORY_PERSON_SPOT_REACH'), 'the new spot is clear of the car');
   sim.run('quitStory()');
 }
 
@@ -57,6 +59,14 @@ console.log('3) the 500 px leash');
   ok(sim.run('holdStoryGunman(gunman)') === true && sim.run('dist(gunman.x, gunman.y, gunman.storyHome.x, gunman.storyHome.y)') < 499, 'at the edge the gunman goes back and the function returns true');
   sim.run('gunman.x = gunman.storyHome.x + 100; gunman.y = gunman.storyHome.y');
   ok(sim.run('holdStoryGunman(gunman)') === false, 'inside the circle the function returns false');
+  sim.run('gunman.x = gunman.storyHome.x + 499; holdStoryGunman(gunman); gunman.hitX = gunman.hitY = false; gunman.x = gunman.storyHome.x + 460');
+  ok(sim.run('holdStoryGunman(gunman)') === true, 'a gunman on his way back keeps going at 460 px');
+  sim.run('gunman.x = gunman.storyHome.x + 449');
+  ok(sim.run('holdStoryGunman(gunman)') === false, 'he turns to the player again below 450 px');
+  sim.run('gunman.x = gunman.storyHome.x + 460');
+  ok(sim.run('holdStoryGunman(gunman)') === false, 'a gunman going out is not held at 460 px');
+  sim.run('gunman.storyReturning = true; gunman.hitX = true');
+  ok(sim.run('holdStoryGunman(gunman)') === false, 'a wall on the way back ends the return');
   let farthest = 0;
   for (const [dx, dy] of [[900, 0], [0, 900], [-900, 0], [0, -900]]) {
     farthest = Math.max(farthest, runWithHealth(sim, 300, `player.x = gunman.storyHome.x + ${dx}; player.y = gunman.storyHome.y + ${dy};`));

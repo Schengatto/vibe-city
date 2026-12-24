@@ -117,6 +117,7 @@ function endStoryMission(outcome, reasonKey = null) {
 
 function quitStory() {
   storyResetTriggers();
+  storyForgetLostSpots();
   if (typeof hideStoryCard === 'function') hideStoryCard();
   const wasActive = isStoryActive();
   endStoryMission('quit');

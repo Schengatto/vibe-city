@@ -17,7 +17,7 @@ const PHONE_CALL_FILES = ['core/save.js', 'ui/phone-ring-schedule.js', 'ui/phone
 
 const STORY_FILES_IN_LOAD_ORDER = [
   'story/story-places.js', 'story/story-missions.js', 'story/story-progress.js', 'story/story-route.js',
-  'story/story-actors.js', 'story/story-runtime.js', 'story/story-steps.js', 'story/story-drive.js',
+  'story/story-actors.js', 'story/story-gunmen.js', 'story/story-runtime.js', 'story/story-steps.js', 'story/story-drive.js',
   'story/story-steps-tail.js', 'story/story-steps-fire.js', 'story/story-steps-escape.js', 'story/story-triggers.js', 'story/story-trigger-entities.js',
   'render/render-story.js',
 ];
@@ -76,7 +76,7 @@ export function createStorySim({ violence = true, police = true, loadStory = tru
   run(SANDBOX_STUBS);
   PHONE_CALL_FILES.forEach(file => loadScript(context, file));
   STORY_FILES_IN_LOAD_ORDER.filter(file => loadStory && fs.existsSync(path.join(JS_DIR, file))).forEach(file => loadScript(context, file));
-  run(`started = true; paused = false; violenceOn = ${violence}; policeOn = ${police};`);
+  run(`MP = null; started = true; paused = false; violenceOn = ${violence}; policeOn = ${police};`);
   return {
     run,
     context,
