@@ -1,7 +1,7 @@
 import { createRequire } from 'node:module';
 
 const require = createRequire(import.meta.url);
-const { isServerDrained, waitForDrain, DEFAULT_TIMEOUT_MS } = require('./deploy-drain.js');
+const { isServerDrained, waitForDrain, replaysPendingOf, DEFAULT_TIMEOUT_MS, REPLAY_DRAIN_MAX_MS } = require('./deploy-drain.js');
 const { MAX_ROOM_MS } = require('./server-config.js');
 const { readFileSync } = require('node:fs');
 
@@ -61,6 +61,28 @@ ok(deployJobTimeout >= 85 && deployJobTimeout * 60_000 > DEFAULT_TIMEOUT_MS, `th
 const unreachable = fakeClock([new Error('ECONNREFUSED')]);
 ok(await waitForDrain({ ...unreachable.deps, timeoutMs: 60_000, pollMs: 10_000 }) === 'drained', 'unreachable server does not block the deploy');
 ok(unreachable.sleeps.length === 0, 'no wait when the server is unreachable');
+
+console.log('\n4) replays pending');
+const idle = { live: 0, publicArena: idleArena };
+ok(isServerDrained({ ...idle, replaysPending: 5 }), 'isServerDrained keeps its meaning: replays do not count as live rooms');
+ok(replaysPendingOf({ replaysPending: 3 }) === 3 && replaysPendingOf({}) === 0 && replaysPendingOf(null) === 0 && replaysPendingOf({ replaysPending: 'x' }) === 0 && replaysPendingOf({ replaysPending: -2 }) === 0, 'a missing, invalid or negative field reads as 0');
+ok(REPLAY_DRAIN_MAX_MS === 12 * 60_000, 'the replay wait is 12 minutes');
+const oldServer = fakeClock([idle]);
+ok(await waitForDrain({ ...oldServer.deps, timeoutMs: 60_000, pollMs: 10_000 }) === 'drained' && oldServer.sleeps.length === 0, 'a server without the field drains at once');
+const replaysFinish = fakeClock([{ ...idle, replaysPending: 3 }, { ...idle, replaysPending: 1 }, { ...idle, replaysPending: 0 }]);
+ok(await waitForDrain({ ...replaysFinish.deps, timeoutMs: 3_600_000, pollMs: 10_000 }) === 'drained' && replaysFinish.sleeps.length === 2, 'waits until the replays finish');
+ok(/3 replay\(s\) pending/.test(replaysFinish.logs[0]) && /1 replay\(s\) pending/.test(replaysFinish.logs[1]), 'the waiting log prints the replay count');
+const replaysStuck = fakeClock([{ ...idle, replaysPending: 2 }]);
+ok(await waitForDrain({ ...replaysStuck.deps, timeoutMs: 3_600_000, pollMs: 60_000 }) === 'drained', 'gives up on replays at the limit');
+const stuckWaited = replaysStuck.sleeps.reduce((sum, ms) => sum + ms, 0);
+ok(stuckWaited === REPLAY_DRAIN_MAX_MS, `waited exactly the 12 minutes (${stuckWaited / 60_000} min)`);
+ok(/^::warning::2 replay\(s\) still pending/.test(replaysStuck.logs[replaysStuck.logs.length - 1]), 'a warning names the replays still pending');
+const shortTotal = fakeClock([{ ...idle, replaysPending: 2 }]);
+ok(await waitForDrain({ ...shortTotal.deps, timeoutMs: 300_000, pollMs: 60_000 }) === 'timeout', 'the total limit still ends the wait before the replay limit');
+ok(shortTotal.sleeps.reduce((sum, ms) => sum + ms, 0) <= 300_000, 'never sleeps past the total limit');
+const liveThenReplays = fakeClock([{ live: 1, publicArena: idleArena, replaysPending: 4 }, { live: 1, publicArena: idleArena, replaysPending: 4 }, { ...idle, replaysPending: 4 }]);
+ok(await waitForDrain({ ...liveThenReplays.deps, timeoutMs: 3_600_000, pollMs: 60_000 }) === 'drained', 'rooms first, then replays');
+ok(liveThenReplays.sleeps.reduce((sum, ms) => sum + ms, 0) === 2 * 60_000 + REPLAY_DRAIN_MAX_MS, 'the 12 minutes start at the first reading with no live room');
 
 if (failures) { console.log(`\n${failures} failure(s)`); process.exit(1); }
 console.log('\nall deploy drain checks passed');
