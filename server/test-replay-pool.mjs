@@ -127,6 +127,17 @@ console.log('7) real worker');
   ok(!weapon.ok && weapon.reason === 'replay_error', `a weapon code out of range is replay_error (${weapon.detail})`);
   firstPool.stop();
 
+  let survivingWorkers = 0;
+  const survivingPool = realPool({ createWorker: () => { survivingWorkers++; return realWorker(REPLAY_WORKER_OPTIONS)(); }, workerJobs: 2 });
+  const deeplyNested = JSON.parse('['.repeat(20000) + ']'.repeat(20000));
+  const unsendable = survivingPool.run({ ...fixtureReplay, extra: deeplyNested });
+  const queuedBehind = survivingPool.run(fixtureReplay);
+  const refused = await unsendable;
+  ok(!refused.ok && refused.reason === 'replay_shape' && refused.detail.startsWith('post: '), `a payload that cannot be posted settles as replay_shape (${refused.detail})`);
+  ok((await queuedBehind).ok && survivingWorkers === 1, 'the valid replay behind it runs on the same worker');
+  ok((await survivingPool.run(fixtureReplay)).ok && survivingWorkers === 1, 'the refused payload does not count as a job of the worker');
+  survivingPool.stop();
+
   const budgetPool = realPool({ budgetMs: 150 });
   const slow = await budgetPool.run(fixtureReplay);
   ok(!slow.ok && slow.reason === 'replay_budget' && slow.cpuMs >= 150 && slow.cpuMs < 2000, `a slow run is stopped inside the worker (${slow.cpuMs} ms)`);

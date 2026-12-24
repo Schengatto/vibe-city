@@ -5,7 +5,7 @@ const { validateArenaText, checkArenaCity } = require('./arena-validate');
 const { isAdminToken } = require('./arena-admin');
 const { registerApiRoute } = require('./http-api');
 const {
-  arenaOwnerKey, chargeGlobalBucket, ownerPublishWait, chargeOwnerPublish,
+  arenaOwnerKey, globalRetryAfterSeconds, chargeGlobalBucket, ownerPublishWait, chargeOwnerPublish,
 } = require('./rate-limit');
 
 const ARENA_ID_PATTERN = /^[0-9a-z]{12}$/;
@@ -61,10 +61,13 @@ async function publishArena(req, res, { body, ip, now }) {
   if (retryAfter) return { ok: false, error: 'rate_limited', retryAfter };
   const cityCheck = await checkCityOncePerOwner(ownerKey, json);
   if (!cityCheck.ok) return cityCheck;
+  const publishedAt = Date.now();
+  const globalRetryAfter = globalRetryAfterSeconds('arenaPublish', publishedAt);
+  if (globalRetryAfter) return { ok: false, error: 'rate_limited', retryAfter: globalRetryAfter };
   const published = arenaStore.publish({ id, json, name: def.name, size: def.size, ownerKey, now });
   if (published.error === 'exists') return answerForExistingId(id, json);
   if (!published.ok) return published;
-  chargeGlobalBucket('arenaPublish', now);
+  chargeGlobalBucket('arenaPublish', publishedAt);
   chargeOwnerPublish(ownerKey, now);
   log('publish', id, ownerKey);
   return { ok: true, id, token: published.token };

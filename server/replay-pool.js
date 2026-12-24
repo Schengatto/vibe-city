@@ -69,13 +69,22 @@ function createReplayPool({ createWorker = createDefaultWorker, budgetMs = REPLA
     });
   }
 
+  function postJob(target, job) {
+    try {
+      target.worker.postMessage({ type: 'job', jobId: job.id, replay: job.replay, budgetMs });
+      return true;
+    } catch (error) {
+      settle(target, job, failure('replay_shape', 'post: ' + describe(error)));
+      return false;
+    }
+  }
+
   function startJob(target, job) {
     job.started = true;
     readCpuMs(target).then(baselineMs => baselineMs, () => null).then(baselineMs => {
       if (job.settled) return;
       job.baselineMs = baselineMs;
-      target.worker.postMessage({ type: 'job', jobId: job.id, replay: job.replay, budgetMs });
-      if (baselineMs !== null) job.watchTimer = setInterval(() => watch(target, job), watchIntervalMs);
+      if (postJob(target, job) && baselineMs !== null) job.watchTimer = setInterval(() => watch(target, job), watchIntervalMs);
     });
   }
 

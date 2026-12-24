@@ -70,11 +70,15 @@ async function finishJob(submission, job) {
   recordOutcome(submission, judgement, result || undefined);
 }
 
+function startReplay(submission) {
+  finishJob(submission, enqueue(submission));
+}
+
 function checkInShadow(submission) {
   try {
     const prepared = submission.validator.prepare(submission);
     if (!prepared.ok) return recordOutcome(submission, prepared);
-    finishJob(submission, enqueue(submission));
+    startReplay({ ...submission, replay: prepared.replay });
   } catch (error) {
     recordOutcome(submission, failureOf(error));
   }
@@ -89,8 +93,9 @@ function submitForVerification(submission) {
       recordOutcome(submission, prepared);
       return response;
     }
-    pendingRuns.set(run.nonce, submission);
-    finishJob(submission, enqueue(submission));
+    const pendingSubmission = { ...submission, replay: prepared.replay };
+    pendingRuns.set(run.nonce, pendingSubmission);
+    startReplay(pendingSubmission);
   } catch (error) {
     pendingRuns.delete(run.nonce);
     if (!error || error.code !== 'server_busy') recordOutcome(submission, failureOf(error));

@@ -270,6 +270,34 @@ console.log('# leaving enforce');
   ok(isRanked(shadowPlayer.status()) && outcomeCounts('shadow') === '{"replay-diverged":1}', 'a shadow job stays a shadow job in enforce');
 }
 
+console.log('# extra keys in the replay');
+{
+  const deeplyNested = JSON.parse('['.repeat(4000) + ']'.repeat(4000));
+  const sentKeys = job => Object.keys(job.sentReplay).join();
+  const cleanKeys = 'v,build,frames,boot,inputs,hashes';
+  const jobs = useScenario('shadow');
+  const shadowPlayer = newPlayer({ replay: { ...replay, extra: deeplyNested } });
+  const plainAnswer = newPlayer().submit();
+  const shadowAnswer = shadowPlayer.submit();
+  ok(isRanked(shadowAnswer) && same(withoutRank(shadowAnswer), withoutRank(plainAnswer)), 'shadow gives the usual answer to a replay with a deeply nested extra key');
+  await tick();
+  jobs[0].resolve(replayed());
+  await tick();
+  ok(jobs.length === 2 && jobs.every(job => sentKeys(job) === cleanKeys), 'the extra key never reaches the pool in shadow');
+  jobs[1].resolve(replayed());
+  await tick();
+  ok(outcomeCounts('shadow') === '{"replay-ok":2}', 'both replays are judged');
+
+  const enforceJobs = useScenario('enforce');
+  const enforcePlayer = newPlayer({ replay: { ...replay, extra: deeplyNested } });
+  ok(enforcePlayer.submit().pending === true, 'enforce keeps it pending');
+  await tick();
+  ok(sentKeys(enforceJobs[0]) === cleanKeys, 'the extra key never reaches the pool in enforce');
+  enforceJobs[0].resolve(replayed());
+  await tick();
+  ok(isRanked(enforcePlayer.status()), 'and its clean replay is ranked');
+}
+
 console.log('# HTTP');
 {
   const server = http.createServer((req, res) => { if (!api.handleApi(req, res)) { res.writeHead(404); res.end(); } });
@@ -282,7 +310,7 @@ console.log('# HTTP');
       response.on('end', () => resolve({ status: response.statusCode, retryAfter: response.headers['retry-after'], body: JSON.parse(text) }));
     });
     request.on('error', reject);
-    request.end(JSON.stringify(body));
+    request.end(typeof body === 'string' ? body : JSON.stringify(body));
   });
   const jobs = useScenario('enforce');
   const [token, secondToken, staleToken] = [issueShift(), issueShift(), issueShift()];
@@ -299,6 +327,11 @@ console.log('# HTTP');
   process.env.LC_BUILD = 'new-build';
   ok((await post('/runs/submit', { token: staleToken, name: 'Http', log: runLog, replay }, '10.5.0.2')).status === 409, 'stale_build is 409');
   delete process.env.LC_BUILD;
+  const nestedToken = issueShift();
+  const nestedLogBody = JSON.stringify({ token: nestedToken, name: 'Http' }).slice(0, -1) + ',"log":' + '['.repeat(20000) + ']'.repeat(20000) + '}';
+  const nestedLog = await post('/runs/submit', nestedLogBody, '10.5.0.3');
+  ok(nestedLog.status === 422 && nestedLog.body.error === 'rejected', 'a shift log nested too deeply to measure is rejected by the validator with 422');
+  ok(runs.storedResponse(runs.verify(nestedToken, Date.now()).run)?.error === 'rejected', 'and its nonce is consumed');
   server.close();
 }
 

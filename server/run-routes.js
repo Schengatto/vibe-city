@@ -52,7 +52,7 @@ function startRun(req, res, { body, now }) {
 }
 
 function logBytesExceeded(runLog, maxLogBytes) {
-  try { return Buffer.byteLength(JSON.stringify(runLog ?? null)) > (maxLogBytes || DEFAULT_MAX_LOG_BYTES); } catch { return true; }
+  try { return Buffer.byteLength(JSON.stringify(runLog ?? null)) > (maxLogBytes || DEFAULT_MAX_LOG_BYTES); } catch { return Boolean(maxLogBytes); }
 }
 function runVerdict(ctx) {
   try { return validateRun(ctx) || { ok: false, reason: 'no_verdict' }; } catch (error) {

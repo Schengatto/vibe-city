@@ -26,6 +26,8 @@ function mismatchedField({ run, log, replay }) {
   return frames === log.frames ? null : 'frames';
 }
 
+const validatedFieldsOf = ({ v, build, frames, boot, inputs, hashes }) => ({ v, build, frames, boot, inputs, hashes });
+
 function prepare(ctx) {
   const { replay } = ctx;
   if (replay === undefined) return refusal('replay_missing');
@@ -36,7 +38,7 @@ function prepare(ctx) {
   if (mismatch) return refusal('header_mismatch', mismatch);
   if (isStaleBuild(replay.build)) return refusal('stale_build');
   if (replay.frames > replayTickCap(replay.boot)) return refusal('replay_budget', 'tick_cap');
-  return { ok: true, replay };
+  return { ok: true, replay: validatedFieldsOf(replay) };
 }
 
 function divergedFrame({ hashes, frames }, result) {

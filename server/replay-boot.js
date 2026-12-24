@@ -38,7 +38,7 @@ function challengeIdError(mode, challengeId) {
 
 const REPLAY_BOOT_CHECKS = [
   ['roomCode', boot => typeof boot.roomCode === 'string' && REPLAY_ROOM_CODE_PATTERN.test(boot.roomCode)],
-  ['mode', boot => Object.prototype.hasOwnProperty.call(REPLAY_MODE_MINUTES, boot.mode)],
+  ['mode', boot => typeof boot.mode === 'string' && Object.prototype.hasOwnProperty.call(REPLAY_MODE_MINUTES, boot.mode)],
   ['job', boot => jobsForMode(boot.mode).includes(boot.job)],
   ['minutes', boot => boot.minutes === REPLAY_MODE_MINUTES[boot.mode]],
   ['peace', boot => typeof boot.peace === 'boolean'],

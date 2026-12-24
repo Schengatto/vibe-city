@@ -74,6 +74,11 @@ console.log('# prepare');
 {
   const accepted = prepare(contextWith());
   ok(accepted.ok && accepted.replay.frames === fixtureReplay.frames, 'the fixture is accepted with an empty server build');
+  const withExtraKey = prepare(contextWith({ replay: { extra: { nested: [] } } }));
+  ok(withExtraKey.ok && Object.keys(withExtraKey.replay).join() === 'v,build,frames,boot,inputs,hashes', 'only the validated fields are kept');
+  const nestedMode = depth => JSON.parse('['.repeat(depth) + '"shift"' + ']'.repeat(depth));
+  ok([1, 4000].every(depth => prepare(contextWith({ header: { mode: nestedMode(depth) } })).detail === 'mode'), 'a mode nested in arrays is replay_shape');
+  ok(reasonOf(contextWith({ replay: { hashes: fixtureReplay.hashes.map(hash => [hash]) } })) === 'replay_shape', 'a hash that is not a number is replay_shape');
   ok(reasonOf({ ...contextWith(), replay: undefined }) === 'replay_missing', 'no replay is replay_missing');
   ok(reasonOf({ ...contextWith(), replay: null }) === 'replay_toolong', 'a null replay is replay_toolong');
   ok([1, 'text', []].every(replay => reasonOf({ ...contextWith(), replay }) === 'replay_shape'), 'a replay that is not an object is replay_shape');

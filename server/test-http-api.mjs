@@ -42,6 +42,9 @@ const logLines = [];
 const originalLog = console.log;
 console.log = (...parts) => { logLines.push(parts.join(' ')); originalLog(...parts); };
 
+const DESTROYED_SOCKET_CODES = new Set(['ECONNRESET', 'EPIPE', 'ECONNABORTED']);
+const isRefusedOrDestroyed = ({ status, error }) => status === 413 || (status === 0 && DESTROYED_SOCKET_CODES.has(error.code));
+
 const server = http.createServer((req, res) => { if (!api.handleApi(req, res)) { res.writeHead(404); res.end(); } });
 await new Promise(resolve => server.listen(0, '127.0.0.1', resolve));
 const port = server.address().port;
@@ -69,6 +72,25 @@ function request(method, route, { body, rawBody, headers = {}, ip = freshIp(), k
     if (keepOpen) req.write(payload);
     else req.end(payload);
   });
+}
+async function submitTogether(payloads) {
+  let arrivedCount = 0;
+  let releaseBodies;
+  const allArrived = new Promise(resolve => { releaseBodies = resolve; });
+  const countArrival = () => { if (++arrivedCount === payloads.length) releaseBodies(); };
+  server.on('request', countArrival);
+  const answers = await Promise.all(payloads.map(payload => new Promise((resolve, reject) => {
+    const headers = { 'x-real-ip': freshIp(), 'content-type': 'application/json', 'content-length': Buffer.byteLength(payload) };
+    const req = http.request({ host: '127.0.0.1', port, path: '/runs/submit', method: 'POST', headers }, res => {
+      res.resume();
+      res.on('end', () => resolve({ status: res.statusCode, headers: res.headers }));
+    });
+    req.on('error', reject);
+    req.write(payload.slice(0, 10));
+    allArrived.then(() => req.end(payload.slice(10)));
+  })));
+  server.off('request', countArrival);
+  return answers;
 }
 const post = (route, body, options = {}) => request('POST', route, { body, ...options });
 const startStub = body => post('/runs/start', { mode: 'stub', roomCode: 'PTEST', ...body });
@@ -112,14 +134,14 @@ console.log('# body reader');
   ok(atLimit.status === 200, 'a body of exactly 65 536 bytes is read');
   const chunked = { headers: { 'transfer-encoding': 'chunked' } };
   const streamed = await request('POST', '/runs/start', { rawBody: 'y'.repeat(70_000), ...chunked });
-  ok(streamed.status === 413 || streamed.status === 0, 'streamed overflow refused or socket destroyed');
+  ok(isRefusedOrDestroyed(streamed), 'streamed overflow refused or socket destroyed');
   ok(api.SUBMIT_MAX_BODY_BYTES === 331_776, 'the submit cap is 331 776 bytes');
   const submitAtLimit = await request('POST', '/runs/submit', { rawBody: paddedTo({ token: 'x', name: 'A' }, 331_776) });
   ok(submitAtLimit.status === 401 && submitAtLimit.body.error === 'bad_token', 'a submit of exactly 331 776 bytes is read');
   const submitOversized = await request('POST', '/runs/submit', { rawBody: paddedTo({ token: 'x', name: 'A' }, 331_777) });
-  ok(submitOversized.status === 413 || submitOversized.status === 0, 'a submit of 331 777 bytes is refused or its socket destroyed');
+  ok(isRefusedOrDestroyed(submitOversized), 'a submit of 331 777 bytes is refused or its socket destroyed');
   const submitStreamed = await request('POST', '/runs/submit', { rawBody: 'y'.repeat(340_000), ...chunked });
-  ok(submitStreamed.status === 413 || submitStreamed.status === 0, 'a streamed submit over the cap is refused');
+  ok(isRefusedOrDestroyed(submitStreamed), 'a streamed submit over the cap is refused');
   const falseToken = await request('POST', '/runs/submit', { rawBody: paddedTo({ token: 'x'.repeat(320_000), name: 'A' }, 330_000) });
   ok(falseToken.status === 401 && falseToken.body.error === 'bad_token', '330 000 bytes with a false token is bad_token');
   const badJson = await request('POST', '/runs/start', { rawBody: '{"mode":' });
@@ -218,6 +240,8 @@ console.log('# POST /runs/submit');
   const tinyToken = (await post('/runs/start', { mode: 'tiny', roomCode: 'PTEST' })).body.token;
   const tooBig = await post('/runs/submit', { token: tinyToken, name: 'Fede', log: { padding: 'x'.repeat(40) } });
   ok(tooBig.status === 413 && tooBig.body.error === 'too_large', 'maxLogBytes of the validator enforced');
+  const nestedLogBody = JSON.stringify({ token: tinyToken, name: 'Fede' }).slice(0, -1) + ',"log":' + '['.repeat(20_000) + ']'.repeat(20_000) + '}';
+  ok((await request('POST', '/runs/submit', { rawBody: nestedLogBody })).status === 413, 'a log nested too deeply to measure is over the cap of the validator');
   ok((await post('/runs/submit', { token: tinyToken, name: 'Fede', log: {} })).status === 200, 'oversized log does not consume the token');
 }
 
@@ -305,6 +329,20 @@ console.log('# client IP and TRUST_PROXY');
     Object.assign(globalRate, savedRate);
     api._reset();
     ok(afterRefill[0].status === 200 && afterRefill[1].status === 200 && afterRefill[2].status === 429, 'global refusals do not spend the IP token');
+  }
+  {
+    const globalRate = api.GLOBAL_BUCKET_RATES.submit;
+    const savedRate = { ...globalRate };
+    const tokens = [];
+    for (let index = 0; index < 6; index++) tokens.push(await freshToken());
+    api._reset();
+    Object.assign(globalRate, { burst: 2, perMinute: 0.001 });
+    const answers = await submitTogether(tokens.map(token => JSON.stringify({ token, name: 'Fede', log: { score: 10 } })));
+    Object.assign(globalRate, savedRate);
+    api._reset();
+    const statuses = answers.map(answer => answer.status).sort().join();
+    ok(statuses === '200,200,429,429,429,429', `parallel slow bodies cannot pass the global submit bucket (${statuses})`);
+    ok(answers.filter(answer => answer.status === 429).every(answer => Number(answer.headers['retry-after']) >= 1), 'a refusal after the body carries retry-after');
   }
   {
     const globalRate = api.GLOBAL_BUCKET_RATES.submit;

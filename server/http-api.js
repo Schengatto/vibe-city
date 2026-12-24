@@ -6,7 +6,7 @@ const { loopbackOnlyHeaders } = require('./arena-cors');
 const { readJsonBody } = require('./json-body');
 const { loadPureScript } = require('./pure-scripts');
 
-const { BUCKET_RATES, hashIp, retryAfterSeconds, resetRateLimits, pruneIdleBuckets } = rateLimit;
+const { BUCKET_RATES, hashIp, retryAfterSeconds, globalRetryAfterSeconds, resetRateLimits, pruneIdleBuckets } = rateLimit;
 const { startRun, submitRun, runStatus, readBoard, DEFAULT_MAX_LOG_BYTES } = runRoutes;
 const { REPLAY_INPUTS_MAX_CHARS } = loadPureScript('race/replay-pack.js', ['REPLAY_INPUTS_MAX_CHARS']);
 
@@ -92,6 +92,8 @@ async function dispatch(req, res, route, url, params) {
     const parsed = await readJsonBody(req, { maxBodyBytes: route.maxBodyBytes, timeoutMs: forcedBodyTimeoutMs ?? route.bodyTimeoutMs });
     if (parsed.error) return sendErrorAndClose(res, parsed.error);
     body = parsed.body;
+    const globalRetryAfter = globalRetryAfterSeconds(route.bucketName, Date.now());
+    if (globalRetryAfter) return sendError(res, 'rate_limited', { 'retry-after': String(globalRetryAfter) });
   }
   const payload = await route.handler(req, res, { body, query: url.searchParams, ip, now: Date.now(), params });
   if (!payload || res.headersSent) return;
