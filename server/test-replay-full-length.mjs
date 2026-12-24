@@ -28,6 +28,7 @@ const weeklyRun = replayRun(header(weeklyBoot, WEEKLY_FRAMES), [], NO_BUDGET);
 ok(weeklyRun.ok && weeklyRun.runEnd === 'time' && weeklyRun.ticks === WEEKLY_FRAMES && weeklyRun.hashes.length === 60, `weekly: ${WEEKLY_FRAMES} ticks, 60 hashes, run end time (${JSON.stringify({ ok: weeklyRun.ok, reason: weeklyRun.reason, detail: weeklyRun.detail })})`);
 
 console.log('2) every mutator runs twice with the same hashes');
+ok(MUTATOR_IDS.length > 0, `MUTATOR_IDS lists ${MUTATOR_IDS.length} mutators`);
 for (const mutator of MUTATOR_IDS) {
   const mutatorHeader = header(bootWith({ mutators: [mutator] }), MUTATOR_FRAMES);
   const first = replayRun(mutatorHeader, [], NO_BUDGET), second = replayRun(mutatorHeader, [], NO_BUDGET);

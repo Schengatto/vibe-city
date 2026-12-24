@@ -70,7 +70,7 @@ function createReplaySim(header, { contextOverrides } = {}) {
   const boot = header && header.boot;
   const shapeError = replayBootError(boot);
   if (shapeError) throw replayShapeError(shapeError);
-  const context = createReplayContext(boot, contextOverrides);
+  const context = createReplayContext(boot, { ...contextOverrides, testReader: false });
   context.__replay.boot(boot);
   return context.__replay;
 }
