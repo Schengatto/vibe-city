@@ -2,8 +2,8 @@
 
 const path = require('node:path');
 const { Worker } = require('node:worker_threads');
+const { REPLAY_CPU_BUDGET_MS } = require('./replay-boot');
 
-const REPLAY_CPU_BUDGET_MS = 20000;
 const REPLAY_WALL_LIMIT_MS = 120000;
 const REPLAY_WORKER_JOBS = 20;
 const REPLAY_WATCH_INTERVAL_MS = 1000;
@@ -161,4 +161,4 @@ let sharedPool = null;
 const lazyPool = () => sharedPool || (sharedPool = createReplayPool());
 const replayPool = { run: replay => lazyPool().run(replay), stop: () => lazyPool().stop() };
 
-module.exports = { createReplayPool, replayPool, REPLAY_CPU_BUDGET_MS, REPLAY_WALL_LIMIT_MS, REPLAY_WORKER_JOBS, REPLAY_WORKER_OPTIONS, REPLAY_WATCH_INTERVAL_MS };
+module.exports = { createReplayPool, replayPool, REPLAY_CPU_BUDGET_MS, REPLAY_WALL_LIMIT_MS, REPLAY_WORKER_JOBS, REPLAY_WORKER_OPTIONS };

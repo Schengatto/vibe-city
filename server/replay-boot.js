@@ -13,6 +13,7 @@ const REPLAY_VIEW_MIN = 64;
 const REPLAY_VIEW_MAX = 8192;
 const REPLAY_MODE_MINUTES = { shift: SHIFT_MINUTES, daily: CHALLENGE_KINDS.daily.minutes, weekly: CHALLENGE_KINDS.weekly.minutes };
 const REPLAY_TICK_CAP_MARGIN = 600;
+const REPLAY_CPU_BUDGET_MS = 20000;
 const jobsForMode = mode => (mode === 'shift' ? SHIFT_JOBS : CHALLENGE_JOB_IDS);
 
 const isPlainObject = value => !!value && typeof value === 'object' && !Array.isArray(value);
@@ -59,4 +60,4 @@ function replayBootError(boot) {
 
 const replayTickCap = boot => boot.minutes * 3600 + REPLAY_TICK_CAP_MARGIN;
 
-module.exports = { replayBootError, replayTickCap, REPLAY_BOOT_KEYS, REPLAY_VIEW_MIN, REPLAY_VIEW_MAX };
+module.exports = { replayBootError, replayTickCap, REPLAY_BOOT_KEYS, REPLAY_VIEW_MIN, REPLAY_VIEW_MAX, REPLAY_CPU_BUDGET_MS };

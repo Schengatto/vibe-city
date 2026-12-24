@@ -270,6 +270,20 @@ console.log('# leaving enforce');
   ok(isRanked(shadowPlayer.status()) && outcomeCounts('shadow') === '{"replay-diverged":1}', 'a shadow job stays a shadow job in enforce');
 }
 
+console.log('# what a waiting submission keeps');
+{
+  const shift = validatorFor('shift');
+  const keptLogs = [];
+  registerValidator('shift', { ...shift, replay: { ...shift.replay, prepare: ctx => { keptLogs.push(ctx.log); return shift.replay.prepare(ctx); } } });
+  for (const mode of ['shadow', 'enforce']) {
+    useScenario(mode);
+    newPlayer({ log: { ...runLog, extra: 'x'.repeat(1000) } }).submit();
+    await tick();
+  }
+  ok(keptLogs.length === 2 && keptLogs.every(log => same(log, { mutators: [], frames: FRAMES })), 'only the mutators and frames of the log are kept');
+  registerValidator('shift', shift);
+}
+
 console.log('# extra keys in the replay');
 {
   const deeplyNested = JSON.parse('['.repeat(4000) + ']'.repeat(4000));
@@ -328,10 +342,10 @@ console.log('# HTTP');
   ok((await post('/runs/submit', { token: staleToken, name: 'Http', log: runLog, replay }, '10.5.0.2')).status === 409, 'stale_build is 409');
   delete process.env.LC_BUILD;
   const nestedToken = issueShift();
-  const nestedLogBody = JSON.stringify({ token: nestedToken, name: 'Http' }).slice(0, -1) + ',"log":' + '['.repeat(20000) + ']'.repeat(20000) + '}';
+  const nestedLogBody = JSON.stringify({ token: nestedToken, name: 'Http' }).slice(0, -1) + ',"log":' + '['.repeat(8000) + ']'.repeat(8000) + '}';
   const nestedLog = await post('/runs/submit', nestedLogBody, '10.5.0.3');
-  ok(nestedLog.status === 422 && nestedLog.body.error === 'rejected', 'a shift log nested too deeply to measure is rejected by the validator with 422');
-  ok(runs.storedResponse(runs.verify(nestedToken, Date.now()).run)?.error === 'rejected', 'and its nonce is consumed');
+  ok(nestedLog.status === 413 && nestedLog.body.error === 'too_large', 'a shift log nested too deeply to measure is over the cap');
+  ok(!runs.storedResponse(runs.verify(nestedToken, Date.now()).run), 'and its nonce is not consumed');
   server.close();
 }
 

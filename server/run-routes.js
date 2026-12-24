@@ -5,13 +5,14 @@ const runs = require('./runs');
 const { hasValidator, validatorFor, validateRun, isInt } = require('./run-validate');
 const { hashIp, chargeGlobalBucket } = require('./rate-limit');
 const { finishWithReplay, pendingAnswer } = require('./replay-flow');
+const { SHIFT_JOBS } = require('./shift-jobs');
 
 const DEFAULT_BOARD_LIMIT = 20;
 const MAX_BOARD_LIMIT = 50;
 const MAX_MUTATORS = 8;
 const DEFAULT_MAX_LOG_BYTES = 65_536;
 const MAX_RACE_INDEX = 15;
-const { SHIFT_JOBS } = require('./shift-jobs');
+const MAX_RAW_NAME_LENGTH = 64;
 const ROOM_CODE_PATTERN = /^[A-Z0-9]{4,12}$/;
 const CHALLENGE_ID_PATTERN = /^(daily:\d{4}-\d{2}-\d{2}|weekly:\d{4}-W\d{2})$/;
 const MUTATOR_ID_PATTERN = /^[a-zA-Z0-9]{1,24}$/;
@@ -24,7 +25,7 @@ const VALIDATOR_FAILURE = Object.freeze({ ok: false, reason: 'validator_error' }
 const log = (...parts) => console.log(new Date().toISOString(), '[api]', ...parts);
 
 function normalizeName(raw) {
-  if (typeof raw !== 'string') return null;
+  if (typeof raw !== 'string' || raw.length > MAX_RAW_NAME_LENGTH) return null;
   const composed = raw.normalize('NFC');
   if (FORMAT_CHARS_PATTERN.test(composed)) return null;
   const name = composed.replace(/[ \t]+/g, ' ').replace(/^ | $/g, '');
@@ -52,7 +53,7 @@ function startRun(req, res, { body, now }) {
 }
 
 function logBytesExceeded(runLog, maxLogBytes) {
-  try { return Buffer.byteLength(JSON.stringify(runLog ?? null)) > (maxLogBytes || DEFAULT_MAX_LOG_BYTES); } catch { return Boolean(maxLogBytes); }
+  try { return Buffer.byteLength(JSON.stringify(runLog ?? null)) > (maxLogBytes || DEFAULT_MAX_LOG_BYTES); } catch { return true; }
 }
 function runVerdict(ctx) {
   try { return validateRun(ctx) || { ok: false, reason: 'no_verdict' }; } catch (error) {

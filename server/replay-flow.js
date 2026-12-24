@@ -104,12 +104,12 @@ function submitForVerification(submission) {
   return runs.storedResponse(run) || pendingAnswer(run) || SERVER_BUSY;
 }
 
-function finishWithReplay({ userAgent, ...submitted }) {
+function finishWithReplay({ userAgent, log, ...submitted }) {
   const { run, verdict, acceptRun } = submitted;
   const validator = validatorFor(run.mode)?.replay;
   const replayMode = validator ? readReplayMode() : 'off';
   if (replayMode === 'off') return acceptRun(verdict.value);
-  const submission = { ...submitted, validator, replayMode, engine: engineFamily(userAgent) };
+  const submission = { ...submitted, log: { mutators: log.mutators, frames: log.frames }, validator, replayMode, engine: engineFamily(userAgent) };
   if (replayMode === 'enforce') return submitForVerification(submission);
   const response = acceptRun(verdict.value);
   setImmediate(checkInShadow, submission);

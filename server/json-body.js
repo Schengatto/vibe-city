@@ -1,8 +1,19 @@
 'use strict';
 
-function parseJsonObject(text) {
+const MAX_JSON_CONTAINERS = 8192;
+const OPENING_BRACKET = '['.charCodeAt(0);
+const OPENING_BRACE = '{'.charCodeAt(0);
+
+function hasTooManyContainers(buffer) {
+  let containers = 0;
+  for (const byte of buffer) if (byte === OPENING_BRACKET || byte === OPENING_BRACE) containers++;
+  return containers > MAX_JSON_CONTAINERS;
+}
+
+function parseJsonObject(buffer) {
+  if (hasTooManyContainers(buffer)) return { error: 'too_large' };
   try {
-    const body = JSON.parse(text);
+    const body = JSON.parse(buffer.toString('utf8'));
     return body && typeof body === 'object' && !Array.isArray(body) ? { body } : { error: 'bad_request' };
   } catch {
     return { error: 'bad_request' };
@@ -29,8 +40,8 @@ function readJsonBody(req, { maxBodyBytes, timeoutMs }) {
       else chunks.push(chunk);
     });
     req.on('error', () => finish({ error: 'bad_request' }));
-    req.on('end', () => { if (!settled) finish(parseJsonObject(Buffer.concat(chunks).toString('utf8'))); });
+    req.on('end', () => { if (!settled) finish(parseJsonObject(Buffer.concat(chunks))); });
   });
 }
 
-module.exports = { readJsonBody };
+module.exports = { readJsonBody, MAX_JSON_CONTAINERS };

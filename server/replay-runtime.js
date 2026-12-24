@@ -6,7 +6,7 @@ const vm = require('node:vm');
 const zlib = require('node:zlib');
 const { performance } = require('node:perf_hooks');
 const { SIM_FILES } = require('./sim-runtime');
-const { replayBootError, replayTickCap, REPLAY_VIEW_MIN, REPLAY_VIEW_MAX } = require('./replay-boot');
+const { replayBootError, replayTickCap, REPLAY_VIEW_MIN, REPLAY_VIEW_MAX, REPLAY_CPU_BUDGET_MS } = require('./replay-boot');
 const { loadPureScript } = require('./pure-scripts');
 
 const { unpackReplay } = loadPureScript('race/replay-pack.js', ['unpackReplay']);
@@ -19,7 +19,6 @@ const REPLAY_INPUT_FILES = ['ui/hud.js', 'ui/input.js', 'race/replay-codec.js', 
 const REPLAY_BOOT_FILES = ['challenges/challenge-def.js', 'challenges/challenge-results.js', 'core/import-validators.js'];
 const REPLAY_RUN_FILES = ['missions/job-score.js', 'runs/combo.js', 'runs/run.js', 'missions/shift.js', 'missions/shift-vehicle.js', 'runs/combo-run.js', 'challenges/challenge-run.js'];
 const REPLAY_GLUE_FILE = 'sim/replay-glue.js';
-const REPLAY_BUDGET_MS = 20000;
 const REPLAY_CHECKPOINT_EVERY = 60;
 const REPLAY_VIEW_SIZE = 900;
 const NO_RECORDS = Object.freeze([]);
@@ -98,7 +97,7 @@ const budgetFailure = detail => ({ ok: false, reason: 'replay_budget', detail })
 function runReplayTicks(sim, records, limits) {
   const grouped = recordsByTick(records);
   for (let tick = 0; tick < limits.frames && !sim.ended(); tick++) {
-    if (tick % limits.checkpointEvery === 0 && limits.cpuMs() - limits.startedAt > limits.budgetMs) return budgetFailure('wall_budget');
+    if (tick % limits.checkpointEvery === 0 && limits.cpuMs() - limits.startedAt > limits.budgetMs) return budgetFailure('cpu_budget');
     sim.tick(grouped.get(tick) || NO_RECORDS);
   }
   const result = sim.result();
@@ -119,7 +118,7 @@ function replayRun(header, records, options = {}) {
   if (hasViewOutOfLimits(records)) return { ok: false, reason: 'replay_shape', detail: 'view_record' };
   const tickCap = options.tickCap ?? replayTickCap(boot);
   if (header.frames > tickCap) return budgetFailure('frames_over_cap');
-  const limits = { frames: header.frames, startedAt, cpuMs, budgetMs: options.budgetMs || REPLAY_BUDGET_MS, checkpointEvery: options.checkpointEvery || REPLAY_CHECKPOINT_EVERY };
+  const limits = { frames: header.frames, startedAt, cpuMs, budgetMs: options.budgetMs || REPLAY_CPU_BUDGET_MS, checkpointEvery: options.checkpointEvery || REPLAY_CHECKPOINT_EVERY };
   try {
     return runReplayTicks(createReplaySim(header), records, limits);
   } catch (error) {
@@ -130,4 +129,4 @@ function replayRun(header, records, options = {}) {
 const replayInflateRaw = (bytes, maxBytes) => zlib.inflateRawSync(bytes, { maxOutputLength: maxBytes });
 const unpackReplayPayload = replay => unpackReplay(replay, { inflateRaw: replayInflateRaw });
 
-module.exports = { warmReplayRuntime, createReplaySim, createReplayContext, replayRun, recordsByTick, replayBundleSource, unpackReplayPayload, REPLAY_FILES, REPLAY_BUDGET_MS, REPLAY_JS_DIR };
+module.exports = { warmReplayRuntime, createReplaySim, createReplayContext, replayRun, recordsByTick, replayBundleSource, unpackReplayPayload, REPLAY_FILES, REPLAY_CPU_BUDGET_MS, REPLAY_JS_DIR };

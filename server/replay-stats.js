@@ -6,7 +6,7 @@ const path = require('node:path');
 const REPLAY_OUTCOMES = Object.freeze(['replay-ok', 'replay-diverged', 'replay-score', 'replay-budget', 'replay-error', 'replay-crash', 'replay-shape', 'replay-missing', 'replay-toolong', 'replay-stale-build', 'replay-skipped']);
 const REPLAY_ENGINES = Object.freeze(['chromium', 'firefox', 'webkit', 'other']);
 const REPLAY_RUN_MODES = Object.freeze(['shift', 'daily', 'weekly']);
-const REPLAY_MODES = Object.freeze(['shadow', 'enforce']);
+const COUNTED_REPLAY_MODES = Object.freeze(['shadow', 'enforce']);
 const SAVE_DEBOUNCE_MS = 5000;
 const KEPT_DAYS = 90;
 const MS_PER_DAY = 86400000;
@@ -46,13 +46,17 @@ function childrenFrom(raw, knownKeys, build) {
   return result;
 }
 
-const byReplayMode = raw => childrenFrom(raw, REPLAY_MODES, cellFrom);
+const byReplayMode = raw => childrenFrom(raw, COUNTED_REPLAY_MODES, cellFrom);
 const byRunMode = raw => childrenFrom(raw, REPLAY_RUN_MODES, byReplayMode);
 const byEngine = raw => childrenFrom(raw, REPLAY_ENGINES, byRunMode);
 
 function prune(now) {
   const oldestKept = dayOf(now - (KEPT_DAYS - 1) * MS_PER_DAY);
   for (const day of Object.keys(days)) if (day < oldestKept) delete days[day];
+}
+
+function setAsideUnreadable(file) {
+  try { fs.renameSync(file, file + '.unreadable'); } catch (error) { log('stats file not set aside:', error.message); }
 }
 
 function load() {
@@ -65,7 +69,9 @@ function load() {
     }
     prune(Date.now());
   } catch (error) {
-    if (error.code !== 'ENOENT') log('stats file not loaded:', error.message);
+    if (error.code === 'ENOENT') return;
+    log('stats file not loaded:', error.message);
+    setAsideUnreadable(fileOf());
   }
 }
 
@@ -103,16 +109,18 @@ function cellFor(day, engine, runMode, replayMode) {
 function record(entry, now = Date.now()) {
   const { engine, runMode, replayMode, outcome, ticks, cpuMs } = entry || {};
   if (!REPLAY_ENGINES.includes(engine) || !REPLAY_RUN_MODES.includes(runMode)) return;
-  if (!REPLAY_MODES.includes(replayMode) || !REPLAY_OUTCOMES.includes(outcome)) return;
+  if (!COUNTED_REPLAY_MODES.includes(replayMode) || !REPLAY_OUTCOMES.includes(outcome)) return;
   if (!loaded) load();
   const timestamp = Number.isFinite(now) ? now : Date.now();
   const runTicks = countOrZero(ticks);
   const runCpuMs = countOrZero(cpuMs);
   const cell = cellFor(dayOf(timestamp), engine, runMode, replayMode);
   cell.outcomes[outcome] = (cell.outcomes[outcome] || 0) + 1;
-  cell.ticks += runTicks;
-  cell.cpuMs += runCpuMs;
-  if (runTicks > 0) cell.maxCpuMsPerTick = Math.max(cell.maxCpuMsPerTick, runCpuMs / runTicks);
+  if (runTicks > 0) {
+    cell.ticks += runTicks;
+    cell.cpuMs += runCpuMs;
+    cell.maxCpuMsPerTick = Math.max(cell.maxCpuMsPerTick, runCpuMs / runTicks);
+  }
   cell.maxCpuMsRun = Math.max(cell.maxCpuMsRun, runCpuMs);
   prune(timestamp);
   touch();
@@ -132,4 +140,4 @@ function _reset() {
   writeFailed = false;
 }
 
-module.exports = { record, flush, snapshot, _reset, REPLAY_OUTCOMES, REPLAY_ENGINES, REPLAY_RUN_MODES, REPLAY_MODES };
+module.exports = { record, flush, snapshot, _reset, REPLAY_OUTCOMES, REPLAY_ENGINES, REPLAY_RUN_MODES, COUNTED_REPLAY_MODES };

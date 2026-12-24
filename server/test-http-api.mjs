@@ -240,9 +240,22 @@ console.log('# POST /runs/submit');
   const tinyToken = (await post('/runs/start', { mode: 'tiny', roomCode: 'PTEST' })).body.token;
   const tooBig = await post('/runs/submit', { token: tinyToken, name: 'Fede', log: { padding: 'x'.repeat(40) } });
   ok(tooBig.status === 413 && tooBig.body.error === 'too_large', 'maxLogBytes of the validator enforced');
-  const nestedLogBody = JSON.stringify({ token: tinyToken, name: 'Fede' }).slice(0, -1) + ',"log":' + '['.repeat(20_000) + ']'.repeat(20_000) + '}';
+  const nestedLogBody = JSON.stringify({ token: tinyToken, name: 'Fede' }).slice(0, -1) + ',"log":' + '['.repeat(8_000) + ']'.repeat(8_000) + '}';
   ok((await request('POST', '/runs/submit', { rawBody: nestedLogBody })).status === 413, 'a log nested too deeply to measure is over the cap of the validator');
   ok((await post('/runs/submit', { token: tinyToken, name: 'Fede', log: {} })).status === 200, 'oversized log does not consume the token');
+}
+
+console.log('# hostile sizes');
+{
+  const { MAX_JSON_CONTAINERS } = require('./json-body.js');
+  const letterWithMarks = 'a' + '\u0301\u0316'.repeat(150_000);
+  const startedAt = performance.now();
+  ok(api.normalizeName(letterWithMarks) === null && performance.now() - startedAt < 50, 'a 300 000 character name is refused without normalizing it');
+  ok(api.normalizeName('e\u0301'.repeat(14)) === '\u00e9'.repeat(14), 'a decomposed name of 14 letters is still accepted');
+  const containersBody = count => '{"pad":[' + '[],'.repeat(count - 3) + '[]]}';
+  const overLimit = await request('POST', '/runs/status', { rawBody: containersBody(MAX_JSON_CONTAINERS + 1) });
+  ok(overLimit.status === 413 && overLimit.body.error === 'too_large', 'a body with too many arrays and objects is refused before the parse');
+  ok((await request('POST', '/runs/status', { rawBody: containersBody(MAX_JSON_CONTAINERS) })).status === 401, 'a body at the limit reaches the route');
 }
 
 console.log('# GET /boards');
