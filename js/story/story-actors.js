@@ -73,10 +73,24 @@ function spawnStoryFire(placeKey) {
   return storyTrack('fires', fire);
 }
 
+function spawnStoryPropPerson(prop) {
+  const person = spawnStoryPerson(prop.who, prop.place);
+  if (person) storyMission.stepState.propPeople.push(person);
+  return person;
+}
+
+function removeStoryPropPeople(mission) {
+  const leaving = mission.stepState.propPeople;
+  mission.actors.people = mission.actors.people.filter(person => !leaving.includes(person));
+  for (let i = peds.length - 1; i >= 0; i--) {
+    if (leaving.includes(peds[i])) peds.splice(i, 1);
+  }
+}
+
 function storyPropSpawners(step) {
   const props = step.props || {};
   const spawners = (props.fires || []).map(placeKey => () => spawnStoryFire(placeKey));
-  if (props.person) spawners.push(() => spawnStoryPerson(props.person.who, props.person.place));
+  if (props.person) spawners.push(() => spawnStoryPropPerson(props.person));
   if (props.vehicle) spawners.push(() => spawnStoryVehicle(props.vehicle.vehicle, props.vehicle.place));
   return spawners;
 }

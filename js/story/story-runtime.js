@@ -46,7 +46,7 @@ function storyEnterStep(mission, index) {
   const step = mission.def.steps[index];
   mission.stepIndex = index;
   mission.step = step;
-  mission.stepState = { pendingProps: storyPropSpawners(step) };
+  mission.stepState = { pendingProps: storyPropSpawners(step), propPeople: [] };
   mission.deadlineFrame = null;
   const handler = STORY_STEPS[step.type];
   if (!handler) { endStoryMission('abandoned'); return; }
@@ -66,6 +66,7 @@ function storyAdvance(mission) {
   const next = mission.stepIndex + 1;
   if (next >= mission.def.steps.length) { endStoryMission('passed'); return; }
   storyStopStep(mission);
+  removeStoryPropPeople(mission);
   storyEnterStep(mission, next);
 }
 
@@ -145,7 +146,7 @@ function storyDamageExceeded(mission) {
   const car = step.maxDamage && step.vehicle ? mission.vehicles[step.vehicle] : null;
   if (!car) return false;
   if (mission.damageBase === null) mission.damageBase = car.health;
-  return mission.damageBase - car.health > step.maxDamage * mission.damageBase;
+  return (mission.damageBase - car.health) / CAR_STANDARD_HEALTH > step.maxDamage;
 }
 
 function storyFailureKey(mission) {

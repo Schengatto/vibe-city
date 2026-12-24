@@ -46,4 +46,28 @@ for (const settings of SETTINGS) {
   }
 }
 
+const AFTER_SECOND = 'storyProgress = markStoryDone(markStoryDone(emptyStoryProgress(), 1), 2); cash = 0; storyEnds.length = 0';
+const AFTER_THIRD = 'storyProgress = markStoryDone(markStoryDone(emptyStoryProgress(), 1), 3); cash = 0; storyEnds.length = 0';
+
+for (const settings of SETTINGS) {
+  const label = `violence ${settings.violence ? 'on' : 'off'}, police ${settings.police ? 'on' : 'off'}`;
+  const missions = [
+    { id: 4, name: 'borrowed car', before: AFTER_SECOND, reward: 300, done: '1,2,4', other: 3 },
+    { id: 5, name: 'code red', before: AFTER_THIRD, reward: 350, done: '1,3,5', other: 2 },
+  ];
+  for (const { id, name, before, reward, done, other } of missions) {
+    console.log(`mission ${id}, ${name} (${label})`);
+    const sim = createUiSim(settings);
+    sim.reset();
+    sim.run(before);
+    const result = playPhoneMission(sim, id);
+    ok(result && result.outcome === 'passed' && result.reasonKey === null, 'passed with no failure reason');
+    ok(result && result.reward === reward && sim.run('cash') === reward, `the reward of ${reward} is paid once`);
+    ok(sim.run('storyProgress.done.join()') === done, `the progress holds ${done}`);
+    ok(sim.run('missionsOn === true && !isStoryBusy()'), 'jobs are back on and the story is idle');
+    ok(sim.run('liveStoryEntities().length === 0') && sim.run('Object.keys(storyTriggerEntities).length === 0'), 'no story entity is left after the mission');
+    ok(sim.run(`storyTriggerSpots().some(spot => spot.id === ${other}) && !storyTriggerSpots().some(spot => spot.id === ${id})`), `mission ${other} is still offered and mission ${id} is gone`);
+  }
+}
+
 finish();
