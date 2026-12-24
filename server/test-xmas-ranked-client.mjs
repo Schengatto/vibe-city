@@ -18,7 +18,7 @@ require('./validators');
 const { xmasHouseDoors } = require('./xmas-city.js');
 
 const XMAS_ANSWER = { ok: true, value: 207, boards: [{ id: 'xmas:2026:v2', rank: 3, best: 207, improved: true }] };
-const STARTED_AT = Date.UTC(2026, 11, 10);
+const STARTED_AT = Date.UTC(2026, 11, 26);
 
 const START_ANSWER = { ok: true, token: 'tok', startedAt: 1 };
 const [GIFT_DOOR] = xmasHouseDoors().values();
