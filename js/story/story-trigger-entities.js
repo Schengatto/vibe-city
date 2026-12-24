@@ -36,8 +36,17 @@ function storyBuildTriggerEntity(spot) {
   return spot.type === 'person' ? storyBuildTriggerPerson(def, spot) : storyBuildTriggerCar(def, spot);
 }
 
+function storyKeepsLeftoverCar(spot) {
+  if (spot.type !== 'car') return false;
+  const { vehicle } = storyDefById(spot.id).trigger;
+  if (!cars.some(car => isStoryLeftoverVehicle(car, vehicle, spot))) return false;
+  if (dist(player.x, player.y, spot.x, spot.y) <= STORY_RETURN_RADIUS) return true;
+  removeStoryLeftoverVehicle(vehicle, spot);
+  return false;
+}
+
 function spawnStoryTriggerEntity(spot) {
-  if (spot.type === 'car') removeStoryLeftoverVehicle(storyDefById(spot.id).trigger.vehicle, spot);
+  if (storyKeepsLeftoverCar(spot)) { storyLostSpots[spot.id] = true; return; }
   const reach = spot.type === 'person' ? STORY_PERSON_SPOT_REACH : STORY_VEHICLE_SPOT_REACH;
   if (!storySpotFree(spot.x, spot.y, reach)) return;
   const entity = storyWithStableRandom(() => storyBuildTriggerEntity(spot));
@@ -58,15 +67,11 @@ function storyReleaseTriggerEntity(id) {
   if (record.kind === 'person' && !record.entity.dead) record.entity.role = 'civ';
 }
 
-function storyArmJobOfReleasedCar(car) {
-  if (player.car === car && typeof armMissionForCar === 'function') armMissionForCar(STORY_RELEASED_CAR_JOB_DELAY);
-}
-
 function storyLoseTriggerEntity(id) {
   const record = storyTriggerEntities[id];
   storyReleaseTriggerEntity(id);
   storyLostSpots[id] = true;
-  if (record) storyArmJobOfReleasedCar(record.entity);
+  if (record && player.car === record.entity) storyArmPlayerJob(STORY_RELEASED_CAR_JOB_DELAY);
 }
 
 function storyRecoverLostSpots() {

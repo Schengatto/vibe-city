@@ -18,11 +18,14 @@ function storySpotFree(x, y, reach) {
   return !cars.some(car => storyDistanceToCarBox(car, x, y) < reach);
 }
 
+function isStoryLeftoverVehicle(car, vehicleKey, place) {
+  return car.storyVehicleKey === vehicleKey && !car.storyOwned && !car.driver
+    && storyDistanceToCarBox(car, place.x, place.y) < STORY_VEHICLE_SPOT_REACH;
+}
+
 function removeStoryLeftoverVehicle(vehicleKey, place) {
   for (let i = cars.length - 1; i >= 0; i--) {
-    const car = cars[i];
-    const isLeftover = car.storyVehicleKey === vehicleKey && !car.storyOwned && !car.driver;
-    if (isLeftover && storyDistanceToCarBox(car, place.x, place.y) < STORY_VEHICLE_SPOT_REACH) cars.splice(i, 1);
+    if (isStoryLeftoverVehicle(cars[i], vehicleKey, place)) cars.splice(i, 1);
   }
 }
 
@@ -129,6 +132,10 @@ function releaseStoryPerson(person) {
 function removeStoryFire(fire) {
   const index = fires.indexOf(fire);
   if (index >= 0) fires.splice(index, 1);
+}
+
+function storyArmPlayerJob(callDelay) {
+  if (downT <= 0 && typeof armMissionForCar === 'function') armMissionForCar(callDelay);
 }
 
 function releaseStoryActors(mission) {

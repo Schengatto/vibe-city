@@ -1,6 +1,7 @@
 let storyProgress = emptyStoryProgress();
 let storyMission = null;
 const STORY_STEPS = {};
+const STORY_END_JOB_DELAY = 360;
 
 function isStoryAvailable() {
   return !!(started && !netActive() && !runConfig && !survivalRun && IS_ISLAND && !ACTIVE_ARENA_ID);
@@ -110,6 +111,7 @@ function endStoryMission(outcome, reasonKey = null) {
   const reward = firstTime ? storyPayReward(mission.def) : 0;
   if (passed) storyProgress = markStoryDone(storyProgress, mission.def.id);
   if (outcome === 'quit') return;
+  storyArmPlayerJob(STORY_END_JOB_DELAY);
   if (downT <= 0) saveGame();
   const actComplete = firstTime && isStoryActComplete(storyProgress, mission.def.act);
   gameEvents.emit('story:end', { def: mission.def, outcome, reasonKey, reward, done: storyProgress.done.length, actComplete });

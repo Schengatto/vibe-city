@@ -92,4 +92,45 @@ console.log('5) lost spots during a mission');
   run('quitStory()');
 }
 
+console.log('6) a mission ends with the player in the taxi');
+for (const outcome of ['passed', 'failed']) {
+  prepare();
+  run('toggleCar(); acceptStoryOffer()');
+  run(`endStoryMission('${outcome}', ${outcome === 'failed' ? "'story.fail.time'" : 'null'})`);
+  ok(run('player.car.isTaxi && !player.car.storyOwned') && run('taxi.waitCd') === 360, `after ${outcome} the taxi job waits for the end card`);
+  quietTicks(359);
+  ok(run('taxi.phase') === 'idle', 'no fare while the card is up');
+  for (let spent = 0; spent < 200 && run('taxi.phase') === 'idle'; spent++) quietTicks(1);
+  ok(run('taxi.phase') === 'pickup', 'then a fare is waiting');
+}
+for (const [label, setup, ending] of [
+  ['with the jobs switched off', 'missionsOn = false', "endStoryMission('passed')"],
+  ['after a quit', '', "endStoryMission('quit')"],
+  ['while the player is down', '', "downT = 100; endStoryMission('failed', 'story.fail.down')"],
+]) {
+  prepare();
+  run(`${setup}; toggleCar(); acceptStoryOffer(); ${ending}`);
+  ok(run('taxi.waitCd') === 0, `no job is armed ${label}`);
+}
+
+console.log('7) a former story taxi on the stand, with the player near');
+{
+  prepare();
+  run("toggleCar(); acceptStoryOffer(); globalThis.oldTaxi = player.car; endStoryMission('failed', 'story.fail.time'); tickStory()");
+  ok(run('cars.includes(oldTaxi) && player.car === oldTaxi'), 'the taxi in use stays');
+  run("removeStoryLeftoverVehicle('taxi', STORY_PLACES.taxiStand)");
+  ok(run('cars.includes(oldTaxi)'), 'a driven car is never a leftover');
+  run('toggleCar(); tickStory()');
+  ok(run('cars.includes(oldTaxi) && storyLostSpots[3] === true') && taxiCount() === 0, 'it is not swapped in view: the spot is lost');
+  atStand(-901); run('tickStory()');
+  ok(!run('cars.includes(oldTaxi)') && taxiCount() === 1, 'past 900 px a new marked taxi takes its place');
+}
+
+console.log('8) a trigger taxi destroyed while the player drives another one');
+{
+  prepare();
+  run("globalThis.ownTaxi = makeTaxi(makeParked(player.x, player.y + 200, 0)); cars.push(ownTaxi); seatTestPlayerIn(ownTaxi); taxi.waitCd = 40; storyTriggerEntities[3].entity.exploded = true; tickStory()");
+  ok(run('storyLostSpots[3] === true') && run('taxi.waitCd') === 40, 'the job of the other taxi is untouched');
+}
+
 finish();
