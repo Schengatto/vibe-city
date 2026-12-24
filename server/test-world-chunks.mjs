@@ -59,5 +59,40 @@ for (const [viewWidth, viewHeight, isIsland] of PHONE_VIEWPORTS.flatMap(viewport
   ok(uncoveredFrames === 0, `${label}: every frame draws chunks over the whole viewport`);
 }
 
+function showChunksAt(sandbox, chunkX, chunkY) {
+  sandbox.camX = chunkX * sandbox.chunkSide + 10;
+  sandbox.camY = chunkY * sandbox.chunkSide + 10;
+  for (let frame = 0; frame < 30; frame++) vm.runInContext('drawWorld()', sandbox);
+}
+
+console.log('World chunk cache reuse');
+{
+  const { sandbox } = loadChunkCache(393, 851, true);
+  showChunksAt(sandbox, 5, 5);
+  const seenChunk = sandbox.chunkCache.get('5,5');
+  showChunksAt(sandbox, 7, 5);
+  ok(sandbox.chunkCache.get('5,5') === seenChunk, 'a chunk that left the ring is kept while there is room');
+  showChunksAt(sandbox, 5, 5);
+  ok(sandbox.chunkCache.get('5,5') === seenChunk, 'coming back shows the same chunk without drawing it again');
+}
+{
+  const { sandbox } = loadChunkCache(393, 851, true);
+  showChunksAt(sandbox, 5, 5);
+  for (const chunkX of [8, 11, 14]) showChunksAt(sandbox, chunkX, 5);
+  const keys = [...sandbox.chunkCache.keys()];
+  ok(!keys.includes('5,5') && keys.includes('11,5'), 'the chunks shown longest ago are dropped first');
+  const ring = [];
+  for (let cy = 4; cy <= 7; cy++) for (let cx = 13; cx <= 15; cx++) ring.push(`${cx},${cy}`);
+  ok(ring.every(key => keys.includes(key)), 'the view and its ring are never dropped');
+}
+{
+  const { sandbox } = loadChunkCache(1920, 1080, true);
+  showChunksAt(sandbox, 5, 5);
+  showChunksAt(sandbox, 12, 5);
+  const visible = [];
+  for (let cy = 5; cy <= 7; cy++) for (let cx = 12; cx <= 15; cx++) visible.push(`${cx},${cy}`);
+  ok(sandbox.chunkCache.size === 30 && visible.every(key => sandbox.chunkCache.has(key)), 'a large screen keeps its whole view and ring, above the phone limit');
+}
+
 console.log(`\n${pass} passed, ${fail} failed`);
 if (fail) process.exit(1);
