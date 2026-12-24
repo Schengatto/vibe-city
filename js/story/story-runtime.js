@@ -156,6 +156,7 @@ function storyFailureKey(mission) {
 
 function tickStory() {
   const mission = storyMission;
+  storyRecoverLostSpots();
   if (!mission) { tickStoryTriggers(); return; }
   storyForgetLostGift(mission);
   const failKey = storyFailureKey(mission);

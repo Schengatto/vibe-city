@@ -234,15 +234,15 @@ function tossDriver(c) {
 let missionsOn = true;
 // If you are in a special vehicle and missions are on, arm the next call.
 // (No jobs in multiplayer: there the game is hunting each other down.)
-function armMissionForCar() {
+function armMissionForCar(callDelay = 40) {
   const c = player.car;
   if (!c || !missionsOn || netActive() || isOffJobVehicle(c)) return;
-  if (c.isTaxi && !taxiActive()) taxi.waitCd = 40;
-  else if (c.isDelivery && !pizzaActive()) pizza.waitCd = 40;
-  else if (c.livery === 'ambulance' && !rescueActive()) rescue.waitCd = 40;
-  else if (c.livery === 'fire' && !firejobActive()) firejob.waitCd = 40;
-  else if (c.wasPolice && !patrolActive()) patrol.waitCd = 40;
-  else if (c.isFreight && !truckerActive()) trucker.waitCd = 40;
+  if (c.isTaxi && !taxiActive()) taxi.waitCd = callDelay;
+  else if (c.isDelivery && !pizzaActive()) pizza.waitCd = callDelay;
+  else if (c.livery === 'ambulance' && !rescueActive()) rescue.waitCd = callDelay;
+  else if (c.livery === 'fire' && !firejobActive()) firejob.waitCd = callDelay;
+  else if (c.wasPolice && !patrolActive()) patrol.waitCd = callDelay;
+  else if (c.isFreight && !truckerActive()) trucker.waitCd = callDelay;
 }
 function toggleMissions() {
   if (!started) return;

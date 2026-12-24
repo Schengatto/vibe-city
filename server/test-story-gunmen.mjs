@@ -66,13 +66,34 @@ console.log('3) the 500 px leash');
   sim.run('gunman.x = gunman.storyHome.x + 460');
   ok(sim.run('holdStoryGunman(gunman)') === false, 'a gunman going out is not held at 460 px');
   sim.run('gunman.storyReturning = true; gunman.hitX = true');
-  ok(sim.run('holdStoryGunman(gunman)') === false, 'a wall on the way back ends the return');
+  ok(sim.run('holdStoryGunman(gunman)') === true, 'a wall that he slides along does not end the return');
   let farthest = 0;
   for (const [dx, dy] of [[900, 0], [0, 900], [-900, 0], [0, -900]]) {
     farthest = Math.max(farthest, runWithHealth(sim, 300, `player.x = gunman.storyHome.x + ${dx}; player.y = gunman.storyHome.y + ${dy};`));
   }
   ok(farthest <= 500, `no gunman goes farther than 500 px from home in 1200 ticks (farthest ${farthest.toFixed(1)})`);
   ok(farthest > 300, 'they do chase, up to the leash');
+  sim.run('quitStory()');
+}
+
+console.log('3b) a wall that stops the way back');
+{
+  const sim = createUiSim({ violence: true });
+  startEscape(sim, { ...ESCAPE, gunmen: 1 });
+  sim.run(`globalThis.gunman = peds.find(ped => ped.storyHome);
+    globalThis.realBoxHits = boxHits; globalThis.wallX = Math.floor((gunman.storyHome.x + 480) / T) * T;
+    boxHits = (x, y, halfWidth, halfHeight) => x - halfWidth < wallX && x > gunman.storyHome.x + 400;
+    gunman.x = gunman.storyHome.x + 498; gunman.y = gunman.storyHome.y;
+    gunman.shootCd = 0; bullets.length = 0;
+    player.x = gunman.storyHome.x + 700; player.y = gunman.storyHome.y;`);
+  const headings = sim.run(`Array.from({ length: 600 }, () => { player.health = 100; updatePed(gunman); return Math.abs(gunman.facing) < 1 ? 'player' : 'home'; })`);
+  const turns = headings.filter((heading, index) => index > 0 && heading !== headings[index - 1]).length;
+  ok(turns === 1 && headings.at(-1) === 'player', `he turns to the player once and waits (turns ${turns})`);
+  ok(sim.run('bullets.length') > 0, 'he shoots while he waits');
+  sim.run('boxHits = realBoxHits');
+  const waitedAt = sim.run('gunman.x');
+  sim.run('player.x = gunman.storyHome.x + 100; for (let step = 0; step < 60; step++) updatePed(gunman)');
+  ok(sim.run('gunman.x') < waitedAt - 20, 'he chases again once the player is back inside the circle');
   sim.run('quitStory()');
 }
 

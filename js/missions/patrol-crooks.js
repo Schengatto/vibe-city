@@ -35,6 +35,14 @@ function armedRobberHeading(crook, target, distance) {
   return { angle: toward + crook.strafeSide * Math.PI / 2, speed: 1.2 };
 }
 
+function aimCrookAt(crook, target) {
+  crook.facing = datan2(target.y - crook.y, target.x - crook.x);
+  if (crook.shootCd > 0) crook.shootCd--;
+  if (!crookCanShoot(crook, target, CROOK_FIRE_RANGE)) return;
+  fireCrookBullet(crook.x, crook.y, target, CROOK_MUZZLE_OFFSET);
+  crook.shootCd = survivalCooldown(rndi(crook.fireCdMin, crook.fireCdMax));
+}
+
 function updateArmedRobber(crook) {
   const target = nearestPlayer(crook.x, crook.y);
   if (--crook.thinkCd <= 0) { crook.strafeSide = random() < 0.5 ? 1 : -1; crook.thinkCd = rndi(30, 70); }
@@ -42,10 +50,7 @@ function updateArmedRobber(crook) {
   crook.dir = dirOffArmyIsland(crook, { x: dcos(heading.angle), y: dsin(heading.angle) }); crook.speed = heading.speed;
   moveBox(crook, crook.dir.x * crook.speed, crook.dir.y * crook.speed, crook.r, crook.r);
   if (crook.hitX || crook.hitY) crook.strafeSide = -crook.strafeSide;
-  crook.walk += 0.25; crook.facing = datan2(target.y - crook.y, target.x - crook.x);
-  if (crook.shootCd > 0) crook.shootCd--;
-  if (!crookCanShoot(crook, target, CROOK_FIRE_RANGE)) return;
-  fireCrookBullet(crook.x, crook.y, target, CROOK_MUZZLE_OFFSET);
-  crook.shootCd = survivalCooldown(rndi(crook.fireCdMin, crook.fireCdMax));
+  crook.walk += 0.25;
+  aimCrookAt(crook, target);
 }
 

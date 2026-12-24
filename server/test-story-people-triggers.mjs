@@ -4,7 +4,7 @@ const { ok, finish } = createChecker();
 const sim = createUiSim();
 const { run, tick } = sim;
 const atSal = offsetX => run(`putPlayerAtPlace('sal', ${offsetX})`);
-const check = () => run('tickStoryTriggers()');
+const check = () => run('tickStory()');
 const salCount = () => run("peds.filter(ped => ped.who === 'sal' && ped.storyOwned).length");
 const offerOpen = () => run('storyOffer !== null');
 const startAfterMissionOne = () => { sim.reset(); run('storyProgress = markStoryDone(emptyStoryProgress(), 1)'); };

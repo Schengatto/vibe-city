@@ -4,6 +4,7 @@ const STORY_GUNMAN_LEASH = 500;
 const STORY_GUNMAN_RESUME = 450;
 const STORY_GUNMAN_STEP = 2.15;
 const STORY_GUNMAN_RETURN_SPEED = 2;
+const STORY_GUNMAN_BLOCKED_STEP = 0.5;
 const STORY_GUNMAN_RULES = { fireCdMin: 45, fireCdMax: 80 };
 
 function storyGunmanRingSpots(x, y) {
@@ -31,16 +32,29 @@ function spawnStoryGunmen(count, x, y) {
 
 function storyGunmanMustReturn(gunman) {
   const distance = dist(gunman.x, gunman.y, gunman.storyHome.x, gunman.storyHome.y);
-  if (distance > STORY_GUNMAN_LEASH - STORY_GUNMAN_STEP) return true;
-  return !!gunman.storyReturning && distance > STORY_GUNMAN_RESUME && !gunman.hitX && !gunman.hitY;
+  return distance > STORY_GUNMAN_LEASH - STORY_GUNMAN_STEP || (!!gunman.storyReturning && distance > STORY_GUNMAN_RESUME);
 }
 
-function holdStoryGunman(gunman) {
-  gunman.storyReturning = storyGunmanMustReturn(gunman);
-  if (!gunman.storyReturning) return false;
-  const angle = datan2(gunman.storyHome.y - gunman.y, gunman.storyHome.x - gunman.x);
+function storyGunmanWaitsAtWall(gunman) {
+  return !!gunman.storyReturnBlocked && dist(player.x, player.y, gunman.storyHome.x, gunman.storyHome.y) > STORY_GUNMAN_LEASH;
+}
+
+function walkStoryGunmanHome(gunman) {
+  const { x: startX, y: startY } = gunman;
+  const angle = datan2(gunman.storyHome.y - startY, gunman.storyHome.x - startX);
   gunman.speed = STORY_GUNMAN_RETURN_SPEED;
   moveBox(gunman, dcos(angle) * gunman.speed, dsin(angle) * gunman.speed, gunman.r, gunman.r);
   gunman.walk += 0.25; gunman.facing = angle;
-  return true;
+  gunman.storyReturnBlocked = dist(gunman.x, gunman.y, startX, startY) < STORY_GUNMAN_BLOCKED_STEP;
+  if (!gunman.storyReturnBlocked) return;
+  gunman.storyReturning = false; gunman.speed = 0;
+  aimCrookAt(gunman, player);
+}
+
+function holdStoryGunman(gunman) {
+  if (storyGunmanWaitsAtWall(gunman)) { aimCrookAt(gunman, player); return true; }
+  gunman.storyReturnBlocked = false;
+  gunman.storyReturning = storyGunmanMustReturn(gunman);
+  if (gunman.storyReturning) walkStoryGunmanHome(gunman);
+  return gunman.storyReturning || gunman.storyReturnBlocked;
 }

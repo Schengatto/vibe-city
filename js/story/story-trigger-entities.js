@@ -1,6 +1,7 @@
 const STORY_APPEAR_RADIUS = 1400;
 const STORY_REMOVE_RADIUS = 2000;
 const STORY_RETURN_RADIUS = 900;
+const STORY_RELEASED_CAR_JOB_DELAY = 160;
 
 let storyTriggerEntities = {};
 let storyLostSpots = {};
@@ -25,6 +26,7 @@ function storyBuildTriggerPerson(def, spot) {
 
 function storyBuildTriggerCar(def, spot) {
   const car = storyBuildVehicle(STORY_VEHICLES[def.trigger.vehicle].make, storyPlace(def.trigger.place));
+  car.storyVehicleKey = def.trigger.vehicle;
   cars.push(car);
   return car;
 }
@@ -35,6 +37,7 @@ function storyBuildTriggerEntity(spot) {
 }
 
 function spawnStoryTriggerEntity(spot) {
+  if (spot.type === 'car') removeStoryLeftoverVehicle(storyDefById(spot.id).trigger.vehicle, spot);
   const reach = spot.type === 'person' ? STORY_PERSON_SPOT_REACH : STORY_VEHICLE_SPOT_REACH;
   if (!storySpotFree(spot.x, spot.y, reach)) return;
   const entity = storyWithStableRandom(() => storyBuildTriggerEntity(spot));
@@ -55,9 +58,21 @@ function storyReleaseTriggerEntity(id) {
   if (record.kind === 'person' && !record.entity.dead) record.entity.role = 'civ';
 }
 
+function storyArmJobOfReleasedCar(car) {
+  if (player.car === car && typeof armMissionForCar === 'function') armMissionForCar(STORY_RELEASED_CAR_JOB_DELAY);
+}
+
 function storyLoseTriggerEntity(id) {
+  const record = storyTriggerEntities[id];
   storyReleaseTriggerEntity(id);
   storyLostSpots[id] = true;
+  if (record) storyArmJobOfReleasedCar(record.entity);
+}
+
+function storyRecoverLostSpots() {
+  storyTriggerSpots()
+    .filter(spot => storyLostSpots[spot.id] && dist(player.x, player.y, spot.x, spot.y) > STORY_RETURN_RADIUS)
+    .forEach(spot => { delete storyLostSpots[spot.id]; });
 }
 
 function storyForgetLostSpots() {
@@ -101,12 +116,8 @@ function storyUpkeepTriggerEntity(spot, record) {
 function storyTickTriggerSpot(spot) {
   const record = storyTriggerEntities[spot.id];
   if (record) { storyUpkeepTriggerEntity(spot, record); return; }
-  const distance = dist(player.x, player.y, spot.x, spot.y);
-  if (storyLostSpots[spot.id]) {
-    if (distance > STORY_RETURN_RADIUS) delete storyLostSpots[spot.id];
-    return;
-  }
-  if (distance < STORY_APPEAR_RADIUS) spawnStoryTriggerEntity(spot);
+  if (storyLostSpots[spot.id]) return;
+  if (dist(player.x, player.y, spot.x, spot.y) < STORY_APPEAR_RADIUS) spawnStoryTriggerEntity(spot);
 }
 
 function tickStoryTriggerEntities() {
