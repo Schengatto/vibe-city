@@ -14,6 +14,7 @@ const XMAS_RULES = Object.freeze({
   medals: Object.freeze({ bronze: 800, silver: 1600, gold: 2400 })
 });
 
+const XMAS_FIRST_DECEMBER_DAY = 24;
 const XMAS_LAST_EVENT_DAY = 6;
 const XMAS_LAST_VISIBLE_DAY = 30;
 
@@ -24,7 +25,7 @@ function giftHouseDoor(building, tilePx) {
 function xmasYearInWindow(nowMs, lastJanuaryDay) {
   const date = new Date(nowMs);
   const year = date.getUTCFullYear();
-  if (date.getUTCMonth() === 11) return year;
+  if (date.getUTCMonth() === 11 && date.getUTCDate() >= XMAS_FIRST_DECEMBER_DAY) return year;
   if (date.getUTCMonth() === 0 && date.getUTCDate() <= lastJanuaryDay) return year - 1;
   return null;
 }

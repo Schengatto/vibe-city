@@ -7,7 +7,7 @@ const ok = (cond, msg) => { if (cond) { pass++; console.log('  OK ', msg); } els
 
 const html = readSource('../index.html');
 const i18nSource = readSource('core/i18n.js');
-const EVENT_NOW = Date.UTC(2026, 11, 10);
+const EVENT_NOW = Date.UTC(2026, 11, 26);
 const CLOSED_NOW = Date.UTC(2026, 5, 10);
 const BOARD_FILES = ['ui/public-board.js', 'events/xmas-board.js'];
 
@@ -110,7 +110,7 @@ console.log('4) board tab registration and rows');
   await settle();
   ok(board.context.requestedUrl === 'xmas:2026:v2|50|Cy', `reads the xmas board of the event year (${board.context.requestedUrl})`);
   ok(board.rows.length === 3, 'one row per entry plus the player row when outside the list');
-  ok(JSON.stringify(board.rows[0].cells.map(cell => cell[1])) === JSON.stringify(['#1', 'Bea', 'S2500', '14', 'D10']), 'row shows rank, name, score, gifts and date');
+  ok(JSON.stringify(board.rows[0].cells.map(cell => cell[1])) === JSON.stringify(['#1', 'Bea', 'S2500', '14', 'D26']), 'row shows rank, name, score, gifts and date');
   ok(board.rows[1].cells[3][1] === '' && board.rows[1].cells[4][1] === '', 'entry without meta shows empty gifts and date');
   ok(board.rows[2].className === 'me' && board.rows[2].cells[0][1] === '#9', 'player row highlighted with its rank');
   const offline = makeContext({ files: BOARD_FILES, boardAnswer: null });

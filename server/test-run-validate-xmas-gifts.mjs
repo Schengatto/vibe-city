@@ -41,11 +41,12 @@ console.log('# gift log checks');
 }
 
 console.log('# checkStart');
-ok(checkStart({ roomCode: 'PXMAS', mutators: [] }, Date.UTC(2026, 11, 7)).ok === true, 'PXMAS in December -> ok');
+ok(checkStart({ roomCode: 'PXMAS', mutators: [] }, Date.UTC(2026, 11, 26)).ok === true, 'PXMAS on 26 Dec -> ok');
+ok(checkStart({ roomCode: 'PXMAS', mutators: [] }, Date.UTC(2026, 11, 23, 23, 59, 59, 999)).error === 'event_closed', 'PXMAS on 23 Dec -> event_closed');
 ok(checkStart({ roomCode: 'PXMAS', mutators: [] }, Date.UTC(2027, 0, 7)).error === 'event_closed', 'PXMAS on 7 Jan -> event_closed');
-ok(checkStart({ roomCode: 'PSHIFT', mutators: [] }, Date.UTC(2026, 11, 7)).error === 'bad_request', 'PSHIFT -> bad_request');
-ok(checkStart({ roomCode: 'PXMAS', mutators: ['night'] }, Date.UTC(2026, 11, 7)).error === 'mutators_not_allowed', 'mutators -> mutators_not_allowed');
-ok(checkStart({ roomCode: 'PXMAS', job: 'gifts', mutators: [] }, Date.UTC(2026, 11, 7)).error === 'bad_request', 'a job field -> bad_request');
+ok(checkStart({ roomCode: 'PSHIFT', mutators: [] }, Date.UTC(2026, 11, 26)).error === 'bad_request', 'PSHIFT -> bad_request');
+ok(checkStart({ roomCode: 'PXMAS', mutators: ['night'] }, Date.UTC(2026, 11, 26)).error === 'mutators_not_allowed', 'mutators -> mutators_not_allowed');
+ok(checkStart({ roomCode: 'PXMAS', job: 'gifts', mutators: [] }, Date.UTC(2026, 11, 26)).error === 'bad_request', 'a job field -> bad_request');
 
 console.log('# routes and board');
 {
