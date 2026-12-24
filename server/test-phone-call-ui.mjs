@@ -20,7 +20,7 @@ ok(tags.indexOf('js/audio/phone-voice.js') > tags.indexOf('js/audio/audio.js'), 
 ok(tags.indexOf('js/ui/phone-call.js') > tags.indexOf('js/ui/input.js'), 'phone-call.js loads after input.js');
 ok(/<button id="btnPause"[^>]*>[^<]*<\/button>\s*<button id="btnPhone"/.test(html), '#btnPhone sits right after #btnPause in #hudLeft');
 ok(!/#btnPhone\s*\{[^}]*display:none/.test(html), '#btnPhone is not hidden on desktop by CSS');
-for (const id of ['phoneCall', 'phoneCallText', 'phoneCallPrimary', 'phoneCallSecondary'])
+for (const id of ['phoneCall', 'phoneCallTitle', 'phoneCallActions', 'phoneCallText', 'phoneCallPrimary', 'phoneCallSecondary'])
   ok(html.includes(`id="${id}"`), `markup has #${id}`);
 ok(/bindBtn\('btnPhone', togglePhoneCall\)/.test(read('js/ui/phone-call.js')), 'the button is bound with bindBtn');
 ok(/e\.code === 'KeyP'[^\n]*togglePhoneCall\(\)/.test(read('js/ui/input.js')), 'KeyP toggles the phone');
@@ -87,7 +87,7 @@ const makeElement = () => {
     contains: name => classes.has(name), toggle: (name, force) => (force ? classes.add(name) : classes.delete(name)),
   } };
 };
-const elements = Object.fromEntries(['phoneCall', 'phoneCallText', 'phoneCallPrimary', 'phoneCallSecondary', 'btnPhone', 'btnPhoneBadge'].map(id => [id, makeElement()]));
+const elements = Object.fromEntries(['phoneCall', 'phoneCallTitle', 'phoneCallActions', 'phoneCallText', 'phoneCallPrimary', 'phoneCallSecondary', 'btnPhone', 'btnPhoneBadge'].map(id => [id, makeElement()]));
 const ui = vm.createContext({
   setInterval, clearInterval, started: true, paused: false, wanted: 0, matchElapsedFrames: 0, IS_ISLAND: true, ACTIVE_ARENA_ID: null,
   survivalRun: null, runConfig: null, phoneFetch: null, netActive: () => false, isInMatchRun: () => false,
@@ -186,7 +186,7 @@ console.log('5) badge and quit through endGame');
 run("store.set(PHONE_PROGRESS_KEY, { day: phoneDayId(Date.now()), done: [0, 1, 2], declined: [], bests: {} }); syncPhoneBadge();");
 ok(elements.btnPhoneBadge.classList.contains('hidden'), 'the badge hides when every mission is done');
 
-const quitElements = Object.fromEntries(['phoneCall', 'phoneCallText', 'phoneCallPrimary', 'phoneCallSecondary', 'btnPhone', 'btnPhoneBadge'].map(id => [id, makeElement()]));
+const quitElements = Object.fromEntries(['phoneCall', 'phoneCallTitle', 'phoneCallActions', 'phoneCallText', 'phoneCallPrimary', 'phoneCallSecondary', 'btnPhone', 'btnPhoneBadge'].map(id => [id, makeElement()]));
 const activeIntervals = new Set();
 const noop = () => {};
 let quitTones = 0;

@@ -19,6 +19,7 @@ function render() {
   drawCrates();
   drawFires();
   drawTurrets();
+  if (typeof drawStoryWorld === 'function') drawStoryWorld();
   const ents = renderEnts; ents.length = 0;
   for (const c of cars) if (entityNearViewport(c)) ents.push(c);
   for (const p of peds) if (entityNearViewport(p)) ents.push(p);
@@ -53,6 +54,7 @@ function render() {
   drawFireGuide();
   if (typeof drawGiftGuide === 'function') drawGiftGuide();
   if (typeof drawPhoneFetchGuide === 'function') drawPhoneFetchGuide();
+  if (typeof drawStoryGuide === 'function') drawStoryGuide();
   setMissionLine(missionLineFrameText);
   missionLineFrameText = '';
   if (typeof drawRace === 'function') drawRace();

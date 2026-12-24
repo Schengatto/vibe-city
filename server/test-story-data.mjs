@@ -127,7 +127,7 @@ ok(story.isStoryActComplete(progressWith([1]), 1, withOptional), 'optional missi
 console.log('6) texts');
 const storyKeys = language => Object.keys(strings[language]).filter(key => key.startsWith('story.')).sort();
 ok(storyKeys('en').length > 0 && same(storyKeys('en'), storyKeys('it')), 'en and it hold the same story keys');
-const runtimeKeys = ['fail.down', 'fail.vehicle', 'fail.damage', 'fail.time', 'need.vehicle', 'need.foot', 'need.calm', 'need.stop', 'busy'].map(key => 'story.' + key);
+const runtimeKeys = ['fail.down', 'fail.vehicle', 'fail.damage', 'fail.time', 'need.vehicle', 'need.foot', 'need.calm', 'need.stop', 'busy', 'fail.abandoned', 'abandon.ask', 'abandon.yes', 'card.passed', 'card.failed', 'card.reward', 'card.progress', 'card.act'].map(key => 'story.' + key);
 const required = [...new Set(missions.flatMap(mission => [...missionTextKeys(mission), ...speakerKeysOf(mission)]))];
 for (const language of ['en', 'it']) {
   ok(required.every(key => typeof strings[language][key] === 'string' && strings[language][key].length > 0), `${language}: every story text key exists`);

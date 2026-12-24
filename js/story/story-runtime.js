@@ -99,6 +99,7 @@ function endStoryMission(outcome, reasonKey = null) {
   const mission = storyMission;
   if (!mission) return;
   storyStopStep(mission);
+  if (typeof closeStoryPanel === 'function') closeStoryPanel();
   releaseStoryActors(mission);
   missionsOn = mission.savedMissionsOn;
   storyMission = null;
