@@ -274,9 +274,10 @@ const conditionOf = (summary, fragment) => summary.conditions.find(condition => 
   noisy.days[dayLabel(0)].chromium.weekly.enforce = cellOf({ 'replay-diverged': 90, 'replay-score': 9 });
   noisy.days[dayLabel(0)].other = { weekly: { shadow: cellOf({ 'replay-diverged': 90, 'replay-score': 9, 'replay-error': 9 }, 1000, 99999) } };
   const noisySummary = summarize(noisy);
-  ok(noisySummary.pass && noisySummary.engines.other.diverged === 90, 'only shadow counters are judged, and the engine other is printed without deciding');
-  withOutcomes(noisy, 'chromium', 'weekly', { 'replay-missing': 3, 'replay-stale-build': 4, 'replay-skipped': 5 });
-  const listed = summarize(noisy);
+  ok(noisySummary.engines.other.diverged === 90 && noisySummary.engines.chromium.diverged === 0, 'only shadow counters are judged, and the engine other has its own row');
+  ok(!conditionOf(noisySummary, 'replay-score').pass && !conditionOf(noisySummary, '60%').pass, 'a replay-score or an expensive weekly run of the engine other fails its run mode');
+  const listedStats = withOutcomes(buildStats(), 'chromium', 'weekly', { 'replay-missing': 3, 'replay-stale-build': 4, 'replay-skipped': 5 });
+  const listed = summarize(listedStats);
   ok(listed.engines.chromium.missing === 3 && listed.engines.chromium.staleBuild === 4 && listed.engines.chromium.skipped === 5 && listed.pass, 'missing, stale build and skipped are reported with their number and do not decide');
 
   const ranged = summarize(buildStats(), { from: dayLabel(2), to: dayLabel(4) });

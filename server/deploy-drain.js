@@ -22,17 +22,18 @@ async function waitForDrain({ fetchHealth, sleep, now, log, timeoutMs = DEFAULT_
     const health = await fetchHealth().catch(() => null);
     const pending = replaysPendingOf(health);
     if (isServerDrained(health) && pending === 0) return 'drained';
+    let waitMs = pollMs;
     if (isServerDrained(health)) {
       replayDeadline = replayDeadline === null ? now() + replayMaxMs : replayDeadline;
       if (now() >= replayDeadline) {
         log(`::warning::${pending} replay(s) still pending after the replay drain limit, restarting anyway`);
         return 'drained';
       }
+      waitMs = Math.min(pollMs, replayDeadline - now());
     }
     if (now() + pollMs > deadline) return 'timeout';
     const arena = health.publicArena ? health.publicArena.state : 'off';
     log(`waiting: ${health.live} live match(es), ${pending} replay(s) pending, arena ${arena}`);
-    const waitMs = replayDeadline === null ? pollMs : Math.min(pollMs, replayDeadline - now());
     await sleep(waitMs);
   }
 }
@@ -52,7 +53,7 @@ async function runCli(healthUrl, env) {
     timeoutMs: Number(env.DRAIN_TIMEOUT_MS) || DEFAULT_TIMEOUT_MS,
     pollMs: Number(env.DRAIN_POLL_MS) || DEFAULT_POLL_MS,
   });
-  if (outcome === 'timeout') console.log('::warning::matches still live after the drain timeout, restarting anyway');
+  if (outcome === 'timeout') console.log('::warning::matches or replays still pending after the drain timeout, restarting anyway');
   else console.log('no live matches, ready to restart');
 }
 

@@ -53,7 +53,7 @@ export function summarize(stats, { from = '', to = '9999-12-31', budgetMs = REPL
         const cell = replayModes.shadow;
         if (!cell) continue;
         addCell(engines[engine], cell);
-        if (DECIDING_ENGINES.includes(engine)) addCell(runModes[runMode], cell);
+        addCell(runModes[runMode], cell);
         if (DECIDING_ENGINES.includes(engine) && sumOutcomes(cell.outcomes, COMPARED_OUTCOMES) > 0) daysWithCompared.add(day);
       }
     }
@@ -83,7 +83,7 @@ function formatRow(label, row) {
 export function formatReport(summary) {
   const lines = ['Engines (other is printed and does not decide)'];
   for (const [name, row] of Object.entries(summary.engines)) lines.push('  ' + formatRow(name, row));
-  lines.push('Run modes (chromium, firefox and webkit only)');
+  lines.push('Run modes (every engine)');
   for (const [name, row] of Object.entries(summary.runModes)) lines.push('  ' + formatRow(name, row));
   lines.push(`Days with a compared run: ${summary.days}`, 'Conditions');
   for (const condition of summary.conditions) lines.push(`  ${condition.pass ? 'PASS' : 'FAIL'} ${condition.name} (${JSON.stringify(condition.value)})`);

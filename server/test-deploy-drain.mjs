@@ -83,6 +83,9 @@ ok(shortTotal.sleeps.reduce((sum, ms) => sum + ms, 0) <= 300_000, 'never sleeps 
 const liveThenReplays = fakeClock([{ live: 1, publicArena: idleArena, replaysPending: 4 }, { live: 1, publicArena: idleArena, replaysPending: 4 }, { ...idle, replaysPending: 4 }]);
 ok(await waitForDrain({ ...liveThenReplays.deps, timeoutMs: 3_600_000, pollMs: 60_000 }) === 'drained', 'rooms first, then replays');
 ok(liveThenReplays.sleeps.reduce((sum, ms) => sum + ms, 0) === 2 * 60_000 + REPLAY_DRAIN_MAX_MS, 'the 12 minutes start at the first reading with no live room');
+const restartedMatch = fakeClock([{ ...idle, replaysPending: 4 }, ...Array(15).fill({ live: 1, publicArena: idleArena, replaysPending: 4 }), { ...idle, replaysPending: 0 }]);
+ok(await waitForDrain({ ...restartedMatch.deps, timeoutMs: 3_600_000, pollMs: 60_000 }) === 'drained', 'a match that starts during the replay wait is still drained');
+ok(restartedMatch.sleeps.every(ms => ms === 60_000), 'a live match after the replay limit never turns the wait into a busy loop');
 
 if (failures) { console.log(`\n${failures} failure(s)`); process.exit(1); }
 console.log('\nall deploy drain checks passed');
