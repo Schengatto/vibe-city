@@ -22,12 +22,11 @@ function storyOfferTitleKey(def) {
   return def.trigger.who ? 'story.who.' + def.trigger.who : `story.${def.key}.title`;
 }
 
-function showStoryOffer(def, onAccept, onDecline) {
+function showStoryOffer(def, onAccept, onDecline, withButtons = true) {
   const text = t(`story.${def.key}.offer`);
-  const actions = {
-    titleKey: storyOfferTitleKey(def), primaryKey: 'phone.accept', secondaryKey: 'phone.decline',
-    primary: onAccept, secondary: onDecline,
-  };
+  const actions = withButtons
+    ? { titleKey: storyOfferTitleKey(def), primaryKey: 'phone.accept', secondaryKey: 'phone.decline', primary: onAccept, secondary: onDecline }
+    : { titleKey: storyOfferTitleKey(def) };
   openStoryPanel('offer', text, actions, playPhoneVoice(text));
 }
 

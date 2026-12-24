@@ -1,0 +1,122 @@
+import { createChecker } from './story-runtime-test-helpers.mjs';
+import { createUiSim, readJsSource } from './story-ui-test-helpers.mjs';
+const { ok, finish } = createChecker();
+const ESCAPE = { type: 'escape', place: 'sal', gunmen: 3, hunters: 0, line: 'story.hotDelivery.line4' };
+const COUNT_SHOTS = "var shots = 0; var realFire = fireCrookBullet; fireCrookBullet = (...args) => { shots++; return realFire(...args); };";
+
+function startEscape(sim, step = ESCAPE) {
+  sim.reset();
+  sim.run('missionsOn = true');
+  return sim.startMission([step]);
+}
+
+function gunmenOf(sim) {
+  return sim.run('peds.filter(ped => ped.storyHome).length');
+}
+
+function runWithHealth(sim, ticks, perTick = '') {
+  let farthest = 0;
+  for (let spent = 0; spent < ticks; spent++) {
+    sim.run(`player.health = 100; downT = 0; ${perTick}`);
+    sim.tick(1);
+    farthest = Math.max(farthest, sim.run('Math.max(0, ...peds.filter(ped => ped.storyHome).map(ped => dist(ped.x, ped.y, ped.storyHome.x, ped.storyHome.y)))'));
+  }
+  return farthest;
+}
+
+console.log('1) spawning on a fixed ring');
+{
+  const first = createUiSim(), second = createUiSim();
+  [first, second].forEach(sim => startEscape(sim));
+  const positions = sim => sim.run('JSON.stringify(peds.filter(ped => ped.storyHome).map(ped => [ped.x, ped.y]))');
+  ok(gunmenOf(first) === 3, 'three gunmen are created');
+  ok(positions(first) === positions(second), 'two runs place them on the same spots');
+  ok(first.run("peds.filter(ped => ped.storyHome).every(ped => ped.role === 'robber' && ped.storyOwned && ped.storyHome.x === ped.x && ped.storyHome.y === ped.y && ped.fireCdMin === 45 && ped.fireCdMax === 80)"), 'each gunman is a story crook that remembers where it appeared');
+  ok(first.run("storyMission.actors.people.length === 3 && [...new Set(peds.filter(ped => ped.storyHome).map(ped => Math.round(dist(ped.x, ped.y, player.x, player.y))))].every(radius => [200, 240, 280].includes(radius))"), 'they are tracked by the mission and stand on the radii 200, 240 or 280');
+  first.run('quitStory()');
+  ok(gunmenOf(first) === 0, 'ending the mission removes every gunman');
+  ok(first.run('spawnStoryGunmen(2, player.x, player.y).length') === 0, 'with no mission no gunman is created');
+}
+
+console.log('2) a blocked ring spot is skipped');
+{
+  const sim = createUiSim();
+  startEscape(sim, { ...ESCAPE, gunmen: 0 });
+  sim.run("globalThis.blocker = makeParked(player.x + 200, player.y, 0); blocker.runVehicle = true; cars.push(blocker)");
+  const gunmen = sim.run('spawnStoryGunmen(1, player.x, player.y).map(ped => Math.round(dist(ped.x, ped.y, player.x, player.y)))');
+  ok(gunmen.length === 1 && gunmen[0] !== 0, 'the first free spot is used');
+  sim.run('quitStory()');
+}
+
+console.log('3) the 500 px leash');
+{
+  const sim = createUiSim();
+  startEscape(sim);
+  sim.run("globalThis.gunman = peds.find(ped => ped.storyHome)");
+  sim.run('gunman.x = gunman.storyHome.x + 499; gunman.y = gunman.storyHome.y');
+  ok(sim.run('holdStoryGunman(gunman)') === true && sim.run('dist(gunman.x, gunman.y, gunman.storyHome.x, gunman.storyHome.y)') < 499, 'at the edge the gunman goes back and the function returns true');
+  sim.run('gunman.x = gunman.storyHome.x + 100; gunman.y = gunman.storyHome.y');
+  ok(sim.run('holdStoryGunman(gunman)') === false, 'inside the circle the function returns false');
+  let farthest = 0;
+  for (const [dx, dy] of [[900, 0], [0, 900], [-900, 0], [0, -900]]) {
+    farthest = Math.max(farthest, runWithHealth(sim, 300, `player.x = gunman.storyHome.x + ${dx}; player.y = gunman.storyHome.y + ${dy};`));
+  }
+  ok(farthest <= 500, `no gunman goes farther than 500 px from home in 1200 ticks (farthest ${farthest.toFixed(1)})`);
+  ok(farthest > 300, 'they do chase, up to the leash');
+  sim.run('quitStory()');
+}
+
+console.log('4) violence on: they shoot');
+{
+  const sim = createUiSim({ violence: true });
+  startEscape(sim);
+  sim.run(COUNT_SHOTS);
+  sim.run("globalThis.target = peds.find(ped => ped.storyHome); player.x = target.x - 150; player.y = target.y");
+  runWithHealth(sim, 1200, "bullets.length = Math.min(bullets.length, 400);");
+  ok(sim.run('shots') >= 1, `at least one bullet within 300 px (${sim.run('shots')} shots)`);
+  ok(sim.run('peds.filter(ped => ped.storyHome).every(ped => ped.armed === true)'), 'with violence on the gunmen are armed');
+  sim.run('quitStory()');
+}
+
+console.log('5) violence off: they close in and never shoot');
+{
+  const sim = createUiSim({ violence: false });
+  startEscape(sim, { ...ESCAPE, gunmen: 1 });
+  sim.run(COUNT_SHOTS);
+  sim.run("globalThis.target = peds.find(ped => ped.storyHome); player.x = target.x - 250; player.y = target.y");
+  ok(sim.run('target.armed === false'), 'the gunman is not armed in peace mode');
+  const startDistance = sim.run('dist(target.x, target.y, player.x, player.y)');
+  let farthest = 0, closest = Infinity;
+  for (let spent = 0; spent < 1200; spent++) {
+    sim.run('player.health = 100; downT = 0;');
+    sim.tick(1);
+    const distance = sim.run('dist(target.x, target.y, player.x, player.y)');
+    farthest = Math.max(farthest, distance); closest = Math.min(closest, distance);
+  }
+  ok(sim.run('shots') === 0 && sim.run('bullets.every(bullet => bullet.fromPlayer)'), '0 bullets in 1200 ticks');
+  ok(startDistance > 240 && farthest <= 300, `he never ends farther than 300 px from a player who stands still (farthest ${farthest.toFixed(1)})`);
+  ok(closest < 230, `he closes in or strafes (closest ${closest.toFixed(1)})`);
+  sim.run('quitStory()');
+}
+
+console.log('6) the escape step');
+{
+  const sim = createUiSim();
+  startEscape(sim, { ...ESCAPE, hunters: 2 });
+  sim.tick(2);
+  ok(sim.run('isStoryActive()') && sim.run('storyMissionTarget().x === STORY_PLACES.sal.x'), 'the step runs, ignores the hunters and aims at the place');
+  sim.run("putPlayerAtPlace('sal', 45)"); sim.tick(1);
+  ok(sim.run('isStoryActive()'), 'at 45 px on foot the step is not done');
+  sim.run("putPlayerAtPlace('sal', 30)"); sim.tick(1);
+  ok(!sim.run('isStoryActive()') && sim.run("storyEnds.at(-1).outcome") === 'passed', 'inside the goal radius the step is done');
+  ok(gunmenOf(sim) === 0, 'the gunmen are gone with the mission');
+}
+
+console.log('7) the code that the server also loads');
+{
+  const peds = readJsSource('gameplay/gameplay-peds.js'), people = readJsSource('render/render-people.js');
+  ok(peds.includes("p.storyHome && typeof holdStoryGunman === 'function'"), 'the ped update guards the story branch with typeof');
+  ok(people.includes("p.role === 'robber' && !p.storyHome"), 'a gunman has no thief bubble');
+}
+
+finish();

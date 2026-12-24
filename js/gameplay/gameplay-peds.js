@@ -77,6 +77,7 @@ function updatePed(p) {
     if (fxRandom() < 0.012) pedSay(p, SAY_INJURED, '#c22822');
     return;
   }
+  if (p.storyHome && typeof holdStoryGunman === 'function') { if (!holdStoryGunman(p)) updateArmedRobber(p); return; }
   if (p.role === 'robber' && p.armed && typeof updateArmedRobber === 'function') { updateArmedRobber(p); return; }
   if (p.role === 'robber') { updateRobber(p); return; }
   if (p.role === 'cop') { updateCop(p); return; }

@@ -12,10 +12,22 @@ export function acceptOpenOffer(sim) {
   return sim.run('isStoryActive()');
 }
 
+const DRIVE_STEP = `(function () {
+  const step = storyMission.step;
+  const car = step.vehicle ? storyVehicle(step.vehicle) : null;
+  if (car && player.car !== car) seatTestPlayerIn(car);
+  if (step.type === 'loseCops') { wanted = 0; wantedHeat = 0; }
+  const target = storyMissionTarget();
+  if (!target) return;
+  player.x = target.x; player.y = target.y;
+  if (!player.car) return;
+  player.car.x = target.x; player.car.y = target.y; player.car.speed = 0;
+  player.health = 100;
+})()`;
+
 export function playStoryToEnd(sim, maxTicks = 3000) {
   for (let spent = 0; spent < maxTicks && sim.run('isStoryActive()'); spent++) {
-    const target = sim.run('storyMissionTarget()');
-    if (target) sim.putPlayer(target.x, target.y);
+    sim.run(DRIVE_STEP);
     sim.tick(1);
   }
   if (sim.run('isStoryActive()') || sim.run('storyEnds.length') === 0) return null;
@@ -24,5 +36,26 @@ export function playStoryToEnd(sim, maxTicks = 3000) {
 
 export function playPhoneMission(sim, missionId) {
   if (!openPhoneOffer(sim, missionId) || !acceptOpenOffer(sim)) return null;
+  return playStoryToEnd(sim);
+}
+
+export const openPersonOffer = openPhoneOffer;
+export const playPersonMission = playPhoneMission;
+
+export function openCarOffer(sim, missionId, maxTicks = 5) {
+  const place = sim.run(`STORY_MISSIONS.find(mission => mission.id === ${missionId}).trigger.place`);
+  sim.run(`putPlayerAtPlace('${place}', -300)`);
+  sim.tick(1);
+  sim.run(`putPlayerAtPlace('${place}', 10)`);
+  const hasCar = sim.run('cars.some(car => car.storyOwned)');
+  if (!hasCar) return false;
+  sim.run("seatTestPlayerIn(cars.find(car => car.storyOwned)); gameEvents.emit('vehicle:enter', { vehicleKind: 'car' })");
+  return sim.run('storyOffer !== null');
+}
+
+export function playCarMission(sim, missionId) {
+  if (!openCarOffer(sim, missionId)) return null;
+  sim.tick(300);
+  if (!sim.run('isStoryActive()')) return null;
   return playStoryToEnd(sim);
 }
