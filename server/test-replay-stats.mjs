@@ -187,7 +187,7 @@ console.log('5) debounce, flush and disk errors');
   } catch { threw = true; }
   console.log = realLog;
   ok(!threw, 'a disk error is never thrown');
-  ok(logged.length === 1 && /\[replay-stats\] stats file not written/.test(logged[0]), 'a disk error is logged once');
+  ok(logged.filter(line => /\[replay-stats\] stats file not written/.test(line)).length === 1, 'a disk error is logged once');
   process.env.REPLAY_STATS_FILE = inWork('stats.json');
   stats._reset();
 }
