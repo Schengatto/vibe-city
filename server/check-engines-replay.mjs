@@ -29,8 +29,8 @@ const WORKER_DRIVER = `
   }
   __replay.boot(REPLAY_BOOT);
   for (let tick = 0; tick < REPLAY_FRAMES; tick++) __replay.tick(grouped.get(tick) || []);
-  const score = runState.score;
-  postMessage({ hashes: stopInputRecording().hashes, score });
+  const { hashes, score } = __replay.result();
+  postMessage({ hashes, score });
 })();
 `;
 
