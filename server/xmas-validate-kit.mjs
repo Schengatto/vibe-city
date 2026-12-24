@@ -15,7 +15,7 @@ const { loadPureScript } = require('./pure-scripts.js');
 const { giftPoints, giftTimer, XMAS_RULES } = loadPureScript('events/xmas-event.js', ['giftPoints', 'giftTimer', 'XMAS_RULES']);
 
 const DAY_MS = 24 * 60 * 60_000;
-const STARTED_AT = Date.UTC(2026, 11, 10);
+const STARTED_AT = Date.UTC(2026, 11, 26);
 const { xmasHouseDoors, isXmasHouseDoor } = require('./xmas-city.js');
 const { MAX_GIFTS_PER_RUN, SLEIGH_TRAVEL_PX_PER_FRAME } = require('./validators/xmas-gift-checks.js');
 const HOUSE_DOORS = [...xmasHouseDoors().values()];

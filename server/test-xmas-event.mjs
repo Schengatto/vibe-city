@@ -16,14 +16,14 @@ console.log('# staging');
 ok(PURE_FILES.includes(SCRIPT), 'xmas-event.js is staged as a pure file');
 
 console.log('# event window');
-ok(xmasEventYear(Date.UTC(2026, 10, 30, 23, 59, 59, 999)) === null, '30 Nov is closed');
-ok(xmasEventYear(Date.UTC(2026, 11, 1)) === 2026, '1 Dec opens the event');
+ok(xmasEventYear(Date.UTC(2026, 11, 23, 23, 59, 59, 999)) === null, 'end of 23 Dec is closed');
+ok(xmasEventYear(Date.UTC(2026, 11, 24)) === 2026, '24 Dec opens the event');
 ok(xmasEventYear(Date.UTC(2026, 11, 25)) === 2026, 'Christmas day is open');
 ok(xmasEventYear(Date.UTC(2027, 0, 6, 23, 59, 59, 999)) === 2026, 'end of 6 Jan still belongs to 2026');
 ok(xmasEventYear(Date.UTC(2027, 0, 7)) === null, '7 Jan is closed');
 ok(xmasEventYear(Date.UTC(2026, 6, 1)) === null, 'July is closed');
-ok(isXmasOpen(Date.UTC(2026, 10, 30, 23, 59, 59, 999)) === false, 'isXmasOpen false before the window');
-ok(isXmasOpen(Date.UTC(2026, 11, 1)) === true, 'isXmasOpen true on 1 Dec');
+ok(isXmasOpen(Date.UTC(2026, 11, 23, 23, 59, 59, 999)) === false, 'isXmasOpen false before the window');
+ok(isXmasOpen(Date.UTC(2026, 11, 24)) === true, 'isXmasOpen true on 24 Dec');
 ok(isXmasOpen(Date.UTC(2027, 0, 6, 23, 59, 59, 999)) === true, 'isXmasOpen true on 6 Jan');
 ok(isXmasOpen(Date.UTC(2027, 0, 7)) === false, 'isXmasOpen false on 7 Jan');
 
@@ -35,7 +35,8 @@ console.log('# board visibility');
 ok(xmasBoardYear(Date.UTC(2027, 0, 20)) === 2026, '20 Jan still shows the 2026 board');
 ok(xmasBoardYear(Date.UTC(2027, 0, 30, 23, 59, 59, 999)) === 2026, 'end of 30 Jan still shows the board');
 ok(xmasBoardYear(Date.UTC(2027, 0, 31)) === null, '31 Jan hides the board');
-ok(xmasBoardYear(Date.UTC(2026, 11, 5)) === 2026, 'December shows the board');
+ok(xmasBoardYear(Date.UTC(2026, 11, 23, 23, 59, 59, 999)) === null, 'end of 23 Dec hides the board');
+ok(xmasBoardYear(Date.UTC(2026, 11, 24)) === 2026, '24 Dec shows the board');
 ok(xmasBoardYear(Date.UTC(2026, 6, 1)) === null, 'July hides the board');
 
 console.log('# gift points');
