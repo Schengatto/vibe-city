@@ -31,7 +31,9 @@ console.log('\n3) server wiring');
 const indexSource = readFileSync(new URL('./index.js', import.meta.url), 'utf8');
 const shutdownBody = indexSource.slice(indexSource.indexOf('function shutdown('));
 ok(shutdownBody.indexOf('ghostStore.flush()') < shutdownBody.indexOf('notifyShutdown(') && shutdownBody.indexOf('notifyShutdown(') < shutdownBody.indexOf('process.exit(0)'), 'shutdown flushes stores, notifies clients, then exits');
-ok(/setTimeout\(\(\) => process\.exit\(0\), notified \? SHUTDOWN_FLUSH_MS : 0\)/.test(shutdownBody) && SHUTDOWN_FLUSH_MS > 0, 'exit waits for the notices to flush');
+const exitSteps = (shutdownBody.match(/setTimeout\(\(\) => \{([^}]*)\}, notified \? SHUTDOWN_FLUSH_MS : 0\)/)?.[1] ?? '').split(';').map(step => step.trim()).filter(Boolean);
+ok(exitSteps.at(-1) === 'process.exit(0)' && SHUTDOWN_FLUSH_MS > 0, 'exit waits for the notices to flush');
+ok(['boards.flush()', 'replayStats.flush()'].every(step => exitSteps.slice(0, -1).includes(step)), 'boards and replay stats are flushed again before the exit');
 ok(/if \(shuttingDown\) return;/.test(shutdownBody), 'a second signal does not run the shutdown twice');
 
 if (failures) { console.log(`\n${failures} failure(s)`); process.exit(1); }

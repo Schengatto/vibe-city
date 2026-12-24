@@ -70,6 +70,8 @@ for (const [label, shape] of STREAMS) {
 }
 const largest = sizes.reduce((best, size) => (size.packedChars > best.packedChars ? size : best));
 console.log(`  largest: ${largest.label}, ${largest.packedChars} packed characters, ${largest.inflatedBytes} inflated bytes`);
+const { REPLAY_INPUTS_MAX_CHARS } = loadPureScript('race/replay-pack.js', ['REPLAY_INPUTS_MAX_CHARS']);
+ok(largest.packedChars <= REPLAY_INPUTS_MAX_CHARS * 0.8, `the largest packed weekly stream (${largest.packedChars}) is within 80% of the ${REPLAY_INPUTS_MAX_CHARS} cap`);
 
 console.log(`\n${pass} passed, ${fail} failed (${((performance.now() - startedAt) / 1000).toFixed(1)} s)`);
 process.exit(fail ? 1 : 0);

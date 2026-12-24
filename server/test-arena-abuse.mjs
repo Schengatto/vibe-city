@@ -72,6 +72,19 @@ console.log('# global publish bucket');
   ok(answers[2].status === 429 && answers[2].body.error === 'rate_limited' && Number(answers[2].headers['retry-after']) >= 1, 'publish over the global budget answers 429 with retry-after');
 }
 
+console.log('# parallel publishes and the global bucket');
+{
+  const globalRate = api.GLOBAL_BUCKET_RATES.arenaPublish;
+  const savedRate = { ...globalRate };
+  api._reset();
+  Object.assign(globalRate, { perMinute: 0.5, burst: 2 });
+  const answers = await Promise.all([1, 2, 3, 4].map(owner => publish(arenaDef(`Parallel ${owner}`), { ip: `10.9.${owner}.1` })));
+  Object.assign(globalRate, savedRate);
+  api._reset();
+  const statuses = answers.map(answer => answer.status).sort().join();
+  ok(statuses === '200,200,429,429', `parallel publishes cannot pass the global bucket during the city check (${statuses})`);
+}
+
 console.log('# publish limits are charged only on a successful publish');
 {
   const globalRate = api.GLOBAL_BUCKET_RATES.arenaPublish;

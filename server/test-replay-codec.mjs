@@ -94,8 +94,8 @@ ok(unpacked.ok && same(unpacked.records, sampleRecords.slice(0, 9)) && same(unpa
 ok(same(unpacked.header, { v: 1, build: 'b42', frames, boot }), 'unpackReplay gives back the header');
 
 console.log('5) caps');
-const noisyRecords = Array.from({ length: 40000 }, (_, index) => ({ t: index * 2 + Math.floor(random() * 2), kind: REPLAY_KIND.aim, value: Math.floor(random() * 1600) - 800 }));
-const tooLong = await browserPackReplay({ build: 'b', frames: 90000, boot, records: noisyRecords, hashes: [] });
+const noisyRecords = Array.from({ length: 100000 }, (_, index) => ({ t: index * 2 + Math.floor(random() * 2), kind: REPLAY_KIND.aim, value: Math.floor(random() * 1600) - 800 }));
+const tooLong = await browserPackReplay({ build: 'b', frames: 648000, boot, records: noisyRecords, hashes: [] });
 ok(tooLong === null, `a stream over ${pack.REPLAY_INPUTS_MAX_CHARS} characters packs to null`);
 let deflateCalls = 0;
 const hugeRecords = Array.from({ length: 200000 }, (_, index) => ({ t: index, kind: REPLAY_KIND.dirs, value: index % 16 }));
@@ -109,7 +109,7 @@ ok(refusal(validReplay({ v: 2 })) === 'replay_shape:version', 'unknown version i
 ok(refusal(validReplay({ build: 7 })) === 'replay_shape:build' && refusal(validReplay({ build: 'x'.repeat(65) })) === 'replay_shape:build', 'bad build is refused');
 ok(['0', 0, -1, 1.5, 648001].every(value => refusal(validReplay({ frames: value })) === 'replay_shape:frames'), 'frames must be a positive integer under the cap');
 ok(refusal(validReplay({ boot: null })) === 'replay_shape:boot' && refusal(validReplay({ boot: [] })) === 'replay_shape:boot', 'boot must be an object');
-ok(refusal(validReplay({ inputs: 5 })) === 'replay_shape:inputs' && refusal(validReplay({ inputs: 'A'.repeat(40961) })) === 'replay_shape:inputs', 'inputs must be text within 40960 characters');
+ok(refusal(validReplay({ inputs: 5 })) === 'replay_shape:inputs' && refusal(validReplay({ inputs: 'A'.repeat(262145) })) === 'replay_shape:inputs', 'inputs must be text within 262144 characters');
 ok(refusal(validReplay({ hashes: [1, 2] })) === 'replay_shape:hashes', `hash count must be ceil(frames / ${pack.REPLAY_HASH_EVERY})`);
 ok(refusal(validReplay({ hashes: [1, 2, -1] })) === 'replay_shape:hashes' && refusal(validReplay({ hashes: [1, 2, 2 ** 32] })) === 'replay_shape:hashes' && refusal(validReplay({ hashes: [1, 2, '3'] })) === 'replay_shape:hashes', 'hashes must be uint32 numbers');
 ok(refusal(validReplay({ inputs: 'ab+c' })) === 'replay_shape:inputs_encoding', 'non-base64url inputs are refused');
@@ -123,8 +123,21 @@ ok(refusal(validReplay({ inputs: pastFrames })) === 'replay_shape:inputs_past_fr
 const lastFrame = toBase64Url(zlib.deflateRawSync(Buffer.from(encodeInputs([{ t: frames - 1, kind: REPLAY_KIND.dirs, value: 1 }]))));
 ok(refusal(validReplay({ inputs: lastFrame })) === 'ok', 'a record on the last frame is accepted');
 
+ok(pack.REPLAY_INPUTS_MAX_CHARS === 262144, 'the inputs cap is 262144 characters');
 console.log('6) shared with the server');
 ok(PURE_FILES.includes('race/replay-codec.js') && PURE_FILES.includes('race/replay-pack.js'), 'both replay files are PURE_FILES');
+
+console.log('7) job lists and view limits');
+const clientShiftJobs = JSON.parse(/const SHIFT_JOBS = (\[[^\]]*\]);/.exec(fs.readFileSync(new URL('../js/missions/shift.js', import.meta.url), 'utf8').replace(/'/g, '"'))[1]);
+const { SHIFT_JOBS: serverShiftJobs } = require('./shift-jobs.js');
+const { replayBootError, REPLAY_VIEW_MIN, REPLAY_VIEW_MAX } = require('./replay-boot.js');
+const { SHIFT_MINUTES, SHIFT_RULES_VERSION } = loadPureScript('missions/job-score.js', ['SHIFT_MINUTES', 'SHIFT_RULES_VERSION']);
+const { CHALLENGE_KINDS } = loadPureScript('challenges/challenge-def.js', ['CHALLENGE_KINDS']);
+const truckerBoot = overrides => ({ roomCode: 'ROOM1', peace: false, minutes: SHIFT_MINUTES, police: true, mutators: [], mode: 'shift', job: 'trucker', challengeId: null, rules: SHIFT_RULES_VERSION, view: [1280, 720], touch: 0, ...overrides });
+ok(same(serverShiftJobs, clientShiftJobs), 'the server SHIFT_JOBS equals the list of js/missions/shift.js');
+ok(replayBootError(truckerBoot({})) === null, 'a trucker boot is accepted for shift');
+ok(replayBootError(truckerBoot({ mode: 'daily', minutes: CHALLENGE_KINDS.daily.minutes, challengeId: 'daily:2026-12-24' })) === 'job', 'a trucker boot is refused for daily');
+ok(REPLAY_VIEW_MIN === 64 && REPLAY_VIEW_MAX === 8192, 'the view limits are exported');
 
 console.log(`\n${pass} passed, ${fail} failed`);
 process.exit(fail ? 1 : 0);

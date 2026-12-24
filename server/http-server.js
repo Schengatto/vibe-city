@@ -9,6 +9,7 @@ const { rooms, queue } = require('./room-state');
 const { activeCount, liveRooms, publicArenaHealth } = require('./room-lifecycle');
 const { publicRoomList } = require('./public-rooms');
 const { serveStatic } = require('./static-files');
+const { pendingReplayCount } = require('./replay-flow');
 
 const EVENT_LOOP_WINDOW_MS = 10_000;
 const eventLoopDelay = monitorEventLoopDelay({ resolution: 10 });
@@ -43,7 +44,8 @@ const server = http.createServer((req, res) => {
     const players = [...rooms.values()].reduce((n, r) => n + activeCount(r), 0);
     res.writeHead(200, { 'content-type': 'application/json' });
     res.end(JSON.stringify({ ok: true, rooms: rooms.size, live: liveRooms(), max: MAX_ROOMS,
-                             queue: queue.length, players, loop: eventLoopReport, publicArena: publicArenaHealth() }));
+                             queue: queue.length, players, loop: eventLoopReport, publicArena: publicArenaHealth(),
+                             replaysPending: pendingReplayCount() }));
     return;
   }
   if (route === '/leaderboard') {
