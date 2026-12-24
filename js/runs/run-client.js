@@ -27,10 +27,11 @@ const runBuild = () => (typeof window !== 'undefined' && window.LC_BUILD) || '';
 
 function retryAfterOf(response) {
   const seconds = Number(response.headers && response.headers.get && response.headers.get('retry-after'));
-  return seconds > 0 ? seconds : 0;
+  return Number.isFinite(seconds) && seconds > 0 ? seconds : 0;
 }
 
 async function postRunApiOnce(url, body, { timeoutMs = RUN_API_TIMEOUT_MS, signal } = {}) {
+  if (signal && signal.aborted) throw new Error('aborted');
   const controller = new AbortController();
   const timer = setTimeout(() => controller.abort(), timeoutMs);
   if (signal) signal.addEventListener('abort', () => controller.abort(), { once: true });
@@ -40,8 +41,7 @@ async function postRunApiOnce(url, body, { timeoutMs = RUN_API_TIMEOUT_MS, signa
     });
     const answer = await response.json().catch(() => null);
     if (!answer || typeof answer !== 'object') return { ok: false, error: 'server_error' };
-    const retryAfter = retryAfterOf(response);
-    return retryAfter ? { ...answer, retryAfter } : answer;
+    return { ...answer, retryAfter: retryAfterOf(response) };
   } finally {
     clearTimeout(timer);
   }
@@ -60,8 +60,8 @@ const runClient = {
     const answer = await postRunApi('/runs/start', { mode, job, roomCode, challengeId, race, mutators, build: runBuild() || undefined });
     return answer.ok ? { ok: true, token: answer.token, startedAt: answer.startedAt } : { ok: false, error: answer.error };
   },
-  submit(token, log, replayFields, options) {
-    return postRunApi('/runs/submit', { token, name: playerName, log, ...replayFields }, { timeoutMs: RUN_SUBMIT_TIMEOUT_MS, ...options });
+  submit(token, log, replayFields) {
+    return postRunApi('/runs/submit', { token, name: playerName, log, ...replayFields }, { timeoutMs: RUN_SUBMIT_TIMEOUT_MS });
   },
   status(token, options) {
     return postRunApi('/runs/status', { token }, options);
@@ -154,7 +154,7 @@ gameEvents.on('run:start', () => {
   runBoardSession = session;
 });
 
-gameEvents.on('run:end', async payload => {
+gameEvents.on('run:end', payload => {
   const session = runBoardSession;
   runBoardSession = null;
   if (payload.complete !== true) return;
@@ -162,7 +162,7 @@ gameEvents.on('run:end', async payload => {
   if (session && runConfig.mode === 'survival') return submitSurvivalRun(session);
   if (session && runConfig.mode === 'xmas') return submitShiftRun(session, encodeShiftLog(runState, payload.frame - runState.startFrame, runConfig), null);
   const log = session && encodeShiftLog(runState, payload.frame - runState.startFrame, runConfig);
-  if (session && RUN_REPLAY_MODES.includes(runConfig.mode)) return submitShiftRun(session, log, payload.job, await replayFieldsFor(log, runConfig, runState.replay));
+  if (session && RUN_REPLAY_MODES.includes(runConfig.mode)) return submitShiftWithReplay(session, log, payload.job, runConfig, runState.replay);
   if (session) return submitShiftRun(session, log, payload.job);
   if (runConfig && runConfig.practice) showRunBoardStatus('practice');
 });

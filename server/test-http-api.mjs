@@ -103,6 +103,7 @@ console.log('# headers, preflight, routing');
   ok(answer.headers['content-type'] === 'application/json; charset=utf-8', 'json content type');
   ok(answer.headers['cache-control'] === 'no-store', 'no-store');
   ok(answer.headers['access-control-allow-origin'] === '*', 'open CORS');
+  ok(answer.headers['access-control-expose-headers'] === 'retry-after', 'a cross-origin page can read Retry-After');
   ok(answer.headers['x-content-type-options'] === 'nosniff', 'nosniff');
   for (const route of ['/runs/start', '/runs/submit', '/boards']) {
     const preflight = await request('OPTIONS', route);

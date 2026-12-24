@@ -4,9 +4,12 @@ const RUN_STATUS_POLL_CEILING_MS = 300000;
 const RUN_BUSY_RETRIES = 3;
 const RUN_BUSY_WAIT_SECONDS = 30;
 const RUN_RATE_LIMIT_WAIT_SECONDS = 3;
+const RUN_RETRY_AFTER_MIN_SECONDS = 1;
 const RUN_RETRY_AFTER_MAX_SECONDS = 60;
+const RUN_KEEP_POLLING_ERRORS = ['rate_limited', 'network', 'server_error'];
 const RUN_VERIFY_KEYS = {
   verifying: 'board.status.verifying', verified: 'board.status.verified', notVerified: 'board.status.notVerified', busy: 'board.status.busy',
+  tooLong: 'board.status.tooLong',
 };
 const RUN_OUTCOME_BY_ERROR = { stale_build: 'stale', server_busy: 'busy' };
 
@@ -30,19 +33,30 @@ async function replayFieldsFor(log, config, recording) {
   }
 }
 
-const retryAfterMs = (answer, fallbackSeconds) => Math.min(answer.retryAfter || fallbackSeconds, RUN_RETRY_AFTER_MAX_SECONDS) * 1000;
+async function submitShiftWithReplay(session, log, job, config, recording) {
+  try {
+    await submitShiftRun(session, log, job, await replayFieldsFor(log, config, recording));
+  } catch (error) {
+    console.error('replay submission failed', error);
+  }
+}
+
+function retryAfterMs(answer, fallbackSeconds) {
+  const seconds = answer.retryAfter || fallbackSeconds;
+  return Math.min(Math.max(seconds, RUN_RETRY_AFTER_MIN_SECONDS), RUN_RETRY_AFTER_MAX_SECONDS) * 1000;
+}
 
 function replayOutcome(answer, replayFields) {
+  if (answer.ok && !Array.isArray(answer.boards)) return { status: 'failed', answer: { ok: false, error: 'server_error' } };
   if (answer.ok) return { status: 'verified', answer };
   if (answer.error === 'rejected') return { status: replayFields.replay === null ? 'tooLong' : 'rejected', answer };
   return { status: RUN_OUTCOME_BY_ERROR[answer.error] || 'failed', answer };
 }
 
-async function sendWithBusyRetry(send, signal) {
+async function sendWithBusyRetry(send) {
   let answer = await send();
   for (let retry = 0; retry < RUN_BUSY_RETRIES && answer.error === 'server_busy'; retry++) {
     await waitRunApi(retryAfterMs(answer, RUN_BUSY_WAIT_SECONDS));
-    if (signal.aborted) return answer;
     answer = await send();
   }
   return answer;
@@ -54,28 +68,28 @@ const resultPanelClosed = () => {
 };
 
 async function pollRunStatus(token, { everyMs, maxMs, signal, resubmit, replayFields }) {
-  let elapsedMs = 0, waitMs = everyMs, resubmitted = false;
-  while (elapsedMs < maxMs) {
+  const startedAt = Date.now();
+  let waitMs = everyMs, resubmitted = false;
+  while (Date.now() - startedAt < maxMs) {
     await waitRunApi(waitMs);
-    elapsedMs += waitMs;
     if (signal.aborted || resultPanelClosed()) return { status: 'aborted' };
     let answer = await runClient.status(token, { signal });
-    waitMs = everyMs;
-    if (answer.error === 'rate_limited') waitMs = retryAfterMs(answer, RUN_RATE_LIMIT_WAIT_SECONDS);
     if (answer.error === 'unknown_run' && !resubmitted) {
-      resubmitted = true;
       answer = await resubmit();
+      resubmitted = answer.error !== 'rate_limited';
     }
-    if (answer.pending || answer.error === 'rate_limited') continue;
+    waitMs = answer.error === 'rate_limited' ? retryAfterMs(answer, RUN_RATE_LIMIT_WAIT_SECONDS) : everyMs;
+    if (answer.pending || RUN_KEEP_POLLING_ERRORS.includes(answer.error)) continue;
     return replayOutcome(answer, replayFields);
   }
   return { status: 'pending' };
 }
 
 async function submitWithReplay(token, log, replayFields, { signal, onPending }) {
-  const send = () => sendWithBusyRetry(() => runClient.submit(token, log, replayFields, { signal }), signal);
+  const send = () => sendWithBusyRetry(() => runClient.submit(token, log, replayFields));
   const answer = await send();
   if (!answer.pending) return replayOutcome(answer, replayFields);
+  if (signal.aborted) return { status: 'aborted' };
   onPending();
   return pollRunStatus(token, { everyMs: RUN_STATUS_POLL_MS, maxMs: RUN_STATUS_POLL_CEILING_MS, signal, resubmit: send, replayFields });
 }
@@ -84,11 +98,6 @@ function showRunVerify(state) {
   const element = $('#runResultVerify'); if (!element) return;
   element.textContent = t(RUN_VERIFY_KEYS[state]);
   element.classList.remove('hidden');
-}
-
-function hideRunVerify() {
-  const element = $('#runResultVerify');
-  if (element) element.classList.add('hidden');
 }
 
 function promptStaleBuild() {
@@ -102,10 +111,9 @@ function cancelReplayVerification() {
 
 function showReplayOutcome({ status, answer }, job, wasQueued) {
   if (status === 'pending' || status === 'aborted') return;
-  if (status === 'busy') { hideRunBoardStatus(); return showRunVerify('busy'); }
+  if (status === 'busy' || status === 'tooLong') { hideRunBoardStatus(); return showRunVerify(status); }
   if (status === 'stale') promptStaleBuild();
-  if (status === 'tooLong') showRunBoardStatus('tooLong');
-  else showRunBoardStatus(runBoardStatusFor(answer), { boards: answer.boards, job });
+  showRunBoardStatus(runBoardStatusFor(answer), { boards: answer.boards, job });
   if (wasQueued) showRunVerify(status === 'verified' ? 'verified' : 'notVerified');
 }
 

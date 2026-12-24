@@ -12,6 +12,7 @@ const require = createRequire(import.meta.url);
 const { unpackReplayPayload } = require('./replay-runtime.js');
 const { replayBootError, REPLAY_BOOT_KEYS } = require('./replay-boot.js');
 const { withReplay } = require('./validators/replay.js');
+const { CHALLENGE_KINDS } = require('./pure-scripts.js').loadPureScript('challenges/challenge-def.js', ['CHALLENGE_KINDS']);
 
 let pass = 0, fail = 0;
 const ok = (cond, msg) => { if (cond) { pass++; console.log('  OK ', msg); } else { fail++; console.log('  XX FAIL:', msg); } };
@@ -24,6 +25,7 @@ const STARTED = { ok: true, token: 'tok', startedAt: 1 };
 const PENDING = { ok: true, pending: true, position: 1 };
 const SHIFT_CONFIG = { mode: 'shift', job: 'taxi', minutes: 5, roomCode: 'PSHIFT', mutators: [] };
 const DAILY_CONFIG = { mode: 'daily', challengeId: 'daily:2026-12-03', job: 'taxi', minutes: 5, roomCode: 'HDBGPA', mutators: ['night'] };
+const WEEKLY_CONFIG = { mode: 'weekly', challengeId: 'weekly:2026-W49', job: 'taxi', minutes: CHALLENGE_KINDS.weekly.minutes, roomCode: 'HWEEKA', mutators: ['night'] };
 const RECORDING = { records: [{ t: 3, kind: 1, value: 5 }, { t: 40, kind: 1, value: 0 }], ticks: 18000, view: [1280, 720], touch: 0, hashes: Array(30).fill(7) };
 
 const withHeaders = (answer, retryAfter) => ({
@@ -53,8 +55,27 @@ function makeHarness(script, { build = 'build-under-test' } = {}) {
     var startInputRecording = () => {};
     var stopInputRecording = () => recordingForTest;
   `, harness.context);
+  advanceClockWithTimers(harness);
   return harness;
 }
+
+function advanceClockWithTimers(harness) {
+  const { context } = harness;
+  const startTimer = context.setTimeout;
+  const cleared = new Set();
+  context.clearTimeout = id => cleared.add(id);
+  context.setTimeout = (callback, ms) => {
+    const id = startTimer(() => {
+      if (cleared.has(id)) return;
+      context.nowForTest += ms;
+      if (harness.onTimer) harness.onTimer(ms);
+      callback();
+    }, ms);
+    return id;
+  };
+}
+
+const startAnotherRun = harness => vm.runInContext("gameEvents.enabled = true; gameEvents.emit('run:start', {});", harness.context);
 
 async function playRun(harness, config, { wait = () => submitCalls(harness.calls).length > 0, score = 100 } = {}) {
   harness.context.configForTest = config;
@@ -98,6 +119,14 @@ const dailyCheck = withReplay(() => 'shadow', {}).replay.prepare({
   replay: body.replay, log: body.log, run: { mode: 'daily', roomCode: 'HDBGPA', job: 'taxi', challengeId: 'daily:2026-12-03', mutators: ['night'] },
 });
 ok(dailyCheck.ok === true, 'the server header checks pass on the daily payload (' + JSON.stringify(dailyCheck) + ')');
+harness = makeHarness({ '/runs/submit': [RANKED_ANSWER] });
+await playRun(harness, WEEKLY_CONFIG);
+body = submitCalls(harness.calls)[0].body;
+ok(body.replay.boot.mode === 'weekly' && body.replay.boot.challengeId === 'weekly:2026-W49', 'weekly boot header');
+const weeklyCheck = withReplay(() => 'shadow', {}).replay.prepare({
+  replay: body.replay, log: body.log, run: { mode: 'weekly', roomCode: 'HWEEKA', job: 'taxi', challengeId: 'weekly:2026-W49', mutators: ['night'] },
+});
+ok(weeklyCheck.ok === true, 'the server header checks pass on the weekly payload (' + JSON.stringify(weeklyCheck) + ')');
 
 console.log('3) race, survival and xmas never send a replay');
 const RACE_STATE = { splits: [300, 640], recording: Array.from({ length: 108 }, (_, index) => ({ x: 100 + index * 10, y: 200, a: 0 })) };
@@ -128,7 +157,7 @@ setPacker(harness, 'async () => null');
 await playRun(harness, SHIFT_CONFIG);
 body = submitCalls(harness.calls)[0].body;
 ok('replay' in body && body.replay === null, 'over the cap: replay is exactly null');
-ok(boardState(harness).endsWith('board.status.tooLong'), 'a rejected run without replay shows "too long"');
+ok(verifyState(harness) === 'board.status.tooLong' && boardState(harness) === 'hidden', 'a rejected run without replay shows "too long" on the verify line only');
 harness = makeHarness({ '/runs/submit': [{ ok: false, error: 'rejected' }] });
 setPacker(harness, 'async () => { throw new Error("no CompressionStream"); }');
 await playRun(harness, SHIFT_CONFIG);
@@ -236,6 +265,78 @@ await vm.runInContext("runClient.submit('tok', { v: 1 }, { replay: null })", han
 ok(hangingHarness.delays.filter(ms => ms === 25000).length === 2 && !hangingHarness.delays.includes(8000), '/runs/submit aborts after 25 s on each attempt');
 const verifySource = fs.readFileSync(path.join(path.dirname(fileURLToPath(import.meta.url)), '..', 'js/runs/run-verify.js'), 'utf8');
 ok(!/innerHTML|insertAdjacentHTML|outerHTML/.test(verifySource) && verifySource.includes('element.textContent = t('), 'the verify line is written with textContent only');
+
+console.log('14) network and server errors do not end the polling');
+const networkDown = () => Promise.reject(new Error('network down'));
+const htmlErrorPage = () => ({ json: () => Promise.reject(new SyntaxError('Unexpected token <')) });
+harness = makeHarness({ '/runs/submit': [PENDING], '/runs/status': [htmlErrorPage, RANKED_ANSWER] });
+await playRun(harness, SHIFT_CONFIG, { wait: () => verifyState(harness) === 'board.status.verified' });
+ok(verifyState(harness) === 'board.status.verified' && statusCalls(harness.calls).length === 2, 'one answer that is not JSON, then verified');
+harness = makeHarness({ '/runs/submit': [PENDING], '/runs/status': [networkDown, networkDown, RANKED_ANSWER] });
+await playRun(harness, SHIFT_CONFIG, { wait: () => verifyState(harness) === 'board.status.verified' });
+ok(verifyState(harness) === 'board.status.verified' && statusCalls(harness.calls).length === 3, 'two failed fetches, then verified');
+harness = makeHarness({ '/runs/submit': [PENDING], '/runs/status': [networkDown] });
+await playRun(harness, SHIFT_CONFIG, { wait: () => statusCalls(harness.calls).length >= 100 });
+await pause(100);
+ok(statusCalls(harness.calls).length === 100, 'a dead network stops at the ceiling (' + statusCalls(harness.calls).length + ')');
+ok(verifyState(harness) === 'board.status.verifying' && boardState(harness) === 'hidden', 'and the line stays on "verifying"');
+
+console.log('15) a new run stops the polling and the screen, not the submission');
+for (const [label, secondAnswer] of [['ranked', RANKED_ANSWER], ['pending', PENDING]]) {
+  harness = makeHarness({ '/runs/submit': [{ answer: { ok: false, error: 'server_busy' }, retryAfter: 7 }, secondAnswer], '/runs/status': [RANKED_ANSWER] });
+  harness.onTimer = ms => { if (ms === 7000) startAnotherRun(harness); };
+  await playRun(harness, SHIFT_CONFIG, { wait: () => submitCalls(harness.calls).length >= 2 });
+  await pause(80);
+  ok(submitCalls(harness.calls).length === 2, 'run:start during the busy wait: the retry is still sent (' + label + ')');
+  ok(boardState(harness).endsWith('board.status.sending') && verifyState(harness) === 'hidden', 'and the screen does not change (' + label + ')');
+  ok(statusCalls(harness.calls).length === 0, 'and no polling starts (' + label + ')');
+}
+harness = makeHarness({ '/runs/submit': [PENDING], '/runs/status': [networkDown] });
+harness.onTimer = () => { if (statusCalls(harness.calls).length === 1) startAnotherRun(harness); };
+await playRun(harness, SHIFT_CONFIG, { wait: () => statusCalls(harness.calls).length >= 1 });
+await pause(80);
+ok(statusCalls(harness.calls).length === 1, 'run:start during the network retry wait: no second status request');
+
+console.log('16) retry waits and real elapsed time');
+harness = makeHarness({ '/runs/submit': [PENDING], '/runs/status': [{ ok: false, error: 'rate_limited', retryAfter: -1 }, RANKED_ANSWER] });
+await playRun(harness, SHIFT_CONFIG, { wait: () => verifyState(harness) === 'board.status.verified' });
+ok(harness.delays.filter(ms => ms === 3000).length === 2 && harness.delays.every(ms => ms >= 0), 'a retryAfter of -1 in the body is ignored: the wait is the fallback');
+for (const [retryAfter, expectedMs] of [[0.2, 1000], [9999, 60000], ['Infinity', 30000], ['soon', 30000]]) {
+  harness = makeHarness({ '/runs/submit': [{ answer: { ok: false, error: 'server_busy', retryAfter: 45 }, retryAfter }, RANKED_ANSWER] });
+  await playRun(harness, SHIFT_CONFIG, { wait: () => submitCalls(harness.calls).length >= 2 });
+  ok(harness.delays.includes(expectedMs) && !harness.delays.includes(45000), 'Retry-After ' + retryAfter + ' waits ' + expectedMs + ' ms');
+}
+const slowPending = () => { harness.context.nowForTest += 8000; return withHeaders(PENDING); };
+harness = makeHarness({ '/runs/submit': [PENDING], '/runs/status': [slowPending] });
+await playRun(harness, SHIFT_CONFIG, { wait: () => statusCalls(harness.calls).length >= 28 });
+await pause(100);
+ok(statusCalls(harness.calls).length === 28, 'the ceiling counts 8 s requests too: 28 polls of 11 s (' + statusCalls(harness.calls).length + ')');
+
+console.log('17) rate limited on the new submit after unknown_run');
+const UNKNOWN_RUN = { ok: false, error: 'unknown_run' };
+harness = makeHarness({ '/runs/submit': [PENDING, { answer: { ok: false, error: 'rate_limited' }, retryAfter: 9 }, RANKED_ANSWER], '/runs/status': [UNKNOWN_RUN] });
+await playRun(harness, SHIFT_CONFIG, { wait: () => verifyState(harness) === 'board.status.verified' });
+ok(verifyState(harness) === 'board.status.verified' && submitCalls(harness.calls).length === 3, 'the single resubmit is not consumed');
+ok(harness.delays.includes(9000), 'and its Retry-After is respected');
+harness = makeHarness({ '/runs/submit': [PENDING, { answer: { ok: false, error: 'rate_limited' }, retryAfter: 60 }], '/runs/status': [UNKNOWN_RUN] });
+await playRun(harness, SHIFT_CONFIG, { wait: () => submitCalls(harness.calls).length >= 7 });
+await pause(100);
+ok(submitCalls(harness.calls).length === 7, 'the ceiling ends the loop (' + submitCalls(harness.calls).length + ')');
+
+console.log('18) a final ok answer without boards');
+harness = makeHarness({ '/runs/submit': [PENDING], '/runs/status': [{ ok: true, value: 10 }] });
+await playRun(harness, SHIFT_CONFIG, { wait: () => verifyState(harness) === 'board.status.notVerified' });
+ok(verifyState(harness) === 'board.status.notVerified' && boardState(harness).endsWith('board.status.offline'), 'is a server error, not an endless "verifying"');
+
+console.log('19) errors at run:end are logged');
+for (const [broken, expectedLog] of [['encodeShiftLog', 'gameEvents handler failed for run:end'], ['submitShiftRun', 'replay submission failed']]) {
+  harness = makeHarness({ '/runs/submit': [RANKED_ANSWER] });
+  const logged = [];
+  harness.context.console = { ...console, error: message => logged.push(message) };
+  vm.runInContext(broken + " = () => { throw new Error('broken'); };", harness.context);
+  await playRun(harness, SHIFT_CONFIG, { wait: () => logged.length > 0 });
+  ok(logged.includes(expectedLog), broken + ' throws: "' + expectedLog + '"');
+}
 
 console.log(`\n${pass} ok, ${fail} failed`);
 process.exit(fail ? 1 : 0);
