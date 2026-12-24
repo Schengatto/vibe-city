@@ -7,6 +7,7 @@ const MAX_TRACKED_IPS = 20_000;
 const BUCKET_RATES = {
   start: { perMinute: 20, burst: 6 },
   submit: { perMinute: 10, burst: 4 },
+  status: { perMinute: 60, burst: 20 },
   boards: { perMinute: 60, burst: 20 },
   challenges: { perMinute: 30, burst: 10 },
   ghosts: { perMinute: 20, burst: 5 },

@@ -22,6 +22,7 @@ services:
       TRUST_PROXY: "1"
       RUNS_SECRET: ${RUNS_SECRET:-}
       ARENA_ADMIN_TOKEN: ${ARENA_ADMIN_TOKEN:-}
+      REPLAY_MODE: ${REPLAY_MODE:-shadow}
     volumes:
       - ./public:/app/public:ro
       # Dati di runtime del server. In SCRITTURA e FUORI dall'immagine: il container viene

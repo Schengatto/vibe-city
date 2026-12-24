@@ -1,7 +1,7 @@
 'use strict';
 
 const boards = require('../boards');
-const { registerValidator, framesToMs } = require('../run-validate');
+const { registerValidator, framesToMs, sameSet } = require('../run-validate');
 const { loadPureScript } = require('../pure-scripts');
 const { registerApiRoute } = require('../http-api');
 const { checkShiftLog } = require('./shift');
@@ -25,12 +25,6 @@ function plainChallenge(def) {
 
 function currentChallenge(kind, nowMs) {
   return plainChallenge(challengeById(currentChallengeIds(nowMs)[kind]));
-}
-
-function sameSet(first, second) {
-  if (!Array.isArray(first) || !Array.isArray(second) || first.length !== second.length) return false;
-  const secondIds = new Set(second);
-  return secondIds.size === new Set(first).size && first.every(mutatorId => secondIds.has(mutatorId));
 }
 
 function checkStart(body, nowMs) {
