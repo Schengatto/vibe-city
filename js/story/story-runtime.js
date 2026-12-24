@@ -70,6 +70,7 @@ function storyAdvance(mission) {
 
 function startStoryMission(def, triggerCar = null) {
   if (!isStoryAvailable() || isStoryActive()) return false;
+  if (typeof hideStoryCard === 'function') hideStoryCard();
   saveGame();
   cancelFreePlayJobs();
   storyMission = {
@@ -114,6 +115,7 @@ function endStoryMission(outcome, reasonKey = null) {
 }
 
 function quitStory() {
+  if (typeof hideStoryCard === 'function') hideStoryCard();
   const wasActive = isStoryActive();
   endStoryMission('quit');
   return wasActive;

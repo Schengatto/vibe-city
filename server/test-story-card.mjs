@@ -70,4 +70,29 @@ console.log('4) markup, order and text');
   ok(!i18n.split('\n').some(row => row.includes("'story.") && /\bturn[oi]\b/i.test(row)), 'no story text says turno or turni');
 }
 
+console.log('5) a new mission or a quit hides the old card');
+{
+  endWith('passed');
+  ok(!hidden(), 'the passed card is up');
+  sim.startMission([REACH_MILO]);
+  ok(hidden(), 'the next mission hides the old card');
+  endWith('passed');
+  run('quitStory()');
+  ok(hidden(), 'a quit with no active mission hides the card');
+  endWith('failed');
+  ok(!hidden(), 'the card of the mission that just ended stays up');
+}
+
+console.log('6) the failure reasons name only the reason');
+{
+  const i18n = readJsSource('core/i18n.js');
+  const rowsOf = key => [...i18n.matchAll(new RegExp(`'${key}': '([^']*)'`, 'g'))].map(match => match[1]);
+  const failedTexts = rowsOf('story.card.failed');
+  ok(failedTexts.length === 2, 'the failed title exists in both languages');
+  for (const key of ['down', 'vehicle', 'damage', 'time']) {
+    const reasons = rowsOf(`story.fail.${key}`);
+    ok(reasons.length === 2 && reasons.every(reason => failedTexts.every(title => !reason.toLowerCase().includes(title.toLowerCase()))), `story.fail.${key} repeats no part of the failed title`);
+  }
+}
+
 finish();
