@@ -127,10 +127,12 @@ ok(story.isStoryActComplete(progressWith([1]), 1, withOptional), 'optional missi
 console.log('6) texts');
 const storyKeys = language => Object.keys(strings[language]).filter(key => key.startsWith('story.')).sort();
 ok(storyKeys('en').length > 0 && same(storyKeys('en'), storyKeys('it')), 'en and it hold the same story keys');
+const runtimeKeys = ['fail.down', 'fail.vehicle', 'fail.damage', 'fail.time', 'need.vehicle', 'need.foot', 'need.calm', 'need.stop', 'busy'].map(key => 'story.' + key);
 const required = [...new Set(missions.flatMap(mission => [...missionTextKeys(mission), ...speakerKeysOf(mission)]))];
 for (const language of ['en', 'it']) {
   ok(required.every(key => typeof strings[language][key] === 'string' && strings[language][key].length > 0), `${language}: every story text key exists`);
-  ok(storyKeys(language).every(key => required.includes(key)), `${language}: no story key is unused`);
+  ok(runtimeKeys.every(key => strings[language][key]), `${language}: every runtime story text exists`);
+  ok(storyKeys(language).every(key => required.includes(key) || runtimeKeys.includes(key)), `${language}: no story key is unused`);
   const limit = key => (key.includes('.line') ? 48 : key.includes('.offer') || key.includes('.say') ? 160 : 0);
   const tooLong = storyKeys(language).filter(key => limit(key) && strings[language][key].length > limit(key));
   ok(!tooLong.length, `${language}: offer and say at most 160, line at most 48${tooLong.length ? ' (' + tooLong.join(', ') + ')' : ''}`);

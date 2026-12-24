@@ -198,7 +198,7 @@ function toggleCar() {
     else if (usingTouch) toast(t(best.isBike ? 'veh.bikeTouch' : 'veh.carTouch'));
     else toast(t(best.isBike ? 'veh.bikeKb' : 'veh.carKb'));
     armMissionForCar();                            // the first job arrives right away (if missions are on)
-    if (!missionsOn && (best.isTaxi || best.isDelivery || best.wasPolice || best.livery === 'ambulance' || best.livery === 'fire' || best.isFreight))
+    if (!missionsOn && !(typeof isStoryBusy === 'function' && isStoryBusy()) && (best.isTaxi || best.isDelivery || best.wasPolice || best.livery === 'ambulance' || best.livery === 'fire' || best.isFreight))
       toast(t(usingTouch ? 'miss.offTouch' : 'miss.offKb'));
     sfx.door(); sfx.ignition();
   } else sfx.err();
@@ -248,6 +248,7 @@ function toggleMissions() {
   if (!started) return;
   if (isShiftRun()) { toast(t('shift.missionsLocked')); return; }
   if (netActive()) { toast(t('mp.noMissions')); return; }
+  if (typeof isStoryBusy === 'function' && isStoryBusy()) { toast(t('story.busy')); return; }
   missionsOn = !missionsOn;
   if (!missionsOn) {
     cancelTaxi(null, 'toggle'); cancelPizza(null, 'toggle'); cancelRescue(null, 'toggle');

@@ -60,6 +60,11 @@ function updatePed(p) {
     return;
   }
   if (p.angryT > 0) { updateCarjackedOwner(p); return; }
+  if (p.role === 'story') {
+    p.walk = 0; p.speed = 0;
+    p.facing = datan2(player.y - p.y, player.x - p.x);
+    return;
+  }
   if (p.role === 'fare' || p.role === 'hungry') {
     p.walk = 0; p.speed = 0;
     p.facing = datan2(player.y - p.y, player.x - p.x);
