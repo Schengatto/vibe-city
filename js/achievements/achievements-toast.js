@@ -3,6 +3,8 @@ const ACH_TOAST_QUEUE_MAX = 3;
 const ACH_TOAST_SWAP_MS = 250;
 const ACH_TOAST_PLACE_MS = 250;
 const ACH_TOAST_GAP_PX = 8;
+const ACH_RESULT_CARD = '#runResultPanel:not(.hidden) .result-card';
+const ACH_RESULT_HEADLINE = [ACH_RESULT_CARD + ' .r-hero', ACH_RESULT_CARD + ' .r-track:not(.hidden)'];
 
 let achToastBusy = false;
 let achToastPlaceTimer = null;
@@ -27,7 +29,20 @@ function achTopToastBottom() {
   return rect.top < window.innerHeight / 2 ? rect.bottom : 0;
 }
 
+function achRectBottom(selector) {
+  const element = document.querySelector(selector);
+  return element ? element.getBoundingClientRect().bottom : 0;
+}
+
+function achResultsToastTop(resultCard) {
+  const topAboveCard = resultCard.getBoundingClientRect().top - ACH_TOAST_GAP_PX - achToastElement().offsetHeight;
+  if (topAboveCard >= ACH_TOAST_GAP_PX) return topAboveCard;
+  return Math.max(0, ...ACH_RESULT_HEADLINE.map(achRectBottom)) + ACH_TOAST_GAP_PX;
+}
+
 function achToastTop() {
+  const resultCard = document.querySelector(ACH_RESULT_CARD);
+  if (resultCard) return achResultsToastTop(resultCard);
   return Math.max(hudBandBottom(), achTopToastBottom()) + ACH_TOAST_GAP_PX;
 }
 

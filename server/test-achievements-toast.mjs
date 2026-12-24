@@ -41,6 +41,7 @@ const boot = (anchorRects = {}) => {
     var toastDesc = { textContent: '' };
     var toastElement = {
       style: {},
+      offsetHeight: 70,
       classList: { add: name => classes.add(name), remove: name => classes.delete(name) },
       querySelector: selector => selector === '.ach-toast-name' ? toastName : toastDesc,
     };
@@ -103,8 +104,25 @@ run = boot();
 run(`bandBottom = 0; achPlaceToast()`);
 ok(run(`toastElement.style.top`) === '8px', 'empty band and no #toast keep the card at the top gap');
 
+console.log('placement over the results screen');
+const RESULT_CARD = '#runResultPanel:not(.hidden) .result-card';
+const placeOverResults = rects => {
+  run = boot(rects);
+  run(`achPlaceToast()`);
+  return run(`toastElement.style.top`);
+};
+const phoneCard = { [RESULT_CARD]: { top: 16, bottom: 700 }, [RESULT_CARD + ' .r-hero']: { top: 60, bottom: 150 } };
+const phoneTrack = { [RESULT_CARD + ' .r-track:not(.hidden)']: { top: 186, bottom: 226 } };
+ok(placeOverResults({ [RESULT_CARD]: { top: 150, bottom: 650 } }) === '72px', 'sits just above the results card when there is room, the HUD band ignored');
+ok(placeOverResults({ ...phoneCard, ...phoneTrack }) === '234px', 'no room above: goes below the medal scale');
+ok(placeOverResults(phoneCard) === '158px', 'no room above and no medal scale: goes below the score');
+ok(placeOverResults({ [RESULT_CARD]: { top: 150, bottom: 650 }, '#toast.show': { top: 60, bottom: 95 } }) === '72px', 'a top #toast dimmed behind the results is ignored');
+ok(placeOverResults({ [RESULT_CARD]: { top: -400, bottom: 300 }, [RESULT_CARD + ' .r-hero']: { top: -340, bottom: -250 } }) === '8px', 'a scrolled results card never pushes the toast off screen');
+
 console.log('wiring');
 const html = fs.readFileSync(path.join(JS_DIR, '..', 'index.html'), 'utf8');
+ok(['r-hero', 'r-track hidden'].every(className => html.includes(`class="${className}"`)) && /<div id="runResultPanel" class="hidden">\s*<section class="result-card /.test(html), 'results markup has the elements that the toast avoids');
+ok(html.includes('.result-card .mbtn { text-align:center; }') && /\.result-card \.r-actions \.mbtn \{[^}]*padding:0 36px;/.test(html), 'results buttons centre their label');
 const scriptAt = file => html.indexOf(`<script src="js/${file}"></script>`);
 ok(scriptAt('achievements/achievements-toast.js') > scriptAt('achievements/achievements-run.js') && scriptAt('achievements/achievements-toast.js') < scriptAt('ui/ui-hud.js'), 'achievements-toast.js loads after the glue and before ui-*.js');
 ok(/<div id="achToast"[^>]*>\s*<div class="ach-toast-head" data-i18n="ach\.toast">/.test(html), '#achToast card markup with the ach.toast header');
