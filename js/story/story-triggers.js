@@ -53,6 +53,7 @@ function openStoryOffer(def) {
 
 function openStoryCarOffer(def, car) {
   storyOffer = { def, car, acceptFrame: matchElapsedFrames + STORY_CAR_OFFER_TICKS, savedMissionsOn: missionsOn };
+  cancelFreePlayJobs();
   missionsOn = false;
   storyStopRing();
   if (typeof showStoryOffer === 'function') showStoryOffer(def, acceptStoryOffer, declineStoryOffer, false);

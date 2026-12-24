@@ -133,4 +133,13 @@ console.log('8) a trigger taxi destroyed while the player drives another one');
   ok(run('storyLostSpots[3] === true') && run('taxi.waitCd') === 40, 'the job of the other taxi is untouched');
 }
 
+console.log('9) a job counter left over from a lost vehicle');
+{
+  prepare();
+  run('taxi.waitCd = 100; patrol.waitCd = 100; toggleCar()');
+  ok(offerOpen() && run('taxi.waitCd') === 0 && run('patrol.waitCd') === 0, 'the offer clears the counters');
+  quietTicks(299);
+  ok(offerOpen() && run('taxi.phase') === 'idle', 'no fare appears during the 5 seconds');
+}
+
 finish();
