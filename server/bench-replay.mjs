@@ -7,7 +7,7 @@ const require = createRequire(import.meta.url);
 const { createReplaySim, replayRun, REPLAY_BUDGET_MS } = require('./replay-runtime.js');
 
 const BENCH_TICKS = 18000;
-const STOP_GATE_MS_PER_TICK = 0.5;
+const STOP_GATE_MS_PER_TICK = 0.33;
 
 const fixture = loadReplayFixture('replay-taxi');
 const fixtureFrames = fixture.header.frames;

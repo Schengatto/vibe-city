@@ -1,10 +1,11 @@
 import fs from 'node:fs';
+import path from 'node:path';
 import vm from 'node:vm';
 import { createRequire } from 'node:module';
 import { TAXI_BOOT, bootWith, loadReplayFixture, replayPrefix, runClientScript } from './replay-test-kit.mjs';
 
 const require = createRequire(import.meta.url);
-const { createReplayContext, createReplaySim, replayRun, REPLAY_FILES } = require('./replay-runtime.js');
+const { createReplayContext, createReplaySim, replayRun, replayBundleSource, REPLAY_FILES, REPLAY_JS_DIR } = require('./replay-runtime.js');
 const { SIM_FILES } = require('./sim-runtime.js');
 
 let pass = 0, fail = 0;
@@ -113,8 +114,46 @@ const extras = REPLAY_FILES.filter(file => !SIM_FILES.includes(file) && file !==
 const extraPositions = extras.map(file => indexOrder.indexOf(file));
 ok(extraPositions.every((position, index) => position >= 0 && (index === 0 || position > extraPositions[index - 1])), 'the replay extras are index.html scripts in index.html order');
 ok(SIM_FILES.indexOf('sim/sim-hash.js') === SIM_FILES.indexOf('gameplay/gameplay-loop.js') + 1, 'sim-hash.js follows gameplay-loop.js in SIM_FILES');
-const shiftContext = createReplayContext(TAXI_BOOT);
-ok(same(vm.runInContext("SHIFT_JOBS.filter(job => job !== 'trucker')", shiftContext), vm.runInContext('CHALLENGE_JOB_IDS', shiftContext)), 'the challenge job list is SHIFT_JOBS without the trucker');
+const shiftRead = createReplayContext(TAXI_BOOT, { testReader: true }).__replayRead;
+ok(same(shiftRead("SHIFT_JOBS.filter(job => job !== 'trucker')"), shiftRead('CHALLENGE_JOB_IDS')), 'the challenge job list is SHIFT_JOBS without the trucker');
+
+console.log('8) the wrapped bundle hides its names unless a test asks for the reader');
+const WRAP_HEAD = '(function(){const Math=globalThis.Math;\n', WRAP_TAIL = '\n})();';
+const defaultBundle = replayBundleSource(), readerBundle = replayBundleSource({ testReader: true });
+ok(defaultBundle.startsWith(WRAP_HEAD) && defaultBundle.endsWith(WRAP_TAIL) && !defaultBundle.includes('__replayRead'), 'the default bundle is one function with a local Math and no reader');
+ok(readerBundle.startsWith(WRAP_HEAD) && readerBundle.endsWith(WRAP_TAIL) && readerBundle.includes('__replayRead'), 'the reader bundle adds the reader inside the same function');
+const exposedNames = context => vm.runInContext('[typeof runState, typeof SHIFT_JOBS, typeof __replayRead]', context).join();
+const plainBefore = createReplayContext(TAXI_BOOT);
+const readerContext = createReplayContext(TAXI_BOOT, { testReader: true });
+const plainAfter = createReplayContext(TAXI_BOOT);
+ok([plainBefore, plainAfter].every(context => exposedNames(context) === 'undefined,undefined,undefined'), 'a default context exposes neither runState nor __replayRead, also after a reader context exists');
+ok(readerContext.__replayRead('SHIFT_JOBS.length') > 0 && readerContext.__replayRead('simFrameFeed = null') === null, 'with testReader the reader reads and assigns inner names');
+const readerAssignments = [];
+const readerSpy = Object.defineProperty({}, '__replayRead', { set: value => readerAssignments.push(typeof value) });
+createReplaySim(header(TAXI_BOOT), { contextOverrides: { testReader: true, ['__proto__']: readerSpy } });
+ok(readerAssignments.length === 0, 'createReplaySim ignores a testReader override and never installs the reader');
+createReplayContext(TAXI_BOOT, { testReader: true, ['__proto__']: readerSpy });
+ok(same(readerAssignments, ['function']), 'the spy sees the reader when createReplayContext is asked for it');
+
+console.log('9) no replay file reads a name through the global object');
+const GLOBAL_TOKEN = /\/\/[^\n]*|\/\*[\s\S]*?\*\/|'(?:\\.|[^'\\\n])*'|"(?:\\.|[^"\\\n])*"|`(?:\\.|[^`\\])*`|(?<![\w$.])(window|globalThis|self)(?![\w$])/g;
+const ALLOWED_TAIL = /^\s*(?:\.\s*([A-Za-z_$][\w$]*)(?![\w$])|\[\s*(['"`])([^'"`]*)\2\s*\])/;
+const ALLOWED_GLOBAL_ACCESS = new Set(['window.visualViewport', 'globalThis.ISLAND_SEED_NONCE', 'globalThis.ARENA_JSON', 'globalThis.__replay']);
+function isAllowedUse(source, match) {
+  const tail = source.slice(match.index + match[0].length), head = source.slice(0, match.index);
+  if (/typeof\s+$/.test(head) || (/[{,]\s*$/.test(head) && /^\s*:/.test(tail))) return true;
+  const access = ALLOWED_TAIL.exec(tail);
+  return !!access && ALLOWED_GLOBAL_ACCESS.has(match[1] + '.' + (access[1] || access[3]));
+}
+const forbiddenAccesses = source => [...source.matchAll(GLOBAL_TOKEN)].filter(match => match[1] && !isAllowedUse(source, match)).map(match => source.slice(match.index, match.index + 24));
+const FORBIDDEN_FORMS = ['window.innerWidth', 'self["fooBar"]', 'globalThis[name]', 'window . scrollY', 'window?.visualViewport', 'globalThis?.["ARENA_JSON"]', 'const { a } = globalThis;', 'const g = globalThis;', 'f(self)', 'window["visualViewport" + x]', 'globalThis.ARENA_JSON2', 'globalThis\n  .other'];
+const ALLOWED_FORMS = ['globalThis.__replay = 1', 'window["visualViewport"]', 'globalThis . ARENA_JSON', 'typeof window !== "undefined"', 'const myself = 1; selfie.y', 'thing.self.x; obj.window', "'window'; \"globalThis\"; `self`", '// self\n/* window */', '({ self: 1, window: 2 })'];
+ok(FORBIDDEN_FORMS.every(form => forbiddenAccesses(form).length === 1), 'the matcher reports dot, bracket, dynamic, optional chaining, destructuring, alias, argument and computed-key uses');
+ok(ALLOWED_FORMS.every(form => forbiddenAccesses(form).length === 0), 'the matcher lets the four allowed names, typeof checks, property names, strings and comments pass');
+const violations = REPLAY_FILES.flatMap(file => forbiddenAccesses(fs.readFileSync(path.join(REPLAY_JS_DIR, file), 'utf8')).map(access => file + ': ' + access));
+ok(violations.length === 0, 'no file of REPLAY_FILES uses window, globalThis or self except the four allowed reads' + (violations.length ? ' ' + violations.join(', ') : ''));
+const plantedViolation = fs.readFileSync(path.join(REPLAY_JS_DIR, REPLAY_FILES[0]), 'utf8') + '\nconst planted = window["runState"];';
+ok(forbiddenAccesses(plantedViolation).length === 1, 'a planted bracket read in a replay file is reported');
 
 console.log(`\n${pass} passed, ${fail} failed`);
 process.exit(fail ? 1 : 0);

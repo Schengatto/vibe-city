@@ -15,7 +15,7 @@ const REPLAY_DIRS = [path.resolve(__dirname, 'sim'), path.resolve(__dirname, '..
 const REPLAY_JS_DIR = REPLAY_DIRS.find(dir => fs.existsSync(path.join(dir, 'sim/replay-glue.js')));
 const REPLAY_SKIPPED_SIM_FILES = ['net/snapshot-codec.js', 'net/snapshot-delta.js', 'sim/sim-player-carjack.js', 'sim/world-digest.js', 'sim/server-sim-glue.js'];
 const REPLAY_INPUT_FILES = ['ui/hud.js', 'ui/input.js', 'race/replay-codec.js', 'race/replay-pack.js', 'sim/sim-input.js'];
-const REPLAY_BOOT_FILES = ['challenges/challenge-def.js', 'challenges/challenge-results.js'];
+const REPLAY_BOOT_FILES = ['challenges/challenge-def.js', 'challenges/challenge-results.js', 'core/import-validators.js'];
 const REPLAY_RUN_FILES = ['missions/job-score.js', 'runs/combo.js', 'runs/run.js', 'missions/shift.js', 'missions/shift-vehicle.js', 'runs/combo-run.js', 'challenges/challenge-run.js'];
 const REPLAY_GLUE_FILE = 'sim/replay-glue.js';
 const REPLAY_BUDGET_MS = 20000;
@@ -33,16 +33,19 @@ function replayFileList() {
 }
 
 const REPLAY_FILES = replayFileList();
-let replayScript = null;
+const replayScripts = new Map();
+const REPLAY_TEST_READER = 'globalThis.__replayRead = expression => eval(expression);';
 
-function replayBundleSource() {
+function replayBundleSource({ testReader = false } = {}) {
   if (!REPLAY_JS_DIR) throw new Error('replay-runtime: sim sources not found in ' + REPLAY_DIRS.join(' | '));
-  return REPLAY_FILES.map(file => fs.readFileSync(path.join(REPLAY_JS_DIR, file), 'utf8')).join('\n;\n');
+  const bundle = REPLAY_FILES.map(file => fs.readFileSync(path.join(REPLAY_JS_DIR, file), 'utf8')).join('\n;\n');
+  const body = testReader ? bundle + '\n;\n' + REPLAY_TEST_READER : bundle;
+  return '(function(){const Math=globalThis.Math;\n' + body + '\n})();';
 }
 
-function compiledReplayScript() {
-  if (!replayScript) replayScript = new vm.Script(replayBundleSource(), { filename: 'replay-bundle.js' });
-  return replayScript;
+function compiledReplayScript(testReader) {
+  if (!replayScripts.has(testReader)) replayScripts.set(testReader, new vm.Script(replayBundleSource({ testReader }), { filename: 'replay-bundle.js' }));
+  return replayScripts.get(testReader);
 }
 
 function replayLocalStorage(boot) {
@@ -50,12 +53,12 @@ function replayLocalStorage(boot) {
   return { getItem: key => key === 'vibeCity.spIntent' ? spIntent : null, setItem: NOOP, removeItem: NOOP };
 }
 
-function createReplayContext(boot, contextOverrides = {}) {
+function createReplayContext(boot, { testReader = false, ...contextOverrides } = {}) {
   const { makeSimStubs } = require(path.join(REPLAY_JS_DIR, 'sim/sim-stubs.js'));
   const context = makeSimStubs(boot.roomCode, REPLAY_VIEW_SIZE, REPLAY_TIMERS);
   Object.assign(context, REPLAY_UI_STUBS, { localStorage: replayLocalStorage(boot) }, contextOverrides);
   vm.createContext(context);
-  compiledReplayScript().runInContext(context, { timeout: 5000 });
+  compiledReplayScript(testReader).runInContext(context, { timeout: 5000 });
   return context;
 }
 
@@ -67,7 +70,7 @@ function createReplaySim(header, { contextOverrides } = {}) {
   const boot = header && header.boot;
   const shapeError = replayBootError(boot);
   if (shapeError) throw replayShapeError(shapeError);
-  const context = createReplayContext(boot, contextOverrides);
+  const context = createReplayContext(boot, { ...contextOverrides, testReader: false });
   context.__replay.boot(boot);
   return context.__replay;
 }

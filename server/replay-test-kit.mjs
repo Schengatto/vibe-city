@@ -1,5 +1,4 @@
 import fs from 'node:fs';
-import vm from 'node:vm';
 import { createRequire } from 'node:module';
 
 const require = createRequire(import.meta.url);
@@ -37,9 +36,9 @@ function clientOverrides(boot, windowEvents, canvasEvents) {
 
 export function createClientSim(boot) {
   const windowEvents = listenerRegistry(), canvasEvents = listenerRegistry();
-  const context = createReplayContext(boot, clientOverrides(boot, windowEvents, canvasEvents));
+  const context = createReplayContext(boot, { ...clientOverrides(boot, windowEvents, canvasEvents), testReader: true });
   context.__replay.boot(boot);
-  const read = expression => vm.runInContext(expression, context);
+  const read = context.__replayRead;
   read('simFrameFeed = null');
   const keyEvent = code => ({ code, repeat: false, shiftKey: false, target: null, preventDefault: NOOP });
   return {
@@ -79,9 +78,9 @@ export function runClientScript(boot, script, frames) {
 }
 
 export function replayPrefix(boot, records, frames, betweenTicks = NOOP) {
-  const context = createReplayContext(boot);
+  const context = createReplayContext(boot, { testReader: true });
   context.__replay.boot(boot);
-  const read = expression => vm.runInContext(expression, context);
+  const read = context.__replayRead;
   const grouped = recordsByTick(records);
   let maxMultiplier = 1;
   for (let tick = 0; tick < frames; tick++) {
