@@ -104,7 +104,7 @@ const cutRun = replayRun({ ...taxi.header, frames: CUT_FRAMES }, taxi.records.fi
 const cutPrefix = replayPrefix(taxi.header.boot, taxi.records, CUT_FRAMES);
 ok(cutRun.ok && cutRun.ticks === CUT_FRAMES && cutRun.hashes.length === Math.ceil(CUT_FRAMES / 600), 'a shorter recording replays only its ticks and yields ceil(frames/600) hashes');
 ok(same(cutRun.hashes, cutPrefix.recording.hashes) && same(cutRun.hashes.slice(0, 2), taxi.hashes.slice(0, 2)), 'the cut replay hashes match the recorded prefix');
-ok(same(replayRun(header(TAXI_BOOT), [], { budgetMs: 1e-6 }), { ok: false, reason: 'replay_budget', detail: 'wall_budget' }), 'a run over the wall budget stops with replay_budget');
+ok(same(replayRun(header(TAXI_BOOT), [], { budgetMs: 1e-6 }), { ok: false, reason: 'replay_budget', detail: 'cpu_budget' }), 'a run over the cpu budget stops with replay_budget');
 const badRecord = replayRun({ ...header(TAXI_BOOT), frames: 5 }, [{ t: 0, kind: 99, value: 0 }], { tickCap: 5 });
 ok(badRecord.ok === false && badRecord.reason === 'replay_error', 'an exception inside the sim maps to replay_error');
 

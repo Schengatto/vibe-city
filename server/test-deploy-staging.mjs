@@ -15,6 +15,7 @@ const VALIDATORS_DIR = path.join(SERVER_DIR, 'validators');
 const dockerfile = fs.readFileSync(path.join(SERVER_DIR, 'Dockerfile'), 'utf8');
 const deployWorkflow = fs.readFileSync(path.join(ROOT_DIR, '.github', 'workflows', 'deploy.yml'), 'utf8');
 const { PURE_FILES } = require('./pure-scripts.js');
+const { REPLAY_FILES } = require('./replay-runtime.js');
 
 console.log('# Dockerfile');
 {
@@ -49,6 +50,15 @@ console.log('# PURE_FILES');
 {
   ok(Array.isArray(PURE_FILES) && PURE_FILES.includes('missions/job-score.js'), 'job-score.js is a pure file');
   for (const file of PURE_FILES) ok(fs.existsSync(path.join(ROOT_DIR, 'js', file)), `js/${file} exists`);
+}
+
+console.log('# REPLAY_FILES');
+{
+  ok(Array.isArray(REPLAY_FILES) && REPLAY_FILES.length > 0, 'the replay runtime lists its files');
+  for (const file of REPLAY_FILES) ok(fs.existsSync(path.join(ROOT_DIR, 'js', file)), `js/${file} exists`);
+  ok(/replay_files=\$\(node -p "require\('\.\/server\/replay-runtime\.js'\)\.REPLAY_FILES\.join\(' '\)"\)/.test(deployWorkflow), 'the stage step reads REPLAY_FILES');
+  ok(/for file in \$replay_files; do mkdir -p "release\/sim\/\$\(dirname "\$file"\)"; cp "js\/\$file" "release\/sim\/\$file"; done/.test(deployWorkflow), 'REPLAY_FILES are copied to release/sim');
+  ok(/REPLAY_MODE: \$\{REPLAY_MODE:-shadow\}/.test(fs.readFileSync(path.join(SERVER_DIR, 'docker-compose.yml'), 'utf8')), 'the compose file ships the replay in shadow');
 }
 
 console.log('# local requires resolve');

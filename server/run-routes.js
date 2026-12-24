@@ -4,25 +4,28 @@ const boards = require('./boards');
 const runs = require('./runs');
 const { hasValidator, validatorFor, validateRun, isInt } = require('./run-validate');
 const { hashIp, chargeGlobalBucket } = require('./rate-limit');
+const { finishWithReplay, pendingAnswer } = require('./replay-flow');
+const { SHIFT_JOBS } = require('./shift-jobs');
 
 const DEFAULT_BOARD_LIMIT = 20;
 const MAX_BOARD_LIMIT = 50;
 const MAX_MUTATORS = 8;
+const DEFAULT_MAX_LOG_BYTES = 65_536;
 const MAX_RACE_INDEX = 15;
-const SHIFT_JOBS = ['taxi', 'pizza', 'ambulance', 'patrol', 'fire', 'trucker'];
+const MAX_RAW_NAME_LENGTH = 64;
 const ROOM_CODE_PATTERN = /^[A-Z0-9]{4,12}$/;
 const CHALLENGE_ID_PATTERN = /^(daily:\d{4}-\d{2}-\d{2}|weekly:\d{4}-W\d{2})$/;
 const MUTATOR_ID_PATTERN = /^[a-zA-Z0-9]{1,24}$/;
 const NAME_PATTERN = /^[\p{L}\p{N} ._'-]{1,14}$/u;
 const FORMAT_CHARS_PATTERN = /\p{Cf}/u;
-const START_CHECK_ERRORS = new Set(['challenge_mismatch', 'challenge_not_current', 'mutators_not_allowed', 'race_unknown', 'event_closed']);
+const START_CHECK_ERRORS = new Set(['challenge_mismatch', 'challenge_not_current', 'mutators_not_allowed', 'race_unknown', 'event_closed', 'stale_build']);
 const BAD_REQUEST = Object.freeze({ ok: false, error: 'bad_request' });
 const VALIDATOR_FAILURE = Object.freeze({ ok: false, reason: 'validator_error' });
 
 const log = (...parts) => console.log(new Date().toISOString(), '[api]', ...parts);
 
 function normalizeName(raw) {
-  if (typeof raw !== 'string') return null;
+  if (typeof raw !== 'string' || raw.length > MAX_RAW_NAME_LENGTH) return null;
   const composed = raw.normalize('NFC');
   if (FORMAT_CHARS_PATTERN.test(composed)) return null;
   const name = composed.replace(/[ \t]+/g, ' ').replace(/^ | $/g, '');
@@ -50,7 +53,7 @@ function startRun(req, res, { body, now }) {
 }
 
 function logBytesExceeded(runLog, maxLogBytes) {
-  return Boolean(maxLogBytes) && Buffer.byteLength(JSON.stringify(runLog ?? null)) > maxLogBytes;
+  try { return Buffer.byteLength(JSON.stringify(runLog ?? null)) > (maxLogBytes || DEFAULT_MAX_LOG_BYTES); } catch { return true; }
 }
 function runVerdict(ctx) {
   try { return validateRun(ctx) || { ok: false, reason: 'no_verdict' }; } catch (error) {
@@ -68,26 +71,35 @@ function writeBoards(verdict, name, now) {
   return { ok: true, value: verdict.value, boards: boardResults };
 }
 
+function consumeWith(run, response) {
+  runs.consumeRun(run, response);
+  return response;
+}
+
 function submitRun(req, res, { body, now, ip }) {
   const verified = runs.verify(body.token, now);
   if (!verified.ok) return verified;
   chargeGlobalBucket('submit', now);
   const { run } = verified;
-  const stored = runs.storedResponse(run);
-  if (stored) return stored;
+  const known = runs.storedResponse(run) || pendingAnswer(run);
+  if (known) return known;
   const name = normalizeName(body.name);
   if (!name) return { ok: false, error: 'bad_name' };
   if (logBytesExceeded(body.log, validatorFor(run.mode)?.maxLogBytes)) return { ok: false, error: 'too_large' };
   const verdict = runVerdict({ run, log: body.log, name, now });
   if (verdict === VALIDATOR_FAILURE) return { ok: false, error: 'server_error' };
-  let response;
-  if (verdict.ok) response = writeBoards(verdict, name, now);
-  else {
+  if (!verdict.ok) {
     log('run-rejected', run.mode, verdict.reason, hashIp(ip));
-    response = { ok: false, error: 'rejected' };
+    return consumeWith(run, { ok: false, error: 'rejected' });
   }
-  runs.consumeRun(run, response);
-  return response;
+  const acceptRun = value => consumeWith(run, writeBoards({ ...verdict, value }, name, now));
+  return finishWithReplay({ run, log: body.log, replay: body.replay, verdict, ip, userAgent: req?.headers?.['user-agent'], acceptRun });
+}
+
+function runStatus(req, res, { body, now }) {
+  const verified = runs.verify(body.token, now);
+  if (!verified.ok) return verified;
+  return runs.storedResponse(verified.run) || pendingAnswer(verified.run) || { ok: false, error: 'unknown_run' };
 }
 
 function boardLimit(rawLimit) {
@@ -99,4 +111,4 @@ function readBoard(req, res, { query }) {
   return result.ok ? result : BAD_REQUEST;
 }
 
-module.exports = { startRun, submitRun, readBoard, normalizeName };
+module.exports = { startRun, submitRun, runStatus, readBoard, normalizeName, DEFAULT_MAX_LOG_BYTES };

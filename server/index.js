@@ -12,6 +12,8 @@ require('./public-arena');
 require('./validators');
 require('./arena-api');
 const stats = require('./stats-store');
+const replayStats = require('./replay-stats');
+const { replayPool } = require('./replay-pool');
 require('./stats-api');
 require('./sim-loader');
 const { PORT, HOST, STATIC_DIR } = require('./server-config');
@@ -44,8 +46,10 @@ function shutdown(reason) {
   shuttingDown = true;
   log('shutdown', reason);
   leaderboard.flush(); boards.flush(); arenas.flush(); stats.flush(); ghostStore.flush();
+  replayPool.stop();
+  replayStats.flush();
   const notified = notifyShutdown([...wss.clients], [...hostLinkWss.clients]);
   log('shutdown notice sent to', notified, 'client(s)');
   server.close();
-  setTimeout(() => process.exit(0), notified ? SHUTDOWN_FLUSH_MS : 0);
+  setTimeout(() => { boards.flush(); replayStats.flush(); process.exit(0); }, notified ? SHUTDOWN_FLUSH_MS : 0);
 }

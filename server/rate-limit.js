@@ -7,6 +7,7 @@ const MAX_TRACKED_IPS = 20_000;
 const BUCKET_RATES = {
   start: { perMinute: 20, burst: 6 },
   submit: { perMinute: 10, burst: 4 },
+  status: { perMinute: 60, burst: 20 },
   boards: { perMinute: 60, burst: 20 },
   challenges: { perMinute: 30, burst: 10 },
   ghosts: { perMinute: 20, burst: 5 },
@@ -68,17 +69,17 @@ function bucketsOfIp(address, now) {
   if (trackedIps.size > MAX_TRACKED_IPS) trackedIps.delete(trackedIps.keys().next().value);
   return tracked.buckets;
 }
+function globalRetryAfterSeconds(bucketName, now) {
+  const rate = GLOBAL_BUCKET_RATES[bucketName];
+  if (!rate) return 0;
+  const bucket = bucketIn(globalBuckets, bucketName, rate, now);
+  refillBucket(bucket, rate, now);
+  return secondsUntilToken(bucket, rate);
+}
 function retryAfterSeconds(ip, bucketName, now) {
   const rate = BUCKET_RATES[bucketName];
   if (!rate) return 0;
-  const globalRate = GLOBAL_BUCKET_RATES[bucketName];
-  const globalBucket = globalRate && bucketIn(globalBuckets, bucketName, globalRate, now);
-  if (globalBucket) {
-    refillBucket(globalBucket, globalRate, now);
-    const globalWait = secondsUntilToken(globalBucket, globalRate);
-    if (globalWait) return globalWait;
-  }
-  return takeToken(bucketIn(bucketsOfIp(ip, now), bucketName, rate, now), rate, now);
+  return globalRetryAfterSeconds(bucketName, now) || takeToken(bucketIn(bucketsOfIp(ip, now), bucketName, rate, now), rate, now);
 }
 function chargeGlobalBucket(bucketName, now) {
   const rate = GLOBAL_BUCKET_RATES[bucketName];
@@ -113,6 +114,6 @@ function resetRateLimits() {
 }
 
 module.exports = {
-  hashIp, rateLimitKey, arenaOwnerKey, IPV6_OWNER_PREFIX_GROUPS, retryAfterSeconds, chargeGlobalBucket, ownerPublishWait, chargeOwnerPublish, pruneIdleBuckets, resetRateLimits,
+  hashIp, rateLimitKey, arenaOwnerKey, IPV6_OWNER_PREFIX_GROUPS, retryAfterSeconds, globalRetryAfterSeconds, chargeGlobalBucket, ownerPublishWait, chargeOwnerPublish, pruneIdleBuckets, resetRateLimits,
   MINUTE_MS, MAX_TRACKED_IPS, BUCKET_RATES, GLOBAL_BUCKET_RATES, OWNER_PUBLISH_RATE,
 };

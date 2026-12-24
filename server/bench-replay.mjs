@@ -4,7 +4,7 @@ import { createRequire } from 'node:module';
 import { loadReplayFixture } from './replay-test-kit.mjs';
 
 const require = createRequire(import.meta.url);
-const { createReplaySim, replayRun, REPLAY_BUDGET_MS } = require('./replay-runtime.js');
+const { createReplaySim, replayRun, REPLAY_CPU_BUDGET_MS } = require('./replay-runtime.js');
 
 const BENCH_TICKS = 18000;
 const STOP_GATE_MS_PER_TICK = 0.33;
@@ -30,4 +30,4 @@ console.log(`machine: ${os.cpus()[0].model.trim()} x${os.cpus().length}, ${os.pl
 console.log(`ticks: ${result.ticks} (run end: ${result.runEnd}, score ${result.score}, hashes ${result.hashes.length})`);
 console.log(`boot ms: cold ${coldBoot.ms.toFixed(1)} (compile + boot), warm ${warmBoot.ms.toFixed(1)}`);
 console.log(`ms/tick: ${msPerTick.toFixed(3)} (stop gate ${STOP_GATE_MS_PER_TICK}: ${msPerTick <= STOP_GATE_MS_PER_TICK ? 'PASS' : 'OVER'})`);
-console.log(`total ms: ${run.ms.toFixed(0)} (budget ${REPLAY_BUDGET_MS}: ${run.ms <= REPLAY_BUDGET_MS ? 'within' : 'OVER'})`);
+console.log(`total ms: ${run.ms.toFixed(0)} (budget ${REPLAY_CPU_BUDGET_MS}: ${run.ms <= REPLAY_CPU_BUDGET_MS ? 'within' : 'OVER'})`);

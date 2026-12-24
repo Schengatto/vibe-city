@@ -78,6 +78,8 @@ jobs:
           for file in $sim_files; do mkdir -p "release/sim/$(dirname "$file")"; cp "js/$file" "release/sim/$file"; done
           pure_files=$(node -p "require('./server/pure-scripts.js').PURE_FILES.join(' ')")
           for file in $pure_files; do mkdir -p "release/sim/$(dirname "$file")"; cp "js/$file" "release/sim/$file"; done
+          replay_files=$(node -p "require('./server/replay-runtime.js').REPLAY_FILES.join(' ')")
+          for file in $replay_files; do mkdir -p "release/sim/$(dirname "$file")"; cp "js/$file" "release/sim/$file"; done
           mkdir -p release/sim/sim
           cp js/sim/sim-stubs.js release/sim/sim/
           cp server/Dockerfile server/docker-compose.yml server/*.js \
