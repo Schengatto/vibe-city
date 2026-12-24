@@ -6,10 +6,11 @@ const vm = require('node:vm');
 const zlib = require('node:zlib');
 const { performance } = require('node:perf_hooks');
 const { SIM_FILES } = require('./sim-runtime');
-const { replayBootError, replayTickCap } = require('./replay-boot');
+const { replayBootError, replayTickCap, REPLAY_VIEW_MIN, REPLAY_VIEW_MAX } = require('./replay-boot');
 const { loadPureScript } = require('./pure-scripts');
 
 const { unpackReplay } = loadPureScript('race/replay-pack.js', ['unpackReplay']);
+const { REPLAY_KIND } = loadPureScript('race/replay-codec.js', ['REPLAY_KIND']);
 
 const REPLAY_DIRS = [path.resolve(__dirname, 'sim'), path.resolve(__dirname, '..', 'js')];
 const REPLAY_JS_DIR = REPLAY_DIRS.find(dir => fs.existsSync(path.join(dir, 'sim/replay-glue.js')));
@@ -19,10 +20,11 @@ const REPLAY_BOOT_FILES = ['challenges/challenge-def.js', 'challenges/challenge-
 const REPLAY_RUN_FILES = ['missions/job-score.js', 'runs/combo.js', 'runs/run.js', 'missions/shift.js', 'missions/shift-vehicle.js', 'runs/combo-run.js', 'challenges/challenge-run.js'];
 const REPLAY_GLUE_FILE = 'sim/replay-glue.js';
 const REPLAY_BUDGET_MS = 20000;
-const REPLAY_CHECKPOINT_EVERY = 600;
+const REPLAY_CHECKPOINT_EVERY = 60;
 const REPLAY_VIEW_SIZE = 900;
 const NO_RECORDS = Object.freeze([]);
 const NOOP = () => {};
+const wallClockMs = () => performance.now();
 const REPLAY_TIMERS = { setTimeout: () => 0, clearTimeout: NOOP, setInterval: () => 0, clearInterval: NOOP };
 const REPLAY_UI_STUBS = { toggleWeaponPicker: NOOP, toggleEmoteBar: NOOP, updateScore: NOOP };
 
@@ -53,8 +55,15 @@ function replayLocalStorage(boot) {
   return { getItem: key => key === 'vibeCity.spIntent' ? spIntent : null, setItem: NOOP, removeItem: NOOP };
 }
 
+const loadSimStubs = () => require(path.join(REPLAY_JS_DIR, 'sim/sim-stubs.js'));
+
+function warmReplayRuntime() {
+  compiledReplayScript(false);
+  loadSimStubs();
+}
+
 function createReplayContext(boot, { testReader = false, ...contextOverrides } = {}) {
-  const { makeSimStubs } = require(path.join(REPLAY_JS_DIR, 'sim/sim-stubs.js'));
+  const { makeSimStubs } = loadSimStubs();
   const context = makeSimStubs(boot.roomCode, REPLAY_VIEW_SIZE, REPLAY_TIMERS);
   Object.assign(context, REPLAY_UI_STUBS, { localStorage: replayLocalStorage(boot) }, contextOverrides);
   vm.createContext(context);
@@ -89,22 +98,28 @@ const budgetFailure = detail => ({ ok: false, reason: 'replay_budget', detail })
 function runReplayTicks(sim, records, limits) {
   const grouped = recordsByTick(records);
   for (let tick = 0; tick < limits.frames && !sim.ended(); tick++) {
-    if (tick % limits.checkpointEvery === 0 && performance.now() - limits.startedAt > limits.budgetMs) return budgetFailure('wall_budget');
+    if (tick % limits.checkpointEvery === 0 && limits.cpuMs() - limits.startedAt > limits.budgetMs) return budgetFailure('wall_budget');
     sim.tick(grouped.get(tick) || NO_RECORDS);
   }
   const result = sim.result();
-  return { ok: true, hashes: result.hashes, score: result.score, runEnd: result.runEnd, ticks: result.ticks, ms: performance.now() - limits.startedAt };
+  return { ok: true, hashes: result.hashes, score: result.score, runEnd: result.runEnd, ticks: result.ticks, ms: limits.cpuMs() - limits.startedAt };
 }
 
+const isViewSide = side => Number.isInteger(side) && side >= REPLAY_VIEW_MIN && side <= REPLAY_VIEW_MAX;
+const isViewValue = value => Array.isArray(value) && value.length === 2 && value.every(isViewSide);
+const hasViewOutOfLimits = records => records.some(record => record.kind === REPLAY_KIND.view && !isViewValue(record.value));
+
 function replayRun(header, records, options = {}) {
-  const startedAt = performance.now();
+  const cpuMs = options.cpuMs || wallClockMs;
+  const startedAt = options.startedAt ?? cpuMs();
   const boot = header && header.boot;
   const shapeError = replayBootError(boot);
   if (shapeError) return { ok: false, reason: 'replay_shape', detail: shapeError };
   if (!Number.isInteger(header.frames) || header.frames < 1) return { ok: false, reason: 'replay_shape', detail: 'frames' };
+  if (hasViewOutOfLimits(records)) return { ok: false, reason: 'replay_shape', detail: 'view_record' };
   const tickCap = options.tickCap ?? replayTickCap(boot);
   if (header.frames > tickCap) return budgetFailure('frames_over_cap');
-  const limits = { frames: header.frames, startedAt, budgetMs: options.budgetMs || REPLAY_BUDGET_MS, checkpointEvery: options.checkpointEvery || REPLAY_CHECKPOINT_EVERY };
+  const limits = { frames: header.frames, startedAt, cpuMs, budgetMs: options.budgetMs || REPLAY_BUDGET_MS, checkpointEvery: options.checkpointEvery || REPLAY_CHECKPOINT_EVERY };
   try {
     return runReplayTicks(createReplaySim(header), records, limits);
   } catch (error) {
@@ -115,4 +130,4 @@ function replayRun(header, records, options = {}) {
 const replayInflateRaw = (bytes, maxBytes) => zlib.inflateRawSync(bytes, { maxOutputLength: maxBytes });
 const unpackReplayPayload = replay => unpackReplay(replay, { inflateRaw: replayInflateRaw });
 
-module.exports = { createReplaySim, createReplayContext, replayRun, recordsByTick, replayBundleSource, unpackReplayPayload, REPLAY_FILES, REPLAY_BUDGET_MS, REPLAY_JS_DIR };
+module.exports = { warmReplayRuntime, createReplaySim, createReplayContext, replayRun, recordsByTick, replayBundleSource, unpackReplayPayload, REPLAY_FILES, REPLAY_BUDGET_MS, REPLAY_JS_DIR };

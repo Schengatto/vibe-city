@@ -1,6 +1,7 @@
 'use strict';
 
 const { loadPureScript } = require('./pure-scripts');
+const { SHIFT_JOBS } = require('./shift-jobs');
 
 const { SHIFT_MINUTES, SHIFT_RULES_VERSION } = loadPureScript('missions/job-score.js', ['SHIFT_MINUTES', 'SHIFT_RULES_VERSION']);
 const { CHALLENGE_JOB_IDS, CHALLENGE_KINDS, parseChallengeId } = loadPureScript('challenges/challenge-def.js', ['CHALLENGE_JOB_IDS', 'CHALLENGE_KINDS', 'parseChallengeId']);
@@ -12,6 +13,7 @@ const REPLAY_VIEW_MIN = 64;
 const REPLAY_VIEW_MAX = 8192;
 const REPLAY_MODE_MINUTES = { shift: SHIFT_MINUTES, daily: CHALLENGE_KINDS.daily.minutes, weekly: CHALLENGE_KINDS.weekly.minutes };
 const REPLAY_TICK_CAP_MARGIN = 600;
+const jobsForMode = mode => (mode === 'shift' ? SHIFT_JOBS : CHALLENGE_JOB_IDS);
 
 const isPlainObject = value => !!value && typeof value === 'object' && !Array.isArray(value);
 const isViewSide = value => Number.isInteger(value) && value >= REPLAY_VIEW_MIN && value <= REPLAY_VIEW_MAX;
@@ -37,7 +39,7 @@ function challengeIdError(mode, challengeId) {
 const REPLAY_BOOT_CHECKS = [
   ['roomCode', boot => typeof boot.roomCode === 'string' && REPLAY_ROOM_CODE_PATTERN.test(boot.roomCode)],
   ['mode', boot => Object.prototype.hasOwnProperty.call(REPLAY_MODE_MINUTES, boot.mode)],
-  ['job', boot => CHALLENGE_JOB_IDS.includes(boot.job)],
+  ['job', boot => jobsForMode(boot.mode).includes(boot.job)],
   ['minutes', boot => boot.minutes === REPLAY_MODE_MINUTES[boot.mode]],
   ['peace', boot => typeof boot.peace === 'boolean'],
   ['police', boot => typeof boot.police === 'boolean'],
@@ -57,4 +59,4 @@ function replayBootError(boot) {
 
 const replayTickCap = boot => boot.minutes * 3600 + REPLAY_TICK_CAP_MARGIN;
 
-module.exports = { replayBootError, replayTickCap, REPLAY_BOOT_KEYS };
+module.exports = { replayBootError, replayTickCap, REPLAY_BOOT_KEYS, REPLAY_VIEW_MIN, REPLAY_VIEW_MAX };
