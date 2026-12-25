@@ -67,15 +67,15 @@ console.log('2) the accountant car reaches the bank lot');
   startTail();
   ok(run('lockJunctionAhead(storyCarNow(), 6).signal') === false, 'the locked junction has no lights');
   const jammedArrival = run('ticksUntilArrival(3000, -1)');
-  console.log('  arrival ticks through a locked junction', jammedArrival);
-  ok(jammedArrival > arrival && jammedArrival <= 3000, 'arrives in at most 3000 ticks behind six cars that a locked junction holds');
+  ok(jammedArrival > arrival && jammedArrival <= 3000, `arrives in at most 3000 ticks behind six cars that a locked junction holds (${jammedArrival})`);
 
-  startTail();
-  ok(run('meetTurningCarAtJunction()') === true, 'another car turns into the same road together with the followed car');
-  const contactArrival = run('ticksUntilArrival(3000, -1)');
-  console.log('  arrival ticks after a contact in the junction', contactArrival);
-  ok(contactArrival > 0 && contactArrival <= 3000, 'arrives in at most 3000 ticks after two turning cars push each other');
-  ok(run('storyCarNow().mass') !== run('STORY_CONTACT_SHOVE_MASS'), 'the parked car has its own mass back');
+  for (const [vehicleName, body] of [['car', '46, 24, 1.2'], ['lorry', '76, 28, 6'], ['bus', '88, 28, 7']]) {
+    startTail();
+    ok(run(`meetTurningCarAtJunction(${body})`) === true, `a ${vehicleName} turns into the same road together with the followed car`);
+    const contactArrival = run('ticksUntilArrival(3000, -1)');
+    ok(contactArrival > 0 && contactArrival <= 3000, `arrives in at most 3000 ticks after the followed car and a ${vehicleName} push each other (${contactArrival})`);
+    ok(run('storyCarNow().mass') !== run('STORY_CONTACT_SHOVE_MASS'), `the parked car has its own mass back after the ${vehicleName}`);
+  }
 
   startTail();
   const redQueue = run('queueAtLight(true)');

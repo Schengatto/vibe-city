@@ -36,7 +36,7 @@ export const TAIL_SANDBOX_HELPERS = `
     nodes[nodeIndex].edges.filter(edgeIndex => edgeIndex !== car.edge).forEach(edgeIndex => trafficCarBeforeNode(edgeIndex, nodeIndex, 80, 0));
     return { signal: !!nodes[nodeIndex].signal };
   }
-  function meetTurningCarAtJunction() {
+  function meetTurningCarAtJunction(w, h, mass) {
     for (let index = 0; index < 600; index++) {
       standNearCar(300, 0);
       update();
@@ -45,7 +45,7 @@ export const TAIL_SANDBOX_HELPERS = `
       const otherRoads = nodes[nodeIndex].edges.filter(edgeIndex => edgeIndex !== car.edge);
       if (!turns || carDistance > 25 || nodes[nodeIndex].signal || otherRoads.length < 3) continue;
       cars.splice(0, cars.length, car);
-      const other = trafficCarBeforeNode(otherRoads[2], nodeIndex, 30, 2.6);
+      const other = Object.assign(trafficCarBeforeNode(otherRoads[2], nodeIndex, 30, 2.6), { w, h, mass });
       other.junctionTurn = planJunctionTurn(other, () => car.junctionTurn.exit);
       other.kox = 12.17; other.koy = -7.1;
       railPlace(other);
