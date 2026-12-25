@@ -9,7 +9,7 @@ const DRAFT_ARENA_NAME = 'Draft';
 const CITY_FACTS = `({
   tilePx: T, columns: MAP_W, rows: MAP_H, latticeColumns: NX, latticeRows: NY,
   tileKinds: { road: ROAD, prop: PROP }, carBox: 2 * vehicleColH(false, makeParked(0, 0, 0).h),
-  tiles: Array.from(grid), nodes, edges, streets: buildLatticeStreets(), armyNode: nodes.findIndex(node => !node.live),
+  tiles: Array.from(grid), nodes, edges, streets: buildLatticeStreets(), deadNodes: nodes.flatMap((node, id) => (node.live ? [] : [id])),
   arenaErrors: arenaCityErrors(), railCrossings
 })`;
 

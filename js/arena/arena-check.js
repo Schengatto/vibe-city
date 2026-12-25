@@ -1,8 +1,8 @@
 const ARENA_MAX_ROAD_DISTANCE = 12;
 
 function arenaRoadOnArmyErrors() {
-  const armyNode = nodes.findIndex(node => !node.live);
-  return ACTIVE_ARENA.edits.roads.filter(([nodeA, nodeB]) => nodeA === armyNode || nodeB === armyNode).map(road => ({ code: 'road-on-army', at: road }));
+  const isDead = nodeId => nodes[nodeId]?.live === false;
+  return ACTIVE_ARENA.edits.roads.filter(([nodeA, nodeB, added]) => added === 1 && (isDead(nodeA) || isDead(nodeB))).map(road => ({ code: 'road-on-army', at: road }));
 }
 
 function arenaNodeNeighbours(nodeIndex) {
