@@ -111,7 +111,10 @@ function parkGetawayCar(car) {
 
 const getawayDriverReachable = (car, x, y) => car.role === 'getaway' && Math.abs(car.speed) < GETAWAY_DRAG_OUT_SPEED &&
   dist(car.x, car.y, x, y) < GETAWAY_DRAG_OUT_REACH;
-const draggableGetawayCar = () => patrol.getaway && !player.car && getawayDriverReachable(patrol.getaway, player.x, player.y) ? patrol.getaway : null;
+function draggableGetawayCar() {
+  const car = patrol.getaway || (typeof storyFleeingCar === 'function' ? storyFleeingCar() : null);
+  return car && !player.car && getawayDriverReachable(car, player.x, player.y) ? car : null;
+}
 
 function throwOutGetawayDriver(car) {
   const exit = getawayExitSpot(car), flingAngle = datan2(exit.y - car.y, exit.x - car.x);

@@ -121,6 +121,7 @@ function dragOutGetawayDriver() {
   const car = draggableGetawayCar();
   if (!car) return false;
   throwOutGetawayDriver(car);
+  if (car !== patrol.getaway) return true;
   patrol.getaway = null;
   toast(t('patrol.draggedOut'));
   recordPatrolStop(car.x, car.y, false);
