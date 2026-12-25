@@ -74,7 +74,8 @@ ok(checkStart({ roomCode: RACE_CODES[1], race: 1, mutators: ['tightClock'] }).er
 
 console.log('4) validateRace on the real tracks');
 RACE_CODES.forEach((code, index) => {
-  const log = drivenLog(raceCity(index).track);
+  const { track, view } = raceCity(index);
+  const log = drivenLog(track, undefined, undefined, view.solidTiles.length > 1 ? view : null);
   const startedAt = Date.UTC(2026, 11, 1);
   const verdict = validateRace({ run: raceRun(index, startedAt), log, name: 'Probe', now: finishAt(startedAt, log) });
   ok(verdict.ok === true, `${code}: ghost driven along the track accepted (${verdict.reason || 'ok'})`);

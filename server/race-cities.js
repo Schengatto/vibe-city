@@ -6,6 +6,8 @@ const { loadPureScript } = require('./pure-scripts');
 
 const SIM_VIEW_RADIUS = 900;
 const BUNDLE_TIMEOUT_MS = 5000;
+const SOLID_TILES_ON_RACE_MAP = '[BUILDING, TREE, WATER, PROP]';
+const SOLID_TILES_ON_OLD_TRACK = '[BUILDING]';
 
 const log = (...parts) => console.log(new Date().toISOString(), '[race-cities]', ...parts);
 
@@ -49,7 +51,8 @@ function buildRaceCity(index) {
   const cityView = context.__sim.cityView();
   const track = context.raceTrack(cityView, code, index);
   if (!track) throw new Error(`no track for ${code}#${index}`);
-  const grid = plainCopy(vm.runInContext('({ tilePx: T, columns: MAP_W, rows: MAP_H, buildingTile: BUILDING })', context));
+  const solidTiles = raceMapFor(code) ? SOLID_TILES_ON_RACE_MAP : SOLID_TILES_ON_OLD_TRACK;
+  const grid = plainCopy(vm.runInContext(`({ tilePx: T, columns: MAP_W, rows: MAP_H, solidTiles: ${solidTiles} })`, context));
   return {
     code,
     index,
