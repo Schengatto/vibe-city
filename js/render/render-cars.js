@@ -93,7 +93,7 @@ function drawCarBody(c, angle) {
     ctx.fillStyle = '#8a8f9a';
     for (let i = 0; i < 4; i++) ctx.fillRect(-hw + 10 + i * (c.w - 30) / 3, -3.5, 2, 7);
   } else if (c.livery === 'armored') {
-    ctx.fillStyle = '#5a5f6a'; roundRect(-hw + 9, -hh + 2.5, c.w - 17, c.h - 5, 3); ctx.fill();
+    ctx.fillStyle = shade(c.color, -0.35); roundRect(-hw + 9, -hh + 2.5, c.w - 17, c.h - 5, 3); ctx.fill();
     ctx.fillStyle = '#ffd23a'; ctx.beginPath(); ctx.arc(-2, 0, 5.5, 0, TAU); ctx.fill();
     ctx.fillStyle = '#7a6420'; ctx.font = 'bold 8px Trebuchet MS'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
     ctx.fillText('$', -2, 0.5); ctx.textAlign = 'left'; ctx.textBaseline = 'alphabetic';

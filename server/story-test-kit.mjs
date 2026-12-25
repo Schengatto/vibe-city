@@ -19,7 +19,7 @@ const STORY_FILES_IN_LOAD_ORDER = [
   'story/story-places.js', 'story/story-missions.js', 'story/story-progress.js', 'story/story-route.js',
   'story/story-actors.js', 'story/story-gunmen.js', 'story/story-runtime.js', 'story/story-steps.js', 'story/story-drive.js',
   'story/story-steps-tail.js', 'story/story-steps-fire.js', 'story/story-steps-escape.js', 'story/story-triggers.js', 'story/story-trigger-entities.js',
-  'render/render-story.js',
+  'render/render-garage.js', 'render/render-story.js',
 ];
 
 const SANDBOX_STUBS = `

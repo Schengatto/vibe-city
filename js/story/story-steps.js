@@ -1,6 +1,7 @@
 const STORY_FOOT_RADIUS = 40;
 const STORY_VEHICLE_RADIUS = 150;
 const STORY_STOP_SPEED = 1;
+const STORY_GARAGE_RADIUS = 60;
 const STORY_SAY_HOLD_TICKS = 120;
 const STORY_TICKS_PER_SECOND = 60;
 
@@ -39,17 +40,31 @@ function storyReachMissing(step) {
   return null;
 }
 
-registerStoryStep('reach', {
-  tick(step, mission) {
-    const place = storyPlace(step.place);
-    mission.stepState.needKey = null;
-    if (dist(player.x, player.y, place.x, place.y) >= storyReachRadius(step)) return null;
-    const missing = storyReachMissing(step);
-    if (missing) mission.stepState.needKey = 'story.need.' + missing;
-    return missing ? null : { done: true };
-  },
+function storyReachArrived(step, mission, radius) {
+  const place = storyPlace(step.place);
+  mission.stepState.needKey = null;
+  if (dist(player.x, player.y, place.x, place.y) >= radius) return false;
+  const missing = storyReachMissing(step);
+  if (missing) mission.stepState.needKey = 'story.need.' + missing;
+  return !missing;
+}
+
+const storyReachHandler = {
+  tick: (step, mission) => storyReachArrived(step, mission, storyReachRadius(step)) ? { done: true } : null,
   target: step => storyPlace(step.place),
   line: (step, mission) => t(mission.stepState.needKey || step.line),
+};
+
+registerStoryStep('reach', storyReachHandler);
+
+registerStoryStep('respray', {
+  tick(step, mission) {
+    if (!storyReachArrived(step, mission, STORY_GARAGE_RADIUS) || !player.car) return null;
+    resprayCar(player.car);
+    return { done: true };
+  },
+  target: storyReachHandler.target,
+  line: storyReachHandler.line,
 });
 
 registerStoryStep('board', {

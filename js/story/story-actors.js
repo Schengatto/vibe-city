@@ -129,7 +129,9 @@ function storyIsFarFromPlayer(entity) {
 }
 
 function releaseStoryCar(car) {
+  const drive = car.storyDrive;
   delete car.storyOwned; delete car.storyDrive;
+  if (drive) Object.assign(car, drive.ownDrive);
   const index = cars.indexOf(car);
   if (index < 0 || car.driver === 'player') return;
   if (storyIsFarFromPlayer(car)) { cars.splice(index, 1); return; }
@@ -142,6 +144,15 @@ function releaseStoryPerson(person) {
   const index = peds.indexOf(person);
   if (index < 0) return;
   if (person.storyHome || storyIsFarFromPlayer(person)) peds.splice(index, 1); else person.role = 'civ';
+}
+
+function releaseStoryActorNow(kind, entity) {
+  if (!storyMission) return;
+  const actors = storyMission.actors[kind];
+  if (actors.includes(entity)) actors.splice(actors.indexOf(entity), 1);
+  Object.keys(storyMission.vehicles).filter(key => storyMission.vehicles[key] === entity)
+    .forEach(key => delete storyMission.vehicles[key]);
+  if (kind === 'cars') releaseStoryCar(entity); else releaseStoryPerson(entity);
 }
 
 function removeStoryFire(fire) {

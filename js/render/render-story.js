@@ -63,8 +63,15 @@ function drawStoryMarker(spot) {
   ctx.restore();
 }
 
+function drawStoryGaragePad() {
+  if (storyMission.step.place !== 'salGarage' || typeof drawGaragePad !== 'function') return;
+  const garage = storyPlace('salGarage');
+  drawGaragePad(garage.x, garage.y);
+}
+
 function drawStoryWorld() {
-  if (!isStoryAvailable() || isStoryActive()) return;
+  if (!isStoryAvailable()) return;
+  if (isStoryActive()) { drawStoryGaragePad(); return; }
   for (const spot of storyOpenSpots()) {
     if (spot.type === 'phone') drawStoryBooth(spot); else drawStoryMarker(spot);
   }

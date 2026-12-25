@@ -50,10 +50,14 @@ function spawnGetawayCar(x, y, rules, armed) {
   return car;
 }
 
-function getawaySpeedCap(car, edge) {
+function getawayBendCap(car, edge) {
   const tangentNow = edgeTangent(edge, car.t), tangentAhead = edgeTangent(edge, clamp(car.t + car.ed * 0.06, 0, 1));
   const turn = Math.abs(angDiff(datan2(tangentNow.y, tangentNow.x), datan2(tangentAhead.y, tangentAhead.x)));
-  const bendCap = car.maxSpeed * Math.min(junctionSpeedShare(car), 1 - clamp(turn * 1.6, 0, 0.6));
+  return car.maxSpeed * Math.min(junctionSpeedShare(car), 1 - clamp(turn * 1.6, 0, 0.6));
+}
+
+function getawaySpeedCap(car, edge) {
+  const bendCap = getawayBendCap(car, edge);
   const gap = gapAhead(car, T * 5, true);
   return Math.min(bendCap, clamp((gap - SAFE_GAP) * 0.16, 0, car.maxSpeed));
 }
