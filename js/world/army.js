@@ -228,22 +228,17 @@ function updateArmyCar(c) {
   runOver(c, false);
 }
 
-// ---------- Turrets at the barracks corners 🗼 ----------
-// Each of the four fence corners holds a fortified post with a soldier on lookout: it
-// opens fire on ANYONE who sets foot inside the compound (no general alarm needed — the
-// turrets defend the perimeter on their own). They never move.
+// ---------- Turrets along the barracks fence 🗼 ----------
+// Fortified posts just inside the fence: they open fire on ANYONE who sets foot inside the
+// compound (no general alarm needed). They never move.
 const turrets = [];
-const TURRET_RANGE = 540;                             // engagement radius: covers the whole compound from a corner
+const TURRET_RANGE = 540;                             // engagement radius
 function buildTurrets() {
   turrets.length = 0;
   for (let i = 0; i < landmarks.length; i++) {
     const lm = landmarks[i];
     if (lm.type !== 'army') continue;
-    // Just inside the fence, one per corner.
-    const corners = [[lm.x0 + 1, lm.y0 + 1], [lm.x1 - 1, lm.y0 + 1],
-                     [lm.x0 + 1, lm.y1 - 1], [lm.x1 - 1, lm.y1 - 1]];
-    for (const [tx, ty] of corners) {
-      const x = (tx + 0.5) * T, y = (ty + 0.5) * T;
+    for (const { x, y } of lm.layout.turretPosts) {
       turrets.push({ x, y, baseLm: i, cd: rndi(20, 60),
                      ang: datan2(lm.cy - y, lm.cx - x) });   // at rest it faces the yard
     }
@@ -280,5 +275,5 @@ function turretShoot(tr) {
   spawnMuzzle(tr.x + dcos(a) * 16, tr.y + dsin(a) * 16, a);
   sfx.copShoot(hear(tr.x, tr.y, 760));
 }
-buildTurrets();                                       // posts derived from the base corners
+buildTurrets();                                       // posts come from the base layout
 

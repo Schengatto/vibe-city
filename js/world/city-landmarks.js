@@ -48,24 +48,8 @@ function carveArmyBase(lm) {
     }
   }
   lm.gate = { x: (g[0][0] + g[4][0] + 1) / 2 * T, y: (g[0][1] + g[4][1] + 1) / 2 * T };
+  lm.layout.turretPosts = armyTurretPosts(lm);
   lm.guardDuties = armyGuardDuties(lm, out);
-}
-function armyBaseLayout(lm) {
-  const rect = (ix0, iy0, ix1, iy1) => ({ x0: lm.x0 + ix0, y0: lm.y0 + iy0, x1: lm.x0 + ix1, y1: lm.y0 + iy1 });
-  const layout = {
-    interior: rect(1, 1, ARMY_W - 2, ARMY_H - 2),
-    lawns: [rect(3, 3, 11, 8), rect(14, 3, 22, 8), rect(3, 11, 11, 16), rect(14, 11, 22, 16)],
-    barracks: [rect(3, 3, 11, 4), rect(3, 7, 11, 8)],
-    musterYard: rect(3, 5, 11, 6),
-    headquarters: rect(15, 4, 21, 7),
-    motorPool: rect(3, 11, 11, 14),
-    garage: rect(3, 15, 11, 16),
-    helipad: rect(14, 11, 19, 16),
-    depot: rect(20, 11, 22, 16),
-    flagpole: { x: (lm.x0 + 18.5) * T, y: (lm.y0 + 8.5) * T },
-  };
-  layout.buildings = [...layout.barracks, layout.headquarters, layout.garage, layout.depot];
-  return layout;
 }
 function armyGuardDuties(lm, gateOutward) {
   const lateral = { x: -gateOutward.y, y: gateOutward.x };

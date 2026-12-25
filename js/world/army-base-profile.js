@@ -2,7 +2,7 @@ const COMPACT_ARMY_BASE = Object.freeze({
   full: false, width: 26, height: 20, columns: 1,
   tanks: 1, jeeps: 2, yardReinforcements: 3, reinforcementJeeps: 1,
 });
-const FULL_ARMY_BASE = Object.freeze({ ...COMPACT_ARMY_BASE, full: true });
+const FULL_ARMY_BASE = Object.freeze({ ...COMPACT_ARMY_BASE, full: true, width: 40, height: 26, columns: 2 });
 
 const BOARD_CITIES = Object.freeze([
   'PHRBR2', 'MTWN42', 'GRNG72', 'MBRDG9', 'PXMAS', 'PSHIFT',
