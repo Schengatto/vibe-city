@@ -57,8 +57,9 @@ function managePopulation() {
     else if (c.role !== 'police' && !belongsToGarrison(c) && distToNearestPlayer(c.x, c.y) > despawnR) cars.splice(i, 1);
   }
   for (let i = coins.length - 1; i >= 0; i--) if (distToNearestPlayer(coins[i].x, coins[i].y) > despawnR) coins.splice(i, 1);
-  let nCiv = 0, nCop = 0, nSoldier = 0;
-  for (const p of peds) { if (p.role === 'civ') nCiv++; else if (p.role === 'cop') nCop++; else if (p.role === 'soldier') nSoldier++; }
+  const nSoldier = chasingSoldiers();
+  let nCiv = 0, nCop = 0;
+  for (const p of peds) { if (p.role === 'civ') nCiv++; else if (p.role === 'cop') nCop++; }
   let nTraf = 0, nPark = 0, nTaxi = 0, nDeliv = 0, nArmy = 0, nPolice = 0;
   for (const c of cars) {
     if (c.role === 'traffic') nTraf++; else if (c.role === 'armycar') nArmy++; else if (c.role === 'police') nPolice++;

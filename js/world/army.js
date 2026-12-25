@@ -129,14 +129,9 @@ function triggerArmyAlert(lm, intruder = player) {
     // soldiers have to take aim first.
     for (const p of peds) if (p.role === 'soldier') p.shootCd = Math.max(p.shootCd, rndi(45, 100));
     if (lm) {
-      // Reinforcements come out of the barrack rooms, into the middle of the yard
-      // (not at the gate).
-      for (let k = 0; k < 3; k++) {
-        const sp = armySpotIn(lm.layout.musterYard, 40);
-        if (sp) { const s = makeSoldier(sp.x, sp.y); s.shootCd = rndi(45, 100); peds.push(s); }
-      }
-      const rp = randomArmyRoadNear(lm.door.x, lm.door.y, 80, 520);
-      if (rp) cars.push(makeArmyCar(rp.x, rp.y));
+      const { soldiers, jeeps } = armyReinforcements();
+      for (let k = 0; k < soldiers; k++) sendYardReinforcement(lm);
+      for (let k = 0; k < jeeps; k++) sendReinforcementJeep(lm);
     }
   }
   markArmyHostile(intruder);
@@ -151,55 +146,6 @@ function updateArmy() {
   const lm = nearestArmyBase();
   if (armyAlertT > 0 && frame % 90 === 0 && lm) { const h = hear(lm.cx, lm.cy, 1100); if (h) sfx.alarm(h); }
   updateTurrets();                                   // the corner turrets fire on intruders
-}
-// Soldier on foot: like a cop, but shoots on sight (no arrests). With no alarm raised,
-// guards patrol the barracks yard.
-function updateSoldier(p) {
-  const tp = armyAlertT === 0 ? null : nearestArmyTarget(p.x, p.y);
-  if (!tp) { updateGuardIdle(p); return; }
-  const tx = tp.x - p.x, ty = tp.y - p.y, d = dhypot(tx, ty) || 1;
-  p.dir = { x: tx / d, y: ty / d }; p.speed = 2.1;
-  p.facing = datan2(ty, tx);
-  if (d < 460 && fxRandom() < 0.02) pedSay(p, SAY_ARMY, '#3d5226');
-  const advance = d > 100 ? p.speed : 0.3;            // in firing range they slow down and aim
-  moveBox(p, p.dir.x * advance, p.dir.y * advance, p.r, p.r);
-  p.walk += advance > 0.5 ? 0.25 : 0;
-  if (p.shootCd > 0) p.shootCd--;
-  if (d < 360 && p.shootCd === 0 && lineClear(p.x, p.y, tp.x, tp.y)) {
-    soldierShoot(p, tp); p.shootCd = survivalCooldown(rndi(30, 50));
-  }
-}
-// Idle duty: the sentry holds the gate post, the patrol walks the perimeter road and
-// pauses at each corner. A guard a chase took outside comes back in through the gate.
-function updateGuardIdle(p) {
-  if (!p.guard) return;                               // idle reinforcements are stood down by managePopulation
-  const lm = landmarks[p.baseLm];
-  if (!lm) return;
-  const onDuty = p.duty.post || p.duty.route[p.routeIndex];
-  const target = playerInBase(lm, p) ? onDuty : lm.gate;
-  const dx = target.x - p.x, dy = target.y - p.y, d = dhypot(dx, dy);
-  if (d > 4) {
-    const a = datan2(dy, dx);
-    p.speed = d > 4 * T ? 1.6 : 0.9;
-    p.dir = { x: dcos(a), y: dsin(a) };
-    moveBox(p, p.dir.x * p.speed, p.dir.y * p.speed, p.r, p.r);
-    p.facing = a; p.walk += 0.2;
-    return;
-  }
-  p.speed = 0; p.walk = 0;
-  if (p.duty.post) { p.facing = p.duty.post.facing; return; }
-  if (p.pauseT > 0) { p.pauseT--; return; }
-  p.routeIndex = (p.routeIndex + 1) % p.duty.route.length;
-  p.pauseT = rndi(60, 140);
-}
-function soldierShoot(p, tp) {
-  if (peaceMode()) return;                          // violence filter: guards do not shoot
-  tp = tp || nearestPlayer(p.x, p.y);
-  const a = datan2(tp.y - p.y, tp.x - p.x) + rnd(-0.1, 0.1);
-  bullets.push({ x: p.x + dcos(a) * 12, y: p.y + dsin(a) * 12,
-                 vx: dcos(a) * 12, vy: dsin(a) * 12, life: 58, fromPlayer: false });
-  spawnMuzzle(p.x + dcos(a) * 12, p.y + dsin(a) * 12, a);
-  sfx.copShoot(hear(p.x, p.y, 700));
 }
 function updateArmyCar(c) {
   c.lightPhase += 0.2;
