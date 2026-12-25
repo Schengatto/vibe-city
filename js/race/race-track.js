@@ -6,8 +6,9 @@ const RACE_CATALOGUE = [
   { code: 'MTYRE9', time: 'day' },
   { code: 'MWEAV7', time: 'night' },
 ];
-const CITY_GEN_VERSION = 2;
-const raceId = (code, index) => `race:${code}:${index}:v${CITY_GEN_VERSION}`;
+const CITY_GEN_VERSION = 3;
+const BOARD_CITY_VERSION = 2;
+const raceId = (code, index) => `race:${code}:${index}:v${BOARD_CITY_VERSION}`;
 const legacyRaceId = (code, index) => `race:${code}:${index}`;
 const RACE_TIME_FRAMES = { day: 0, sunset: 16200, night: 22500 };
 const RACE_CHECKPOINTS_MIN = 8, RACE_CHECKPOINTS_MAX = 12;

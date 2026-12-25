@@ -1,4 +1,4 @@
-const ARMY_W = 26, ARMY_H = 20, ISLAND_BANKS = 5;
+const ARMY_W = ARMY_BASE.width, ARMY_H = ARMY_BASE.height, ISLAND_BANKS = 5;
 let armyZone = null;
 const inArmyZone = (tx, ty) => !!armyZone && tx >= armyZone.x0 && tx <= armyZone.x1 && ty >= armyZone.y0 && ty <= armyZone.y1;
 const inArmyIsland = (tx, ty) => !!armyZone && tx >= armyZone.island.x0 && tx <= armyZone.island.x1 && ty >= armyZone.island.y0 && ty <= armyZone.island.y1;

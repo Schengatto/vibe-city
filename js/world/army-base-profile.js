@@ -1,0 +1,16 @@
+const COMPACT_ARMY_BASE = Object.freeze({
+  full: false, width: 26, height: 20, columns: 1,
+  tanks: 1, jeeps: 2, yardReinforcements: 3, reinforcementJeeps: 1,
+});
+const FULL_ARMY_BASE = Object.freeze({ ...COMPACT_ARMY_BASE, full: true });
+
+const BOARD_CITIES = Object.freeze([
+  'PHRBR2', 'MTWN42', 'GRNG72', 'MBRDG9', 'PXMAS', 'PSHIFT',
+  ...Object.values(RACE_MAPS).map(map => map.arena.size + map.arena.seed),
+]);
+const RUNNING_CHALLENGE_CITIES = Object.freeze([]);
+
+const armyBaseProfileFor = cityCode =>
+  BOARD_CITIES.includes(cityCode) || RUNNING_CHALLENGE_CITIES.includes(cityCode) ? COMPACT_ARMY_BASE : FULL_ARMY_BASE;
+
+const ARMY_BASE = armyBaseProfileFor(CITY_CODE);
