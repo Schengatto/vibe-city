@@ -20,7 +20,7 @@ process.env.TRUST_PROXY = '1';
 const boards = require('./boards.js');
 const api = require('./http-api.js');
 const ghostStore = require('./ghost-store.js');
-const { buildRaceCities, raceCity, RACE_CODES } = require('./race-cities.js');
+const { buildRaceCities, raceCity, raceArenaJson, RACE_CODES } = require('./race-cities.js');
 const { validatorFor, framesToMs } = require('./run-validate.js');
 require('./validators');
 const { checkStart, validateRace, RACE_BOARD_IDS } = require('./validators/race.js');
@@ -29,10 +29,12 @@ const { makeSimStubs } = require(path.join(JS_DIR, 'sim/sim-stubs.js'));
 const { PURE_FILES } = require('./pure-scripts.js');
 
 const clientTrack = (code, index) => {
+  const arenaJson = raceArenaJson(code);
   const context = makeSimStubs(code, 900, { setTimeout, clearTimeout, setInterval, clearInterval });
+  if (arenaJson) context.ARENA_JSON = arenaJson;
   vm.createContext(context);
   vm.runInContext(BUNDLE, context, { timeout: 5000 });
-  return JSON.stringify(context.raceTrack(createRoomSim(code).cityView(), code, index));
+  return JSON.stringify(context.raceTrack(createRoomSim(code, { arenaJson }).cityView(), code, index));
 };
 const raceRun = (index, startedAt, extra = {}) => ({ mode: 'race', roomCode: RACE_CODES[index], race: index, mutators: [], startedAt, nonce: 'n', ...extra });
 const finishAt = (startedAt, log) => startedAt + framesToMs(log.frames) + 3000 + 500;
@@ -46,14 +48,14 @@ console.log('1) wiring');
 ok(PURE_FILES.includes('race/ghost.js') && PURE_FILES.includes('race/race-track.js'), 'ghost.js and race-track.js are pure files');
 ok(validatorFor('race').maxLogBytes === 20000, 'race log capped at 20000 bytes');
 ok(api.BUCKET_RATES.ghosts.perMinute === 20 && api.BUCKET_RATES.ghosts.burst === 5, 'ghosts bucket 20 per minute, burst 5');
-ok(RACE_CODES.length === 4 && RACE_BOARD_IDS[0] === `race:${RACE_CODES[0]}:0:v2`, 'one board id per catalogue race');
+ok(RACE_CODES.length === 6 && RACE_BOARD_IDS[0] === `race:${RACE_CODES[0]}:0:v2`, 'one board id per catalogue race');
 
 console.log('2) city build');
 ok(checkStart({ roomCode: RACE_CODES[0], race: 0, mutators: [] }).error === 'race_unknown', 'race_unknown before the build');
 let scheduled = 0;
 const building = buildRaceCities(callback => { scheduled++; setImmediate(callback); });
 ok(raceCity(0) === null && scheduled === 1, 'nothing built synchronously');
-ok((await building) === 4 && scheduled === 5, 'four cities, one per setImmediate');
+ok((await building) === 6 && scheduled === 7, 'six cities, one per setImmediate');
 ok(buildRaceCities() === building, 'build runs once');
 RACE_CODES.forEach((code, index) => {
   const city = raceCity(index);
@@ -65,7 +67,7 @@ RACE_CODES.forEach((code, index) => {
 console.log('3) checkStart');
 ok(checkStart({ roomCode: RACE_CODES[1], race: 1, mutators: [] }).ok === true, 'catalogue race accepted');
 ok(checkStart({ roomCode: RACE_CODES[1], race: 1 }).ok === true, 'missing mutators accepted');
-ok(checkStart({ roomCode: RACE_CODES[1], race: 4, mutators: [] }).error === 'race_unknown', 'index outside the catalogue refused');
+ok(checkStart({ roomCode: RACE_CODES[1], race: 6, mutators: [] }).error === 'race_unknown', 'index outside the catalogue refused');
 ok(checkStart({ roomCode: RACE_CODES[1], race: 2, mutators: [] }).error === 'race_unknown', 'room code of another race refused');
 ok(checkStart({ roomCode: RACE_CODES[1], mutators: [] }).error === 'race_unknown', 'missing index refused');
 ok(checkStart({ roomCode: RACE_CODES[1], race: 1, mutators: ['tightClock'] }).error === 'mutators_not_allowed', 'mutators refused');

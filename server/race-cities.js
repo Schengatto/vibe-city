@@ -10,6 +10,8 @@ const BUNDLE_TIMEOUT_MS = 5000;
 const log = (...parts) => console.log(new Date().toISOString(), '[race-cities]', ...parts);
 
 const { RACE_CATALOGUE } = loadPureScript('race/race-track.js', ['RACE_CATALOGUE']);
+const { raceMapFor } = loadPureScript('race/race-maps.js', ['raceMapFor']);
+const { canonicalArenaJson } = loadPureScript('arena/arena-def.js', ['canonicalArenaJson']);
 const RACE_CODES = Object.freeze(Array.from(RACE_CATALOGUE, entry => String(entry.code)));
 
 const builtCities = new Map();
@@ -17,10 +19,17 @@ let buildPromise = null;
 
 function plainCopy(value) { return JSON.parse(JSON.stringify(value)); }
 
+function raceArenaJson(code) {
+  const raceMap = raceMapFor(code);
+  return raceMap ? canonicalArenaJson(raceMap.arena) : undefined;
+}
+
 function bundleContext(code) {
   const { BUNDLE, JS_DIR } = require('./sim-runtime');
   const { makeSimStubs } = require(path.join(JS_DIR, 'sim/sim-stubs.js'));
   const context = makeSimStubs(code, SIM_VIEW_RADIUS, { setTimeout, clearTimeout, setInterval, clearInterval });
+  const arenaJson = raceArenaJson(code);
+  if (arenaJson) context.ARENA_JSON = arenaJson;
   vm.createContext(context);
   vm.runInContext(BUNDLE, context, { timeout: BUNDLE_TIMEOUT_MS });
   return context;
@@ -75,4 +84,4 @@ function buildRaceCities(schedule = setImmediate) {
 
 function raceCity(index) { return builtCities.get(index) || null; }
 
-module.exports = { buildRaceCities, buildRaceCity, raceCity, bundleContext, RACE_CODES };
+module.exports = { buildRaceCities, buildRaceCity, raceCity, bundleContext, raceArenaJson, RACE_CODES };

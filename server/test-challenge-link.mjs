@@ -218,7 +218,7 @@ ok(JSON.stringify(raceDecoded.link.runConfig) === JSON.stringify({ mode: 'race',
   `race link runs the catalogue race of the code with the personal ghosts (${JSON.stringify(raceDecoded.link.runConfig)})`);
 ok(raceDecoded.link.practice === false, 'a race link is never practice');
 ok(raceDecoded.link.describe.titleKey === 'ch.what.race' && JSON.stringify(raceDecoded.link.describe.params) === JSON.stringify({ race: 2, roomCode: 'GRNG72', time: 'night' }), 'race describe names the track and its time of day');
-ok(raceCodec.decode(encodeJson({ v: 1, m: 'race', r: 'MBRDG9', s: 1, p: 'Ann' })).link.runConfig.race === 3, 'the last catalogue code maps to race 3');
+ok(raceCodec.decode(encodeJson({ v: 1, m: 'race', r: 'MWEAV7', s: 1, p: 'Ann' })).link.runConfig.race === 5, 'the last catalogue code maps to race 5');
 const raceRejects = (payload, reason, msg) => {
   const result = raceCodec.decode(encodeJson(payload));
   ok(result.ok === false && result.reason === reason, `${msg} rejected as ${reason} (got ${JSON.stringify(result)})`);

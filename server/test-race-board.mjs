@@ -87,7 +87,7 @@ console.log('2) track choice and rows');
   run("renderBoardPanel('races')");
   await settle();
   const buttons = trackButtons(elements);
-  ok(buttons.length === 4, 'four track choices');
+  ok(buttons.length === 6, 'six track choices');
   ok(buttons[0].textContent === 'race.track.0 · race.time.day' && buttons[2].textContent === 'race.track.2 · race.time.night', `choices show track name and time of day (${buttons[0].textContent})`);
   ok(buttons[0].attributes['aria-pressed'] === 'true' && buttons[1].attributes['aria-pressed'] === 'false', 'the first track starts selected');
   ok(fetchCalls[0] === 'http://board.test/boards?id=race:PHRBR2:0:v2&limit=10&name=Cy', `reads the first track board with limit 10 (${fetchCalls[0]})`);
