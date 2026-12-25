@@ -5,7 +5,7 @@ function isArmyHostile(target) {
   return !!target && (target.armyHostileT | 0) > 0 && !(target.downT > 0);
 }
 function markArmyHostile(target) {
-  if (!target) return;
+  if (!target || target.downT > 0) return;
   target.armyHostileT = ARMY_ALERT_T;
   armyAlertT = ARMY_ALERT_T;
 }

@@ -4,6 +4,12 @@ const inXmasRun = () => typeof isXmasRun === 'function' && isXmasRun();
 const inVehicleLockedRun = () => typeof isVehicleLockedRun === 'function' && isVehicleLockedRun();
 function die() { startDown('dead'); }
 function arrestPlayer() { startDown('busted'); }
+function clearPursuit() {
+  const wantedBefore = wanted;
+  wantedHeat = 0; wanted = 0; crimeCd = 0; updateStars();
+  if (wantedBefore !== 0) gameEvents.emit('wanted:change', { from: wantedBefore, to: 0 });
+  clearArmyHostility(player);
+}
 function startDown(kind) {
   if (downT > 0) return;
   if (survivalRun && !survivalRun.ended && survivalRun.endFrame === null) { survivalRun.endFrame = matchElapsedFrames; survivalRun.endKind = kind; }
@@ -15,12 +21,9 @@ function startDown(kind) {
   netReportDown(kind);
   sfx.bust();
   if (kind === 'dead') { cash = Math.floor(cash * 0.5); updateCash(); }
-  const wantedBefore = wanted;
-  wantedHeat = 0; wanted = 0; crimeCd = 0; updateStars();
-  if (wantedBefore !== 0) gameEvents.emit('wanted:change', { from: wantedBefore, to: 0 });
+  clearPursuit();
   for (let i = peds.length - 1; i >= 0; i--) if (peds[i].role === 'cop') peds.splice(i, 1);
   for (const c of cars) if (c.role === 'police') c.role = 'parked';
-  clearArmyHostility(player);
   if (armyAlertT === 0) standDownArmy();
   if (player.car) { const c = player.car; c.driver = null; c.speed = 0; c.role = 'parked'; c.edge = null; netAbandonCar(c); player.car = null; engineGain(0); }
   cancelTaxi(null, 'down');
@@ -51,6 +54,7 @@ function updateDown() {
   }
 }
 function respawnPlayer() {
+  clearPursuit();
   player.health = 100; player.hurtCd = 0; updateHealth();
   const type = downKind === 'busted' ? 'police' : 'hospital';
   let best = null, bd = Infinity;
