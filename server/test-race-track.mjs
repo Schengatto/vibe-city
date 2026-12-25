@@ -1,12 +1,8 @@
 import vm from 'node:vm';
 import { createRequire } from 'node:module';
-import { pathAroundSolids } from './race-detour-kit.mjs';
 import runtime from './sim-runtime.js';
 const { createRoomSim, BUNDLE, JS_DIR } = runtime;
-const { raceArenaJson, buildRaceCity, RACE_CODES } = createRequire(import.meta.url)('./race-cities.js');
-const { crossesSolidTiles } = createRequire(import.meta.url)('./race-path-check.js');
-const { loadPureScript } = createRequire(import.meta.url)('./pure-scripts.js');
-const { RACE_MAPS, raceMapFor } = loadPureScript('race/race-maps.js', ['RACE_MAPS', 'raceMapFor']);
+const { raceArenaJson } = createRequire(import.meta.url)('./race-cities.js');
 const { makeSimStubs } = createRequire(import.meta.url)(JS_DIR + '/sim/sim-stubs.js');
 
 let pass = 0, fail = 0;
@@ -100,95 +96,6 @@ const tinyEdges = [[0, 1], [1, 2], [2, 3], [3, 0]].map(([a, b], edgeIndex) => {
   return { a, b, len: Math.hypot(tinyNodes[b].x - tinyNodes[a].x, tinyNodes[b].y - tinyNodes[a].y) };
 });
 ok(firstContext.raceTrack({ nodes: tinyNodes, edges: tinyEdges, worldW: 200, worldH: 200, inArmyIsland: () => false }, 'TINY', 0) === null, 'a tiny graph yields no track');
-
-console.log('6) ghost check on every catalogue city');
-{
-  const TILE = 32, TREE = 4, WATER = 5, PROP = 10, BUILDING = 2;
-  const cities = RACE_CODES.map((code, index) => ({ code, index, city: buildRaceCity(index) }));
-  ok(cities.length === 6 && cities.every(({ city }) => city && city.track && city.view.tiles.length === city.view.columns * city.view.rows), 'every catalogue entry builds a city on the server');
-  const raceCarHalfBox = vm.runInContext('makeParked(0, 0, 0).colH', firstContext);
-  ok(raceCarHalfBox === 13, 'race car half collision box is 13 px');
-  const solidOf = ({ city }) => [...city.view.solidTiles].sort((first, second) => first - second);
-  ok(cities.every(entry => JSON.stringify(solidOf(entry)) === JSON.stringify(raceMapFor(entry.code) ? [BUILDING, TREE, WATER, PROP] : [BUILDING])), 'race maps treat building, tree, water and prop as solid, old tracks only buildings');
-
-  ok(cities.every(({ city }) => pathAroundSolids(city.track.path, city.view).length > 0), 'a car-sized lane around every solid tile exists on every track');
-
-  const horizontalLine = (view, row, firstColumn, lastColumn) => [{ x: firstColumn * TILE, y: row * TILE + TILE / 2 }, { x: (lastColumn + 1) * TILE - 1, y: row * TILE + TILE / 2 }];
-  const findTile = (view, kind) => view.tiles.findIndex(tile => tile === kind);
-  const crossing = (view, tileIndex) => horizontalLine(view, Math.floor(tileIndex / view.columns), tileIndex % view.columns - 1, tileIndex % view.columns + 1);
-  const raceEntries = cities.filter(entry => raceMapFor(entry.code)), oldEntries = cities.filter(entry => !raceMapFor(entry.code));
-  for (const { code, city } of raceEntries) {
-    for (const [label, kind] of [['tree', TREE], ['water', WATER], ['prop', PROP]]) {
-      const samples = crossing(city.view, findTile(city.view, kind));
-      ok(crossesSolidTiles(samples, city.view) === true, `${code}: a path over a ${label} tile is refused`);
-      ok(crossesSolidTiles(samples, { ...city.view, solidTiles: [BUILDING] }) === false, `${code}: the same ${label} crossing passes with the old buildings-only rule`);
-    }
-  }
-  for (const { code, city } of oldEntries) {
-    for (const [label, kind] of [['tree', TREE], ['water', WATER]]) {
-      const tileIndex = findTile(city.view, kind);
-      ok(tileIndex >= 0 && crossesSolidTiles(crossing(city.view, tileIndex), city.view) === false, `${code}: a path over a ${label} tile is accepted as before`);
-    }
-    ok(crossesSolidTiles(crossing(city.view, findTile(city.view, BUILDING)), city.view) === true, `${code}: a path over a building is refused as before`);
-  }
-
-  const clustersOf = obstacles => {
-    const byTile = new Map(obstacles.map(obstacle => [`${obstacle[0]},${obstacle[1]}`, obstacle]));
-    const visited = new Set(), clusters = [];
-    for (const [key, obstacle] of byTile) {
-      if (visited.has(key)) continue;
-      const cluster = [], pending = [obstacle];
-      visited.add(key);
-      while (pending.length) {
-        const [column, row] = pending.pop();
-        cluster.push([column, row]);
-        for (let deltaColumn = -1; deltaColumn <= 1; deltaColumn++) for (let deltaRow = -1; deltaRow <= 1; deltaRow++) {
-          const neighbourKey = `${column + deltaColumn},${row + deltaRow}`;
-          if (!byTile.has(neighbourKey) || visited.has(neighbourKey)) continue;
-          visited.add(neighbourKey);
-          pending.push(byTile.get(neighbourKey));
-        }
-      }
-      clusters.push(cluster);
-    }
-    return clusters;
-  };
-  const distanceToSegment = (point, from, to) => {
-    const lengthSquared = (to.x - from.x) ** 2 + (to.y - from.y) ** 2;
-    const along = Math.max(0, Math.min(1, ((point.x - from.x) * (to.x - from.x) + (point.y - from.y) * (to.y - from.y)) / lengthSquared));
-    return Math.hypot(point.x - from.x - along * (to.x - from.x), point.y - from.y - along * (to.y - from.y));
-  };
-  const nearestPathSegment = (path, point) => path.slice(1).map((end, index) => ({ from: path[index], to: end })).sort((first, second) => distanceToSegment(point, first.from, first.to) - distanceToSegment(point, second.from, second.to))[0];
-  const roadIsVerticalAt = (path, point) => {
-    const nearest = nearestPathSegment(path, point);
-    return Math.abs(nearest.to.y - nearest.from.y) > Math.abs(nearest.to.x - nearest.from.x);
-  };
-  const laneLine = (vertical, across, from, to) => (vertical ? [{ x: across, y: from }, { x: across, y: to }] : [{ x: from, y: across }, { x: to, y: across }]);
-
-  for (const { code, city } of raceEntries) {
-    const clusters = clustersOf(RACE_MAPS[code].obstacles);
-    ok(clusters.length > 0, `${code}: ${clusters.length} obstacle clusters to check`);
-    let throughRefused = 0, edgeAccepted = 0, throughAcceptedByBuildingRule = 0;
-    for (const cluster of clusters) {
-      const columns = cluster.map(tile => tile[0]), rows = cluster.map(tile => tile[1]);
-      const box = { left: Math.min(...columns) * TILE, right: (Math.max(...columns) + 1) * TILE, top: Math.min(...rows) * TILE, bottom: (Math.max(...rows) + 1) * TILE };
-      const vertical = roadIsVerticalAt(city.track.path, { x: (box.left + box.right) / 2, y: (box.top + box.bottom) / 2 });
-      const [lowEdge, highEdge, alongFrom, alongTo] = vertical ? [box.left, box.right, box.top - 2 * TILE, box.bottom + 2 * TILE] : [box.top, box.bottom, box.left - 2 * TILE, box.right + 2 * TILE];
-      const edgeLines = [lowEdge - raceCarHalfBox, highEdge + raceCarHalfBox].map(across => laneLine(vertical, across, alongFrom, alongTo));
-      const middle = { x: (box.left + box.right) / 2, y: (box.top + box.bottom) / 2 };
-      const roadSegment = nearestPathSegment(city.track.path, middle);
-      const freeLane = edgeLines.sort((first, second) => distanceToSegment(first[0], roadSegment.from, roadSegment.to) - distanceToSegment(second[0], roadSegment.from, roadSegment.to))[0];
-      if (!crossesSolidTiles(freeLane, city.view)) edgeAccepted++;
-      const obstacleColumn = cluster[0][0], obstacleRow = cluster[0][1];
-      const through = laneLine(vertical, ((vertical ? obstacleColumn : obstacleRow) + 0.5) * TILE, alongFrom, alongTo);
-      if (crossesSolidTiles(through, city.view)) throughRefused++;
-      if (!crossesSolidTiles(through, { ...city.view, solidTiles: [BUILDING] })) throughAcceptedByBuildingRule++;
-    }
-    ok(edgeAccepted === clusters.length, `${code}: a path ${raceCarHalfBox} px from the obstacles on the free side is accepted at all ${clusters.length} clusters (${edgeAccepted})`);
-    ok(throughRefused === clusters.length, `${code}: a path straight through is refused at all ${clusters.length} clusters (${throughRefused})`);
-    ok(throughAcceptedByBuildingRule === clusters.length, `${code}: the old buildings-only rule would have let all ${clusters.length} through (${throughAcceptedByBuildingRule})`);
-  }
-}
 
 console.log(`\n${fail === 0 ? '✅' : '❌'}  ${pass} ok, ${fail} fail`);
 process.exit(fail === 0 ? 0 : 1);

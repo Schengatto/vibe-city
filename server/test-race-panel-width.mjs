@@ -20,6 +20,8 @@ console.log('race panel fits narrow screens');
   ok(/width:460px/.test(row) && /max-width:100%/.test(row), '.raceRow keeps 460px but never exceeds its list');
   ok(!/vw/.test(row), '.raceRow width does not depend on the viewport, so the panel chrome cannot push it off screen');
 
+  ok(/min-width:0/.test(ruleBody('.raceRow .shiftBest')), 'the record label of a race row may shrink, so a long track name cannot push it out of the row');
+
   ok(/align-self:stretch/.test(ruleBody('#raceList')), '#raceList stretches to the panel width instead of its 460px rows');
 }
 
