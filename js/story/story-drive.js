@@ -4,6 +4,10 @@ const STORY_DRIVE_PARK_REACH = 40;
 const STORY_JAM_PATIENCE_TICKS = 150;
 const STORY_JAM_PUSH_SPEED = 1;
 const STORY_JAM_PRIORITY_TICKS = 90;
+const STORY_CONTACT_PATIENCE_TICKS = 60;
+const STORY_CONTACT_SHOVE_TICKS = 90;
+const STORY_CONTACT_SHOVE_MASS = 40;
+const STORY_CONTACT_MIN_PROGRESS = 0.2;
 
 function storyShorterDirection(route, spot) {
   const edge = edges[spot.edgeIndex];
@@ -20,7 +24,7 @@ function storyKeepPoseWithKnockback(car, before) {
 
 function putStoryCarOnRoad(car, route, mode) {
   const before = { x: car.x, y: car.y, angle: car.angle };
-  const ownDrive = { maxSpeed: car.maxSpeed, accel: car.accel };
+  const ownDrive = { maxSpeed: car.maxSpeed, accel: car.accel, mass: car.mass };
   const spot = nearestRoadSpot(car.x, car.y);
   car.role = 'getaway'; car.driver = 'crook'; car.getawayFullHealth = car.health;
   car.maxSpeed = STORY_DRIVE_SPEEDS[mode]; car.accel = STORY_DRIVE_ACCEL;
@@ -28,7 +32,7 @@ function putStoryCarOnRoad(car, route, mode) {
   car.junctionTurn = null; car.speed = 0; car.kvx = 0; car.kvy = 0;
   railPlace(car);
   storyKeepPoseWithKnockback(car, before);
-  car.storyDrive = { mode, route, ownDrive, jammedTicks: 0 };
+  car.storyDrive = { mode, route, ownDrive, jammedTicks: 0, contactTicks: 0, shoveUntil: 0, lastX: car.x, lastY: car.y };
 }
 
 function storyCarAtGoal(car, route) {
@@ -52,8 +56,20 @@ function storyWaveQueueThrough(car) {
   }
 }
 
+function storyShoveBlockerAside(car) {
+  const drive = car.storyDrive;
+  const pushesInVain = car.speed >= STORY_CONTACT_MIN_PROGRESS && dist(car.x, car.y, drive.lastX, drive.lastY) < STORY_CONTACT_MIN_PROGRESS;
+  drive.lastX = car.x; drive.lastY = car.y;
+  drive.contactTicks = pushesInVain ? drive.contactTicks + 1 : 0;
+  if (drive.contactTicks > STORY_CONTACT_PATIENCE_TICKS) drive.shoveUntil = frame + STORY_CONTACT_SHOVE_TICKS;
+  const shoves = drive.shoveUntil > frame;
+  car.mass = shoves ? STORY_CONTACT_SHOVE_MASS : drive.ownDrive.mass;
+  return shoves;
+}
+
 function storyFollowSpeedCap(car, edge) {
   const drive = car.storyDrive, queueCap = getawaySpeedCap(car, edge);
+  if (storyShoveBlockerAside(car)) return Math.min(STORY_JAM_PUSH_SPEED, getawayBendCap(car, edge));
   if (signalStop(car) !== Infinity) return queueCap;
   drive.jammedTicks = queueCap < STORY_JAM_PUSH_SPEED ? drive.jammedTicks + 1 : 0;
   if (drive.jammedTicks <= STORY_JAM_PATIENCE_TICKS) return queueCap;
