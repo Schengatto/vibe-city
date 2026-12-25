@@ -10,7 +10,6 @@ const REACH_CAR = {
   props: { vehicle: { vehicle: 'accountantCar', place: 'accountantCar' } },
 };
 const TAIL = { type: 'tail', target: 'accountantCar', place: 'bankLot', line: 'story.accountant.line2' };
-const FAIL_KEYS = ['story.fail.lost', 'story.fail.spotted', 'story.fail.touched', 'story.fail.vehicle'];
 
 run(TAIL_SANDBOX_HELPERS);
 
@@ -126,7 +125,6 @@ console.log('3) failures');
   tick(1);
   ok(endedWith('story.fail.vehicle'), 'a disabled followed car: vehicle lost');
   checkReleased('vehicle');
-  ok(new Set(FAIL_KEYS).size === 4, 'the four failure keys are distinct');
 }
 
 console.log('4) a shot before the tail does not fail it');
