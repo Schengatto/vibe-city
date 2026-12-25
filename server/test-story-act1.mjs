@@ -47,6 +47,7 @@ for (const settings of SETTINGS) {
 }
 
 const AFTER_SECOND = 'storyProgress = markStoryDone(markStoryDone(emptyStoryProgress(), 1), 2); cash = 0; storyEnds.length = 0';
+const AFTER_FOURTH = 'storyProgress = markStoryDone(markStoryDone(markStoryDone(emptyStoryProgress(), 1), 2), 4); cash = 0; storyEnds.length = 0';
 const AFTER_THIRD = 'storyProgress = markStoryDone(markStoryDone(emptyStoryProgress(), 1), 3); cash = 0; storyEnds.length = 0';
 
 for (const settings of SETTINGS) {
@@ -54,13 +55,14 @@ for (const settings of SETTINGS) {
   const missions = [
     { id: 4, name: 'borrowed car', before: AFTER_SECOND, reward: 300, done: '1,2,4', other: 3 },
     { id: 5, name: 'code red', before: AFTER_THIRD, reward: 350, done: '1,3,5', other: 2 },
+    { id: 6, name: 'accountant', before: AFTER_FOURTH, reward: 400, done: '1,2,4,6', other: 3, play: playPersonMission },
   ];
-  for (const { id, name, before, reward, done, other } of missions) {
+  for (const { id, name, before, reward, done, other, play = playPhoneMission } of missions) {
     console.log(`mission ${id}, ${name} (${label})`);
     const sim = createUiSim(settings);
     sim.reset();
     sim.run(before);
-    const result = playPhoneMission(sim, id);
+    const result = play(sim, id);
     ok(result && result.outcome === 'passed' && result.reasonKey === null, 'passed with no failure reason');
     ok(result && result.reward === reward && sim.run('cash') === reward, `the reward of ${reward} is paid once`);
     ok(sim.run('storyProgress.done.join()') === done, `the progress holds ${done}`);

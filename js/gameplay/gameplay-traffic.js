@@ -81,6 +81,7 @@ function crossingYield(c, ni, myDist) {
 function updateCar(c) {
   if (c.driver === 'player') return;
   if (c.role === 'parked') { c.speed *= 0.8; applyKnockback(c); return; }
+  if (c.storyDrive && typeof driveStoryCar === 'function') { driveStoryCar(c); return; }
   if (c.role === 'police') { updatePoliceCar(c); return; }
   if (c.role === 'armycar') { updateArmyCar(c); return; }
   if (c.role === 'getaway' && typeof updateGetawayCar === 'function') { updateGetawayCar(c); return; }

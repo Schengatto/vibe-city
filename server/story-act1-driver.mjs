@@ -15,6 +15,11 @@ export function acceptOpenOffer(sim) {
 const DRIVE_STEP = `(function () {
   const step = storyMission.step;
   const car = step.vehicle ? storyVehicle(step.vehicle) : null;
+  if (step.type === 'tail') {
+    const followed = storyVehicle(step.target);
+    player.x = followed.x + 300; player.y = followed.y; player.health = 100;
+    return;
+  }
   if (car && player.car !== car) seatTestPlayerIn(car);
   if (step.type === 'loseCops') { wanted = 0; wantedHeat = 0; }
   const target = storyMissionTarget();

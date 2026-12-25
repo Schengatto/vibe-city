@@ -129,10 +129,11 @@ function storyIsFarFromPlayer(entity) {
 }
 
 function releaseStoryCar(car) {
-  delete car.storyOwned;
+  delete car.storyOwned; delete car.storyDrive;
   const index = cars.indexOf(car);
   if (index < 0 || car.driver === 'player') return;
   if (storyIsFarFromPlayer(car)) { cars.splice(index, 1); return; }
+  if (car.role === 'getaway') { releaseGetawayCar(car); return; }
   car.role = 'parked'; car.speed = 0; car.edge = null;
 }
 
