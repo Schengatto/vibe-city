@@ -20,6 +20,7 @@ function spawnAmbientPopulation({ nP, nCiv, nTraf, nPark, nTaxi, nDeliv, inMin, 
 function restockLandmarkVehicles(despawnR) {
   if (frame % 120 !== 0) return;
   for (const lm of landmarks) {
+    if (lm.type === 'army' && ARMY_BASE.full) { restockArmyBase(lm); continue; }
     const d = distToNearestPlayer(lm.cx, lm.cy);
     if (d < 600 || d > despawnR) continue;
     if (lm.type === 'army') {
@@ -43,7 +44,7 @@ function managePopulation() {
   const inMax = viewDiag + Math.max(simViewW, simViewH) * 0.5;
   for (let i = peds.length - 1; i >= 0; i--) {
     const p = peds[i];
-    if (p.dead || (p.role !== 'cop' && p.role !== 'fare' && p.role !== 'hungry' && p.role !== 'injured' && p.role !== 'robber' && distToNearestPlayer(p.x, p.y) > despawnR)) peds.splice(i, 1);
+    if (p.dead || (p.role !== 'cop' && p.role !== 'fare' && p.role !== 'hungry' && p.role !== 'injured' && p.role !== 'robber' && !belongsToGarrison(p) && distToNearestPlayer(p.x, p.y) > despawnR)) peds.splice(i, 1);
     else if (p.role === 'cop' && (wanted === 0 || distToNearestPlayer(p.x, p.y) > despawnR * 1.4)) peds.splice(i, 1);
     else if (p.role === 'soldier' && !p.guard && (armyAlertT === 0 || distToNearestPlayer(p.x, p.y) > despawnR * 1.4)) peds.splice(i, 1);
   }
@@ -53,7 +54,7 @@ function managePopulation() {
     if (c.role === 'getaway') continue;
     if (c.role === 'police' && (wanted < 2 || distToNearestPlayer(c.x, c.y) > despawnR * 1.5)) cars.splice(i, 1);
     else if (c.role === 'armycar' && armyAlertT === 0) cars.splice(i, 1);
-    else if (c.role !== 'police' && distToNearestPlayer(c.x, c.y) > despawnR) cars.splice(i, 1);
+    else if (c.role !== 'police' && !belongsToGarrison(c) && distToNearestPlayer(c.x, c.y) > despawnR) cars.splice(i, 1);
   }
   for (let i = coins.length - 1; i >= 0; i--) if (distToNearestPlayer(coins[i].x, coins[i].y) > despawnR) coins.splice(i, 1);
   let nCiv = 0, nCop = 0, nSoldier = 0;
@@ -61,7 +62,7 @@ function managePopulation() {
   let nTraf = 0, nPark = 0, nTaxi = 0, nDeliv = 0, nArmy = 0, nPolice = 0;
   for (const c of cars) {
     if (c.role === 'traffic') nTraf++; else if (c.role === 'armycar') nArmy++; else if (c.role === 'police') nPolice++;
-    if (c.parkedDecor && c.role === 'parked') nPark++;
+    if (c.parkedDecor && c.role === 'parked' && !belongsToGarrison(c)) nPark++;
     if (c.isTaxi) nTaxi++;
     if (c.isDelivery) nDeliv++;
   }

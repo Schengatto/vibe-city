@@ -58,3 +58,25 @@ function armyTurretPosts(lm) {
   const longSides = ARMY_BASE.full ? [[longSideTurretColumn(lm, lm.y0), top], [longSideTurretColumn(lm, lm.y1), bottom]] : [];
   return [...corners, ...longSides].map(([tx, ty]) => armyTileCentre(tx, ty));
 }
+
+function insideArmyFence(lm, point) {
+  return {
+    x: clamp(point.x, (lm.x0 + 1.5) * T, (lm.x1 - 0.5) * T),
+    y: clamp(point.y, (lm.y0 + 1.5) * T, (lm.y1 - 0.5) * T),
+  };
+}
+const startingHalfway = route => [...route.slice(route.length / 2), ...route.slice(0, route.length / 2)];
+
+function fullArmyDuties(lm) {
+  const at = (column, row) => ({ x: (lm.x0 + column) * T, y: (lm.y0 + row) * T });
+  const north = -Math.PI / 2, south = Math.PI / 2, west = Math.PI;
+  const headquarters = { ...at(23.5, 9.5), facing: south }, helipad = { ...at(33.5, 10.5), facing: south };
+  const depot = { ...at(32.5, 20.5), facing: west }, barracks = { ...at(11.5, 6.5), facing: south };
+  const tankBayWest = { ...at(3.5, 15.5), facing: north }, tankBayEast = { ...at(18.5, 15.5), facing: north };
+  const crossing = at(20, 13);
+  const avenueRoute = [at(20, 2.5), crossing, at(37.5, 13), crossing, at(20, 23.5), crossing, at(2.5, 13), crossing];
+  return [
+    ...[headquarters, helipad, depot, barracks, tankBayWest, tankBayEast].map(post => ({ post })),
+    { route: avenueRoute }, { route: startingHalfway(avenueRoute) },
+  ];
+}

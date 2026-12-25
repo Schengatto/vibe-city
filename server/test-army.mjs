@@ -31,11 +31,15 @@ ok(ringFree, 'la strada perimetrale interna è libera');
 
 console.log('2) mezzi nel piazzale');
 const parked = sim._cars().filter(c => c.serviceType === 'army' || c.serviceType === 'armyjeep');
-ok(parked.length === 3, 'carro armato + 2 jeep parcheggiati (' + parked.length + ')');
-ok(parked.every(c => insideRect(base.layout.motorPool, c.x, c.y)), 'tutti i mezzi stanno nel piazzale dell\'autorimessa');
+ok(parked.length === 7, '3 carri armati + 4 jeep parcheggiati (' + parked.length + ')');
+ok(parked.every(c => insideRect(c.isTank ? base.layout.tankBay : base.layout.motorPool, c.x, c.y)), 'carri e jeep stanno nei loro piazzali');
+const compactSim = createRoomSim('PSHIFT'), compactPool = compactSim._landmarks().find(l => l.type === 'army').layout.motorPool;
+const compactParked = compactSim._cars().filter(c => c.serviceType === 'army' || c.serviceType === 'armyjeep');
+ok(compactParked.length === 3 && compactParked.every(c => insideRect(compactPool, c.x, c.y)), 'compact city: 1 tank and 2 jeeps in the motor pool');
+ok(compactSim._peds().filter(p => p.guard).length === 2, 'compact city: 2 guards');
 
 console.log('3) guardie a piedi');
-ok(guards().length === 2, 'solo 2 guardie a piedi (' + guards().length + ')');
+ok(guards().length === 12, '12 guardie a piedi (' + guards().length + ')');
 const sentry = guards().find(p => p.duty.post);
 const patrol = guards().find(p => p.duty.route);
 ok(!!sentry && !!patrol, 'una sentinella fissa e una pattuglia');
@@ -59,7 +63,7 @@ for (let f = 0; f < 1500; f++) {
 ok(maxSentryDrift < 6, 'la sentinella resta al suo posto (scarto ' + maxSentryDrift.toFixed(1) + 'px)');
 ok(visited.size >= 3, 'la pattuglia percorre il perimetro (' + visited.size + ' tappe)');
 ok(!patrolLeftBase, 'la pattuglia non esce dalla base');
-ok(maxGuards === 2, 'le guardie non si accumulano (max ' + maxGuards + ')');
+ok(maxGuards === 12, 'le guardie non si accumulano (max ' + maxGuards + ')');
 
 console.log('4) nessun civile generato nella base');
 let spawnedInside = 0;

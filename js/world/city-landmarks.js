@@ -63,7 +63,10 @@ function armyGuardDuties(lm, gateOutward) {
   const left = lm.x0 * T + near, right = (lm.x1 + 1) * T - near;
   const top = lm.y0 * T + near, bottom = (lm.y1 + 1) * T - near;
   const patrolRoute = [{ x: left, y: top }, { x: right, y: top }, { x: right, y: bottom }, { x: left, y: bottom }];
-  return [{ post: sentry }, { route: patrolRoute }];
+  const duties = [{ post: sentry }, { route: patrolRoute }];
+  if (!ARMY_BASE.full) return duties;
+  const secondSentry = { ...insideArmyFence(lm, besideGate(1.5, -3)), facing: sentry.facing };
+  return [...duties, { post: secondSentry }, { route: startingHalfway(patrolRoute) }, ...fullArmyDuties(lm)];
 }
 function registerLandmark(def, x0, y0) {
   const lm = { type: def.type, x0, y0, x1: x0 + def.w - 1, y1: y0 + def.h - 1, cx: (x0 + def.w / 2) * T, cy: (y0 + def.h / 2) * T };

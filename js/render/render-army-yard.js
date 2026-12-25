@@ -55,3 +55,8 @@ function drawArmyBooth(booth) {
   ctx.fillStyle = '#4c5a3a'; ctx.fillRect(boothX - 9, boothY - 9, 18, 4);
   ctx.fillStyle = 'rgba(150,210,235,.55)'; ctx.fillRect(boothX - 6, boothY - 2, 12, 5);
 }
+function armyLabelX(lm, centreX) {
+  if (!ARMY_BASE.full || Math.floor(lm.gate.y / T) !== lm.y0) return centreX;
+  const west = lm.x0 * T - camX, east = (lm.x1 + 1) * T - camX, gateX = lm.gate.x - camX;
+  return gateX - west > east - gateX ? (west + gateX - HALF_ROAD) / 2 : (gateX + HALF_ROAD + east) / 2;
+}

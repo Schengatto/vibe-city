@@ -152,8 +152,6 @@ function updateArmy() {
   if (armyAlertT > 0 && frame % 90 === 0 && lm) { const h = hear(lm.cx, lm.cy, 1100); if (h) sfx.alarm(h); }
   updateTurrets();                                   // the corner turrets fire on intruders
 }
-// (makeSoldier and makeArmyCar live in js/world/entities.js with the other factories: they
-//  are already needed by the initial world spawn, which runs as that file loads.)
 // Soldier on foot: like a cop, but shoots on sight (no arrests). With no alarm raised,
 // guards patrol the barracks yard.
 function updateSoldier(p) {

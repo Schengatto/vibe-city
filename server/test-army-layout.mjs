@@ -1,3 +1,5 @@
+import fs from 'node:fs';
+import path from 'node:path';
 import vm from 'node:vm';
 import runtime from './sim-runtime.js';
 import stubs from '../js/sim/sim-stubs.js';
@@ -6,7 +8,7 @@ let pass = 0, fail = 0;
 const ok = (cond, msg) => { if (cond) { pass++; console.log('  OK ', msg); } else { fail++; console.log('  XX FAIL:', msg); } };
 
 const TIGHT_CITY = 'P3VJ92';
-const FULL_CITIES = ['PABC12', 'MABC12', 'GABC12', TIGHT_CITY, 'ISLAND'];
+const FULL_CITIES = ['PABC12', 'MABC12', 'GABC12', TIGHT_CITY, 'GQRS12', 'ISLAND'];
 const COMPACT_CITY = 'PSHIFT';
 
 function loadCity(code) {
@@ -106,6 +108,16 @@ function checkTurrets(code, base, tileAt) {
   ok(uncovered.length === 0, `${code}: every walkable tile is within range of a turret`);
 }
 
+const LABEL_HALF_WIDTH = 110, GATE_HALF_OPENING = 80;
+function checkLabel(code, run, base) {
+  run(fs.readFileSync(path.join(runtime.JS_DIR, 'render/render-army-yard.js'), 'utf8'));
+  const { labelX, cx } = JSON.parse(run(`(() => { const lm = landmarks.find(l => l.type === 'army'); return JSON.stringify({ labelX: armyLabelX(lm, lm.cx), cx: lm.cx }); })()`));
+  const northGate = Math.floor(base.gate.y / base.tile) === base.y0;
+  const insideFence = labelX - LABEL_HALF_WIDTH > base.x0 * base.tile && labelX + LABEL_HALF_WIDTH < (base.x1 + 1) * base.tile;
+  const clearOfGate = Math.abs(labelX - base.gate.x) >= LABEL_HALF_WIDTH + GATE_HALF_OPENING;
+  ok(northGate && code !== COMPACT_CITY ? insideFence && clearOfGate : labelX === cx, `${code}: the base label leaves a north gate free (north gate: ${northGate})`);
+}
+
 function checkFullBase(code) {
   const run = loadCity(code), base = JSON.parse(run(READ_BASE)), grid = Array.from(run('grid'));
   const tileAt = (x, y) => grid[y * base.mapW + x];
@@ -114,6 +126,7 @@ function checkFullBase(code) {
   checkBuildings(code, base, tileAt);
   checkPosts(code, base, tileAt);
   checkTurrets(code, base, tileAt);
+  checkLabel(code, run, base);
   const reachable = blockBridge => base.onIslet ? run(`${PELICAN_LEAVES}(${blockBridge})`)
     : reachesMainland({ base, grid, blockedTiles: blockBridge ? bridgeTilesOf(base) : new Set() });
   ok(reachable(false), `${code}: the gate opens on the mainland`);
@@ -125,6 +138,7 @@ function checkCompactBase(code) {
   const corners = [[x0 + 1, y0 + 1], [x1 - 1, y0 + 1], [x0 + 1, y1 - 1], [x1 - 1, y1 - 1]];
   ok(x1 - x0 + 1 === 26 && y1 - y0 + 1 === 20 && base.deadNodes === 1, `${code}: the board city keeps the 26x20 base and one dead node`);
   ok(JSON.stringify(base.turrets) === JSON.stringify(corners.map(([x, y]) => ({ x: (x + 0.5) * tile, y: (y + 0.5) * tile }))), `${code}: 4 corner turrets in the old order`);
+  checkLabel(code, run, base);
 }
 
 for (const code of FULL_CITIES) checkFullBase(code);

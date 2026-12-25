@@ -374,64 +374,12 @@ function makeServiceCar(type, p) {
 const SERVICE_PROFILE = { police: 'police', hospital: 'ambulance', fire: 'fire', bank: 'armored', market: 'market', gunshop: 'gunshop', army: 'tank' };
 // How many vehicles to park in front of each building (at least 1).
 const SERVICE_COUNT = spCityScaleServiceCounts({ police: 2, hospital: 2, pizzeria: 2, fire: 2, bank: 1, market: 1, gunshop: 1, army: 1 });
-// A free spot in the barracks yard (for parked vehicles and guards).
-function armySpotIn(area, clear) {
-  for (let i = 0; i < 40; i++) {
-    const tx = rndi(area.x0, area.x1), ty = rndi(area.y0, area.y1);
-    const wx = (tx + 0.5) * T, wy = (ty + 0.5) * T;
-    if (cars.some(c => dist(c.x, c.y, wx, wy) < clear)) continue;
-    return { x: wx, y: wy, angle: -Math.PI / 2 };
-  }
-  return null;
-}
-const motorPoolBay = lm => ({ x0: lm.layout.motorPool.x0, y0: lm.layout.motorPool.y0 + 1,
-                              x1: lm.layout.motorPool.x1, y1: lm.layout.motorPool.y1 - 1 });
-// Army soldier (the AI lives in js/world/army.js).
-function makeSoldier(x, y) {
-  const p = makePed(x, y, 'soldier');
-  p.shirt = '#3d5226'; p.hair = '#2a2a1e';
-  p.shootCd = rndi(25, 50);
-  return p;
-}
-// Military jeep: chases like a patrol car, but the gunner fires from the vehicle.
-function makeArmyCar(x, y) {
-  const c = makeCar(x, y, 'armycar');
-  c.livery = 'army'; c.color = '#4a5d33'; c.w = 48; c.h = 25; c.colH = vehicleColH(false, 25);
-  applyVehicleProfile(c, 'armyjeep');
-  c.hornKind = 'truck'; c.hornF = 185; c.shootCd = rndi(40, 70);
-  return c;
-}
-// Military jeep parked in the base yard (stealable… at your own risk).
-function parkArmyJeep(lm) {
-  const sp = armySpotIn(motorPoolBay(lm), 70);
-  if (!sp) return;
-  const c = makeArmyCar(sp.x, sp.y);
-  c.role = 'parked'; c.speed = 0; c.angle = sp.angle; c.serviceType = 'armyjeep';
-  cars.push(c);
-}
-// Barracks guard: patrols the yard and shoots intruders on sight.
-function makeGuard(lm, duty) {
-  const start = duty.post || duty.route[0];
-  const p = makeSoldier(start.x, start.y);
-  p.guard = true; p.baseLm = landmarks.indexOf(lm); p.duty = duty;
-  p.routeIndex = 0; p.pauseT = 0;
-  p.facing = duty.post ? duty.post.facing : 0;
-  return p;
-}
-function restoreArmyGuards(lm) {
-  for (const duty of lm.guardDuties)
-    if (!peds.some(p => p.guard && p.duty === duty)) peds.push(makeGuard(lm, duty));
-}
 // Parks a service vehicle on the street nearest the building's entrance; if there is no
 // room there, widens the search towards the nearest road (large blocks).
 // Army vehicles instead sit INSIDE the barracks fence.
 function parkServiceCar(lm) {
   if (lm.type === 'mechanic') return;
-  if (lm.type === 'army') {
-    const sp = armySpotIn(motorPoolBay(lm), 70);
-    if (sp) cars.push(makeServiceCar('army', sp));
-    return;
-  }
+  if (lm.type === 'army') { parkArmyTank(lm); return; }
   const sp = randomParkingNear(lm.door.x, lm.door.y, 30, 320) || randomParkingNear(lm.door.x, lm.door.y, 30, 560);
   if (sp) cars.push(makeServiceCar(lm.type, sp));
 }
@@ -532,7 +480,7 @@ function seedLandmarkVehicles() {
   parkFreightLorries();
   // The base is garrisoned: jeeps around the yard plus a guard detail.
   for (const lm of landmarks) if (lm.type === 'army') {
-    for (let k = 0; k < 2; k++) parkArmyJeep(lm);
+    parkArmyVehicles(lm);
     restoreArmyGuards(lm);
   }
 }
