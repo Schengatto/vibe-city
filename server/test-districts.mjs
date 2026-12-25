@@ -128,7 +128,7 @@ const CHINA_GATE = `(() => {
   if (!chinaGate) return null;
   const tileOf = point => tileAt(Math.floor(point.x / T), Math.floor(point.y / T));
   const distanceToGate = node => Math.hypot(node.x - chinaGate.x, node.y - chinaGate.y);
-  const junction = nodes.reduce((best, node) => distanceToGate(node) < distanceToGate(best) ? node : best);
+  const junction = nodes.filter(node => node.sharesSignalOf === undefined).reduce((best, node) => distanceToGate(node) < distanceToGate(best) ? node : best);
   const leftTile = tileOf(chinaGate.left), rightTile = tileOf(chinaGate.right);
   return {
     onRoad: tileOf(chinaGate) === ROAD, pillarsOnSidewalk: leftTile === SIDEWALK && rightTile === SIDEWALK,
