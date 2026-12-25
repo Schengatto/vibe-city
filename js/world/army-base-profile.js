@@ -11,7 +11,10 @@ const BOARD_CITIES = Object.freeze([
   'PHRBR2', 'MTWN42', 'GRNG72', 'MBRDG9', 'PXMAS', 'PSHIFT',
   ...Object.values(RACE_MAPS).map(map => map.arena.size + map.arena.seed),
 ]);
-const RUNNING_CHALLENGE_CITIES = Object.freeze([]);
+const RUNNING_CHALLENGE_CITIES = Object.freeze([
+  '8VS2BJ', 'RFJGN9', 'BEAT2M', 'NBCS4Z', 'R6XZ9Y', 'CTNDYX', '8MQDK2',
+  'MDUZTC', 'MG7FVH',
+]);
 
 const armyBaseProfileFor = cityCode =>
   BOARD_CITIES.includes(cityCode) || RUNNING_CHALLENGE_CITIES.includes(cityCode) ? COMPACT_ARMY_BASE : FULL_ARMY_BASE;

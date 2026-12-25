@@ -9,6 +9,7 @@ const { RACE_MAPS } = loadPureScript('race/race-maps.js', ['RACE_MAPS']);
 const { RACE_CATALOGUE, CITY_GEN_VERSION, BOARD_CITY_VERSION, raceId } =
   loadPureScript('race/race-track.js', ['RACE_CATALOGUE', 'CITY_GEN_VERSION', 'BOARD_CITY_VERSION', 'raceId']);
 const { XMAS_RULES, xmasBoardId } = loadPureScript('events/xmas-event.js', ['XMAS_RULES', 'xmasBoardId']);
+const { challengeFor } = loadPureScript('challenges/challenge-def.js', ['challengeFor']);
 const SHIFT_ROOM_CODE = readSource('missions/shift.js').match(/^const SHIFT_ROOM_CODE = '(\w+)';/m)[1];
 const ORDINARY_ARENA = JSON.stringify({ v: 1, name: 'Yard', size: 'M', seed: 'ORDINARY', edits: { blocks: [], landmarks: [], roads: [] } });
 
@@ -33,13 +34,17 @@ for (const { code } of RACE_CATALOGUE.filter(entry => !mapCodes.includes(entry.c
 for (const [roomCode, map] of Object.entries(RACE_MAPS)) ok(boards.includes(map.arena.size + map.arena.seed), `race map ${roomCode} is a board city as ${map.arena.size + map.arena.seed}`);
 ok(boards.includes(SHIFT_ROOM_CODE), 'the shift city is a board city');
 ok(boards.includes(XMAS_RULES.roomCode), 'the Christmas city is a board city');
-ok(Array.isArray(ordinary.running) && ordinary.running.length === 0, 'no running challenge city yet');
+const releaseWeek = Array.from({ length: 7 }, (_, day) => Date.UTC(2026, 11, 25 + day, 12));
+const challengeCodes = new Set(releaseWeek.flatMap(now => ['daily', 'weekly'].map(period => challengeFor(period, now).roomCode)));
+ok(ordinary.running.length === challengeCodes.size && ordinary.running.every(code => challengeCodes.has(code)),
+  'the running challenge cities are the daily and weekly ones of 25-31 December 2026');
 
 console.log('2) profile of a loaded city');
 expectProfile('ordinary room', ordinary, true);
 expectProfile('single player', cityBase('ISLAND'), true);
 expectProfile('ordinary arena', cityBase('PABC12', ORDINARY_ARENA), true);
 expectProfile('board room', cityBase('PHRBR2'), false);
+for (const roomCode of ordinary.running) expectProfile(`running challenge ${roomCode}`, cityBase(roomCode), false);
 for (const roomCode of mapCodes) expectProfile(`race map ${roomCode} as arena`, cityBase(roomCode, raceArenaJson(roomCode)), false);
 
 console.log('3) city version and board version');
