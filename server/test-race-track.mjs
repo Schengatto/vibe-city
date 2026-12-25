@@ -2,6 +2,7 @@ import vm from 'node:vm';
 import { createRequire } from 'node:module';
 import runtime from './sim-runtime.js';
 const { createRoomSim, BUNDLE, JS_DIR } = runtime;
+const { raceArenaJson } = createRequire(import.meta.url)('./race-cities.js');
 const { makeSimStubs } = createRequire(import.meta.url)(JS_DIR + '/sim/sim-stubs.js');
 
 let pass = 0, fail = 0;
@@ -9,6 +10,8 @@ const ok = (cond, msg) => { if (cond) { pass++; console.log('  OK ', msg); } els
 
 const bundleContext = code => {
   const context = makeSimStubs(code, 900, { setTimeout, clearTimeout, setInterval, clearInterval });
+  const arenaJson = raceArenaJson(code);
+  if (arenaJson) context.ARENA_JSON = arenaJson;
   vm.createContext(context);
   vm.runInContext(BUNDLE, context, { timeout: 5000 });
   return context;
@@ -21,10 +24,10 @@ const firstContext = bundleContext('RACEFN');
 const catalogue = JSON.parse(JSON.stringify(vm.runInContext('RACE_CATALOGUE', firstContext)));
 const timeFrames = JSON.parse(JSON.stringify(vm.runInContext('RACE_TIME_FRAMES', firstContext)));
 const catalogueCodes = catalogue.map(entry => entry.code);
-ok(catalogue.length === 4, 'RACE_CATALOGUE has 4 races');
-ok(JSON.stringify(catalogue.map(entry => entry.time).sort()) === JSON.stringify(['day', 'night', 'night', 'sunset']), 'one day, one sunset and two night races');
+ok(catalogue.length === 6, 'RACE_CATALOGUE has 6 races');
+ok(JSON.stringify(catalogue.map(entry => entry.time).sort()) === JSON.stringify(['day', 'day', 'night', 'night', 'night', 'sunset']), 'two day, one sunset and three night races');
 ok(catalogueCodes.every(code => /^[PMG][ABCDEFGHJKMNPQRSTUVWXYZ23456789]{5}$/.test(code)), 'every code is a valid room code');
-ok(new Set(catalogueCodes).size === 4, 'codes are distinct');
+ok(new Set(catalogueCodes).size === 6, 'codes are distinct');
 ok(new Set(catalogueCodes.map(code => code[0])).size >= 2, 'at least two city sizes');
 ok(JSON.stringify(timeFrames) === JSON.stringify({ day: 0, sunset: 16200, night: 22500 }), 'RACE_TIME_FRAMES = day 0, sunset 16200, night 22500');
 
@@ -41,7 +44,7 @@ const edgeBetween = (view, first, second) => view.nodes[first].edges.find(edgeIn
 catalogue.forEach(({ code, time }, index) => {
   const label = `${code}#${index} (${time})`;
   console.log(`2) race ${label}`);
-  const view = createRoomSim(code).cityView();
+  const view = createRoomSim(code, { arenaJson: raceArenaJson(code) }).cityView();
   ok(['worldW', 'worldH', 'nodes', 'edges', 'tileAt', 'inArmyIsland'].every(key => key in view), `${label}: cityView exposes worldW, worldH, nodes, edges, tileAt, inArmyIsland`);
   ok(view.nodes.some(node => node.live === false), `${label}: the army island exists (violence on)`);
   const clientContext = bundleContext(code);
@@ -83,7 +86,7 @@ catalogue.forEach(({ code, time }, index) => {
   ok(track.parMs.gold < track.parMs.silver && track.parMs.silver < track.parMs.bronze, `${label}: gold < silver < bronze`);
   ok(track.parMs.gold === Math.round(track.length / 5 * 1000 / 60), `${label}: gold par from length / 5 at 60 fps`);
   ok(JSON.stringify(clientContext.raceTrack(view, code, index)) === JSON.stringify(track), `${label}: same build twice`);
-  ok(JSON.stringify(bundleContext(code).raceTrack(createRoomSim(code).cityView(), code, index)) === JSON.stringify(track), `${label}: same build from a fresh city`);
+  ok(JSON.stringify(bundleContext(code).raceTrack(createRoomSim(code, { arenaJson: raceArenaJson(code) }).cityView(), code, index)) === JSON.stringify(track), `${label}: same build from a fresh city`);
 });
 
 console.log('3) tiny graph');

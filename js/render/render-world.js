@@ -129,6 +129,7 @@ function drawTreeLayer() {
   ctx.restore();
 }
 function drawWorldProps() {
+  drawRaceObstacles();
   drawBuildingShadows();
   drawPortProps(portProps);
   if (IS_ISLAND) drawSpCityBeachProps();

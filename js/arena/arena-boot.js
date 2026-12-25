@@ -23,6 +23,18 @@ function arenaRoomBootState(hash, readCache) {
   return arenaRoomCheckCache(id, readCache());
 }
 
+function raceMapOfPendingRun(roomCode) {
+  try {
+    const intent = JSON.parse(localStorage.getItem('vibeCity.spIntent'));
+    const startsRaceHere = !!intent && intent.code === roomCode && !!intent.runConfig && intent.runConfig.mode === 'race';
+    return startsRaceHere ? raceMapFor(roomCode) : null;
+  } catch {
+    return null;
+  }
+}
+
 const ARENA_ROOM_BOOT = arenaRoomBootState(location.hash, arenaRoomReadCache);
 const ACTIVE_ARENA_ID = ARENA_ROOM_BOOT.state === 'ready' ? ARENA_ROOM_BOOT.id : null;
 if (ACTIVE_ARENA_ID) globalThis.ARENA_JSON = ARENA_ROOM_BOOT.json;
+const RACE_MAP_BOOT = ARENA_ROOM_BOOT.state === 'none' ? raceMapOfPendingRun(ROOM_FROM_URL) : null;
+if (RACE_MAP_BOOT) globalThis.ARENA_JSON = canonicalArenaJson(RACE_MAP_BOOT.arena);

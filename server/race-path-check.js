@@ -20,8 +20,8 @@ function isInsideWorld(sample, view) {
   return sample.x >= 0 && sample.y >= 0 && sample.x < view.worldW && sample.y < view.worldH;
 }
 
-function isBuildingTile(column, row, view) {
-  return view.tiles[row * view.columns + column] === view.buildingTile;
+function isSolidTile(column, row, view) {
+  return view.solidTiles.includes(view.tiles[row * view.columns + column]);
 }
 
 function firstBoundaryFraction(start, delta, tilePx) {
@@ -30,7 +30,7 @@ function firstBoundaryFraction(start, delta, tilePx) {
   return (tileEdge - start) / delta;
 }
 
-function segmentCrossesBuilding(from, to, view) {
+function segmentCrossesSolid(from, to, view) {
   const tilePx = view.tilePx, deltaX = to.x - from.x, deltaY = to.y - from.y;
   const stepColumn = Math.sign(deltaX), stepRow = Math.sign(deltaY);
   const fractionPerColumn = deltaX ? tilePx / Math.abs(deltaX) : Infinity;
@@ -40,7 +40,7 @@ function segmentCrossesBuilding(from, to, view) {
   let nextRowFraction = firstBoundaryFraction(from.y, deltaY, tilePx);
   const tilesToVisit = Math.abs(Math.floor(to.x / tilePx) - column) + Math.abs(Math.floor(to.y / tilePx) - row);
   for (let visited = 0; visited <= tilesToVisit; visited++) {
-    if (isBuildingTile(column, row, view)) return true;
+    if (isSolidTile(column, row, view)) return true;
     if (nextColumnFraction < nextRowFraction) { column += stepColumn; nextColumnFraction += fractionPerColumn; }
     else { row += stepRow; nextRowFraction += fractionPerRow; }
   }
@@ -63,8 +63,8 @@ function speedFailure(samples) {
   return impactSteps > Math.ceil(samples.length / SAMPLES_PER_IMPACT) ? 'speed' : null;
 }
 
-function crossesBuildings(samples, view) {
-  return samples.some((sample, index) => index > 0 && segmentCrossesBuilding(samples[index - 1], sample, view));
+function crossesSolidTiles(samples, view) {
+  return samples.some((sample, index) => index > 0 && segmentCrossesSolid(samples[index - 1], sample, view));
 }
 
 function pathFailure(samples, track, view) {
@@ -72,9 +72,9 @@ function pathFailure(samples, track, view) {
   if (!samples.every(sample => isInsideWorld(sample, view))) return 'off_world';
   const speedReason = speedFailure(samples);
   if (speedReason) return speedReason;
-  return crossesBuildings(samples, view) ? 'buildings' : null;
+  return crossesSolidTiles(samples, view) ? 'buildings' : null;
 }
 
 module.exports = {
-  pathFailure, distanceBetween, TOP_SPEED_STEP_PX, MAX_STEP_PX, MAX_STEP_GROWTH_PX, FIRST_GEAR_PEAK_PULL, SAMPLES_PER_IMPACT,
+  pathFailure, crossesSolidTiles, distanceBetween, TOP_SPEED_STEP_PX, MAX_STEP_PX, MAX_STEP_GROWTH_PX, FIRST_GEAR_PEAK_PULL, SAMPLES_PER_IMPACT,
 };

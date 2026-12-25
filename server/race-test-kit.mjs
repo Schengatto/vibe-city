@@ -1,4 +1,5 @@
 import { createRequire } from 'node:module';
+import { pathAroundSolids } from './race-detour-kit.mjs';
 
 const require = createRequire(import.meta.url);
 const { loadPureScript } = require('./pure-scripts.js');
@@ -52,8 +53,9 @@ export function raceLog(samples, frames, splits) {
   return { v: 1, frames, splits, ghost: ghostEncode(samples) };
 }
 
-export function drivenLog(track, pxPerFrame = RACE_TOP_SPEED, accelPerFrame = HONEST_PEAK_ACCEL) {
-  const { positions, splits } = drivePositions(track, pxPerFrame, 0, accelPerFrame);
+export function drivenLog(track, pxPerFrame = RACE_TOP_SPEED, accelPerFrame = HONEST_PEAK_ACCEL, view = null) {
+  const drivenTrack = view ? { ...track, path: pathAroundSolids(track.path, view) } : track;
+  const { positions, splits } = drivePositions(drivenTrack, pxPerFrame, 0, accelPerFrame);
   return raceLog(ghostSamples(positions), positions.length - 1, splits);
 }
 
@@ -64,9 +66,12 @@ export const SYNTHETIC_TRACK = {
   path: SYNTHETIC_PATH,
 };
 
-export function syntheticView({ worldW = 4000, worldH = 4000, buildingTiles = [] } = {}) {
+export const TILE_BUILDING = 2, TILE_TREE = 4, TILE_WATER = 5, TILE_PROP = 10;
+
+export function syntheticView({ worldW = 4000, worldH = 4000, buildingTiles = [], otherTiles = [], solidTiles = [TILE_BUILDING] } = {}) {
   const tilePx = 32, columns = Math.ceil(worldW / tilePx), rows = Math.ceil(worldH / tilePx);
   const tiles = new Uint8Array(columns * rows);
-  for (const [column, row] of buildingTiles) tiles[row * columns + column] = 2;
-  return { worldW, worldH, tilePx, columns, rows, buildingTile: 2, tiles };
+  for (const [column, row] of buildingTiles) tiles[row * columns + column] = TILE_BUILDING;
+  for (const [column, row, value] of otherTiles) tiles[row * columns + column] = value;
+  return { worldW, worldH, tilePx, columns, rows, solidTiles, tiles };
 }

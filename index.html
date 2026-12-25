@@ -140,6 +140,7 @@
   .raceRow { display:flex; align-items:center; gap:10px; width:460px; max-width:100%; padding:7px 8px; cursor:pointer;
     background:none; color:inherit; font:inherit; border:1px solid transparent; border-bottom-color:rgba(255,255,255,.08); }
   .raceRow.active { border-color:#33e0ff; border-radius:8px; }
+  .raceRow .shiftBest { min-width:0; }
   .raceDetail { color:#8a8fa8; font-size:12px; }
   #raceList { align-self:stretch; }
   #raceGhost { display:flex; flex-wrap:wrap; justify-content:center; gap:6px 16px; margin:12px 0 4px; font-size:14px; }
@@ -2509,6 +2510,7 @@
   <!-- The game is split into 29 scripts sharing the global scope: the order matters!
        i18n.js comes right after core.js, since everything else calls t()/tList(). -->
   <script src="js/race/race-track.js"></script>
+  <script src="js/race/race-maps.js"></script>
   <script src="js/achievements/achievements-freight-rules.js"></script>
   <script src="js/achievements/achievements-rules.js"></script>
   <script src="js/achievements/achievements.js"></script>
@@ -2641,6 +2643,7 @@
   <script src="js/render/render-district-furniture.js"></script>
   <script src="js/render/render-street-furniture.js"></script>
   <script src="js/render/render-tiles.js"></script>
+  <script src="js/render/render-race-obstacles.js"></script>
   <script src="js/render/render-villa-lawn.js"></script>
   <script src="js/render/render-terrain.js"></script>
   <script src="js/render/render-port.js"></script>

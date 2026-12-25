@@ -1,5 +1,5 @@
 import { createRequire } from 'node:module';
-import { drivePositions, driveWithSpeeds, RACE_TOP_SPEED, ghostSamples, raceLog, drivenLog, SYNTHETIC_TRACK, syntheticView } from './race-test-kit.mjs';
+import { drivePositions, driveWithSpeeds, RACE_TOP_SPEED, ghostSamples, raceLog, drivenLog, SYNTHETIC_TRACK, syntheticView, TILE_TREE, TILE_WATER, TILE_PROP } from './race-test-kit.mjs';
 
 const require = createRequire(import.meta.url);
 const { validateRaceLog, expectedSampleCount } = require('./race-log-check.js');
@@ -70,6 +70,18 @@ console.log('4) path');
   const strip = Array.from({ length: 11 }, (_, row) => [stripColumn, row]);
   ok(gapIndex > 0 && samples.every(sample => tileOf(sample.x) !== stripColumn || tileOf(sample.y) > 10), 'strip lies between two samples, none on it');
   ok(reasonOf(raceLog(samples, frames, splits), track, syntheticView({ buildingTiles: strip })) === 'buildings', 'stepping over a 1-tile building strip refused');
+}
+
+console.log('4b) solid tiles of a race map');
+{
+  const raceMapSolids = [2, TILE_TREE, TILE_WATER, TILE_PROP];
+  for (const [label, kind] of [['tree', TILE_TREE], ['water', TILE_WATER], ['prop', TILE_PROP]]) {
+    const onPath = [[40, 6, kind]];
+    ok(reasonOf(raceLog(samples, frames, splits), track, syntheticView({ otherTiles: onPath, solidTiles: raceMapSolids })) === 'buildings', `a ${label} tile on the line refused on a race map`);
+    ok(reasonOf(raceLog(samples, frames, splits), track, syntheticView({ otherTiles: onPath })) === 'ok', `a ${label} tile on the line accepted on an old track`);
+  }
+  const besideLine = [[40, 5, TILE_PROP], [41, 7, TILE_TREE], [42, 5, TILE_WATER]];
+  ok(reasonOf(raceLog(samples, frames, splits), track, syntheticView({ otherTiles: besideLine, solidTiles: raceMapSolids })) === 'ok', 'solid tiles beside the line accepted on a race map');
 }
 
 console.log('5) checkpoints');

@@ -506,13 +506,16 @@ function spawnAlleyCoin(cx, cy, rmax) {
   if (p) coins.push({ x: p.x + rnd(-7, 7), y: p.y + rnd(-7, 7), spin: fxRnd(0, TAU), bob: fxRnd(0, TAU), val: 25 });
 }
 
-// Initial population + a starter vehicle next to the player.
-(function seedWorld() {
+function seedStreetLife() {
   for (let i = 0; i < 16; i++) { const c = spawnTrafficNear(player.x, player.y, 200, 2200); if (c) cars.push(c); }
   for (let i = 0; i < 14; i++) { const p = randomParkingNear(player.x, player.y, 150, 1800); if (p) cars.push(makeParked(p.x, p.y, p.angle)); }
   for (let i = 0; i < 26; i++) { const p = randomWalkNear(player.x, player.y, 120, 1500); if (p) peds.push(makePed(p.x, p.y, 'civ')); }
+}
+function seedCoins() {
   for (let i = 0; i < 2; i++) spawnCoinNear(player.x, player.y, 120, 1800);
   for (let i = 0; i < 2; i++) spawnAlleyCoin(player.x, player.y, 1800);
+}
+function seedStarterVehicles() {
   const near = spawnTrafficNear(player.x, player.y, 50, 300);
   if (near) cars.push(near);
   // A taxi parked near the spawn, so the missions can be tried straight away.
@@ -521,6 +524,8 @@ function spawnAlleyCoin(cx, cy, rmax) {
   // ...and a delivery bike too, for the pizza runs.
   const mp = randomParkingNear(player.x, player.y, 120, 700);
   if (mp) cars.push(makeDeliveryMoto(makeParked(mp.x, mp.y, mp.angle)));
+}
+function seedLandmarkVehicles() {
   // Service vehicles parked in front of each special building.
   for (const lm of landmarks)
     for (let k = 0; k < (SERVICE_COUNT[lm.type] || 1); k++) parkServiceCar(lm);
@@ -530,4 +535,11 @@ function spawnAlleyCoin(cx, cy, rmax) {
     for (let k = 0; k < 2; k++) parkArmyJeep(lm);
     restoreArmyGuards(lm);
   }
+}
+(function seedWorld() {
+  if (activeRaceMap()) { seedCoins(); return; }
+  seedStreetLife();
+  seedCoins();
+  seedStarterVehicles();
+  seedLandmarkVehicles();
 })();
