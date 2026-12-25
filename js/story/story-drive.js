@@ -1,6 +1,9 @@
 const STORY_DRIVE_SPEEDS = { follow: 3.2, hunt: 6.0 };
 const STORY_DRIVE_ACCEL = 0.2;
 const STORY_DRIVE_PARK_REACH = 40;
+const STORY_JAM_PATIENCE_TICKS = 150;
+const STORY_JAM_PUSH_SPEED = 1;
+const STORY_JAM_PRIORITY_TICKS = 90;
 
 function storyShorterDirection(route, spot) {
   const edge = edges[spot.edgeIndex];
@@ -25,7 +28,7 @@ function putStoryCarOnRoad(car, route, mode) {
   car.junctionTurn = null; car.speed = 0; car.kvx = 0; car.kvy = 0;
   railPlace(car);
   storyKeepPoseWithKnockback(car, before);
-  car.storyDrive = { mode, route, ownDrive };
+  car.storyDrive = { mode, route, ownDrive, jammedTicks: 0 };
 }
 
 function storyCarAtGoal(car, route) {
@@ -36,13 +39,32 @@ function storyCarAtGoal(car, route) {
 
 function storyParkDrivenCar(car) {
   parkGetawayCar(car);
+  Object.assign(car, car.storyDrive.ownDrive);
   car.storyDrive = null;
+}
+
+function storyWaveQueueThrough(car) {
+  for (const other of cars) {
+    if (other.role !== 'traffic' || other.edge !== car.edge || other.ed !== car.ed) continue;
+    if ((other.t - car.t) * car.ed <= 0) continue;
+    other.junctionPriorityUntil = frame + STORY_JAM_PRIORITY_TICKS;
+    other.pushT = STORY_JAM_PRIORITY_TICKS;
+  }
+}
+
+function storyFollowSpeedCap(car, edge) {
+  const drive = car.storyDrive, queueCap = getawaySpeedCap(car, edge);
+  if (signalStop(car) !== Infinity) return queueCap;
+  drive.jammedTicks = queueCap < STORY_JAM_PUSH_SPEED ? drive.jammedTicks + 1 : 0;
+  if (drive.jammedTicks <= STORY_JAM_PATIENCE_TICKS) return queueCap;
+  storyWaveQueueThrough(car);
+  return Math.min(STORY_JAM_PUSH_SPEED, getawayBendCap(car, edge));
 }
 
 function driveStoryCar(car) {
   if (getawayDisabled(car)) { holdDisabledGetaway(car); return; }
   const { mode, route } = car.storyDrive;
-  const speedCap = mode === 'hunt' ? getawayBendCap(car, edges[car.edge]) : getawaySpeedCap(car, edges[car.edge]);
+  const speedCap = mode === 'hunt' ? getawayBendCap(car, edges[car.edge]) : storyFollowSpeedCap(car, edges[car.edge]);
   car.speed = Math.max(0, car.speed + clamp(speedCap - car.speed, -TRAFFIC_BRAKE, car.accel * 1.4));
   advanceAlongRoad(car, (nodeIndex, arrival) => storyRouteExit(route, nodeIndex, arrival));
   applyRailKnockback(car);

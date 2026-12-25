@@ -98,7 +98,7 @@ function updateCar(c) {
   const nodeAhead = nodes[nodeAheadIdx];
   const distNode = (c.ed > 0 ? (1 - c.t) : c.t) * e.len;
   if (!nodeAhead.signal && distNode < HALF_ROAD * 1.6) cap = Math.min(cap, c.maxSpeed * 0.5);
-  const yg = crossingYield(c, nodeAheadIdx, distNode);
+  const yg = c.junctionPriorityUntil > frame ? Infinity : crossingYield(c, nodeAheadIdx, distNode);
   if (yg !== Infinity) cap = Math.min(cap, yg);
   if (trainBlocking(c)) cap = 0;
   if (c.pushT > 0) { c.pushT--; cap = Math.min(cap, 1.0); }

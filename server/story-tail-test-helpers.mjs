@@ -23,6 +23,19 @@ export const TAIL_SANDBOX_HELPERS = `
     }
     return -1;
   }
+  function trafficCarBeforeNode(edgeIndex, nodeIndex, distance, maxSpeed) {
+    const edge = edges[edgeIndex], direction = edge.b === nodeIndex ? 1 : -1, share = distance / edge.len;
+    const car = makeTrafficCar(edgeIndex, direction, direction > 0 ? 1 - share : share);
+    car.maxSpeed = maxSpeed; car.speed = 0;
+    cars.push(car);
+    return car;
+  }
+  function lockJunctionAhead(car, queueLength) {
+    const { ni: nodeIndex } = carTargetNode(car);
+    for (let place = 0; place < queueLength; place++) trafficCarBeforeNode(car.edge, nodeIndex, 90 + place * 75, 2.6);
+    nodes[nodeIndex].edges.filter(edgeIndex => edgeIndex !== car.edge).forEach(edgeIndex => trafficCarBeforeNode(edgeIndex, nodeIndex, 80, 0));
+    return { signal: !!nodes[nodeIndex].signal };
+  }
   function biggestJump(ticks) {
     let before = { x: storyCarNow().x, y: storyCarNow().y }, biggest = 0;
     for (let index = 0; index < ticks; index++) {
