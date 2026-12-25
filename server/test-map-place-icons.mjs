@@ -71,6 +71,7 @@ console.log('--- wiring');
 const minimapSource = readSource('render/render-minimap.js');
 ok(/if \(el === miniFull\) drawMapPlaceIcons\(/.test(minimapSource), 'icons are drawn only on the full-screen map');
 ok(minimapSource.indexOf('drawMapPlaceIcons(') < minimapSource.indexOf('dot(player.x'), 'icons stay under the moving dots');
+ok(minimapSource.indexOf("p.role === 'soldier'") < minimapSource.indexOf('drawMapPlaceIcons('), 'the garrison dots stay under the base icon');
 ok(minimapSource.indexOf("classList.remove('hidden')") < minimapSource.indexOf('  sizeMapFull();\n  if (mfctx)'.replace(/\n/g, minimapSource.includes('\r\n') ? '\r\n' : '\n')), 'the map is sized after the legend becomes measurable');
 const html = fs.readFileSync(path.join(ROOT, 'index.html'), 'utf8');
 const scriptAt = file => html.indexOf(`src="js/${file}"`);

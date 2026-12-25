@@ -1,4 +1,4 @@
-const ARMY_RESTOCK_DISTANCE = 1200, ARMY_SLOT_CLEARANCE = 60;
+const ARMY_RESTOCK_DISTANCE = 1200, ARMY_SLOT_CLEARANCE = 60, ARMY_PARKING_TOLERANCE = 16, ARMY_VIEW_MARGIN = 80;
 const anyArmySpot = () => true;
 
 function armySpotIn(area, clear) {
@@ -53,10 +53,12 @@ function parkArmyVehicles(lm, isSpotAllowed = anyArmySpot) {
   for (let k = armyVehiclesInBase('army').length; k < ARMY_BASE.tanks; k++) parkArmyTank(lm, isSpotAllowed);
   for (let k = armyVehiclesInBase('armyjeep').length; k < ARMY_BASE.jeeps; k++) parkArmyJeep(lm, isSpotAllowed);
 }
-function removeSurplusArmyVehicles(serviceType, slots, isSpotAllowed) {
+function removeStrayArmyVehicles(serviceType, slots, isSpotAllowed) {
   const parked = armyVehiclesInBase(serviceType), surplus = Math.max(0, parked.length - slots.length);
-  const strays = parked.filter(car => isSpotAllowed(car) && !slots.some(slot => isOnArmySlot(car, slot)));
-  for (const car of strays.slice(0, surplus)) cars.splice(cars.indexOf(car), 1);
+  const isWellParked = car => slots.some(slot => dist(car.x, car.y, slot.x, slot.y) < ARMY_PARKING_TOLERANCE);
+  const strays = parked.filter(car => isSpotAllowed(car) && !isWellParked(car));
+  const isRefillable = slot => isSpotAllowed(slot) && !cars.some(car => !strays.includes(car) && isOnArmySlot(car, slot));
+  for (const car of strays.slice(0, surplus + slots.filter(isRefillable).length)) cars.splice(cars.indexOf(car), 1);
 }
 
 const guardStart = duty => duty.post || duty.route[0];
@@ -74,12 +76,15 @@ function restoreArmyGuards(lm, isSpotAllowed = anyArmySpot) {
     peds.push(makeGuard(lm, duty));
   }
 }
+const isNearCameraView = ({ x, y }) => cameraActive &&
+  x > camBaseX - ARMY_VIEW_MARGIN && x < camBaseX + simViewW + ARMY_VIEW_MARGIN &&
+  y > camBaseY - ARMY_VIEW_MARGIN && y < camBaseY + simViewH + ARMY_VIEW_MARGIN;
 function restockArmyBase(lm) {
   if (armyAlertT > 0) return;
-  const hiddenDistance = Math.max(ARMY_RESTOCK_DISTANCE, dhypot(simViewW, simViewH) / 2 + 80);
-  const isOutOfSight = spot => distToNearestPlayer(spot.x, spot.y) > hiddenDistance;
+  const hiddenDistance = Math.max(ARMY_RESTOCK_DISTANCE, dhypot(simViewW, simViewH) / 2 + ARMY_VIEW_MARGIN);
+  const isOutOfSight = spot => distToNearestPlayer(spot.x, spot.y) > hiddenDistance && !isNearCameraView(spot);
+  removeStrayArmyVehicles('army', lm.layout.tankSlots, isOutOfSight);
+  removeStrayArmyVehicles('armyjeep', lm.layout.jeepSlots, isOutOfSight);
   parkArmyVehicles(lm, isOutOfSight);
-  removeSurplusArmyVehicles('army', lm.layout.tankSlots, isOutOfSight);
-  removeSurplusArmyVehicles('armyjeep', lm.layout.jeepSlots, isOutOfSight);
   restoreArmyGuards(lm, isOutOfSight);
 }

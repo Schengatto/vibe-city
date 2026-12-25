@@ -92,6 +92,12 @@ function throwRiderOffBike(c) {
   pushEvent(player, 'veh.bikeFall');
 }
 
+const SOLDIER_SIDESTEP = 3;
+const isOwnSoldier = (c, p) => c.role === 'armycar' && p.role === 'soldier' && ARMY_BASE.full;
+function sidestepJeep(soldier, jeep, side) {
+  const step = side * SOLDIER_SIDESTEP;
+  moveBox(soldier, -dsin(jeep.angle) * step, dcos(jeep.angle) * step, soldier.r, soldier.r);
+}
 function runOver(c, byPlayer) {
   const sp = Math.abs(c.speed);
   if (sp < 1.6) return;
@@ -102,6 +108,7 @@ function runOver(c, byPlayer) {
     const lx = dx * ca + dy * sa;
     const ly = -dx * sa + dy * ca;
     if (Math.abs(lx) < c.w / 2 + p.r && Math.abs(ly) < c.h / 2 + p.r) {
+      if (isOwnSoldier(c, p)) { sidestepJeep(p, c, ly < 0 ? -1 : 1); continue; }
       if (peaceMode()) { shovePed(p, c.angle); continue; }
       knockPed(p, c.angle, sp);
       if (byPlayer && p.role !== 'robber') {
