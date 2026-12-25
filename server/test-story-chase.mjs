@@ -96,7 +96,7 @@ console.log('5) driving rules');
   })()`);
   ok(ahead.capWithBlocker < 3 && ahead.speed > ahead.capWithBlocker + 1, `a hunter does not brake for the car ahead (cap ${ahead.capWithBlocker.toFixed(2)}, speed ${ahead.speed.toFixed(2)})`);
   const slowed = run(`speedAfterJunctionSlowdown(${spot.edgeIndex}, 0.7)`);
-  ok(slowed < 6 && run(`speedAfterJunctionSlowdown(${spot.edgeIndex}, 1)`) === 6, `a hunter still slows for a bend or junction (${slowed.toFixed(2)})`);
+  ok(slowed < 6 && run(`speedAfterJunctionSlowdown(${spot.edgeIndex}, 1)`) === 6, `a hunter still slows for a junction (${slowed.toFixed(2)})`);
   ok(run('(() => { const hunter = huntersNow().at(-1); hunter.health = Math.floor(hunter.getawayFullHealth * 0.3); hunter.speed = 5; driveStoryCar(hunter); return hunter.speed === 0; })()'), 'a disabled hunter stops');
 }
 
