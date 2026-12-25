@@ -47,7 +47,7 @@ function vestKey() {
 }
 
 function commitCrime(amount, key) {
-  if (!policeOn) return;
+  if (!policeOn || downT > 0) return;
   const before = wanted;
   wantedHeat = clamp(wantedHeat + amount * TUNING.crimeHeatScale, 0, 5.99);
   crimeCd = 60 * 9;
