@@ -50,9 +50,13 @@ function drawCar(c) {
   ctx.restore();
   if (c.burning) drawCarFlames(c);
 }
+function remoteSirenOn(c) {
+  return c.driver === 'net' && !!c.sirenOn && (c.role === 'player' || c.role === 'police');
+}
 function drawCarSiren(c, hh) {
-  if (c.role !== 'police' && !playerSirenOn(c)) return;
-  const on = c.role === 'police' ? Math.floor(c.lightPhase) % 2 === 0 : Math.floor(frame / 7) % 2 === 0;
+  const sirenOn = playerSirenOn(c) || remoteSirenOn(c);
+  if (c.role !== 'police' && !sirenOn) return;
+  const on = Math.floor(sirenOn ? frame / 7 : c.lightPhase) % 2 === 0;
   ctx.fillStyle = on ? '#ff3030' : '#3050ff'; ctx.fillRect(-3, -hh + 4, 6, 5);
   ctx.fillStyle = on ? '#3050ff' : '#ff3030'; ctx.fillRect(-3, hh - 9, 6, 5);
 }
