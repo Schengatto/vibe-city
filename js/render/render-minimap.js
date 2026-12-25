@@ -19,7 +19,7 @@ function bakeCityMinimap() {
   m.save();
   m.scale(1 / MINIMAP_STEP, 1 / MINIMAP_STEP);
   for (const lm of landmarks) {
-    m.fillStyle = { police: '#4a6fd2', hospital: '#e84a4a', fire: '#e07a2a', bank: '#e0c04a', market: '#3ab0a0', pizzeria: '#ff8a3a', gunshop: '#c04ad2', army: '#6a8a3a', mechanic: '#c8d23a' }[lm.type];
+    m.fillStyle = MAP_PLACES[lm.type].color;
     m.fillRect(lm.x0, lm.y0, lm.x1 - lm.x0 + 1, lm.y1 - lm.y0 + 1);
   }
   m.fillStyle = '#c9a24a';
@@ -39,6 +39,7 @@ function paintMinimap(el, g) {
   const rk = sc / (160 / Math.max(MAP_W, MAP_H));
   g.clearRect(0, 0, W, H);
   g.drawImage(cityMini, 0, 0, cityMini.width, cityMini.height, ox, oy, MAP_W * sc, MAP_H * sc);
+  if (el === miniFull) drawMapPlaceIcons(g, landmarks, { offsetX: ox, offsetY: oy, tilePixels: sc, mapPixels: Math.min(W, H), pixelRatio: mapFullPixelRatio });
   const dot = (wx, wy, col, r) => { g.fillStyle = col; g.beginPath(); g.arc(ox + wx / T * sc, oy + wy / T * sc, r * rk, 0, TAU); g.fill(); };
   for (const c of cars) if (c.role === 'police') dot(c.x, c.y, '#3a7bff', 2.2);
   for (const p of peds) if (p.role === 'cop') dot(p.x, p.y, '#3a7bff', 1.8);
@@ -66,24 +67,34 @@ function drawMinimap() {
 const mapFullEl = document.getElementById('mapFull');
 const miniFull = document.getElementById('miniFull');
 const mfctx = miniFull ? miniFull.getContext('2d') : null;
+const mapLegendEl = document.getElementById('mapLegend');
 let mapFullOpen = false;
+let mapFullPixelRatio = 1;
+function measureMapLegend(mapFullStyle) {
+  return {
+    stacked: mapFullStyle.flexDirection === 'column', gap: parseFloat(mapFullStyle.rowGap) || 0,
+    width: mapLegendEl.offsetWidth, height: mapLegendEl.offsetHeight,
+  };
+}
 function sizeMapFull() {
   if (!miniFull || !mapFullEl) return;
   const cs = getComputedStyle(mapFullEl);
   const padX = parseFloat(cs.paddingLeft) + parseFloat(cs.paddingRight);
   const padY = parseFloat(cs.paddingTop) + parseFloat(cs.paddingBottom);
-  const maxW = innerWidth - padX, maxH = innerHeight - padY, ar = MAP_W / MAP_H;
+  const { width: maxW, height: maxH } = mapAreaBesideLegend(innerWidth - padX, innerHeight - padY, measureMapLegend(cs));
+  const ar = MAP_W / MAP_H;
   let w = maxW, h = w / ar;
   if (h > maxH) { h = maxH; w = h * ar; }
-  const dpr = Math.min(devicePixelRatio || 1, 2);
+  mapFullPixelRatio = Math.min(devicePixelRatio || 1, 2);
   miniFull.style.width = w + 'px'; miniFull.style.height = h + 'px';
-  miniFull.width = Math.round(w * dpr); miniFull.height = Math.round(h * dpr);
+  miniFull.width = Math.round(w * mapFullPixelRatio); miniFull.height = Math.round(h * mapFullPixelRatio);
 }
 function openMapFull() {
   if (!mapFullEl || mapFullOpen || !started) return;
   mapFullOpen = true;
-  sizeMapFull();
+  renderMapLegend(mapLegendEl, landmarks);
   mapFullEl.classList.remove('hidden');
+  sizeMapFull();
   if (mfctx) paintMinimap(miniFull, mfctx);
 }
 function closeMapFull() {
