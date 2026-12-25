@@ -78,6 +78,12 @@ console.log('2) the accountant car reaches the bank lot');
   ok(run('storyCarNow().mass') !== run('STORY_CONTACT_SHOVE_MASS'), 'the parked car has its own mass back');
 
   startTail();
+  const redQueue = run('queueAtLight(true)');
+  ok(redQueue.jammedTicks === 0 && redQueue.waved === false, 'a queue at a red light is no jam');
+  const greenQueue = run('queueAtLight(false)');
+  ok(greenQueue.jammedTicks === 200 && greenQueue.waved === true, 'the same queue at a green light is a jam');
+
+  startTail();
   const movedArrival = run('ticksUntilArrival(3000, 300)');
   console.log('  arrival ticks after the move', movedArrival);
   ok(movedArrival > 0 && movedArrival <= 3000, 'arrives in at most 3000 ticks after being moved to another edge');

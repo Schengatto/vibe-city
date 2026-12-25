@@ -53,6 +53,19 @@ export const TAIL_SANDBOX_HELPERS = `
     }
     return false;
   }
+  function queueAtLight(isRed) {
+    const car = storyCarNow(), nodeIndex = nodes.findIndex(node => node.signal && node.edges.some(edgeIndex => edges[edgeIndex].len > 350));
+    const edgeIndex = nodes[nodeIndex].edges.find(index => edges[index].len > 350), edge = edges[edgeIndex];
+    const first = trafficCarBeforeNode(edgeIndex, nodeIndex, 80, 0);
+    cars.splice(0, cars.length, car, first);
+    car.edge = edgeIndex; car.ed = first.ed; car.t = first.t - first.ed * 50 / edge.len; car.junctionTurn = null; car.speed = 0;
+    railPlace(car);
+    const alongX = Math.abs(car.dir.x) >= Math.abs(car.dir.y), lights = { greenH, greenV };
+    greenH = alongX !== isRed; greenV = !greenH;
+    for (let index = 0; index < 200; index++) storyFollowSpeedCap(car, edge);
+    ({ greenH, greenV } = lights);
+    return { jammedTicks: car.storyDrive.jammedTicks, waved: first.junctionPriorityUntil > frame };
+  }
   function biggestJump(ticks) {
     let before = { x: storyCarNow().x, y: storyCarNow().y }, biggest = 0;
     for (let index = 0; index < ticks; index++) {
