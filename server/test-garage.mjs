@@ -158,7 +158,7 @@ console.log('11) every island mechanic door touches a road');
     return (inColumns && (dy === l.y0 - 1 || dy === l.y1 + 1)) || (inRows && (dx === l.x0 - 1 || dx === l.x1 + 1));
   })`), 'door tile sits against a building face, never on a corner');
   ok(run(`landmarks.filter(l => l.type === 'mechanic').length`) === 2, 'both mechanics still placed');
-  ok(/mechanic: '#c8d23a'/.test(readSource('render/render-minimap.js')), 'the minimap colour is distinct from fire');
+  ok(/labelKey: 'map\.mechanic', color: '#c8d23a'/.test(readSource('render/map-place-icons.js')), 'the minimap colour is distinct from fire');
 }
 
 console.log('10) the garage is closed in multiplayer and ignores crafted input');
