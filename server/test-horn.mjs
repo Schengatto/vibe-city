@@ -1,5 +1,5 @@
 import vm from 'node:vm';
-import { readNetSource, readSource, extractTopLevel } from './render-test-kit.mjs';
+import { readNetSource, readRenderSource, readSource, extractTopLevel } from './render-test-kit.mjs';
 import runtime from './sim-runtime.js';
 
 const { createRoomSim } = runtime;
@@ -65,9 +65,53 @@ function testClientPlaysHorn() {
   ok(calls[0] && calls[0].voice.hornF === 175 && calls[0].voice.hornKind === 'truck', 'client uses the vehicle voice');
 }
 
+function createSirenViewer() {
+  const fills = [];
+  const inactive = () => false;
+  const context = vm.createContext({
+    frame: 0, vehicleColH: () => 13, interpFeed: () => {},
+    patrolActive: inactive, rescueActive: inactive, firejobActive: inactive,
+    ctx: { fillRect() { fills.push(this.fillStyle); } },
+  });
+  const netSource = readNetSource(), renderSource = readRenderSource();
+  vm.runInContext([
+    extractTopLevel(netSource, 'netApplyCar'), extractTopLevel(netSource, 'netMakeWorldCar'),
+    extractTopLevel(readSource('ui/input.js'), 'playerSirenOn'),
+    extractTopLevel(renderSource, 'remoteSirenOn'), extractTopLevel(renderSource, 'drawCarSiren'),
+  ].join('\n'), context);
+  return (carPayload, frame) => {
+    fills.length = 0;
+    context.frame = frame;
+    context.drawCarSiren(context.netMakeWorldCar(carPayload), 12);
+    return fills.join();
+  };
+}
+
+function testOtherPlayersSeeSiren(code, vehicle) {
+  const { sim, driverId, driver } = driverInCar(code);
+  if (!driver.car) { ok(false, 'driver is in a car'); return; }
+  const label = vehicle.livery || `${vehicle.role} patrol car`;
+  const car = Object.assign(driver.car, { livery: null, wasPolice: false, sirenOn: false }, vehicle);
+  const viewerId = sim.addPlayer('Viewer', 1);
+  const viewer = sim._player(viewerId);
+  viewer.x = car.x + 80; viewer.y = car.y;
+  const drawSiren = createSirenViewer();
+  const drivenCar = () => sim.snapshotFor(viewerId).players.find(p => p.id === driverId).car;
+  const isFlashing = payload => drawSiren(payload, 0) !== drawSiren(payload, 7);
+
+  ok(!isFlashing(drivenCar()), `${label}: no flashing before the siren is on`);
+  hornEffects(sim, driverId);
+  ok(isFlashing(drivenCar()), `${label}: another player sees the siren flash`);
+  ok(drawSiren({ ...drivenCar(), role: 'parked' }, 0) === '', `${label}: dark once parked`);
+}
+
 testHornEffectFromSim();
 testSirenVehicleTogglesSiren();
 testClientPlaysHorn();
+testOtherPlayersSeeSiren('HORN03', { role: 'player', wasPolice: true });
+testOtherPlayersSeeSiren('HORN04', { role: 'police', wasPolice: true });
+testOtherPlayersSeeSiren('HORN05', { role: 'player', livery: 'ambulance' });
+testOtherPlayersSeeSiren('HORN06', { role: 'player', livery: 'fire' });
 
 console.log(`\n${pass} passed, ${fail} failed`);
 process.exit(fail ? 1 : 0);
