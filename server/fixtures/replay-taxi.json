@@ -19,19 +19,19 @@
       ],
       "touch": 0
     },
-    "inputs": "xVZLTsMwEPUbe1zbUaEUCalCSCz4LBCsWbABLsA1uAVX4HYcB83EaZ20SSNIYfM0sT3jybw3IzNXzJQYzGCyIIBMQHTAHBHAg-KVYJojRmAmtgFgFV2PvW-3EyTd6xWEmBAgtiAVdomGLBCMZquhglecwRDIIa62XJbA0-j01As04tfqkxiMNr4shc0dl3GObvR1YYokd3j1l44I6U5ZRsP1TlvJatFXk2uFXCm1V3Tys3WhDNQmUIB5Y3pBPCsih1Y0H8TFkyK27L0rQe5ibGEFvLbpo8FyEfwxWNOqt9x6y_iP8OUOwU5b5DwgckK6kTLiBMZqwRuMWnyxGbjIoTJSYfuMrvmUxlyOYH_vysDuNXCpCjzOHSQ4P2Alux1X2-9NFxhOk5D1I6_uDOnwu9R5XukomCK37kgBEiNQ0cilbYsVu0GjB7LY1jIr5CQ4axQVYD7R7vZDqGrM-SvgTFmv4Bdg1zMmdg0LUJ5ivUVfKJczeG7G0GkTTX2drjsrhZNQIfcqMWIFrDSx59aNcfBGLrP6pxmUBXr-K4FuRElIEXSKtJiUesN2QnVptKEDod0_JXLrJdT0RlSyqz_pEBIZ7n6yVXJCVPi4ISkWnKWj_LrsG1ebd9ZPJVjKiI6ki-gW5hs",
+    "inputs": "zZZRbtNAEIb3G--sdzeFpEpSBEIgXhAPlaj6ylMP0EtwEiSuw4E4A6cAT-xmHcduTRPBy6_RzI68M_8_41VdqEpWVFGpEBAX0Q1BUAgYlvbQc9ooaMCb3UPpexYAIZ35emOXAc1w3di8xAFiWBU47vGNLRU4J0B24takBK-nEtNBaM4X23QIi-bmvZZWe3RWml0K5wvUAmvDYBgNqzZLPLoasHlWtTx46oFCNnBvVSfDW8NI8vD279t4vLEyM1HIK2N8aemKcyqnu9IRTyeAsZP-5F98uodWe8cb9QKpG4rFFOs6ftlpFSTivoZv8ae_IW3I0lSard6ePfTMigai2Yf4Zw_8gPCJdGvyAq4IF50chwia4GZev_To8C8IWsxzuZu2mteWtX42Vbuv0yMsb5tet6NVdSujgs_tgdGVYVJ7iIonrcY5eCZnj0bHeBUbztwujrIV-ymC8K7bnmKcvrFGbWc3eWL2kkwN7f_oKVs0ffLXTlhfCB69glcmoIk_T2jt_T8qtn6pcd_RaklaaqXnlMyj0boQ0cGiuLDevCdsTS8frf76CQ3-YCcvlbs2lE4tilgOd2qWbQZZNpREIyPS0WPl7GZXL__dQ3EiOvZmGz4jM_wG",
     "hashes": [
-      3147107933,
-      3860675378,
-      2435489764,
-      567746650,
-      1647175244,
-      1255653369
+      2240331309,
+      705256997,
+      2842018048,
+      4189932523,
+      1646198594,
+      918574730
     ]
   },
   "expect": {
-    "score": 636,
-    "jobsDone": 3,
+    "score": 309,
+    "jobsDone": 2,
     "maxMultiplier": 2
   }
 }
