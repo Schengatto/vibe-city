@@ -1,6 +1,40 @@
 function spawnCentre(focus = spawnFocus()) {
   return cameraActive ? { x: camBaseX + simViewW / 2, y: camBaseY + simViewH / 2 } : focus;
 }
+function spawnAmbientPopulation({ nP, nCiv, nTraf, nPark, nTaxi, nDeliv, inMin, inMax }) {
+  if (nCiv < TUNING.civilianCap * nP && frame % TUNING.civilianSpawnEvery === 0) { const centre = spawnCentre(); const p = randomWalkNear(centre.x, centre.y, inMin, inMax); if (p) peds.push(makePed(p.x, p.y, 'civ')); }
+  if (nTraf < TUNING.trafficCap * nP && frame % TUNING.trafficSpawnEvery === 0) { const centre = spawnCentre(); const c = spawnTrafficNear(centre.x, centre.y, inMin, inMax); if (c) cars.push(c); }
+  if (nPark < 14 * nP && frame % 16 === 0) { const centre = spawnCentre(); const p = randomParkingNear(centre.x, centre.y, inMin, inMax); if (p) cars.push(makeParked(p.x, p.y, p.angle)); }
+  if (frame % 40 === 0 && nTaxi < 3 * nP) {
+    const centre = spawnCentre();
+    const c = spawnTrafficNear(centre.x, centre.y, inMin, inMax);
+    if (c) { if (!c.livery && !c.isBike && !c.isTaxi) makeTaxi(c); cars.push(c); }
+  }
+  if (frame % 40 === 20 && nDeliv < 2 * nP) {
+    const centre = spawnCentre();
+    const c = spawnTrafficNear(centre.x, centre.y, inMin, inMax);
+    if (c) { if (!c.livery && !c.isBike && !c.isTaxi) makeDeliveryMoto(c); cars.push(c); }
+  }
+  if (frame % FREIGHT_RESTOCK_EVERY_FRAMES === 0) restockFreightLorries();
+}
+function restockLandmarkVehicles(despawnR) {
+  if (frame % 120 !== 0) return;
+  for (const lm of landmarks) {
+    const d = distToNearestPlayer(lm.cx, lm.cy);
+    if (d < 600 || d > despawnR) continue;
+    if (lm.type === 'army') {
+      const tanks = cars.filter(c => c.role === 'parked' && c.serviceType === 'army' && dist(c.x, c.y, lm.cx, lm.cy) < 600).length;
+      for (let k = tanks; k < (SERVICE_COUNT.army || 1); k++) parkServiceCar(lm);
+      const jeeps = cars.filter(c => c.role === 'parked' && c.serviceType === 'armyjeep' && dist(c.x, c.y, lm.cx, lm.cy) < 600).length;
+      for (let k = jeeps; k < 2; k++) parkArmyJeep(lm);
+      restoreArmyGuards(lm);
+      continue;
+    }
+    const has = cars.some(c => c.role === 'parked' && c.serviceType === lm.type &&
+      dist(c.x, c.y, lm.door.x, lm.door.y) < 600);
+    if (!has) parkServiceCar(lm);
+  }
+}
 function managePopulation() {
   const despawnR = Math.max(simViewW, simViewH) * 1.3 + 300;
   const nP = MP ? Math.max(1, MP.length) : 1;
@@ -31,34 +65,9 @@ function managePopulation() {
     if (c.isTaxi) nTaxi++;
     if (c.isDelivery) nDeliv++;
   }
-  if (nCiv < TUNING.civilianCap * nP && frame % TUNING.civilianSpawnEvery === 0) { const centre = spawnCentre(); const p = randomWalkNear(centre.x, centre.y, inMin, inMax); if (p) peds.push(makePed(p.x, p.y, 'civ')); }
-  if (nTraf < TUNING.trafficCap * nP && frame % TUNING.trafficSpawnEvery === 0) { const centre = spawnCentre(); const c = spawnTrafficNear(centre.x, centre.y, inMin, inMax); if (c) cars.push(c); }
-  if (nPark < 14 * nP && frame % 16 === 0) { const centre = spawnCentre(); const p = randomParkingNear(centre.x, centre.y, inMin, inMax); if (p) cars.push(makeParked(p.x, p.y, p.angle)); }
-  if (frame % 40 === 0 && nTaxi < 3 * nP) {
-    const centre = spawnCentre();
-    const c = spawnTrafficNear(centre.x, centre.y, inMin, inMax);
-    if (c) { if (!c.livery && !c.isBike && !c.isTaxi) makeTaxi(c); cars.push(c); }
-  }
-  if (frame % 40 === 20 && nDeliv < 2 * nP) {
-    const centre = spawnCentre();
-    const c = spawnTrafficNear(centre.x, centre.y, inMin, inMax);
-    if (c) { if (!c.livery && !c.isBike && !c.isTaxi) makeDeliveryMoto(c); cars.push(c); }
-  }
-  if (frame % FREIGHT_RESTOCK_EVERY_FRAMES === 0) restockFreightLorries();
-  if (frame % 120 === 0) for (const lm of landmarks) {
-    const d = distToNearestPlayer(lm.cx, lm.cy);
-    if (d < 600 || d > despawnR) continue;
-    if (lm.type === 'army') {
-      const tanks = cars.filter(c => c.role === 'parked' && c.serviceType === 'army' && dist(c.x, c.y, lm.cx, lm.cy) < 600).length;
-      for (let k = tanks; k < (SERVICE_COUNT.army || 1); k++) parkServiceCar(lm);
-      const jeeps = cars.filter(c => c.role === 'parked' && c.serviceType === 'armyjeep' && dist(c.x, c.y, lm.cx, lm.cy) < 600).length;
-      for (let k = jeeps; k < 2; k++) parkArmyJeep(lm);
-      restoreArmyGuards(lm);
-      continue;
-    }
-    const has = cars.some(c => c.role === 'parked' && c.serviceType === lm.type &&
-      dist(c.x, c.y, lm.door.x, lm.door.y) < 600);
-    if (!has) parkServiceCar(lm);
+  if (!activeRaceMap()) {
+    spawnAmbientPopulation({ nP, nCiv, nTraf, nPark, nTaxi, nDeliv, inMin, inMax });
+    restockLandmarkVehicles(despawnR);
   }
   const wantCoins = 2 * nP;
   if (coins.length < wantCoins && frame % 40 === 0) { const centre = spawnCentre(); spawnCoinNear(centre.x, centre.y, inMin, inMax); }

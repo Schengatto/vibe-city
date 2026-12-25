@@ -7,6 +7,11 @@ const MINIMAP_TILE_RGB = new Map([[ROAD, '#3a3d45'], [SIDEWALK, '#8a9098'], [ALL
   [COURT, '#79807a'], [SAND, '#d8c48a'], [QUAY, '#9a958a'], [PROP, '#b8642e']].map(([tile, hex]) => [tile, hexToRgb(hex)]));
 const minimapDistrictRgb = Object.fromEntries(Object.entries(DISTRICT_PALETTE).map(([district, entry]) => [district, hexToRgb(entry.minimap)]));
 const minimapTileRgb = (tile, x, y) => MINIMAP_TILE_RGB.get(tile) ?? minimapDistrictRgb[districtOfTile(x, y)];
+const RACE_OBSTACLE_MINIMAP_COLOR = '#fff36b';
+function markRaceObstaclesOnMinimap(m, raceMap) {
+  m.fillStyle = RACE_OBSTACLE_MINIMAP_COLOR;
+  for (const [tx, ty] of raceMap.obstacles) m.fillRect(tx - 1, ty - 1, 3, 3);
+}
 function bakeCityMinimap() {
   const m = cityMini.getContext('2d');
   const pixels = minimapPixels(grid, MAP_W, MAP_H, MINIMAP_STEP, minimapTileRgb);
@@ -22,6 +27,7 @@ function bakeCityMinimap() {
     const p = railPointAt(along);
     m.fillRect(Math.floor(p.x / T), Math.floor(p.y / T), 1, 1);
   }
+  if (activeRaceMap()) markRaceObstaclesOnMinimap(m, activeRaceMap());
   m.restore();
 }
 bakeCityMinimap();

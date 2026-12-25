@@ -35,7 +35,7 @@ const TRACKS_BEFORE_THE_MAPS = [
   { code: 'GRNG72', tilesHash: '422e223390f13cbd', trackHash: '47bfa46560b2c7c3' },
   { code: 'MBRDG9', tilesHash: '5f59850cf7427117', trackHash: 'f4c63be4ce6dfaf9' },
 ];
-const RACE_CAR_MARGIN = 8, FREE_LANE_MIN = 64, KEEP_CLEAR_MIN = 300;
+const RACE_CAR_MARGIN = 8, FREE_LANE_MIN = 64, KEEP_CLEAR_MIN = 300, FREE_TILES_ACROSS_MIN = 2;
 
 function checkTargets(released, map) {
   const { code, index } = released;
@@ -55,6 +55,28 @@ function checkTargets(released, map) {
   ok(figures.blockedMax <= 2, `${code}: at most ${figures.blockedMax} road tiles blocked across`);
   ok(figures.freeLaneMin >= Math.max(FREE_LANE_MIN, bareCity.carBox + 2 * RACE_CAR_MARGIN), `${code}: free lane ${figures.freeLaneMin} px for a ${bareCity.carBox} px car box`);
   ok(Math.min(nearest.start, nearest.checkpoints, nearest.junctions) >= KEEP_CLEAR_MIN, `${code}: start, checkpoints and junctions stay clear (${Object.values(nearest).map(Math.floor)})`);
+}
+
+function streetLine(tileAt, isStreet, [tx, ty], dx, dy) {
+  let reach = 0;
+  while (isStreet(tileAt(tx - dx * (reach + 1), ty - dy * (reach + 1)))) reach++;
+  const line = [];
+  for (let step = -reach; isStreet(tileAt(tx + dx * step, ty + dy * step)); step++) line.push(tileAt(tx + dx * step, ty + dy * step));
+  return line;
+}
+
+function checkFreeRoadBesideObstacles({ code, index }, map) {
+  const sim = createRoomSim(code, { arenaJson: raceArenaJson(code) });
+  const { ROAD, PROP } = sim._tileKinds();
+  const isStreet = tile => tile === ROAD || tile === PROP;
+  const freeTilesAcross = map.obstacles.map(obstacle => {
+    const lines = [[1, 0], [0, 1]].map(([dx, dy]) => streetLine(sim._tileAt, isStreet, obstacle, dx, dy));
+    const across = lines[0].length < lines[1].length ? lines[0] : lines[1];
+    return Math.max(...across.map(tile => tile === ROAD ? 'r' : 'p').join('').split('p').map(run => run.length));
+  });
+  ok(Math.min(...freeTilesAcross) >= FREE_TILES_ACROSS_MIN, `${code}: at least ${Math.min(...freeTilesAcross)} free road tiles side by side at each of the ${freeTilesAcross.length} obstacles`);
+  const bareTrack = buildRaceMapCity(code, withoutObstacles(map.arena)).track(index);
+  ok(JSON.stringify(bareTrack) === JSON.stringify(buildRaceCity(index).track), `${code}: the obstacles do not move the track`);
 }
 
 function checkSameCityEverywhere({ code, index }, map) {
@@ -96,6 +118,7 @@ for (const released of RELEASED_MAPS) {
   ok(raceMapHash(map) === mapHash, `${code}: frozen map ${raceMapHash(map)}`);
   const { view, track } = buildRaceCity(index);
   ok(shortHash(view.tiles) === tilesHash && shortHash(JSON.stringify(track)) === trackHash, `${code}: frozen city ${shortHash(view.tiles)} ${shortHash(JSON.stringify(track))}`);
+  checkFreeRoadBesideObstacles(released, map);
   checkSameCityEverywhere(released, map);
   checkNoObstaclesElsewhere(released, map);
 }
