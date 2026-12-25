@@ -57,10 +57,21 @@ const storyReachHandler = {
 
 registerStoryStep('reach', storyReachHandler);
 
+const hexColorChannels = hex => [1, 3, 5].map(start => parseInt(hex.slice(start, start + 2), 16));
+
+function hexColorDistance(first, second) {
+  const secondChannels = hexColorChannels(second);
+  return Math.hypot(...hexColorChannels(first).map((value, index) => value - secondChannels[index]));
+}
+
+function storyResprayColor(car) {
+  return CAR_COLORS.reduce((best, color) => hexColorDistance(color, car.color) > hexColorDistance(best, car.color) ? color : best);
+}
+
 registerStoryStep('respray', {
   tick(step, mission) {
     if (!storyReachArrived(step, mission, STORY_GARAGE_RADIUS) || !player.car) return null;
-    resprayCar(player.car);
+    resprayCar(player.car, storyResprayColor(player.car));
     return { done: true };
   },
   target: storyReachHandler.target,

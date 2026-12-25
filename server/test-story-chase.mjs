@@ -19,7 +19,8 @@ console.log('1) respray');
   run('placeCarAtMissionGarage(0, 59)');
   tick(1);
   ok(run('storyMission.stepIndex') === 1, 'the step completes at 59 px with the car stopped');
-  ok(run(`${car}.color`) !== colorBefore, 'the colour changed');
+  ok(run(`hexColorDistance(${car}.color, '${colorBefore}')`) > 140, 'the new colour is far from the old one');
+  ok(run('CAR_COLORS.every(color => hexColorDistance(storyResprayColor({ color }), color) > 140)'), 'every car colour gets a far colour');
   ok(run('wanted') === 0, 'the three stars are gone');
   ok(run('cash') === 0, 'no cash changes');
 }
