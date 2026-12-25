@@ -364,7 +364,6 @@ var __sim = {
   _hurt(id, dmg) { const pl = playerById(id); if (pl) asPlayer(pl, () => hurtPlayer(dmg)); },   // tests only: direct reference to the player object
   _spawnPed(x, y, role) { const p = makePed(x, y, role); peds.push(p); return p; },   // tests only
   _cars() { return cars; },                 // tests only: traffic/collisions
-  _turrets() { return turrets; },
   _nearestThreatCar(x, y, range) { return nearestThreatCar(x, y, range); },
   _gapAhead(c, maxLook, push) { return gapAhead(c, maxLook, push); },
   _tileSize() { return T; },
