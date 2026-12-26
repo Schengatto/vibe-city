@@ -181,6 +181,56 @@ const socketFramesAfterClose = socketFramesToP2();
 harness.advance(60);
 ok(socketFramesToP2() > socketFramesAfterClose, 'closing p2p brings the W frames back');
 
+console.log('socket backlog');
+const BACKLOG_LIMIT_BYTES = 64 * 1024;
+const parsedTexts = () => socket.sent.filter(frame => typeof frame === 'string').map(frame => JSON.parse(frame));
+socket.bufferedAmount = BACKLOG_LIMIT_BYTES;
+const framesBeforeLimit = socketFramesToP2();
+harness.advance(60);
+ok(socketFramesToP2() > framesBeforeLimit, 'a backlog at the limit still sends W frames');
+socket.bufferedAmount = BACKLOG_LIMIT_BYTES + 1;
+const framesBeforeBacklog = socketFramesToP2();
+const hostSnapshotCount = () => harness.posted.filter(m => m.type === 'snapshot').length;
+const hostSnapshotsBeforeBacklog = hostSnapshotCount();
+const hostStatesBeforeBacklog = parsedTexts().filter(message => message.t === 'hst').length;
+vm.runInContext('playerById("p2").events = [{ k: "toast", m: "late" }]', harness.scope);
+harness.advance(1100);
+deliver(socket, { t: 'hp', c: 99 });
+ok(socketFramesToP2() === framesBeforeBacklog, 'over the limit no W frame is queued');
+ok(hostSnapshotCount() > hostSnapshotsBeforeBacklog, 'the host keeps its own snapshots');
+ok(parsedTexts().filter(message => message.t === 'hst').length >= hostStatesBeforeBacklog + 2, 'hst is never skipped');
+ok(parsedTexts().some(message => message.t === 'hpo' && message.c === 99), 'pongs are never skipped');
+harness.send({ type: 'p2p', id: 'p2', open: true });
+const p2pFramesBefore = p2pGuestFrames().length;
+harness.advance(60);
+ok(p2pGuestFrames().length > p2pFramesBefore, 'a p2p guest is not affected by the socket backlog');
+harness.send({ type: 'p2p', id: 'p2', open: false });
+vm.runInContext('playerById("p2").events = [{ k: "toast", m: "late" }]', harness.scope);
+harness.advance(100);
+socket.bufferedAmount = 0;
+harness.advance(60);
+const framesAfterBacklog = binaryFramesTo(socket, 'p2').slice(framesBeforeBacklog).map(decodeGuestFrame);
+ok(framesAfterBacklog.length > 0 && framesAfterBacklog.length <= 3, 'the W frames restart with fresh ones only (' + framesAfterBacklog.length + ')');
+ok(framesAfterBacklog[0].me.ev.some(event => event.m === 'late'), 'an event raised during the backlog arrives after it');
+
+console.log('silent server');
+const UNANSWERED_FRAME_LIMIT = 200;
+deliver(socket, { t: 'hp', c: 100 });
+const framesBeforeSilence = socketFramesToP2();
+harness.advance(5000);
+ok(socketFramesToP2() - framesBeforeSilence <= UNANSWERED_FRAME_LIMIT && socketFramesToP2() - framesBeforeSilence > 130,
+  'one guest is served for the 5 s between two server pings (' + (socketFramesToP2() - framesBeforeSilence) + ')');
+harness.advance(10_000);
+ok(socketFramesToP2() - framesBeforeSilence === UNANSWERED_FRAME_LIMIT, 'a silent server never gets more than the limit of W frames');
+const hostSnapshotsInSilence = hostSnapshotCount();
+const hostStatesInSilence = parsedTexts().filter(message => message.t === 'hst').length;
+harness.advance(1100);
+ok(hostSnapshotCount() > hostSnapshotsInSilence, 'the host keeps its own snapshots while the server is silent');
+ok(parsedTexts().filter(message => message.t === 'hst').length >= hostStatesInSilence + 2, 'hst goes on while the server is silent');
+deliver(socket, { t: 'hp', c: 101 });
+harness.advance(60);
+ok(socketFramesToP2() > framesBeforeSilence + UNANSWERED_FRAME_LIMIT, 'the first server message brings the W frames back');
+
 console.log('catch-up cap');
 const lastGuestTick = () => decodeGuestFrame(binaryFramesTo(socket, 'p2').pop()).tick;
 const tickBeforeStall = lastGuestTick();
@@ -342,6 +392,35 @@ failing.run('sim-worker.js');
 failing.scope.importScripts = () => { throw new Error('boom'); };
 failing.send({ type: 'start', url: 'ws://fake/host', code: 'TEST', token: 't', hostId: 'p1' });
 ok(failing.posted.some(m => m.type === 'error' && m.message === 'boom'), 'a sim load failure is posted as an error message');
+
+const hfailMessages = roomSocket => roomSocket.sent.filter(frame => typeof frame === 'string').map(frame => JSON.parse(frame)).filter(message => message.t === 'hfail');
+function recordSentAtClose(roomSocket) {
+  const record = { frames: null };
+  roomSocket.close = () => { record.frames ??= [...roomSocket.sent]; roomSocket.closed = true; };
+  return record;
+}
+const postedErrors = room => room.posted.filter(m => m.type === 'error').map(m => m.message);
+
+const tickFailure = startGuestRoom();
+tickFailure.round(2);
+const tickFailureClose = recordSentAtClose(tickFailure.socket);
+tickFailure.room.scope.__sim.tick = () => { throw new Error('tick boom'); };
+tickFailure.round(5);
+ok(tickFailureClose.frames && tickFailureClose.frames[tickFailureClose.frames.length - 1] === JSON.stringify({ t: 'hfail', e: 'tick boom' }), 'a failing tick sends hfail before the host link closes');
+ok(hfailMessages(tickFailure.socket).length === 1 && JSON.stringify(postedErrors(tickFailure.room)) === JSON.stringify(['tick boom']), 'the failure is reported once to the server and once to the page');
+
+const messageFailure = startGuestRoom();
+messageFailure.round(2);
+const messageFailureClose = recordSentAtClose(messageFailure.socket);
+messageFailure.room.scope.__sim.applyInput = () => { throw new Error('input boom'); };
+messageFailure.ackOverSocket(1);
+ok(messageFailureClose.frames && messageFailureClose.frames[messageFailureClose.frames.length - 1] === JSON.stringify({ t: 'hfail', e: 'input boom' }), 'a server message that breaks the sim sends hfail before the close');
+ok(JSON.stringify(postedErrors(messageFailure.room)) === JSON.stringify(['input boom']), 'the page gets the message failure');
+
+const lostLink = startGuestRoom();
+lostLink.round(2);
+lostLink.socket.onclose();
+ok(hfailMessages(lostLink.socket).length === 0 && JSON.stringify(postedErrors(lostLink.room)) === JSON.stringify(['hostlink closed']), 'a lost host link is not reported as a sim failure');
 
 function runOverInWorker(roomCode, hostStartExtra) {
   const policeHarness = createWorkerHarness();
