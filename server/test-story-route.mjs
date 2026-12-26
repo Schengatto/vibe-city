@@ -123,7 +123,19 @@ console.log('6) the goal edge of bankLot cannot be skipped');
   ok(goalLength >= limit, `bankLot goal edge is ${Math.round(goalLength)} px, at least ${limit}`);
 }
 
-console.log('7) the test kit');
+console.log('7) the fire engine is parked facing its timed route');
+{
+  const LOOK_AHEAD = 100;
+  const { ahead, behind } = run(`(() => {
+    const engine = STORY_PLACES.fireEngine, firstStep = STORY_MISSIONS.find(def => def.key === 'friendlyFire').steps[0];
+    const goal = STORY_PLACES[firstStep.place], route = storyRouteTo(goal.x, goal.y);
+    const roadLeftFrom = shift => storyRoadDistance(route, engine.x + Math.cos(engine.angle) * shift, engine.y + Math.sin(engine.angle) * shift);
+    return { ahead: roadLeftFrom(${LOOK_AHEAD}), behind: roadLeftFrom(-${LOOK_AHEAD}) };
+  })()`);
+  ok(ahead < behind, `driving forward shortens the road to the pizzeria (${Math.round(ahead)} px against ${Math.round(behind)} px)`);
+}
+
+console.log('8) the test kit');
 {
   sim.putPlayer(1000, 1500);
   ok(run('player.x') === 1000 && run('player.y') === 1500, 'putPlayer places the player');

@@ -43,6 +43,7 @@ ok(/body\.touch #hudCentre \{[^}]*align-self:stretch/.test(html), 'narrow touch 
 const touchShiftRule = html.match(/body\.touch #shiftHud \{[^}]*\}/)[0];
 ok(/display:-webkit-box/.test(touchShiftRule) && /-webkit-line-clamp:2/.test(touchShiftRule), 'touch shift row clamps to two lines');
 ok(/\n  #missionLine \{[^}]*white-space:nowrap/.test(html) && /\n  #shiftHud \{[^}]*white-space:nowrap/.test(html), 'desktop mission and shift rows stay on one line');
+ok(!/\n  #missionLine \{[^}]*text-shadow/.test(html), 'the rounded, clipped mission line has no text shadow, whose first draw drops a frame');
 
 ok(i18nSource.split("'pause.missions'").length === 3 && i18nSource.split("'pause.ladder'").length === 3, 'pause.missions and pause.ladder exist in both languages');
 

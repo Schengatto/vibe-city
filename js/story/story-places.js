@@ -22,7 +22,7 @@ const STORY_PLACES = {
   woundedMan: storyTileCenter(180, 203),
   doctor: storyTileCenter(237, 78),
   accountantCar: { x: 5032, y: 4946, angle: 3.14 },
-  fireEngine: { x: 5735, y: 5288, angle: 1.57 },
+  fireEngine: { x: 5735, y: 5288, angle: -1.57 },
   paydayPhone: storyTileCenter(220, 134),
   chinatown: storyTileCenter(199, 268),
   fireOne: { x: 6384, y: 4688 },
