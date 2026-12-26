@@ -17,6 +17,7 @@ const MAX_KEYS = ['maxCpuMsPerTick', 'maxCpuMsRun'];
 const log = (...parts) => console.log(new Date().toISOString(), '[replay-stats]', ...parts);
 const fileOf = () => process.env.REPLAY_STATS_FILE || path.join(__dirname, 'data', 'replay-stats.json');
 const isCount = value => typeof value === 'number' && Number.isFinite(value) && value >= 0;
+const isPlainObject = value => Boolean(value) && typeof value === 'object' && !Array.isArray(value);
 const countOrZero = value => (isCount(value) ? value : 0);
 const dayOf = timestamp => new Date(timestamp).toISOString().slice(0, 10);
 const emptyCell = () => ({ outcomes: {}, ticks: 0, cpuMs: 0, maxCpuMsPerTick: 0, maxCpuMsRun: 0 });
@@ -26,6 +27,7 @@ let loaded = false;
 let dirty = false;
 let saveTimer = null;
 let writeFailed = false;
+let unreadableFile = null;
 
 function cellFrom(raw) {
   const cell = emptyCell();
@@ -55,8 +57,22 @@ function prune(now) {
   for (const day of Object.keys(days)) if (day < oldestKept) delete days[day];
 }
 
-function setAsideUnreadable(file) {
-  try { fs.renameSync(file, file + '.unreadable'); } catch (error) { log('stats file not set aside:', error.message); }
+function freeQuarantineName(file) {
+  let stamp = Date.now();
+  while (fs.existsSync(`${file}.bad-${stamp}`)) stamp++;
+  return `${file}.bad-${stamp}`;
+}
+
+function setAsideUnreadable() {
+  if (!unreadableFile) return;
+  const quarantined = freeQuarantineName(unreadableFile);
+  try {
+    fs.renameSync(unreadableFile, quarantined);
+    log('unreadable stats file moved to', quarantined);
+  } catch (error) {
+    if (error.code !== 'ENOENT') throw error;
+  }
+  unreadableFile = null;
 }
 
 function load() {
@@ -64,14 +80,16 @@ function load() {
   days = {};
   try {
     const raw = JSON.parse(fs.readFileSync(fileOf(), 'utf8'));
-    for (const day of Object.keys(raw.days || {})) {
+    if (!isPlainObject(raw) || !isPlainObject(raw.days)) throw new Error('unexpected shape');
+    for (const day of Object.keys(raw.days)) {
       if (DAY_PATTERN.test(day)) days[day] = byEngine(raw.days[day]);
     }
     prune(Date.now());
   } catch (error) {
     if (error.code === 'ENOENT') return;
     log('stats file not loaded:', error.message);
-    setAsideUnreadable(fileOf());
+    unreadableFile = fileOf();
+    try { setAsideUnreadable(); } catch (renameError) { log('stats file not set aside:', renameError.message); }
   }
 }
 
@@ -82,6 +100,7 @@ function flush() {
   const temporary = file + '.tmp';
   try {
     fs.mkdirSync(path.dirname(file), { recursive: true });
+    setAsideUnreadable();
     fs.writeFileSync(temporary, JSON.stringify({ v: 1, savedAt: Date.now(), days }));
     fs.renameSync(temporary, file);
     dirty = false;
@@ -138,6 +157,7 @@ function _reset() {
   loaded = false;
   dirty = false;
   writeFailed = false;
+  unreadableFile = null;
 }
 
 module.exports = { record, flush, snapshot, _reset, REPLAY_OUTCOMES, REPLAY_ENGINES, REPLAY_RUN_MODES, COUNTED_REPLAY_MODES };
