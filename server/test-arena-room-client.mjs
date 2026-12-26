@@ -6,7 +6,8 @@ const ok = (cond, msg) => { if (cond) { pass++; console.log('  OK ', msg); } els
 
 const arenaCodecSource = [readSource('arena/arena-def.js'), readSource('arena/arena-rules.js'), extractTopLevel(readSource('core/storage-move.js'), 'parseHashParams'), extractTopLevel(readSource('core/storage-move.js'), 'hashWithout'), ''].join('\n');
 const settle = () => new Promise(resolve => setTimeout(resolve, 0));
-const bootSource = readSource('arena/arena-boot.js');
+const roomFromUrlSource = readSource('core/core.js').replace(/\r/g, '').match(/const ROOM_FROM_URL = [\s\S]*?\n\}\)\(\);\n/)[0];
+const bootSource = roomFromUrlSource + readSource('race/race-maps.js') + readSource('arena/arena-boot.js');
 const arenaDef = { v: 1, name: 'Room arena', size: 'P', seed: 'ROOM01', edits: { roads: [], blocks: [], landmarks: [] } };
 const reference = vm.createContext({});
 vm.runInContext(arenaCodecSource, reference);
@@ -42,7 +43,17 @@ const cacheEntry = (id, json) => ({ 'vibeCity.arenaRoomCache': JSON.stringify({ 
 
 console.log('1) boot state');
 const plain = createPage('#room=PABCDE');
-ok(plain.run('ARENA_ROOM_BOOT.state') === 'none' && plain.run('ACTIVE_ARENA_ID') === null && !('ARENA_JSON' in plain.context) && plain.reads.length === 0, 'no arena param: state none, nothing set, storage untouched');
+ok(plain.run('ARENA_ROOM_BOOT.state') === 'none' && plain.run('ACTIVE_ARENA_ID') === null && !('ARENA_JSON' in plain.context) && plain.reads.join() === 'vibeCity.spIntent', 'no arena param: state none, nothing set, only the pending run is read');
+const pendingRun = (code, mode) => ({ 'vibeCity.spIntent': JSON.stringify({ code, runConfig: { mode, roomCode: code } }) });
+const raceMapPage = createPage('#room=MTYRE9', pendingRun('MTYRE9', 'race'));
+ok(raceMapPage.run('ARENA_ROOM_BOOT.state') === 'none' && raceMapPage.run('ACTIVE_ARENA_ID') === null && raceMapPage.run("ARENA_JSON === canonicalArenaJson(raceMapFor('MTYRE9').arena)"), 'a pending race on a race map sets its arena and is no arena room');
+const defaultCityPages = [
+  ['#room=MTYRE9', {}], ['#room=MTYRE9', pendingRun('MTYRE9', 'shift')], ['#room=MTYRE9', { 'vibeCity.spIntent': JSON.stringify({ code: 'MTYRE9' }) }],
+  ['#room=MWEAV7', pendingRun('MTYRE9', 'race')], ['#room=PHRBR2', pendingRun('PHRBR2', 'race')], ['#room=MTYRE9', { 'vibeCity.spIntent': '{broken' }], ['', pendingRun('MTYRE9', 'race')],
+];
+ok(defaultCityPages.every(([hash, stored]) => !('ARENA_JSON' in createPage(hash, stored).context)), 'free play, other runs, other codes, other tracks and broken storage keep the default city');
+const arenaKeyPage = createPage('#room=MTYRE9&arena=' + arenaIdValue, pendingRun('MTYRE9', 'race'));
+ok(arenaKeyPage.run('ARENA_ROOM_BOOT.state') === 'missing' && !('ARENA_JSON' in arenaKeyPage.context), 'an arena key wins over a pending race');
 const ready = createPage('#room=PABCDE&arena=' + arenaIdValue, cacheEntry(arenaIdValue, arenaJson));
 ok(ready.run('ARENA_ROOM_BOOT.state') === 'ready' && ready.run('ACTIVE_ARENA_ID') === arenaIdValue && ready.context.ARENA_JSON === arenaJson, 'cached arena for the id: ARENA_JSON and the active id are set');
 const missing = createPage('#room=PABCDE&arena=' + arenaIdValue, cacheEntry(otherId, arenaJson));
@@ -131,7 +142,7 @@ ok(menuPage.location.hash === '#room=PABCDE' && menuPage.calls.reloads === 1, 'b
 const resultSource = readSource('ui/result-screen.js');
 ok((resultSource.match(/\$\('#runMenu'\)\.onclick = arenaRoomBackToMenu;/g) || []).length === 2 && !resultSource.includes("$('#runMenu').onclick = () => location.reload()"), 'both result screens go back to the menu without the arena');
 const joinSource = readSource('ui/ui-join.js');
-ok(/const inviteArenaId = joinInvite\.code === code \? joinInvite\.arenaId : null;\n\s*if \(code !== ROOM_CODE \|\| \(inviteArenaId && inviteArenaId !== ACTIVE_ARENA_ID\)\) \{\n\s*store\.set\('joinIntent', \{ code, pass \}\);\n\s*arenaRoomReload\(code, inviteArenaId\);/.test(joinSource), 'join reloads into the pasted invite arena');
+ok(/const inviteArenaId = joinInvite\.code === code \? joinInvite\.arenaId : null;\n\s*if \(code !== ROOM_CODE \|\| \(inviteArenaId && inviteArenaId !== ACTIVE_ARENA_ID\) \|\| activeRaceMap\(\)\) \{\n\s*store\.set\('joinIntent', \{ code, pass \}\);\n\s*arenaRoomReload\(code, inviteArenaId\);/.test(joinSource), 'join reloads into the pasted invite arena and away from a race map');
 ok(joinSource.includes("joinInvite = { code: parseInviteCode(pasted), arenaId: parseInviteArena(pasted) };"), 'paste remembers the invite arena');
 
 console.log('6) wiring');

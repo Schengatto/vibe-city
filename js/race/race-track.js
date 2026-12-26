@@ -3,6 +3,8 @@ const RACE_CATALOGUE = [
   { code: 'MTWN42', time: 'sunset' },
   { code: 'GRNG72', time: 'night' },
   { code: 'MBRDG9', time: 'night' },
+  { code: 'MTYRE9', time: 'day' },
+  { code: 'MWEAV7', time: 'night' },
 ];
 const CITY_GEN_VERSION = 2;
 const raceId = (code, index) => `race:${code}:${index}:v${CITY_GEN_VERSION}`;

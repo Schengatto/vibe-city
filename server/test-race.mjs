@@ -165,7 +165,7 @@ const ambient = evaluate(context, `(() => {
   return { withoutRun, inShift, pinned, expected: RACE_CATALOGUE.map(({ time }) => RACE_TIME_FRAMES[time]) };
 })()`);
 ok(ambient.withoutRun === null && ambient.inShift === null, 'no pinned ambient frame outside a race');
-ok(ambient.pinned.length === 4 && ambient.pinned.every((frame, index) => frame === ambient.expected[index]), 'each catalogue race pins the ambient frame of its time of day');
+ok(ambient.pinned.length === 6 && ambient.pinned.every((frame, index) => frame === ambient.expected[index]), 'each catalogue race pins the ambient frame of its time of day');
 
 console.log('7) wiring guards');
 const raceSource = readSource('race/race.js');

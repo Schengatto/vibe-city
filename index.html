@@ -140,6 +140,7 @@
   .raceRow { display:flex; align-items:center; gap:10px; width:460px; max-width:100%; padding:7px 8px; cursor:pointer;
     background:none; color:inherit; font:inherit; border:1px solid transparent; border-bottom-color:rgba(255,255,255,.08); }
   .raceRow.active { border-color:#33e0ff; border-radius:8px; }
+  .raceRow .shiftBest { min-width:0; }
   .raceDetail { color:#8a8fa8; font-size:12px; }
   #raceList { align-self:stretch; }
   #raceGhost { display:flex; flex-wrap:wrap; justify-content:center; gap:6px 16px; margin:12px 0 4px; font-size:14px; }
@@ -151,11 +152,22 @@
     box-shadow:0 6px 20px rgba(0,0,0,.5); cursor:pointer; }
 
   /* ---- Full-screen map ---- */
-  #mapFull { position:fixed; inset:0; z-index:45; display:flex; align-items:center; justify-content:center;
+  #mapFull { position:fixed; inset:0; z-index:45; display:flex; align-items:center; justify-content:center; gap:12px;
     background:rgba(5,6,12,.82); backdrop-filter:blur(2px);
     padding:calc(12px + env(safe-area-inset-top,0px)) 12px calc(12px + env(safe-area-inset-bottom,0px)); }
   #miniFull { background:#222; border:3px solid rgba(255,255,255,.2); border-radius:14px;
     box-shadow:0 10px 40px rgba(0,0,0,.6); max-width:100%; max-height:100%; touch-action:none; cursor:pointer; }
+  #mapLegend { flex:none; margin-top:52px; padding:10px 12px; list-style:none; display:grid; gap:6px 12px;
+    background:rgba(0,0,0,.55); border-radius:12px; color:#fff; font-size:13px; line-height:1.2; }
+  #mapLegend:empty { display:none; }
+  #mapLegend li { display:flex; align-items:center; gap:8px; white-space:nowrap; }
+  .map-legend-icon { flex:none; width:20px; height:20px; border-radius:50%; border:1px solid #14161c;
+    display:flex; align-items:center; justify-content:center; }
+  .map-legend-icon svg { width:13px; height:13px; }
+  @media (orientation:portrait) {
+    #mapFull { flex-direction:column; padding-top:calc(66px + env(safe-area-inset-top,0px)); }
+    #mapLegend { margin-top:0; max-width:100%; grid-template-columns:repeat(3,auto); }
+  }
   #mapClose { position:absolute; top:calc(14px + env(safe-area-inset-top,0px)); right:14px; z-index:1;
     width:46px; height:46px; border-radius:50%; border:2px solid rgba(255,255,255,.3);
     background:rgba(0,0,0,.55); color:#fff; font-size:20px; font-weight:bold; line-height:1; cursor:pointer;
@@ -1502,6 +1514,7 @@
   <!-- Full-screen map: opens by tapping the minimap, closes with ✕/Esc/a tap outside -->
   <div id="mapFull" class="hidden">
     <canvas id="miniFull"></canvas>
+    <ul id="mapLegend" data-i18n-aria="hud.mapLegend" aria-label="Legenda della mappa"></ul>
     <button id="mapClose" data-i18n-aria="hud.mapClose" data-i18n-title="hud.mapCloseTitle"
       aria-label="Chiudi mappa" title="Chiudi (Esc)">✕</button>
   </div>
@@ -2509,6 +2522,7 @@
   <!-- The game is split into 29 scripts sharing the global scope: the order matters!
        i18n.js comes right after core.js, since everything else calls t()/tList(). -->
   <script src="js/race/race-track.js"></script>
+  <script src="js/race/race-maps.js"></script>
   <script src="js/achievements/achievements-freight-rules.js"></script>
   <script src="js/achievements/achievements-rules.js"></script>
   <script src="js/achievements/achievements.js"></script>
@@ -2641,6 +2655,7 @@
   <script src="js/render/render-district-furniture.js"></script>
   <script src="js/render/render-street-furniture.js"></script>
   <script src="js/render/render-tiles.js"></script>
+  <script src="js/render/render-race-obstacles.js"></script>
   <script src="js/render/render-villa-lawn.js"></script>
   <script src="js/render/render-terrain.js"></script>
   <script src="js/render/render-port.js"></script>
@@ -2678,6 +2693,8 @@
   <script src="js/render/render-frame.js"></script>
   <script src="js/render/render-motion.js"></script>
   <script src="js/render/minimap-pixels.js"></script>
+  <script src="js/render/map-place-icons.js"></script>
+  <script src="js/render/map-legend.js"></script>
   <script src="js/render/render-minimap.js"></script>
   <script src="js/render/render-canvas-recovery.js"></script>
   <script src="js/core/renderer-probe.js"></script>

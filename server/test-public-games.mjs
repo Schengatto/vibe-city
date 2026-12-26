@@ -90,6 +90,7 @@ ok(/store\.set\('joinIntent', \{ code, pass: '', auto: true \}\)/.test(readSourc
 const pingCellSource = functionSource('setPublicGamePing');
 ok(pingCellSource.length > 0 && !/innerHTML|insertAdjacentHTML/.test(pingCellSource), 'ping cell never uses innerHTML');
 ok(rowBuilderSource.includes('setPublicGamePing('), 'row builder fills the ping cell');
+ok(/if \(code !== ROOM_CODE \|\| activeRaceMap\(\)\) \{\n\s*arenaRoomRejoin\(/.test(functionSource('joinPublicGame').replace(/\r/g, '')), 'joining the page code from the list reloads when the page holds a race map');
 ok(functionSource('renderPublicGames').includes('cells[4]'), 'ping cell refreshes when the row key is unchanged');
 ok(/recentFetchDurations\(/.test(functionSource('fetchPublicGames')) && functionSource('fetchPublicGames').includes('performance.now()'), 'rooms fetch is timed');
 ok(indexHtml.includes('data-i18n="pub.ping"'), 'table head has the ping column');
