@@ -48,7 +48,7 @@ function storyKeepsLeftoverCar(spot) {
 function spawnStoryTriggerEntity(spot) {
   if (storyKeepsLeftoverCar(spot)) { storyLostSpots[spot.id] = true; return; }
   const reach = spot.type === 'person' ? STORY_PERSON_SPOT_REACH : STORY_VEHICLE_SPOT_REACH;
-  if (!storySpotFree(spot.x, spot.y, reach)) return;
+  if (!storyClaimSpot(spot.x, spot.y, reach)) return;
   const entity = storyWithStableRandom(() => storyBuildTriggerEntity(spot));
   entity.storyOwned = true;
   storyTriggerEntities[spot.id] = { kind: spot.type, entity };

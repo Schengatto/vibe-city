@@ -107,7 +107,7 @@ console.log('5) a blocked board spot');
 {
   const carsOnLot = () => run("cars.filter(car => dist(car.x, car.y, STORY_PLACES.bankLotCar.x, STORY_PLACES.bankLotCar.y) < 60).length");
   sim.reset();
-  run("placeTestCar('bankLotCar'); putPlayerAtPlace('bankLotCar', -200)");
+  run("placeTestCar('bankLotCar'); putPlayerAtPlace('bankLotCar', -200); updateCamera()");
   sim.startMission([BOARD_PATROL, SAY_IRIS]);
   tick(5);
   ok(run("storyVehicle('patrolCar') === null") && carsOnLot() === 1, 'no vehicle appears while the lot is taken');

@@ -17,7 +17,7 @@ const PHONE_CALL_FILES = ['core/save.js', 'ui/phone-ring-schedule.js', 'ui/phone
 
 const STORY_FILES_IN_LOAD_ORDER = [
   'story/story-places.js', 'story/story-missions.js', 'story/story-progress.js', 'story/story-route.js',
-  'story/story-actors.js', 'story/story-gunmen.js', 'story/story-runtime.js', 'story/story-steps.js', 'story/story-drive.js',
+  'story/story-spots.js', 'story/story-actors.js', 'story/story-gunmen.js', 'story/story-runtime.js', 'story/story-steps.js', 'story/story-drive.js',
   'story/story-steps-tail.js', 'story/story-steps-fire.js', 'story/story-steps-escape.js', 'story/story-triggers.js', 'story/story-trigger-entities.js',
   'render/render-garage.js', 'render/render-story.js',
 ];
@@ -59,9 +59,9 @@ function loadScript(context, file) {
   vm.runInContext(fs.readFileSync(path.join(JS_DIR, file), 'utf8'), context, { filename: file });
 }
 
-export function createStorySim({ violence = true, police = true, loadStory = true } = {}) {
+export function createStorySim({ violence = true, police = true, loadStory = true, roomCode = 'ISLAND' } = {}) {
   const storage = new Map();
-  const context = vm.createContext(stubs.makeSimStubs('ISLAND', 900, { setTimeout, clearTimeout, setInterval, clearInterval }));
+  const context = vm.createContext(stubs.makeSimStubs(roomCode, 900, { setTimeout, clearTimeout, setInterval, clearInterval }));
   context.localStorage = {
     getItem: key => (storage.has(key) ? storage.get(key) : null),
     setItem: (key, value) => storage.set(key, String(value)),
