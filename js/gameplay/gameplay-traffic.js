@@ -13,9 +13,9 @@ function gapAhead(c, maxLook, push) {
   const myFront = carProj(c, ax, ay);
   const myHalfW = carProj(c, -ay, ax);
   for (const o of cars) {
-    if (o === c || o.role === 'parked') continue;
-    if (push && Math.abs(o.speed) < 0.2 &&
-        c.dir.x * o.dir.x + c.dir.y * o.dir.y < 0.3) continue;
+    if (o === c) continue;
+    if (!o.storyBlocker && (o.role === 'parked' ||
+        push && Math.abs(o.speed) < 0.2 && c.dir.x * o.dir.x + c.dir.y * o.dir.y < 0.3)) continue;
     const dx = o.x - c.x, dy = o.y - c.y;
     const along = dx * ax + dy * ay;
     if (along <= 0) continue;

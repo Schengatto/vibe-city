@@ -4,6 +4,11 @@ const STORY_OIL_SPOT_RADIUS = 7;
 const STORY_OIL_SPOT_SIZES = 3;
 const STORY_OIL_STREAK_COLOR = 'rgba(14,11,16,.5)';
 const STORY_OIL_STREAK_WIDTH = 4;
+const STORY_BLOCKADE_OPEN_COLOR = '#ffd23a';
+const STORY_BLOCKADE_HELD_COLOR = '#4ade80';
+const STORY_BLOCKADE_SHADE_COLOR = 'rgba(0,0,0,.6)';
+const STORY_BLOCKADE_FILL_ALPHA = 0.18;
+const STORY_BLOCKADE_DASH = [14, 8];
 
 function drawStoryCrate(crate) {
   const place = storyPlace(crate.place);
@@ -49,3 +54,24 @@ function drawStoryOilTrail(step, mission) {
 }
 
 registerStoryDrawing('trail', drawStoryOilTrail);
+
+function isStoryBlockadeInView(x, y) {
+  return x >= -STORY_BLOCKADE_HALF_WIDTH && y >= -STORY_BLOCKADE_HALF_HEIGHT
+    && x <= vw + STORY_BLOCKADE_HALF_WIDTH && y <= vh + STORY_BLOCKADE_HALF_HEIGHT;
+}
+
+function drawStoryBlockadeZone(step, mission) {
+  const place = storyPlace(step.place);
+  const x = place.x - camX, y = place.y - camY;
+  if (!isStoryBlockadeInView(x, y)) return;
+  const color = mission.stepState.status === 'hold' ? STORY_BLOCKADE_HELD_COLOR : STORY_BLOCKADE_OPEN_COLOR;
+  const left = x - STORY_BLOCKADE_HALF_WIDTH, top = y - STORY_BLOCKADE_HALF_HEIGHT;
+  const width = STORY_BLOCKADE_HALF_WIDTH * 2, height = STORY_BLOCKADE_HALF_HEIGHT * 2;
+  ctx.globalAlpha = STORY_BLOCKADE_FILL_ALPHA; ctx.fillStyle = color; ctx.fillRect(left, top, width, height);
+  ctx.globalAlpha = 1;
+  ctx.strokeStyle = STORY_BLOCKADE_SHADE_COLOR; ctx.lineWidth = 7; ctx.strokeRect(left, top, width, height);
+  ctx.strokeStyle = color; ctx.lineWidth = 3; ctx.setLineDash(STORY_BLOCKADE_DASH); ctx.strokeRect(left, top, width, height);
+  ctx.setLineDash([]);
+}
+
+registerStoryDrawing('blockade', drawStoryBlockadeZone);

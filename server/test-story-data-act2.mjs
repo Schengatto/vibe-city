@@ -91,7 +91,23 @@ for (const language of ['en', 'it']) {
   }
 }
 
-console.log('5) the checks see names in every field');
+console.log('5) the lines of the blockade fit');
+const blockadeSteps = ACT_2_MISSIONS.flatMap(stepVariants).filter(step => step.type === 'blockade');
+ok(blockadeSteps.length > 0, `${blockadeSteps.length} step is a blockade`);
+for (const language of ['en', 'it']) {
+  for (const { line, vehicles, ticks } of blockadeSteps) {
+    const texts = strings[language];
+    const longestTime = `${Math.floor(ticks / 3600)}:00`;
+    const count = texts['story.blockade.cars'].replace('{count}', vehicles).replace('{total}', vehicles);
+    const lines = [
+      `${texts[line]}. ${count}`, texts['story.blockade.gap'],
+      texts['story.blockade.hold'].replace('{time}', longestTime), texts['story.blockade.back'],
+    ];
+    lines.forEach(text => ok(text.length <= LINE_LIMIT, `${language}: "${text}" is ${text.length} characters, at most ${LINE_LIMIT}`));
+  }
+}
+
+console.log('6) the checks see names in every field');
 const NESTED_STEP = {
   place: 'a', from: 'b', target: 'v1', crates: [{ place: 'c' }], finds: [{ place: 'd', vehicle: 'v2' }], options: [{ place: 'e' }], vehicles: ['v3'],
   props: { people: [{ who: 'x', place: 'f' }], person: { who: 'y', place: 'g' }, vehicle: { vehicle: 'v4', place: 'h' }, fires: ['i'] },

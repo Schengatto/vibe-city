@@ -29,6 +29,7 @@ function storyFailureKey(mission) {
   if (storyDamageExceeded(mission)) return 'story.fail.damage';
   if (storyHitsExceeded(mission)) return 'story.fail.hits';
   if (storyCargoSpoiled(mission)) return 'story.fail.cargo';
+  if (mission.step.failWanted && wanted > 0) return 'story.fail.wanted';
   if (mission.deadlineFrame !== null && matchElapsedFrames >= mission.deadlineFrame) return 'story.fail.time';
   return null;
 }

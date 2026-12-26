@@ -114,6 +114,39 @@ const STORY_MISSIONS_ACT2 = [
       },
       { type: 'say', who: 'ferro', text: 'story.oilLeak.say2', line: 'story.oilLeak.line2' }
     ]
+  },
+  {
+    id: 19, key: 'strike', act: 2, after: [17], reward: 500,
+    trigger: { type: 'person', place: 'ferroStrike', who: 'ferro' },
+    steps: [
+      { type: 'blockade', place: 'portBlock', vehicles: 3, ticks: 7200, hunters: 2, line: 'story.strike.line1' },
+      { type: 'say', who: 'ferro', text: 'story.strike.say2', line: 'story.strike.line2' }
+    ]
+  },
+  {
+    id: 20, key: 'theRat', act: 2, after: [18], reward: 350,
+    trigger: { type: 'phone', place: 'phoneRat', who: 'ferro' },
+    steps: [
+      {
+        type: 'reach', place: 'informerCar', rolling: true, radius: 400, line: 'story.theRat.line1',
+        props: { vehicle: { vehicle: 'informerCar', place: 'informerCar' } }
+      },
+      { type: 'tail', target: 'informerCar', place: 'informerPhone', line: 'story.theRat.line2' },
+      { type: 'reach', place: 'informerPhone', onFoot: true, booth: true, line: 'story.theRat.line3' },
+      { type: 'say', who: 'iris', text: 'story.theRat.say4', line: 'story.theRat.line4' }
+    ]
+  },
+  {
+    id: 21, key: 'heavyLuggage', act: 2, after: [19, 20], reward: 500,
+    trigger: { type: 'person', place: 'ferroLuggage', who: 'ferro' },
+    steps: [
+      { type: 'board', vehicle: 'bodyCar', place: 'bodyCar', notWanted: true, line: 'story.heavyLuggage.line1' },
+      {
+        type: 'reach', place: 'bodyDump', slack: 1.5, vehicle: 'bodyCar', failWanted: true,
+        line: 'story.heavyLuggage.line2'
+      },
+      { type: 'say', who: 'ferro', text: 'story.heavyLuggage.say3', line: 'story.heavyLuggage.line3' }
+    ]
   }
 ];
 

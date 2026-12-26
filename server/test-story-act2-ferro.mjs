@@ -5,7 +5,7 @@ import { playFerroMission } from './story-act2-driver-ferro.mjs';
 const { ok, finish } = createChecker();
 const FERRO_MISSIONS = ACT_2_MISSIONS.filter(mission => mission.id >= 16 && mission.id <= 21);
 
-ok(FERRO_MISSIONS.map(mission => mission.id).join() === '16,17,18', 'missions 16, 17 and 18 are played');
+ok(FERRO_MISSIONS.map(mission => mission.id).join() === '16,17,18,19,20,21', 'missions 16 to 21 are played');
 const playAndCheckStars = (sim, mission) => {
   const result = playFerroMission(sim, mission);
   if (!mission.steps.some(step => step.holdStars)) return result;

@@ -20,6 +20,8 @@ registerStoryStep('say', {
   },
 });
 
+const storyNeedLine = (step, mission) => t(mission.stepState.needKey || step.line);
+
 function storyClockText(endFrame) {
   const seconds = Math.max(0, Math.ceil((endFrame - matchElapsedFrames) / STORY_TICKS_PER_SECOND));
   return `${Math.floor(seconds / 60)}:${String(seconds % 60).padStart(2, '0')}`;
@@ -101,13 +103,16 @@ registerStoryStep('respray', {
 registerStoryStep('board', {
   tick(step, mission) {
     const car = storyVehicle(step.vehicle) || spawnStoryVehicle(step.vehicle, step.place);
-    if (!car || player.car !== car) return null;
+    const waitsForCalm = !!step.notWanted && wanted > 0;
+    mission.stepState.needKey = waitsForCalm ? 'story.need.calm' : null;
+    if (!car || player.car !== car || waitsForCalm) return null;
     storyResetHits(mission);
     releaseStoryDeliveredCars(mission);
     if (step.stars) raiseStoryWanted(step.stars);
     return { done: true };
   },
   target: step => storyVehicle(step.vehicle) || storyPlace(step.place),
+  line: storyNeedLine,
 });
 
 registerStoryStep('loseCops', {
@@ -119,5 +124,5 @@ registerStoryStep('loseCops', {
     mission.stepState.needKey = missing ? 'story.need.' + missing : null;
     return !missing && wanted === 0 ? { done: true } : null;
   },
-  line: (step, mission) => t(mission.stepState.needKey || step.line),
+  line: storyNeedLine,
 });

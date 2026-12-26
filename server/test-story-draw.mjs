@@ -6,6 +6,8 @@ import { createUiSim, readJsSource } from './story-ui-test-helpers.mjs';
 const { STORY_MISSIONS } = createRequire(import.meta.url)('../js/story/story-missions.js');
 const stepOf = (missionId, matches) => STORY_MISSIONS.find(mission => mission.id === missionId).steps.find(matches);
 const CONTEST_STEP = stepOf(11, step => step.type === 'contest');
+const BLOCKADE_STEP = stepOf(19, step => step.type === 'blockade');
+const BOOTH_STEP = stepOf(20, step => step.booth);
 const GARAGE_STEPS = [4, 8].map(missionId => [missionId, stepOf(missionId, step => step.place === 'salGarage')]);
 const { ok, finish } = createChecker();
 const sim = createUiSim();
@@ -75,6 +77,9 @@ console.log('4) the booth of a step');
   run('drawWorld()');
   ok(run('booths.length === 1 && booths[0].x === STORY_PLACES.miloHouse.x && booths[0].y === STORY_PLACES.miloHouse.y'), 'a booth is drawn at the place of the step');
   ok(run('booths[0].color === STORY_TRIGGER_COLORS.phone'), 'in the colour of a phone');
+  start(BOOTH_STEP);
+  run('drawWorld()');
+  ok(run('booths.length === 1 && booths[0].x === STORY_PLACES.informerPhone.x && booths[0].y === STORY_PLACES.informerPhone.y'), 'mission 20: the phone of the informer is drawn');
 }
 
 console.log('5) the oil trail');
@@ -114,7 +119,34 @@ console.log('5) the oil trail');
   ok(run('countOilSpots()') === 0, 'after the mission the trail is gone');
 }
 
-console.log('6) the registry');
+console.log('6) the zone of the blockade');
+{
+  run(`var zoneBoxes = [];
+    var drawZones = () => {
+      const realContext = ctx;
+      const pen = { strokeRect: (x, y, width, height) => zoneBoxes.push([pen.strokeStyle, x + camX, y + camY, width, height].join()) };
+      ctx = new Proxy(pen, { get: (target, name) => target[name] || (() => {}) });
+      zoneBoxes = []; drawStoryWorld(); ctx = realContext; return zoneBoxes;
+    };
+    var lookAtBlock = () => { camX = 7600; camY = 20100; vw = 800; vh = 600; };`);
+  const zoneIn = color => `${run(color)},7940,20360,184,120`;
+  const [openZone, heldZone] = ['STORY_BLOCKADE_OPEN_COLOR', 'STORY_BLOCKADE_HELD_COLOR'].map(zoneIn);
+  start(BLOCKADE_STEP);
+  run('lookAtBlock()');
+  ok(run('drawZones()').includes(openZone) && !run('zoneBoxes').includes(heldZone), 'the zone is marked on the road');
+  run("storyMission.stepState.status = 'hold'");
+  ok(run('drawZones()').includes(heldZone) && !run('zoneBoxes').includes(openZone), 'in another colour while the block holds');
+  run('camX = 8200');
+  ok(run('drawZones().length') === 0, 'out of view it is not drawn');
+  start(REACH_MILO);
+  run('lookAtBlock()');
+  ok(run('drawZones().length') === 0, 'nor in another step');
+  start(BLOCKADE_STEP);
+  run("endStoryMission('failed', 'story.fail.down')");
+  ok(run('drawZones().length') === 0, 'nor after the mission');
+}
+
+console.log('7) the registry');
 {
   run(`var drawnKeys = [];
     ['reach', 'slack', 'vehicle'].forEach(key => registerStoryDrawing(key, (step, mission) => drawnKeys.push(key + (step === mission.step ? '' : '?'))));`);

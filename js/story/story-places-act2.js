@@ -29,7 +29,15 @@ const STORY_PLACES_ACT2 = {
   targetChinatown: { x: 8245, y: 12446, angle: 3.14 },
   ferroYard: { x: 6384, y: 25808 },
   oilTruck: { x: 5625, y: 21914, angle: -1.57 },
-  oilTruckGoal: { x: 7600, y: 8016 }
+  oilTruckGoal: { x: 7600, y: 8016 },
+  ferroStrike: { x: 7312, y: 19632 },
+  portBlock: { x: 8032, y: 20420 },
+  phoneRat: { x: 3504, y: 16304 },
+  informerCar: { x: 5863, y: 17045, angle: 0 },
+  informerPhone: { x: 7600, y: 19152 },
+  ferroLuggage: { x: 8304, y: 24496 },
+  bodyCar: { x: 6235, y: 24016, angle: 1.57 },
+  bodyDump: { x: 9392, y: 26576 }
 };
 
 const STORY_VEHICLES_ACT2 = {
@@ -39,7 +47,9 @@ const STORY_VEHICLES_ACT2 = {
   oilTruck: { make: 'lorry' },
   orderIndustrial: { make: 'saloon', color: '#2f62b5' },
   orderResidential: { make: 'saloon', color: '#e3b81f' },
-  orderChinatown: { make: 'saloon', color: '#2f8f4e' }
+  orderChinatown: { make: 'saloon', color: '#2f8f4e' },
+  informerCar: { make: 'saloon', color: '#e8e4da' },
+  bodyCar: { make: 'saloon', color: '#1c1c22' }
 };
 
 if (typeof module !== 'undefined') {
