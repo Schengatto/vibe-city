@@ -43,11 +43,33 @@ const STORY_MISSIONS_ACT2 = [
     ]
   },
   {
+    id: 13, key: 'collector', act: 2, after: [11], reward: 400,
+    trigger: { type: 'phone', place: 'phoneCollector', who: 'qiu' },
+    steps: [
+      { type: 'reach', place: 'shopOne', slack: 1.5, line: 'story.collector.line1' },
+      { type: 'reach', place: 'shopTwo', slack: 1.25, line: 'story.collector.line2' },
+      { type: 'reach', place: 'shopThree', slack: 1.25, line: 'story.collector.line3' },
+      { type: 'reach', place: 'shopFour', slack: 1.25, line: 'story.collector.line4' },
+      { type: 'reach', place: 'shopFiveFerro', slack: 1.25, line: 'story.collector.line5' },
+      { type: 'say', who: 'shopkeeper', text: 'story.collector.say6', line: 'story.collector.line6' },
+      { type: 'escape', place: 'shopFour', gunmen: 3, hunters: 1, line: 'story.collector.line7' }
+    ]
+  },
+  {
     id: 14, key: 'paperDragon', act: 2, after: [12], reward: 450,
     trigger: { type: 'person', place: 'qiuDragon', who: 'qiu' },
     steps: [
       { type: 'defend', target: 'qiuCar', place: 'qiuCarDefend', waves: [2, 3, 4], line: 'story.paperDragon.line1' },
       { type: 'say', who: 'qiu', text: 'story.paperDragon.say2', line: 'story.paperDragon.line2' }
+    ]
+  },
+  {
+    id: 15, key: 'coldDish', act: 2, after: [13, 14], reward: 600,
+    trigger: { type: 'phone', place: 'phoneColdDish', who: 'qiu' },
+    steps: [
+      { type: 'reach', place: 'deputyStart', rolling: true, radius: 900, line: 'story.coldDish.line1' },
+      { type: 'stopCar', from: 'deputyStart', armored: true, line: 'story.coldDish.line2' },
+      { type: 'say', who: 'qiu', text: 'story.coldDish.say3', line: 'story.coldDish.line3' }
     ]
   }
 ];

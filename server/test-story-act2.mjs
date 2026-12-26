@@ -40,6 +40,18 @@ for (const mission of ACT_2_MISSIONS) {
   }
 }
 
+console.log('the men and the car of Ferro wait for the way back of mission 13');
+{
+  const mission = ACT_2_MISSIONS.find(({ id }) => id === 13);
+  const sim = simReadyFor(mission, {});
+  ok(acceptAct2Mission(sim, mission), 'mission 13 starts');
+  sim.run("putPlayerAtPlace('shopFiveFerro'); while (storyMission.step.type !== 'escape') storyAdvance(storyMission); tickStory()");
+  ok(sim.run('storyMission.stepState.gunmen.length') === 3, 'three men are posted');
+  ok(sim.run('storyMission.stepState.hunterCars.length') === 1, 'one car hunts the player');
+  sim.run("putPlayerAtPlace('shopFour'); tickStory()");
+  ok(sim.run('storyEnds.at(-1).outcome') === 'passed' && sim.run('liveStoryEntities().length') === 0, 'the fourth shop ends the chase');
+}
+
 console.log('Madame Qiu gets in the car when the first step of mission 10 is done');
 {
   const mission = ACT_2_MISSIONS.find(({ id }) => id === 10);

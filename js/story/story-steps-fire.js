@@ -2,6 +2,8 @@ const STORY_FLEEING_FIRE_COOLDOWN_MIN = 50;
 const STORY_FLEEING_FIRE_COOLDOWN_MAX = 90;
 const STORY_FLEEING_LOST_DISTANCE = 2200;
 const STORY_FLEEING_LOST_TICKS = 600;
+const STORY_ARMORED_HEALTH = 150;
+const STORY_ARMORED_COLOR = '#8a8f9a';
 
 function storyExtinguishRemaining(mission) {
   const remaining = mission.actors.fires.filter(fire => fire.hp > 0);
@@ -32,11 +34,20 @@ function storyFleeingCar() {
   return storyMission && storyMission.stepState ? storyMission.stepState.fleeingCar || null : null;
 }
 
+function armorStoryCar(car) {
+  Object.assign(car, {
+    storyArmored: true, livery: 'armored', color: STORY_ARMORED_COLOR, isTaxi: false,
+    health: STORY_ARMORED_HEALTH, getawayFullHealth: STORY_ARMORED_HEALTH,
+  });
+}
+
 function storySpawnFleeingCar(mission, step) {
   const place = storyPlace(step.from);
   const rules = { fireCdMin: STORY_FLEEING_FIRE_COOLDOWN_MIN, fireCdMax: STORY_FLEEING_FIRE_COOLDOWN_MAX };
   const car = spawnGetawayCar(place.x, place.y, rules, true);
-  if (car) mission.stepState.fleeingCar = storyTrack('cars', car);
+  if (!car) return;
+  if (step.armored) armorStoryCar(car);
+  mission.stepState.fleeingCar = storyTrack('cars', car);
 }
 
 registerStoryStep('stopCar', {

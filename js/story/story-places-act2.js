@@ -11,7 +11,15 @@ const STORY_PLACES_ACT2 = {
   crateOne: { x: 5776, y: 9008 },
   crateTwo: { x: 8656, y: 9296 },
   crateThree: { x: 6000, y: 11056 },
-  crateFour: { x: 8624, y: 11984 }
+  crateFour: { x: 8624, y: 11984 },
+  phoneCollector: { x: 6544, y: 10256 },
+  shopOne: { x: 6000, y: 8624 },
+  shopTwo: { x: 8656, y: 9808 },
+  shopThree: { x: 7024, y: 11632 },
+  shopFour: { x: 6992, y: 14576 },
+  shopFiveFerro: { x: 8208, y: 16272 },
+  phoneColdDish: { x: 6192, y: 12496 },
+  deputyStart: { x: 6739, y: 15602, angle: 0 }
 };
 
 const STORY_VEHICLES_ACT2 = {

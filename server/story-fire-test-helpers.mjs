@@ -1,4 +1,18 @@
 import { createRuntimeSim } from './story-runtime-test-helpers.mjs';
+import { readJsSource } from './story-ui-test-helpers.mjs';
+
+const CAR_ENTRY_FUNCTIONS = [
+  ['ui/hud.js', 'nearestEnterableCar'], ['ui/input.js', 'armMissionForCar'], ['ui/input.js', 'tossDriver'], ['ui/input.js', 'toggleCar'],
+];
+
+function carEntrySource() {
+  const enterRadius = readJsSource('ui/hud.js').match(/^const CAR_ENTER_RADIUS = .*$/m)[0];
+  const functions = CAR_ENTRY_FUNCTIONS.map(([file, name]) => {
+    const source = readJsSource(file), start = source.indexOf(`function ${name}(`);
+    return source.slice(start, source.indexOf('\n}\n', start) + 2);
+  });
+  return [enterRadius, ...functions].join('\n');
+}
 
 export const FIRE_STEPS = [
   {
@@ -75,11 +89,47 @@ const FIRE_SANDBOX_HELPERS = `
     for (let spent = 0; spent < 600 && storyMission; spent++) { player.health = 100; update(); }
   }
   function enemyBulletsNow() { return bullets.filter(bullet => !bullet.fromPlayer).length; }
+  var usingTouch = false, net = { mode: null };
+  function shootCar(car, count, flame) {
+    for (let shot = 0; shot < count; shot++) {
+      bullets.length = 0;
+      bullets.push({ x: car.x, y: car.y, vx: 0, vy: 0, life: 5, fromPlayer: true, dmg: 10, flame });
+      updateBullets();
+    }
+  }
+  function fireRocketAtCar(car) {
+    rockets.push({ x: car.x - 4, y: car.y, vx: 4, vy: 0, life: 120, src: null, owner: player });
+    updateRockets();
+  }
+  function ramsToDisable(rammerMass, carMass) {
+    const car = fleeingNow();
+    const rammer = makeParked(car.x - 40, car.y, 0);
+    rammer.driver = 'player'; rammer.mass = rammerMass; car.mass = carMass;
+    let rams = 0;
+    for (; !getawayDisabled(car) && rams < 100; rams++) reportPlayerCrash(rammer, car, { nx: 1, ny: 0 }, 5);
+    return rams;
+  }
+  function driveFleeingCarUntouched(ticks) {
+    const car = fleeingNow();
+    let driven = 0;
+    for (let spent = 0; spent < ticks && storyMission && fleeingNow() === car; spent++) {
+      const from = { x: car.x, y: car.y };
+      player.health = 100; storyMission.stepState.lostTicks = 0;
+      update();
+      driven += dist(from.x, from.y, car.x, car.y);
+    }
+    return driven;
+  }
+  function runningJobs() {
+    return [taxiActive(), pizzaActive(), rescueActive(), patrolActive(), firejobActive(), truckerActive()].filter(Boolean).length +
+      [taxi, pizza, rescue, patrol, firejob, trucker].filter(job => job.waitCd > 0).length;
+  }
 `;
 
 export function createFireSim(options) {
   const sim = createRuntimeSim(options);
   sim.run(FIRE_SANDBOX_HELPERS);
+  sim.run(carEntrySource());
   return sim;
 }
 
@@ -88,6 +138,12 @@ export function startFireMission(sim) {
   sim.startMission(FIRE_STEPS, { vehicleKey: 'fireEngine', carPlace: 'fireEngine' });
   sim.run("seatTestPlayerIn(engineNow()); putPlayerAtPlace('fireOne', -100)");
   sim.tick(2);
+}
+
+export function startArmoredChase(sim, steps) {
+  sim.reset();
+  sim.run("putPlayerAtPlace('deputyStart'); player.y -= 890");
+  sim.startMission(steps);
 }
 
 export function reachStopCar(sim) {
