@@ -9,6 +9,7 @@ const { now, log, broadcast, sendRaw, roomElapsedFrames } = require('./server-ut
 const { rooms, queue } = require('./room-state');
 const { normalizedBuild, deviceOf, clampRank, clampLook, playerEntry, normalizedPlayerName } = require('./player-fields');
 const { handshakeSimFields, ensureHost } = require('./host-election');
+const { restartReachability } = require('./reachability');
 const { activeCount, roomLeftFrames, roster, liveRooms, startArenaRound } = require('./room-lifecycle');
 const { sendQueued, enqueue, pumpQueue } = require('./room-queue');
 const { createRoom } = require('./room-create');
@@ -36,7 +37,7 @@ function addPlayer(ws, room, hello) {
     token: crypto.randomUUID(), ws: null, gone: false, dropTimer: null,
     playedMs: 0, activeSince: 0, recorded: false,
     dev: deviceOf(hello), build: normalizedBuild(hello.build), rank: clampRank(hello.rank),
-    lastHostPingAt: 0, hostPingC: null,
+    lastHostPingAt: 0, hostPingC: null, heardAt: 0, heardSince: 0,
   };
   room.players.set(id, p);
   if (room.sim) room.sim.addPlayer(p.name, p.shirtIdx, p.id);
@@ -63,6 +64,7 @@ function bindWs(ws, room, p) {
   ws._room = room;
   ws._pid = p.id;
   if (!p.activeSince) p.activeSince = now();
+  restartReachability(p);
 }
 
 function handleCreate(ws, m) {

@@ -6,6 +6,7 @@ const { serverBuild } = require('./server-build');
 const { now, log, quotedForLog, broadcast } = require('./server-util');
 const { startSim } = require('./room-sim');
 const { normalizedBuild, isBetterHost } = require('./player-fields');
+const { reachableFor } = require('./reachability');
 
 function hostModeActive(room) {
   return HOST_MODE && !room.sim && !room.ended;
@@ -13,16 +14,20 @@ function hostModeActive(room) {
 function handshakeSimFields(room) {
   return HOST_MODE ? { sim: true, host: room.hostId } : { sim: !!room.sim };
 }
-function pickHost(room, excludeId) {
+function pickHost(room, excludeId, reachableMs) {
   let build;
   let best = null;
   for (const p of room.players.values()) {
     if (p.gone || p.id === excludeId || room.resigned.has(p.id)) continue;
     if (build === undefined) build = normalizedBuild(serverBuild());
     if (p.build !== build) continue;
+    if (reachableMs !== undefined && !reachableFor(p, reachableMs)) continue;
     if (!best || isBetterHost(p, best)) best = p;
   }
   return best;
+}
+function pickHostNow(room, excludeId) {
+  return pickHost(room, excludeId, 0) || pickHost(room, excludeId);
 }
 function closeHostLink(room) {
   const link = room.hostLink;
@@ -48,9 +53,11 @@ function fallbackToServerSim(room, cause) {
   broadcast(room, { t: 'host', id: null });
   log('server sim fallback', room.code, cause);
 }
-function electHost(room, excludeId, reason, detail = '') {
+function electHost(room, excludeId, reason, detail) {
+  installHost(room, pickHostNow(room, excludeId), reason, detail);
+}
+function installHost(room, next, reason, detail = '') {
   const cause = migrationCause(room, reason, detail);
-  const next = pickHost(room, excludeId);
   closeHostLink(room);
   room.hostId = next ? next.id : null;
   room.hostLinkBound = false;
@@ -62,7 +69,14 @@ function electHost(room, excludeId, reason, detail = '') {
   log('host', room.code, next.id, quotedForLog(next.name), cause);
 }
 function migrateHostIfPossible(room, reason, detail) {
-  if (hostModeActive(room) && pickHost(room, room.hostId)) electHost(room, room.hostId, reason, detail);
+  if (!hostModeActive(room)) return;
+  const next = pickHostNow(room, room.hostId);
+  if (next) installHost(room, next, reason, detail);
+}
+function replaceSilentHost(room) {
+  if (!hostModeActive(room)) return;
+  const next = pickHost(room, room.hostId, hostSilenceLimitMs(room));
+  if (next) installHost(room, next, room.hostLastFrameAt ? 'stall' : 'bind');
 }
 function excludeHost(room, reason, detail) {
   room.resigned.add(room.hostId);
@@ -72,21 +86,24 @@ function ensureHost(room) {
   if (!hostModeActive(room)) return;
   const current = room.players.get(room.hostId);
   if (current && !current.gone) return;
-  if (room.hostId === null) electHost(room, null, 'first');
-  else if (pickHost(room, null)) electHost(room, null, 'disconnect');
+  if (room.hostId === null) { electHost(room, null, 'first'); return; }
+  const next = pickHostNow(room, null);
+  if (next) installHost(room, next, 'disconnect');
 }
 function awaitFirstHostFrame(room) {
   room.hostBindStartedAt = now();
   room.hostLastFrameAt = 0;
 }
+function hostSilenceLimitMs(room) {
+  return room.hostLastFrameAt ? HOST_STALL_MS : HOST_BIND_MS;
+}
 function hostStalled(room) {
   if (!room.hostId) return false;
-  if (room.hostLastFrameAt) return now() - room.hostLastFrameAt >= HOST_STALL_MS;
-  return now() - room.hostBindStartedAt >= HOST_BIND_MS;
+  return now() - (room.hostLastFrameAt || room.hostBindStartedAt) >= hostSilenceLimitMs(room);
 }
 function startHostWatch(room) {
   room.hostWatchTimer = setInterval(() => {
-    if (room.players.size > 1 && hostStalled(room)) migrateHostIfPossible(room, room.hostLastFrameAt ? 'stall' : 'bind');
+    if (room.players.size > 1 && hostStalled(room)) replaceSilentHost(room);
   }, HOST_STALL_CHECK_MS);
 }
 function stopHostWatch(room) {

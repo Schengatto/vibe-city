@@ -68,16 +68,27 @@ elegge e migra l'host. È la modalità di default.
 - Se la sim va in errore il worker manda `{t:'hfail', e}` sull'hostlink prima di chiuderlo: l'host è
   escluso e se ne elegge un altro. Vale solo dall'hostlink agganciato dell'host corrente. Il `resign`
   che arriva dopo dalla pagina è ignorato, perché quel giocatore non è più host.
-- Nuova elezione quando il socket dell'host si chiude, oppure non arrivano frame per
-  `HOST_STALL_MS` (2000 ms), oppure l'host eletto non aggancia l'hostlink entro `HOST_BIND_MS`
-  (10000 ms, env `HOST_BIND_MS`). Stallo e mancato aggancio rieleggono solo se la stanza ha
-  almeno 2 giocatori e c'è un altro giocatore connesso eleggibile: altrimenti l'host resta.
+- Nuova elezione subito quando si chiude il socket di gioco o l'hostlink dell'host.
+- Nuova elezione dopo un'attesa quando non arrivano frame per `HOST_STALL_MS` (15000 ms) o l'host
+  eletto non manda il primo frame entro `HOST_BIND_MS` (10000 ms); entrambi si cambiano da env.
+  In questi due casi l'host è sostituito solo da un giocatore eleggibile che il server ha sentito
+  senza pause oltre `REACHABLE_GAP_MS` (2500 ms) per tutto quel limite; ogni client in partita manda
+  un `ping` al secondo. Se non c'è, l'host resta: un buco di rete comune a tutti non rifà il mondo.
+- Un host sparito senza chiudere il socket (telefono sospeso, PC spento) ferma la partita agli altri
+  per circa 15 s, poi si rielegge.
+- Le elezioni immediate preferiscono chi è stato sentito negli ultimi 2500 ms, poi chiunque sia eleggibile.
   Il server avvisa tutti con `{t:'host', id, name}`;
   `ok.host` porta l'host corrente a chi entra o si riaggancia.
 - Ogni elezione, e ogni passaggio alla sim del server, scrive nel log il motivo:
   `reason=<first|stall|bind|link-close|disconnect|leave|resign|sim-error> prev=<id> silentMs=<ms>`,
   più `code=` (chiusura del socket) o `error=` (errore della sim). `silentMs` è il tempo dall'ultimo
   frame dell'host precedente, `none` se non ne ha mandati.
+- `host back <stanza> <id> silentMs=<ms>`: i frame dell'host sono ripresi dopo più di 2 s, senza rielezione.
+  `hostlink closed <stanza> <id> code=<n>`: l'hostlink si è chiuso.
+- Il worker salta gli snapshot dei guest su WebSocket quando ne ha mandati 200 senza ricevere niente dal
+  server, o quando l'hostlink ha più di 64 KB in coda. Così, dopo un buco di rete, i frame arretrati non
+  superano il limite di messaggi dell'hostlink, che chiuderebbe il socket e farebbe rieleggere l'host.
+  `hst` e i pong partono sempre; gli eventi del giocatore restano in coda e arrivano dopo.
 
 **`SIM_MODE`**
 - `SIM_MODE=host` (default): sim sull'host.

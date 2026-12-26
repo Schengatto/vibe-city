@@ -13,6 +13,7 @@ const { removeFromQueue, onQueueDisconnect } = require('./room-queue');
 const { handleCreate, handleJoin } = require('./room-join');
 const { staleCityGenReply } = require('./city-gen-version');
 const { onGameMessage, onDisconnect } = require('./game-messages');
+const { noteHeard } = require('./reachability');
 const { server } = require('./http-server');
 const { clientIp } = require('./http-api');
 
@@ -30,6 +31,10 @@ const hostLinkWss = new WebSocketServer({
 
 function requestPathname(req) {
   try { return new URL(req.url, 'http://localhost').pathname; } catch { return ''; }
+}
+function notePlayerHeard(ws) {
+  const player = ws._room?.players.get(ws._pid);
+  if (player && player.ws === ws) noteHeard(player);
 }
 function rejectUpgrade(socket) {
   try { socket.write('HTTP/1.1 404 Not Found\r\nConnection: close\r\n\r\n'); } catch {}
@@ -65,6 +70,7 @@ wss.on('connection', (ws, req) => {
     let m;
     try { m = JSON.parse(data); } catch { return; }
     if (!m || typeof m !== 'object') return;
+    notePlayerHeard(ws);
     if (m.t === 'ping') { sendRaw(ws, pongFor(m, ws._room)); return; }
     if (!ws._pid) {
       const staleGenReply = staleCityGenReply(m);

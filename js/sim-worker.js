@@ -10,6 +10,8 @@
   const OPEN_SOCKET_STATE = 1;
   const BINARY_SNAPSHOT_FRAME_BYTE = 0x57;
   const MAX_GUEST_ID_BYTES = 255;
+  const MAX_SOCKET_BACKLOG_BYTES = 64 * 1024;
+  const MAX_UNANSWERED_GUEST_FRAMES = 200;
   let guestIdEncoder = null;
   const bundled = typeof makeSimStubs === 'function';
 
@@ -21,6 +23,7 @@
   let accumulatorMs = 0;
   let lastTickAt = 0;
   let tickCount = 0;
+  let unansweredGuestFrames = 0;
   const memberIds = new Set();
   const p2pGuestIds = new Set();
   const guestBaselines = new Map();
@@ -131,11 +134,19 @@
     message.set(idBytes, 2);
     message.set(frame, 2 + idBytes.length);
     socket.send(message);
+    unansweredGuestFrames++;
+  }
+
+  function socketBacklogged() {
+    return unansweredGuestFrames >= MAX_UNANSWERED_GUEST_FRAMES
+      || (socket !== null && socket.bufferedAmount > MAX_SOCKET_BACKLOG_BYTES);
   }
 
   function sendSnapshots() {
     const scores = sim.scores();
+    const skipSocketGuests = socketBacklogged();
     for (const id of memberIds) {
+      if (skipSocketGuests && id !== hostId && !p2pGuestIds.has(id)) continue;
       const snapshot = sim.snapshotFor(id);
       if (!snapshot) continue;
       snapshot.sc = scores;
@@ -231,8 +242,10 @@
 
   function openHostLink(url, roomCode, token) {
     socket = new WebSocket(url);
+    unansweredGuestFrames = 0;
     socket.onopen = () => socket.send(JSON.stringify({ t: 'hostlink', code: roomCode, token }));
     socket.onmessage = event => {
+      unansweredGuestFrames = 0;
       let message;
       try { message = JSON.parse(event.data); } catch { return; }
       if (!message || typeof message !== 'object') return;

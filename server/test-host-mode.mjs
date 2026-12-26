@@ -20,6 +20,8 @@ const STALL_ELECTION_DEADLINE_MS = 2600;
 const OVERSIZED_PAYLOAD_BYTES = 80_000;
 const HOST_STALL_MS = 2000;
 const HOST_BIND_MS = 5000;
+const GAME_PING_MS = 500;
+const REACHABLE_GAP_MS = 2500;
 const HOST_CHECK_SLACK_MS = 1500;
 const FIRST_FRAME_BEFORE_BIND_DEADLINE_MS = 800;
 const HOST_LINK_PATH = '/hostlink';
@@ -63,7 +65,7 @@ function startServer(port, simMode, label) {
     cwd: import.meta.dirname,
     env: {
       ...process.env, PORT: String(port), HOST: '127.0.0.1', STATIC_DIR: '',
-      LC_BUILD: BUILD, SIM_MODE: simMode, GRACE_MS: String(GRACE_MS), MIN_ROOM_MINUTES: '0', HOST_BIND_MS: String(HOST_BIND_MS),
+      LC_BUILD: BUILD, SIM_MODE: simMode, GRACE_MS: String(GRACE_MS), MIN_ROOM_MINUTES: '0', HOST_BIND_MS: String(HOST_BIND_MS), HOST_STALL_MS: String(HOST_STALL_MS),
       LEADERBOARD_FILE: path.join(LEADERBOARD_DIR, `${label}.json`),
       LEADERBOARD_QUALIFY_MS: '200', LEADERBOARD_MIN_SESSION_MS: '50',
       LEADERBOARD_MAX_PPM: String(TEST_MAX_PPM), LEADERBOARD_MAX_KILLS_PER_MINUTE: String(TEST_MAX_KILLS_PER_MINUTE),
@@ -120,6 +122,11 @@ async function open(port = PORT, path = '') {
 }
 
 const send = (ws, message) => ws.send(JSON.stringify(message));
+function keepPinging(ws) {
+  const timer = setInterval(() => { if (ws.readyState === WebSocket.OPEN) send(ws, { t: 'ping' }); }, GAME_PING_MS);
+  ws.addEventListener('close', () => clearInterval(timer));
+  return () => clearInterval(timer);
+}
 const findMessage = (ws, predicate) => ws.inbox.find(predicate);
 const findType = (ws, type) => findMessage(ws, message => message.t === type);
 
@@ -321,6 +328,7 @@ try {
 
   console.log('stall election only when hostlink silent');
   for (const ws of [resumedA.ws, playerB.ws]) ws.inbox.length = 0;
+  keepPinging(resumedA.ws);
   const healthyUntil = performance.now() + HEALTHY_HOST_MS;
   while (performance.now() < healthyUntil) {
     hostLinkB.send(JSON.stringify({ t: 'hst', players: [], scores: [] }));
@@ -552,7 +560,7 @@ try {
   const hostLinkMessageStart = serverSource.indexOf('function onHostLinkMessage(');
   const hostLinkMessageSource = serverSource.slice(hostLinkMessageStart, serverSource.indexOf('\nfunction ', hostLinkMessageStart + 1));
   const snapshotLineEnd = hostLinkMessageSource.indexOf('\n', hostLinkMessageSource.indexOf('if (isSnapshot)'));
-  const frameClockIndex = hostLinkMessageSource.indexOf('room.hostLastFrameAt = now();', snapshotLineEnd);
+  const frameClockIndex = hostLinkMessageSource.indexOf('noteHostFrame(room);', snapshotLineEnd);
   const hostPingEchoIndex = hostLinkMessageSource.indexOf("'hpo'");
   check(hostPingEchoIndex > 0 && frameClockIndex > hostPingEchoIndex, 'hpo is handled before the frame clock');
 
@@ -560,6 +568,7 @@ try {
   const slowHost = await createRoom('HOSTB1', 'Hal');
   const slowHostElectedAt = performance.now();
   const slowGuest = await joinRoom('HOSTB1', 'Gus');
+  for (const ws of [slowHost.ws, slowGuest.ws]) keepPinging(ws);
   const slowLink = await openHostLink('HOSTB1', slowHost.token);
   echoHostPings(slowLink, { mode: 'instant' });
   await waitFor(() => findType(slowLink, 'hoststart'));
@@ -587,6 +596,29 @@ try {
   check(firstFrameElection && firstFrameElection.id === slowHost.id && silenceAfterFirstFrameMs >= HOST_STALL_MS - 200,
     `the stall election comes HOST_STALL_MS after the first frame (${Math.round(silenceAfterFirstFrameMs)} ms)`);
   closeAll([slowHost.ws, slowGuest.ws, guestLink]);
+
+  console.log('only a player heard for the whole limit replaces a silent host');
+  {
+  const code = 'HOSTS1';
+  const silentHost = await createRoom(code, 'Sam');
+  const quietGuest = await joinRoom(code, 'Quin');
+  const silentLink = await openHostLink(code, silentHost.token);
+  await waitFor(() => findType(silentLink, 'hoststart'));
+  await wait(REACHABLE_GAP_MS + SILENCE_MS);
+  send(silentLink, { t: 'hst', players: [], scores: [] });
+  await wait(HOST_STALL_MS + HOST_CHECK_SLACK_MS);
+  check(electionLogs(code).length === 1 && !silentLink.closed, 'with a silent guest the silent host stays');
+  send(silentLink, { t: 'hst', players: [], scores: [] });
+  check(await waitFor(() => hostServer.logText.includes(` host back ${code} ${silentHost.id} silentMs=`)), 'the return of the host is logged');
+  await wait(HOST_STALL_MS);
+  const backAt = performance.now();
+  keepPinging(quietGuest.ws);
+  const lateElection = await waitFor(() => findType(quietGuest.ws, 'host'), HOST_STALL_MS + HOST_CHECK_SLACK_MS);
+  const lateElectionMs = performance.now() - backAt;
+  check(lateElection && lateElection.id === quietGuest.id && lateElectionMs >= HOST_STALL_MS,
+    `the guest replaces it only after pinging for the whole limit (${Math.round(lateElectionMs)} ms)`);
+  closeAll([silentHost.ws, quietGuest.ws, silentLink]);
+  }
 
   console.log('leaderboard from hst');
   const scoringHost = await enter(PORT, { t: 'create', code: 'LBHST1', name: 'Lena', max: 8, minutes: SHORT_MATCH_MINUTES });
@@ -756,6 +788,7 @@ try {
   const first = await createRoom(code, 'Ann');
   const second = await joinRoom(code, 'Ben');
   const third = await joinRoom(code, 'Cal');
+  for (const ws of [first.ws, second.ws, third.ws]) keepPinging(ws);
   const firstLog = await electionLog(code, 1);
   check(firstLog.reason === 'first' && firstLog.prev === 'none' && firstLog.silentMs === 'none', `the first election has no previous host (${firstLog.line})`);
 
