@@ -53,12 +53,25 @@ function parkArmyVehicles(lm, isSpotAllowed = anyArmySpot) {
   for (let k = armyVehiclesInBase('army').length; k < ARMY_BASE.tanks; k++) parkArmyTank(lm, isSpotAllowed);
   for (let k = armyVehiclesInBase('armyjeep').length; k < ARMY_BASE.jeeps; k++) parkArmyJeep(lm, isSpotAllowed);
 }
-function removeStrayArmyVehicles(serviceType, slots, isSpotAllowed) {
-  const parked = armyVehiclesInBase(serviceType), surplus = Math.max(0, parked.length - slots.length);
+const armyFleets = lm => [{ serviceType: 'army', slots: lm.layout.tankSlots }, { serviceType: 'armyjeep', slots: lm.layout.jeepSlots }];
+function strayVehiclesOf({ serviceType, slots }, isSpotAllowed) {
   const isWellParked = car => slots.some(slot => dist(car.x, car.y, slot.x, slot.y) < ARMY_PARKING_TOLERANCE);
-  const strays = parked.filter(car => isSpotAllowed(car) && !isWellParked(car));
-  const isRefillable = slot => isSpotAllowed(slot) && !cars.some(car => !strays.includes(car) && isOnArmySlot(car, slot));
-  for (const car of strays.slice(0, surplus + slots.filter(isRefillable).length)) cars.splice(cars.indexOf(car), 1);
+  return armyVehiclesInBase(serviceType).filter(car => isSpotAllowed(car) && !isWellParked(car));
+}
+function strayWithoutFreeSlot({ serviceType, slots }, strays, isSpotAllowed) {
+  const isBlocked = slot => cars.some(car => !strays.includes(car) && isOnArmySlot(car, slot));
+  const refillable = slots.filter(slot => isSpotAllowed(slot) && !isBlocked(slot));
+  const surplus = Math.max(0, armyVehiclesInBase(serviceType).length - slots.length);
+  const fleetStrays = strays.filter(car => car.serviceType === serviceType);
+  if (fleetStrays.length <= surplus + refillable.length) return undefined;
+  return fleetStrays.find(car => !refillable.some(slot => isOnArmySlot(car, slot))) || fleetStrays[0];
+}
+function removeStrayArmyVehicles(lm, isSpotAllowed) {
+  const fleets = armyFleets(lm);
+  let strays = fleets.flatMap(fleet => strayVehiclesOf(fleet, isSpotAllowed));
+  const nextToKeep = () => fleets.map(fleet => strayWithoutFreeSlot(fleet, strays, isSpotAllowed)).find(Boolean);
+  for (let kept = nextToKeep(); kept; kept = nextToKeep()) strays = strays.filter(car => car !== kept);
+  for (const car of strays) cars.splice(cars.indexOf(car), 1);
 }
 
 const guardStart = duty => duty.post || duty.route[0];
@@ -83,8 +96,7 @@ function restockArmyBase(lm) {
   if (armyAlertT > 0) return;
   const hiddenDistance = Math.max(ARMY_RESTOCK_DISTANCE, dhypot(simViewW, simViewH) / 2 + ARMY_VIEW_MARGIN);
   const isOutOfSight = spot => distToNearestPlayer(spot.x, spot.y) > hiddenDistance && !isNearCameraView(spot);
-  removeStrayArmyVehicles('army', lm.layout.tankSlots, isOutOfSight);
-  removeStrayArmyVehicles('armyjeep', lm.layout.jeepSlots, isOutOfSight);
+  removeStrayArmyVehicles(lm, isOutOfSight);
   parkArmyVehicles(lm, isOutOfSight);
   restoreArmyGuards(lm, isOutOfSight);
 }
