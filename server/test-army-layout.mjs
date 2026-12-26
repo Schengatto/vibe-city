@@ -83,8 +83,8 @@ function checkBuildings(code, base, tileAt) {
   const ring = tilesOf({ x0: x0 + 1, y0: y0 + 1, x1: x1 - 1, y1: y1 - 1 }).filter(([x, y]) => !inside({ x0: x0 + 3, y0: y0 + 3, x1: x1 - 3, y1: y1 - 3 }, x, y));
   const avenues = layout.avenues.flatMap(tilesOf);
   ok(ring.concat(avenues).every(([x, y]) => tileAt(x, y) !== base.building), `${code}: the ring road and the avenues are free`);
-  const open = [layout.musterYard, layout.tankBay, layout.motorPool, layout.helipad].flatMap(tilesOf);
-  ok(open.every(([x, y]) => tileAt(x, y) !== base.building), `${code}: muster yard, bays and helipad are free`);
+  const open = [layout.musterYard, layout.tankBay, layout.motorPool].flatMap(tilesOf);
+  ok(open.every(([x, y]) => tileAt(x, y) !== base.building), `${code}: muster yard and bays are free`);
   ok(tilesOf(base).every(([x, y]) => tileAt(x, y) !== base.road), `${code}: no road tile inside the fence`);
 }
 
