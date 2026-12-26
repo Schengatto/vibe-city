@@ -109,7 +109,7 @@ const STORY_MISSIONS_ACT2 = [
     trigger: { type: 'car', place: 'oilTruck', vehicle: 'oilTruck' },
     steps: [
       {
-        type: 'reach', place: 'oilTruckGoal', slack: 1.25, vehicle: 'oilTruck', trail: true, holdStars: 2,
+        type: 'reach', place: 'oilTruckGoal', rolling: true, slack: 1.25, vehicle: 'oilTruck', trail: true, holdStars: 2,
         line: 'story.oilLeak.line1'
       },
       { type: 'say', who: 'ferro', text: 'story.oilLeak.say2', line: 'story.oilLeak.line2' }

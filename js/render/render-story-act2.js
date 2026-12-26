@@ -2,6 +2,8 @@ const STORY_CRATE_RING_RADIUS = 21;
 const STORY_OIL_SPOT_COLOR = 'rgba(14,11,16,.65)';
 const STORY_OIL_SPOT_RADIUS = 7;
 const STORY_OIL_SPOT_SIZES = 3;
+const STORY_OIL_STREAK_COLOR = 'rgba(14,11,16,.5)';
+const STORY_OIL_STREAK_WIDTH = 4;
 
 function drawStoryCrate(crate) {
   const place = storyPlace(crate.place);
@@ -25,8 +27,25 @@ function drawStoryOilSpot(point) {
   ctx.beginPath(); ctx.ellipse(x, y, radius, radius * 0.7, point.number, 0, TAU); ctx.fill();
 }
 
+function traceStoryOilStreak(from, to) {
+  const startX = from.x - camX, startY = from.y - camY, endX = to.x - camX, endY = to.y - camY;
+  if (!isStoryScreenSpotVisible(startX, startY) && !isStoryScreenSpotVisible(endX, endY)) return;
+  ctx.moveTo(startX, startY); ctx.lineTo(endX, endY);
+}
+
+function drawStoryOilStreak(points) {
+  ctx.strokeStyle = STORY_OIL_STREAK_COLOR;
+  ctx.lineWidth = STORY_OIL_STREAK_WIDTH;
+  ctx.beginPath();
+  points.slice(1).forEach((point, index) => traceStoryOilStreak(points[index], point));
+  ctx.stroke();
+}
+
 function drawStoryOilTrail(step, mission) {
-  (mission.stepState.trail || []).forEach(drawStoryOilSpot);
+  const trail = mission.stepState.trail || [];
+  const leakingLorry = storyVehicle(step.vehicle);
+  drawStoryOilStreak(leakingLorry ? [...trail, leakingLorry] : trail);
+  trail.forEach(drawStoryOilSpot);
 }
 
 registerStoryDrawing('trail', drawStoryOilTrail);

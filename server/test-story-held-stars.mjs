@@ -95,11 +95,35 @@ console.log('7) at the goal with officers near');
   ok(sim.run('downT') === 0 && sim.run('storyEnds.at(-1).outcome') === 'passed', 'Ferro ends his words and the mission passes');
 }
 
-console.log('8) police off');
+console.log('8) a rolling arrival with the police alongside');
+{
+  const sim = startOilMission();
+  sim.run('storyMission.deadlineFrame = null; TUNING.copFireCdMin = TUNING.copFireCdMax = 100000');
+  const rollBesideThePolice = (distance, speed) => sim.run(`(function () {
+    parkOilTruckAt('oilTruckGoal', ${speed});
+    const lorry = storyVehicle('oilTruck');
+    lorry.x -= ${distance}; lorry.angle = 0; player.x = lorry.x;
+    ${COP_BESIDE_THE_LORRY};
+    cars.filter(car => car.role === 'police').forEach(car => cars.splice(cars.indexOf(car), 1));
+    addPoliceCar(lorry.x, lorry.y + 30, 0);
+  })()`);
+  let distance = 300;
+  for (; distance > 0 && sim.run("isStoryActive() && storyMission.step.type === 'reach'"); distance -= 3) {
+    rollBesideThePolice(distance, 3);
+    sim.tick(1);
+  }
+  ok(distance > 100 && sim.run("isStoryActive() && storyMission.step.type === 'say'"), 'the lorry arrives without braking');
+  ok(sim.run('wanted') === 0 && sim.run("!peds.some(ped => ped.role === 'cop')"), 'the stars and the officers go');
+  sim.run("storyVehicle('oilTruck').speed = 0");
+  sim.tick(SPEECH_TICKS);
+  ok(sim.run('downT') === 0 && sim.run('storyEnds.at(-1).outcome') === 'passed', 'nobody arrests the player and the mission passes');
+}
+
+console.log('9) police off');
 {
   const sim = startOilMission({ police: false });
   sim.tick(1);
-  sim.run("parkOilTruckAt('oilTruckGoal', 3)");
+  sim.run("storyVehicle('oilTruck').y -= 200; player.y -= 200");
   sim.tick(1);
   ok(sim.run('storyMission.stepState.trail.length') >= 2, 'the lorry leaves a trail');
   ok(sim.run('wanted') === 0, 'and there is no star');
