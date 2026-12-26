@@ -29,7 +29,7 @@ const lattice = baseCity.run('({ nx: NX, ny: NY, cols: DISTRICT_COLS, rows: DIST
 const basePayload = baseCity.run('arenaPreviewPayload()');
 const tileUnits = basePayload.nodes.every(([tx, ty]) => tx > 0 && ty > 0 && tx < basePayload.w && ty < basePayload.h);
 ok(basePayload.nodes.length >= lattice.nx * lattice.ny && basePayload.nodes.length <= lattice.nx * lattice.ny + 4 && tileUnits, 'nodes begin with the nx*ny lattice, then the few gate nodes, in tile units');
-ok(basePayload.nodes.filter(node => node[2] === false).length === 1 && baseCity.run('nodes[0].x / T') === basePayload.nodes[0][0], 'exactly one army node and x is divided by T');
+ok(basePayload.nodes.filter(node => node[2] === false).length === 2 && baseCity.run('nodes[0].x / T') === basePayload.nodes[0][0], 'exactly two army nodes and x is divided by T');
 ok(basePayload.districts.length === lattice.cols * lattice.rows && basePayload.cols === lattice.cols && basePayload.rows === lattice.rows, 'districts, cols and rows match the lattice');
 ok(basePayload.landmarks.length > 0 && basePayload.landmarks.every(entry => entry.length === 5 && typeof entry[0] === 'string'), 'landmarks are [type,x0,y0,x1,y1]');
 ok(basePayload.errors.length === 0, 'edit-free arena payload has no errors');

@@ -39,7 +39,7 @@ function isXmasOpen(nowMs) {
 }
 
 function xmasBoardId(year) {
-  return `xmas:${year}:v${CITY_GEN_VERSION}`;
+  return `xmas:${year}:v${BOARD_CITY_VERSION}`;
 }
 
 function xmasBoardYear(nowMs) {

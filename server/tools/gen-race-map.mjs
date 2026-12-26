@@ -11,7 +11,7 @@ export function removedStreets(city, columnsKept, rowsKept) {
     ? rowsKept.includes(Math.floor(a / city.latticeColumns))
     : columnsKept.includes(a % city.latticeColumns);
   return city.streets
-    .filter(street => !street.ring && street.a !== city.armyNode && street.b !== city.armyNode && !runsAlongKeptLine(street))
+    .filter(street => !street.ring && !city.deadNodes.includes(street.a) && !city.deadNodes.includes(street.b) && !runsAlongKeptLine(street))
     .map(street => [street.a, street.b, 0]);
 }
 

@@ -68,7 +68,7 @@ function drawLandmark(lm, px, py, w, h) {
     drawArmyCompound(lm);
     drawArmyFence(lm);
     drawArmyGate(lm);
-    lmLabel(cx, py + 12, t('lm.army'), '#d6e0b8');
+    lmLabel(armyLabelX(lm, cx), py + 12, t('lm.army'), '#d6e0b8');
   } else {
     ctx.fillStyle = 'rgba(150,220,235,.28)';
     for (let i = 0; i < 3; i++) ctx.fillRect(px + 12 + i * ((w - 24) / 3), py + 22, (w - 24) / 3 - 6, h - 34);

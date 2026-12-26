@@ -6,7 +6,7 @@ export const MAP_SIZES = { P: [184, 184], M: [184, 368], G: [368, 368] };
 export const THEME_NAMES = ['midtown', 'residential', 'industrial', 'chinatown', 'port', 'downtown'];
 export const CODES = {
   P: ['PHRBR2', 'PDST00', 'PDST01', 'PDST02', 'PDST03', 'PDST04', 'PDST05', 'PDST06'],
-  M: ['MTWN42', 'MBRDG9', 'MDST00', 'MDST01', 'MDST02', 'MDST03', 'MDST04', 'MDST05'],
+  M: ['MTWN42', 'MBRDG9', 'MDST00', 'MDST02', 'MDST03', 'MDST04', 'MDST05', 'MDST06'],
   G: ['GRNG72', 'GDST00', 'GDST01', 'GDST02', 'GDST03', 'GDST04', 'GDST05', 'GDST06'],
 };
 
