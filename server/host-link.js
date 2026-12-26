@@ -6,9 +6,9 @@ const {
   HOST_LINK_MESSAGES_PER_SECOND, HOST_LINK_MESSAGE_BURST, HOST_RTT_SMOOTHING, SNAPSHOT_FRAME_BYTE,
   FRAME_SEPARATOR_BYTE, MAX_PAYLOAD,
 } = require('./server-config');
-const { now, log, broadcast, sendRaw } = require('./server-util');
+const { now, log, quotedForLog, broadcast, sendRaw } = require('./server-util');
 const { rooms } = require('./room-state');
-const { hostModeActive, migrateHostIfPossible, awaitFirstHostFrame } = require('./host-election');
+const { hostModeActive, excludeHost, migrateHostIfPossible, awaitFirstHostFrame } = require('./host-election');
 const { relaySnapshot, relayBinarySnapshot, relayHostPong } = require('./host-relay');
 
 function handleHostLink(ws, m) {
@@ -90,6 +90,7 @@ function onHostLinkMessage(ws, data, isBinary) {
   try { m = JSON.parse(data); } catch {}
   if (m && m.t === 'hpo') { onHostPingEcho(room, m); return; }
   if (m && m.t === 'hpong') { relayHostPong(room, m); return; }
+  if (m && m.t === 'hfail') { excludeHost(room, 'sim-error', `error=${quotedForLog(m.e)}`); return; }
   room.hostLastFrameAt = now();
   if (!m || m.t !== 'hst') return;
   room.hostState = {
@@ -97,12 +98,12 @@ function onHostLinkMessage(ws, data, isBinary) {
     scores: roomHostRows(room, m.scores).map(({ id, k, d, s }) => ({ id, k, d, s })),
   };
 }
-function onHostLinkClose(ws) {
+function onHostLinkClose(ws, closeCode) {
   const room = ws._hostRoom;
   if (!room || room.hostLink !== ws) return;
   room.hostLink = null;
+  migrateHostIfPossible(room, 'link-close', `code=${closeCode}`);
   awaitFirstHostFrame(room);
-  migrateHostIfPossible(room);
 }
 
 module.exports = {

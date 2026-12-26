@@ -150,6 +150,13 @@
     sim.clearFx();
   }
 
+  function failRoom(error) {
+    const message = String(error && error.message || error);
+    sendToServer({ t: 'hfail', e: message });
+    stopRoom();
+    post({ type: 'error', message });
+  }
+
   function advanceSimulation() {
     const now = performance.now();
     accumulatorMs = accumulateSimTime(accumulatorMs, now - lastTickAt);
@@ -163,8 +170,7 @@
       }
       if (snapshotDue) sendSnapshots();
     } catch (error) {
-      stopRoom();
-      post({ type: 'error', message: String(error && error.message || error) });
+      failRoom(error);
     }
   }
 
@@ -230,7 +236,7 @@
       let message;
       try { message = JSON.parse(event.data); } catch { return; }
       if (!message || typeof message !== 'object') return;
-      try { handleServerMessage(message); } catch (error) { post({ type: 'error', message: String(error && error.message || error) }); }
+      try { handleServerMessage(message); } catch (error) { failRoom(error); }
     };
     socket.onclose = () => {
       if (!sim) return;

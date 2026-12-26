@@ -2,7 +2,10 @@ import { spawn } from 'node:child_process';
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
+import { createRequire } from 'node:module';
 import NodeWebSocket from 'ws';
+
+const { quotedForLog } = createRequire(import.meta.url)('./server-util.js');
 
 const PORT = Number(process.env.TEST_PORT) || 8796;
 const SERVER_MODE_PORT = PORT + 1;
@@ -50,6 +53,9 @@ const PUNCH_INPUT_MS = 50;
 const PUNCH_OFFSET_PX = 10;
 const PUNCH_BUTTONS = 3;
 const POLICE_OFF_KNOCKOUTS = 3;
+const LINK_CLOSE_CODE = 4001;
+const GAME_CLOSE_CODE = 4002;
+const MAX_LOGGED_TEXT_CHARS = 200;
 const LEADERBOARD_DIR = fs.mkdtempSync(path.join(os.tmpdir(), 'lc-host-lb-'));
 
 function startServer(port, simMode, label) {
@@ -63,8 +69,10 @@ function startServer(port, simMode, label) {
       LEADERBOARD_MAX_PPM: String(TEST_MAX_PPM), LEADERBOARD_MAX_KILLS_PER_MINUTE: String(TEST_MAX_KILLS_PER_MINUTE),
       HOST_LINK_HELLO_MS: String(HOST_LINK_HELLO_MS), HOST_LINK_PING_MS: String(HOST_LINK_PING_MS),
     },
-    stdio: ['ignore', 'ignore', 'pipe'],
+    stdio: ['ignore', 'pipe', 'pipe'],
   });
+  child.logText = '';
+  child.stdout.on('data', chunk => { child.logText += chunk; });
   child.stderr.on('data', chunk => process.stdout.write(`  [${label}:err] ` + chunk));
   return child;
 }
@@ -193,6 +201,20 @@ async function punchPedestrians(ws, isDone) {
   }
   return result;
 }
+
+function electionLogs(code) {
+  return hostServer.logText.split('\n')
+    .filter(line => line.includes(` ${code} `) && line.includes(' reason='))
+    .map(line => {
+      const [, reason, prev, silentMs, detail] = line.match(/ reason=(\S+) prev=(\S+) silentMs=(\S+) ?(.*)$/) || [];
+      return { line, isFallback: line.includes(' server sim fallback '), reason, prev, silentMs, detail };
+    });
+}
+async function electionLog(code, electionNumber) {
+  await waitFor(() => electionLogs(code).length >= electionNumber);
+  return electionLogs(code)[electionNumber - 1] || {};
+}
+const hostNotices = ws => ws.inbox.filter(message => message.t === 'host');
 
 const closeAll = sockets =>{ for (const ws of sockets) { try { ws.close(); } catch {} } };
 
@@ -549,6 +571,8 @@ try {
   check(bindElection && bindElection.id === slowGuest.id && bindElectionMs >= HOST_BIND_MS - 200,
     `it is replaced once the bind deadline expires (${Math.round(bindElectionMs)} ms)`);
   check(await waitFor(() => slowLink.closed), 'the hostlink that never sent a frame is closed');
+  const bindLog = await electionLog('HOSTB1', 2);
+  check(bindLog.reason === 'bind' && bindLog.prev === slowHost.id && bindLog.silentMs === 'none', `the log names the missed bind (${bindLog.line})`);
 
   console.log('stall clock starts at the first frame');
   for (const ws of [slowHost.ws, slowGuest.ws]) ws.inbox.length = 0;
@@ -724,6 +748,106 @@ try {
   const laterElection = await waitFor(() => findType(staleResigner.ws, 'host'));
   check(laterElection && laterElection.id === staleResigner.id, 'a later election can still pick the player whose resign was ignored');
   closeAll([stayingHost.ws, staleResigner.ws]);
+
+  console.log('every election logs its reason');
+  {
+  const code = 'RSLOG1';
+  const emptyState = { t: 'hst', players: [], scores: [] };
+  const first = await createRoom(code, 'Ann');
+  const second = await joinRoom(code, 'Ben');
+  const third = await joinRoom(code, 'Cal');
+  const firstLog = await electionLog(code, 1);
+  check(firstLog.reason === 'first' && firstLog.prev === 'none' && firstLog.silentMs === 'none', `the first election has no previous host (${firstLog.line})`);
+
+  const silentLink = await openHostLink(code, first.token);
+  await waitFor(() => findType(silentLink, 'hoststart'));
+  send(silentLink, emptyState);
+  const stallLog = await electionLog(code, 2);
+  check(stallLog.reason === 'stall' && stallLog.prev === first.id && Number(stallLog.silentMs) >= HOST_STALL_MS && Number(stallLog.silentMs) < HOST_STALL_MS + HOST_CHECK_SLACK_MS,
+    `a stall logs how long the host was silent (${stallLog.line})`);
+
+  const closingLink = await openHostLink(code, second.token);
+  await waitFor(() => findType(closingLink, 'hoststart'));
+  send(closingLink, emptyState);
+  closingLink.close(LINK_CLOSE_CODE);
+  const linkCloseLog = await electionLog(code, 3);
+  check(linkCloseLog.reason === 'link-close' && linkCloseLog.prev === second.id && Number(linkCloseLog.silentMs) < HOST_STALL_MS && linkCloseLog.detail === `code=${LINK_CLOSE_CODE}`,
+    `a closed host link logs the silence and the close code (${linkCloseLog.line})`);
+
+  first.ws.close(GAME_CLOSE_CODE);
+  const disconnectLog = await electionLog(code, 4);
+  check(disconnectLog.reason === 'disconnect' && disconnectLog.prev === first.id && disconnectLog.detail === `code=${GAME_CLOSE_CODE}`,
+    `a lost game socket logs the close code (${disconnectLog.line})`);
+
+  send(second.ws, { t: 'leave' });
+  const leaveLog = await electionLog(code, 5);
+  check(leaveLog.reason === 'leave' && leaveLog.prev === second.id && !leaveLog.isFallback, `a leave is logged as such (${leaveLog.line})`);
+
+  send(third.ws, { t: 'resign' });
+  const resignLog = await electionLog(code, 6);
+  check(resignLog.reason === 'resign' && resignLog.prev === third.id && resignLog.isFallback, `the server sim fallback logs the reason too (${resignLog.line})`);
+  closeAll([first.ws, second.ws, third.ws, silentLink, closingLink]);
+  }
+
+  console.log('hfail from the current host');
+  {
+  const code = 'HFAIL1';
+  const failingHost = await createRoom(code, 'Fay');
+  const healthyGuest = await joinRoom(code, 'Gil');
+  const failingLink = await openHostLink(code, failingHost.token);
+  await waitFor(() => findType(failingLink, 'hoststart'));
+  send(failingLink, { t: 'hst', players: [], scores: [] });
+  send(failingLink, { t: 'hfail', e: 'boom\nreason=stall' });
+  const failLog = await electionLog(code, 2);
+  check(failLog.reason === 'sim-error' && failLog.prev === failingHost.id && failLog.detail === 'error="boom?reason=stall"',
+    `the sim error is logged on one quoted line (${failLog.line})`);
+  check(await waitFor(() => hostNotices(healthyGuest.ws).length === 1) && hostNotices(healthyGuest.ws)[0].id === healthyGuest.id, 'the guest becomes host');
+  check(await waitFor(() => failingLink.closed), 'the failed host link is closed');
+  send(failingHost.ws, { t: 'resign' });
+  await wait(SILENCE_MS);
+  check(hostNotices(healthyGuest.ws).length === 1 && electionLogs(code).length === 2, 'the late resign of the failed host changes nothing');
+  send(healthyGuest.ws, { t: 'leave' });
+  const afterFailLog = await electionLog(code, 3);
+  check(afterFailLog.reason === 'leave' && afterFailLog.isFallback, 'the failed host is not elected again');
+  closeAll([failingHost.ws, healthyGuest.ws, failingLink]);
+  }
+
+  console.log('hfail from a lone host');
+  {
+  const code = 'HFAIL2';
+  const loneHost = await createRoom(code, 'Lou');
+  const loneLink = await openHostLink(code, loneHost.token);
+  await waitFor(() => findType(loneLink, 'hoststart'));
+  send(loneLink, { t: 'hfail', e: 'boom' });
+  check(await waitFor(() => findType(loneHost.ws, 'w')), 'a lone failed host gets the server sim');
+  send(loneHost.ws, { t: 'resign' });
+  await wait(SILENCE_MS);
+  check(electionLogs(code).length === 2 && hostNotices(loneHost.ws).length === 1, 'its late resign is ignored');
+  closeAll([loneHost.ws, loneLink]);
+  }
+
+  console.log('hfail from a stale link is ignored');
+  {
+  const code = 'HFAIL3';
+  const reboundHost = await createRoom(code, 'Rob');
+  const watchingGuest = await joinRoom(code, 'Wes');
+  const staleLink = await openPausedHostLink(code, reboundHost.token);
+  const currentLink = await openHostLink(code, reboundHost.token);
+  check(await waitFor(() => findType(currentLink, 'hoststart')), 'the host binds a second link');
+  check(staleLink.readyState === NodeWebSocket.OPEN, 'the replaced link can still send');
+  staleLink.send(JSON.stringify({ t: 'hfail', e: 'old worker' }));
+  await wait(SILENCE_MS);
+  check(electionLogs(code).length === 1 && !currentLink.closed && hostNotices(watchingGuest.ws).every(notice => notice.id === reboundHost.id),
+    'an hfail from the replaced link triggers no election');
+  staleLink.terminate();
+  closeAll([reboundHost.ws, watchingGuest.ws, currentLink]);
+  }
+
+  console.log('text quoted for the log');
+  check(quotedForLog('plain "text"') === '"plain \\"text\\""', 'quotes are escaped');
+  check(quotedForLog('a\r\nb\u001b\u00e9') === '"a??b??"', 'line breaks, control and non-ASCII characters are replaced');
+  check(quotedForLog('x'.repeat(MAX_LOGGED_TEXT_CHARS + 1)) === `"${'x'.repeat(MAX_LOGGED_TEXT_CHARS)}"`, 'long text is cut');
+  check(quotedForLog(undefined) === '""' && quotedForLog({ a: 1 }) === '""', 'a value that is not text becomes an empty string');
 
   console.log('host link ping and hostRttMs');
   const pingHost = await enter(PORT, { t: 'create', code: 'HPING1', name: 'Pia', dev: 'desktop', max: 4, minutes: 5, public: true, title: 'Ping' });

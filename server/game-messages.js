@@ -3,7 +3,7 @@
 const { GRACE_MS, HOST_MODE } = require('./server-config');
 const { now, log, broadcast, sendRaw, acceptEmote, pongFor } = require('./server-util');
 const { playedMs, recordPlayer } = require('./room-scores');
-const { hostModeActive, electHost, migrateHostIfPossible } = require('./host-election');
+const { hostModeActive, electHost, excludeHost, migrateHostIfPossible } = require('./host-election');
 const { forwardInputToHost, forwardHostPing, relayRtcSignal } = require('./host-relay');
 const { activeCount, destroyRoom } = require('./room-lifecycle');
 const { pumpQueue } = require('./room-queue');
@@ -19,8 +19,7 @@ function onGameMessage(ws, m) {
       break;
     case 'resign':
       if (!hostModeActive(room) || room.hostId !== p.id) break;
-      room.resigned.add(p.id);
-      electHost(room, p.id);
+      excludeHost(room, 'resign');
       break;
     case 'rtc':
       relayRtcSignal(room, p, m);
@@ -63,15 +62,15 @@ function removePlayer(room, p) {
   sendRaw(room.hostLink, { t: 'leave', id: p.id });
   log('leave', room.code, p.id, p.name);
   if (room.players.size === 0) { const live = !room.ended; destroyRoom(room); if (live) pumpQueue(); }
-  else if (room.hostId === p.id && hostModeActive(room)) electHost(room, p.id);
+  else if (room.hostId === p.id && hostModeActive(room)) electHost(room, p.id, 'leave');
 }
-function onDisconnect(ws) {
+function onDisconnect(ws, closeCode) {
   const room = ws._room;
   const p = room && room.players.get(ws._pid);
   if (!p || p.ws !== ws) return;
   if (p.gone) return;
   markGone(p);
-  if (room.hostId === p.id) migrateHostIfPossible(room);
+  if (room.hostId === p.id) migrateHostIfPossible(room, 'disconnect', `code=${closeCode}`);
   p.dropTimer = setTimeout(() => removePlayer(room, p), GRACE_MS);
 }
 

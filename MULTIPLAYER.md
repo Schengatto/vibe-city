@@ -65,12 +65,19 @@ elegge e migra l'host. È la modalità di default.
 - Eleggibile solo chi ha `build` uguale a quella del server (in sviluppo entrambe nulle).
 - Preferenza: giocatore connesso `desktop` (`dev` nell'hello, da `usingTouch`), poi id più basso.
   Chi ha rinunciato (`resign`, es. worker fallito) è escluso; solo l'host può rinunciare.
+- Se la sim va in errore il worker manda `{t:'hfail', e}` sull'hostlink prima di chiuderlo: l'host è
+  escluso e se ne elegge un altro. Vale solo dall'hostlink agganciato dell'host corrente. Il `resign`
+  che arriva dopo dalla pagina è ignorato, perché quel giocatore non è più host.
 - Nuova elezione quando il socket dell'host si chiude, oppure non arrivano frame per
   `HOST_STALL_MS` (2000 ms), oppure l'host eletto non aggancia l'hostlink entro `HOST_BIND_MS`
   (10000 ms, env `HOST_BIND_MS`). Stallo e mancato aggancio rieleggono solo se la stanza ha
   almeno 2 giocatori e c'è un altro giocatore connesso eleggibile: altrimenti l'host resta.
   Il server avvisa tutti con `{t:'host', id, name}`;
   `ok.host` porta l'host corrente a chi entra o si riaggancia.
+- Ogni elezione, e ogni passaggio alla sim del server, scrive nel log il motivo:
+  `reason=<first|stall|bind|link-close|disconnect|leave|resign|sim-error> prev=<id> silentMs=<ms>`,
+  più `code=` (chiusura del socket) o `error=` (errore della sim). `silentMs` è il tempo dall'ultimo
+  frame dell'host precedente, `none` se non ne ha mandati.
 
 **`SIM_MODE`**
 - `SIM_MODE=host` (default): sim sull'host.

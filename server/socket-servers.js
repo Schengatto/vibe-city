@@ -53,8 +53,8 @@ hostLinkWss.on('connection', ws => {
     if (ws._hostRoom) onHostLinkMessage(ws, data, isBinary);
     else onHostLinkHello(ws, data);
   });
-  ws.on('close', () => { clearTimeout(helloTimer); onHostLinkClose(ws); });
-  ws.on('error', () => onHostLinkClose(ws));
+  ws.on('close', code => { clearTimeout(helloTimer); onHostLinkClose(ws, code); });
+  ws.on('error', () => onHostLinkClose(ws, 'error'));
 });
 
 wss.on('connection', (ws, req) => {
@@ -77,8 +77,8 @@ wss.on('connection', (ws, req) => {
     }
     onGameMessage(ws, m);
   });
-  ws.on('close', () => { onQueueDisconnect(ws); onDisconnect(ws); });
-  ws.on('error', () => { onQueueDisconnect(ws); onDisconnect(ws); });
+  ws.on('close', code => { onQueueDisconnect(ws); onDisconnect(ws, code); });
+  ws.on('error', () => { onQueueDisconnect(ws); onDisconnect(ws, 'error'); });
 });
 
 const heartbeat = setInterval(() => {

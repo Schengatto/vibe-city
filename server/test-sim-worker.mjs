@@ -343,6 +343,35 @@ failing.scope.importScripts = () => { throw new Error('boom'); };
 failing.send({ type: 'start', url: 'ws://fake/host', code: 'TEST', token: 't', hostId: 'p1' });
 ok(failing.posted.some(m => m.type === 'error' && m.message === 'boom'), 'a sim load failure is posted as an error message');
 
+const hfailMessages = roomSocket => roomSocket.sent.filter(frame => typeof frame === 'string').map(frame => JSON.parse(frame)).filter(message => message.t === 'hfail');
+function recordSentAtClose(roomSocket) {
+  const record = { frames: null };
+  roomSocket.close = () => { record.frames ??= [...roomSocket.sent]; roomSocket.closed = true; };
+  return record;
+}
+const postedErrors = room => room.posted.filter(m => m.type === 'error').map(m => m.message);
+
+const tickFailure = startGuestRoom();
+tickFailure.round(2);
+const tickFailureClose = recordSentAtClose(tickFailure.socket);
+tickFailure.room.scope.__sim.tick = () => { throw new Error('tick boom'); };
+tickFailure.round(5);
+ok(tickFailureClose.frames && tickFailureClose.frames[tickFailureClose.frames.length - 1] === JSON.stringify({ t: 'hfail', e: 'tick boom' }), 'a failing tick sends hfail before the host link closes');
+ok(hfailMessages(tickFailure.socket).length === 1 && JSON.stringify(postedErrors(tickFailure.room)) === JSON.stringify(['tick boom']), 'the failure is reported once to the server and once to the page');
+
+const messageFailure = startGuestRoom();
+messageFailure.round(2);
+const messageFailureClose = recordSentAtClose(messageFailure.socket);
+messageFailure.room.scope.__sim.applyInput = () => { throw new Error('input boom'); };
+messageFailure.ackOverSocket(1);
+ok(messageFailureClose.frames && messageFailureClose.frames[messageFailureClose.frames.length - 1] === JSON.stringify({ t: 'hfail', e: 'input boom' }), 'a server message that breaks the sim sends hfail before the close');
+ok(JSON.stringify(postedErrors(messageFailure.room)) === JSON.stringify(['input boom']), 'the page gets the message failure');
+
+const lostLink = startGuestRoom();
+lostLink.round(2);
+lostLink.socket.onclose();
+ok(hfailMessages(lostLink.socket).length === 0 && JSON.stringify(postedErrors(lostLink.room)) === JSON.stringify(['hostlink closed']), 'a lost host link is not reported as a sim failure');
+
 function runOverInWorker(roomCode, hostStartExtra) {
   const policeHarness = createWorkerHarness();
   policeHarness.run('sim-worker.js');
