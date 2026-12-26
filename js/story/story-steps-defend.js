@@ -3,7 +3,6 @@ const STORY_DEFEND_CAR_LEASH = 400;
 const STORY_DEFEND_WAVE_PAUSE_TICKS = 120;
 const STORY_ATTACKER_RING_RADII = [420, 460, 500];
 const STORY_ATTACKER_SPOT_GAP = 40;
-const STORY_ATTACKER_BODY_RADIUS = 7;
 const STORY_ATTACKER_APPROACH_TICKS = 300;
 const STORY_ATTACKER_SPEED = 2.15;
 const STORY_ATTACKER_STAND_DISTANCE = 90;
@@ -34,7 +33,7 @@ function walkStoryAttacker(attacker, car) {
 function wearStoryDefendedCar(attacker, car) {
   if (dist(attacker.x, attacker.y, car.x, car.y) > STORY_ATTACKER_DAMAGE_DISTANCE) return;
   const { stepState } = storyMission;
-  attacker.storyAssault.reachedCar = true;
+  attacker.storyAssault.awayFromCarSince = matchElapsedFrames;
   stepState.strength = storyStrengthAfterDamageTick(stepState.strength);
 }
 
@@ -52,7 +51,7 @@ function storyAttackerIsDown(attacker) {
 
 function storyAttackerBeaten(attacker, state = attacker.storyAssault) {
   if (storyAttackerIsDown(attacker) || attacker.panic > 0 || state.confrontTicks >= STORY_CONFRONT_TICKS) return true;
-  return !state.reachedCar && matchElapsedFrames - state.startFrame >= STORY_ATTACKER_REACH_TICKS;
+  return matchElapsedFrames - state.awayFromCarSince >= STORY_ATTACKER_REACH_TICKS;
 }
 
 function storyConfrontAttacker({ x, y, storyAssault }) {
@@ -77,13 +76,13 @@ function storyRemoveBeatenAttackers(state) {
 
 function spawnStoryAttacker(spot) {
   const attacker = makeCrook(spot.x, spot.y, STORY_GUNMAN_RULES, true);
-  attacker.storyAssault = { startFrame: matchElapsedFrames, confrontTicks: 0, reachedCar: false };
+  attacker.storyAssault = { awayFromCarSince: matchElapsedFrames, confrontTicks: 0 };
   peds.push(attacker);
   return storyTrack('people', attacker);
 }
 
 function storyApproachIsOpen(spot, car) {
-  const walker = { x: spot.x, y: spot.y, r: STORY_ATTACKER_BODY_RADIUS, walk: 0 };
+  const walker = { x: spot.x, y: spot.y, r: STORY_GUNMAN_BODY_RADIUS, walk: 0 };
   for (let tick = 0; tick < STORY_ATTACKER_APPROACH_TICKS; tick++) {
     const { x, y } = walker;
     walkStoryAttacker(walker, car);
@@ -150,6 +149,7 @@ registerStoryStep('defend', {
   },
   tick(step, { stepState }) {
     const car = storyVehicle(step.target);
+    stepState.needKey = car ? null : 'story.need.clearSpot';
     if (!car) return null;
     const place = storyPlace(step.place);
     if (dist(car.x, car.y, place.x, place.y) > STORY_DEFEND_CAR_LEASH) return { failKey: 'story.fail.vehicle' };
@@ -157,7 +157,7 @@ registerStoryStep('defend', {
     return storyTickWaves(step, stepState, car);
   },
   target: (step, { stepState }) => nearestStoryAttacker(stepState) || storyVehicle(step.target) || storyPlace(step.place),
-  line: (step, { stepState }) => `${t(step.line)}. ${t('story.defend', {
+  line: (step, { stepState }) => stepState.needKey ? t(stepState.needKey) : `${t(step.line)}. ${t('story.defend', {
     wave: Math.max(1, stepState.wavesStarted), waves: step.waves.length, strength: Math.ceil(stepState.strength),
   })}`,
 });

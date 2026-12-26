@@ -5,6 +5,7 @@ const STORY_GUNMAN_RESUME = 450;
 const STORY_GUNMAN_STEP = 2.15;
 const STORY_GUNMAN_RETURN_SPEED = 2;
 const STORY_GUNMAN_BLOCKED_STEP = 0.5;
+const STORY_GUNMAN_BODY_RADIUS = 7;
 const STORY_GUNMAN_RULES = { fireCdMin: 45, fireCdMax: 80 };
 
 function storyRingSpots(x, y, radii) {
@@ -15,7 +16,7 @@ function storyRingSpots(x, y, radii) {
 }
 
 function storyGunmanSpotFree(spot) {
-  return !boxHits(spot.x, spot.y, 7, 7) && storySpotFree(spot.x, spot.y, STORY_PERSON_SPOT_REACH);
+  return !boxHits(spot.x, spot.y, STORY_GUNMAN_BODY_RADIUS, STORY_GUNMAN_BODY_RADIUS) && storySpotFree(spot.x, spot.y, STORY_PERSON_SPOT_REACH);
 }
 
 function spawnStoryGunman(spot) {

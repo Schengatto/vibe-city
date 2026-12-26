@@ -10,16 +10,24 @@ console.log('1) an attacker who cannot reach the car');
 {
   sim.startDefend([1]);
   sim.tick(1);
-  sim.run('var stuck = assailants()[0], keepStuck = () => { stuck.x = defendPlace.x + 300; stuck.y = defendPlace.y; }');
-  sim.tickHealthy(1199, 'keepStuck();');
+  sim.run(`var walledSpot = storyRingSpots(defendPlace.x, defendPlace.y, STORY_ATTACKER_RING_RADII)
+    .find(spot => storyGunmanSpotFree(spot) && !storyApproachIsOpen(spot, defendedCar()));
+    var stuck = assailants()[0], putBehindTheWall = () => { stuck.x = walledSpot.x; stuck.y = walledSpot.y; }; putBehindTheWall()`);
+  sim.tickHealthy(1199);
   ok(sim.attackerCount() === 1, 'after 1199 ticks he is still in the wave');
-  sim.tickHealthy(1, 'keepStuck();');
+  ok(sim.run('distanceToCar(stuck) > STORY_ATTACKER_DAMAGE_DISTANCE && defendState().strength') === 100, 'the building keeps him away from the car');
+  sim.tickHealthy(1);
   ok(sim.lastEnd() === 'passed null', '1200 ticks after his start he is beaten');
   sim.startDefend([1]);
   sim.tick(1);
-  sim.run('putAtCar(assailants()[0])');
-  sim.tickHealthy(1300);
-  ok(sim.attackerCount() === 1, 'an attacker who reached the car stays for longer than that');
+  sim.run('stuck = assailants()[0]; putAtCar(stuck)');
+  sim.tickHealthy(1300, 'defendState().strength = 100;');
+  ok(sim.attackerCount() === 1, 'an attacker at the car stays for longer than that');
+  sim.run('putBehindTheWall()');
+  sim.tickHealthy(1199);
+  ok(sim.attackerCount() === 1, 'pushed behind the building he is in the wave for 1199 ticks more');
+  sim.tickHealthy(1);
+  ok(sim.lastEnd() === 'passed null', 'and beaten at 1200, so the mission cannot hang');
 }
 
 console.log('2) blocked spots only delay');
@@ -29,10 +37,11 @@ console.log('2) blocked spots only delay');
   sim.startMission([DEFEND_STEP]);
   sim.tickHealthy(200);
   ok(sim.run('isStoryActive() && defendedCar() === null && assailants().length === 0'), 'with a car on the spot there is no story car and no wave');
-  ok(sim.run('storyMissionTarget() === defendPlace && storyMissionLine()') === 'Protect the car. Wave 1/3, 100%', 'the guide shows the place in the meantime');
+  ok(sim.run('storyMissionTarget() === defendPlace && storyMissionLine()') === 'Move the car that blocks the spot', 'the guide shows the place and the line says what to do');
   sim.run('cars.splice(cars.indexOf(blocker), 1)');
   sim.tick(1);
   ok(sim.run('defendedCar() !== null') && sim.attackerCount() === 2, 'once the spot is free the car and the wave come');
+  ok(sim.run('storyMissionLine()') === 'Protect the car. Wave 1/3, 100%', 'and the line is the one of the wave again');
 
   sim.run('quitStory(); var realSpotFree = storyGunmanSpotFree, freeSpots = 0; storyGunmanSpotFree = spot => freeSpots-- > 0');
   sim.startDefend([3]);
@@ -57,7 +66,7 @@ console.log('3) how many attackers reach the car on the real map');
   for (const size of [2, 3, 4]) {
     sim.run('var wave = [...defendState().attackers]');
     sim.tickHealthy(600, 'defendState().strength = 100;');
-    const reachedInWave = sim.run('wave.filter(attacker => attacker.storyAssault && attacker.storyAssault.reachedCar).length');
+    const reachedInWave = sim.run('wave.filter(attacker => attacker.storyAssault && distanceToCar(attacker) <= STORY_ATTACKER_DAMAGE_DISTANCE).length');
     ok(sim.run('wave.length') === size && reachedInWave >= 1, `wave of ${size}: ${reachedInWave} reach the 110 px range`);
     reached += reachedInWave;
     sim.run('scareWave()');
