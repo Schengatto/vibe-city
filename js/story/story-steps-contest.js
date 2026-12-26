@@ -25,15 +25,21 @@ function takeStoryCrate(mission) {
 }
 
 function postStoryContestGunmen(step, state) {
-  if (state.missingGunmen === 0) return;
+  const missing = (step.gunmen || 0) - state.gunmen.length;
+  if (missing === 0) return;
   const guarded = storyPlace(step.crates.at(-1).place);
   if (dist(player.x, player.y, guarded.x, guarded.y) > STORY_CONTEST_GUNMEN_DISTANCE) return;
-  state.missingGunmen -= spawnStoryGunmen(state.missingGunmen, guarded.x, guarded.y).length;
+  state.gunmen.push(...spawnStoryGunmen(missing, guarded.x, guarded.y));
+}
+
+function standDownStoryGunman(gunman) {
+  delete gunman.storyHome;
+  releaseStoryActorNow('people', gunman);
 }
 
 registerStoryStep('contest', {
   start(step, { stepState }) {
-    Object.assign(stepState, { startFrame: matchElapsedFrames, cratesLeft: [...step.crates], missingGunmen: step.gunmen || 0 });
+    Object.assign(stepState, { startFrame: matchElapsedFrames, cratesLeft: [...step.crates], gunmen: [] });
   },
   tick(step, mission) {
     const state = mission.stepState;
@@ -42,6 +48,9 @@ registerStoryStep('contest', {
     if (state.cratesLeft.length === 0) return { done: true };
     const limitPassed = matchElapsedFrames >= storyCrateDeadline(state, nextStoryCrate(state));
     return limitPassed ? { failKey: 'story.fail.rivals' } : null;
+  },
+  stop(step, { stepState }) {
+    stepState.gunmen.splice(0).forEach(standDownStoryGunman);
   },
   target: (step, { stepState }) => storyPlace(nextStoryCrate(stepState).place),
   line: (step, { stepState }) => stepState.needKey ? t(stepState.needKey) : `${t(step.line)}. ${t('story.contest', {

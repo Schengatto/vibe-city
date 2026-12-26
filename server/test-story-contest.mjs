@@ -3,7 +3,8 @@ import { createChecker } from './story-runtime-test-helpers.mjs';
 import { createUiSim } from './story-ui-test-helpers.mjs';
 
 const { STORY_MISSIONS } = createRequire(import.meta.url)('../js/story/story-missions.js');
-const CONTEST_STEP = STORY_MISSIONS.find(mission => mission.id === 11).steps[0];
+const MISSION_11 = STORY_MISSIONS.find(mission => mission.id === 11);
+const CONTEST_STEP = MISSION_11.steps[0];
 const { ok, finish } = createChecker();
 
 const HELPERS = `
@@ -121,11 +122,34 @@ console.log('7) after the mission');
   startContest();
   run("standAt('crateOne', 500)");
   ok(run('guards().length') === 2, 'the men are there');
-  run("endStoryMission('failed', 'story.fail.rivals')");
-  ok(run('guards().length') === 0 && run('liveStoryEntities().length') === 0, 'the men are gone with the mission');
+  run("var posted = guards(); endStoryMission('failed', 'story.fail.rivals')");
+  ok(run('guards().length') === 0 && run('liveStoryEntities().length') === 0, 'no man is armed or tracked after the mission');
+  ok(run("posted.every(man => man.role === 'civ' && !man.armed)"), 'the near men are passers-by');
 }
 
-console.log('8) mission 11 is not on the way to mission 14');
+console.log('8) the men stand down when the crates are taken');
+{
+  const { run, tick } = violent;
+  violent.reset();
+  violent.startMission(MISSION_11.steps);
+  run("tickStory(); standAt('crateTwo'); standAt('crateFour'); standAt('crateThree'); standAt('crateOne', 100)");
+  run('var posted = guards(); var shotAt = false;');
+  run("for (let spent = 0; spent < 600 && !shotAt; spent++) { player.health = 100; update(); shotAt = player.health < 100; }");
+  ok(run('posted.length === 2 && shotAt'), 'before the last crate the men shoot the player');
+  run(`var near = posted[0], far = posted[1];
+    near.x = STORY_PLACES.crateOne.x + 200; near.y = STORY_PLACES.crateOne.y; near.ko = false;
+    far.x = STORY_PLACES.crateOne.x + 2000; bullets.length = 0; player.health = 100;
+    standAt('crateOne')`);
+  ok(run('storyMission.step.type') === 'say', 'the last crate is taken and Qiu speaks');
+  ok(run('posted.every(man => !storyMission.actors.people.includes(man) && !(man.armed && peds.includes(man)))'), 'no man of the step is armed or tracked');
+  ok(run("peds.includes(near) && near.role === 'civ' && STORY_ENTITY_FLAGS.every(flag => !(flag in near))"), 'the near man is a passer-by with no story flag');
+  ok(run('!peds.includes(far)'), 'the far man is removed');
+  run('var lowestHealth = 100');
+  for (let spent = 0; spent < 600 && run('isStoryActive()'); spent++) { tick(1); run('lowestHealth = Math.min(lowestHealth, player.health)'); }
+  ok(run('lowestHealth') === 100 && run('lastEnd()') === 'passed null', 'the player keeps his health until the mission passes');
+}
+
+console.log('9) mission 11 is not on the way to mission 14');
 {
   const offered = done => peaceful.run(`availableStoryMissions({ done: ${JSON.stringify(done)}, choices: {} }).map(mission => mission.id).join()`);
   const actOne = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10];
