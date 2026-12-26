@@ -27,13 +27,16 @@ const STORY_PLACES_ACT2 = {
   targetResidential: { x: 7779, y: 15602, angle: 3.14 },
   targetIndustrial: { x: 3685, y: 17853, angle: 0 },
   targetChinatown: { x: 8245, y: 12446, angle: 3.14 },
-  ferroYard: { x: 6384, y: 25808 }
+  ferroYard: { x: 6384, y: 25808 },
+  oilTruck: { x: 5625, y: 21914, angle: -1.57 },
+  oilTruckGoal: { x: 7600, y: 8016 }
 };
 
 const STORY_VEHICLES_ACT2 = {
   marketVan: { make: 'market' },
   qiuCar: { make: 'saloon', color: '#8e1f2f' },
   ferroTruck: { make: 'lorry' },
+  oilTruck: { make: 'lorry' },
   orderIndustrial: { make: 'saloon', color: '#2f62b5' },
   orderResidential: { make: 'saloon', color: '#e3b81f' },
   orderChinatown: { make: 'saloon', color: '#2f8f4e' }

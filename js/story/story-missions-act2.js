@@ -103,6 +103,17 @@ const STORY_MISSIONS_ACT2 = [
       ...storyOrderedCarSteps('orderChinatown', 'targetChinatown', 5),
       { type: 'say', who: 'ferro', text: 'story.toOrder.say7', line: 'story.toOrder.line7' }
     ]
+  },
+  {
+    id: 18, key: 'oilLeak', act: 2, after: [16], reward: 400,
+    trigger: { type: 'car', place: 'oilTruck', vehicle: 'oilTruck' },
+    steps: [
+      {
+        type: 'reach', place: 'oilTruckGoal', slack: 1.25, vehicle: 'oilTruck', trail: true, holdStars: 2,
+        line: 'story.oilLeak.line1'
+      },
+      { type: 'say', who: 'ferro', text: 'story.oilLeak.say2', line: 'story.oilLeak.line2' }
+    ]
   }
 ];
 

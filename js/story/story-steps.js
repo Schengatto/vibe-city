@@ -55,8 +55,22 @@ function storyReachArrived(step, mission, radius) {
   return !missing;
 }
 
+function storyReachUpkeep(step) {
+  if (step.holdStars) storyHoldStars(step.holdStars);
+  if (step.trail) storyTrailTick(storyVehicle(step.vehicle));
+}
+
 const storyReachHandler = {
-  tick: (step, mission) => storyReachArrived(step, mission, storyReachRadius(step)) ? { done: true } : null,
+  start(step) {
+    if (step.holdStars) raiseStoryWanted(step.holdStars);
+  },
+  tick(step, mission) {
+    storyReachUpkeep(step);
+    return storyReachArrived(step, mission, storyReachRadius(step)) ? { done: true } : null;
+  },
+  stop(step, mission) {
+    if (step.holdStars) storyClearGiftedWanted(mission);
+  },
   target: step => storyPlace(step.place),
   line: (step, mission) => mission.stepState.needKey ? t(mission.stepState.needKey) : storyLineWithLimits(step, mission),
 };

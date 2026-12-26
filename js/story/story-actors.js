@@ -94,6 +94,12 @@ function raiseStoryWanted(stars) {
   gameEvents.emit('wanted:change', { from: before, to: stars });
 }
 
+function storyHoldStars(stars) {
+  if (!policeOn) return;
+  raiseStoryWanted(stars);
+  if (wanted <= stars) crimeCd = STORY_WANTED_CRIME_COOLDOWN;
+}
+
 function storyForgetLostGift(mission) {
   if (wanted === 0) mission.giftedStars = 0;
 }

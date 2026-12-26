@@ -28,7 +28,7 @@ console.log('1) every story place sits on a free spot near a road');
       roadDistance: nearestRoadSpot(place.x, place.y).distance,
     };
   })`);
-  ok(placeRows.length === 52, 'the map has 52 story places');
+  ok(placeRows.length === 54, 'the map has 54 story places');
   for (const row of placeRows) {
     ok(!row.blocked, `${row.key}: free of solid tiles`);
     ok(row.roadDistance < MAX_PLACE_ROAD_DISTANCE, `${row.key}: road within ${MAX_PLACE_ROAD_DISTANCE} px (${Math.round(row.roadDistance)})`);
@@ -129,7 +129,7 @@ console.log('7) the vehicles of timed routes are parked facing the road');
   const TIMED_VEHICLES = [
     ['fireEngine', 'fireEngine', 'friendlyFire'], ['marketVan', 'marketVan', 'fireworks'], ['ferroTruck', 'ferroTruck', 'nightHaul'],
     ['targetIndustrial', 'orderIndustrial', 'toOrder'], ['targetResidential', 'orderResidential', 'toOrder'],
-    ['targetChinatown', 'orderChinatown', 'toOrder'],
+    ['targetChinatown', 'orderChinatown', 'toOrder'], ['oilTruck', 'oilTruck', 'oilLeak'],
   ];
   for (const [spotKey, vehicleKey, missionKey] of TIMED_VEHICLES) {
     const { ahead, behind } = run(`(() => {
@@ -148,7 +148,7 @@ for (const violence of [true, false]) {
   const { run: runOnMap } = createStorySim({ violence });
   const ACT_2_SPOTS = [
     ['marketVan', 'marketVan'], ['qiuCar', 'qiuCarDefend'], ['ferroTruck', 'ferroTruck'], ['orderIndustrial', 'targetIndustrial'],
-    ['orderResidential', 'targetResidential'], ['orderChinatown', 'targetChinatown'],
+    ['orderResidential', 'targetResidential'], ['orderChinatown', 'targetChinatown'], ['oilTruck', 'oilTruck'],
   ];
   for (const [vehicleKey, spotKey] of ACT_2_SPOTS) {
     const free = runOnMap(`(() => {

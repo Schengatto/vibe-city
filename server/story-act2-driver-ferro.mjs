@@ -14,5 +14,11 @@ function waitOnFootForTheNextCar(sim) {
 
 export function playFerroMission(sim, mission) {
   if (!acceptAct2Mission(sim, mission)) return null;
-  return playStoryToEnd(sim, { driveStep: current => waitOnFootForTheNextCar(current) || driveAct2Step(current) });
+  const heldStarsSeen = new Set();
+  const driveStep = current => {
+    if (current.run('!!storyMission.step.holdStars')) heldStarsSeen.add(current.run('wanted'));
+    return waitOnFootForTheNextCar(current) || driveAct2Step(current);
+  };
+  const result = playStoryToEnd(sim, { driveStep });
+  return result && { ...result, heldStarsSeen: [...heldStarsSeen] };
 }
