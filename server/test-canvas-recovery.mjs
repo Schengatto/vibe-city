@@ -9,7 +9,7 @@ const ok = (cond, msg) => { if (cond) { pass++; console.log('  OK ', msg); } els
 const REGISTRY_SOURCE = readSource('render/canvas-cache-registry.js');
 const JS_DIR = path.join(import.meta.dirname, '..', 'js');
 const CACHE_FILES = ['render/render-world.js', 'render/render-building-materials.js', 'render/render-car-sprites.js',
-  'render/render-minimap.js', 'render/render-sp-city-sea.js', 'world/daynight.js'];
+  'render/render-minimap.js', 'render/render-sp-city-sea.js', 'world/daynight.js', 'world/daynight-static-layer.js'];
 
 function fakeEventTarget() {
   const listeners = {};
@@ -92,6 +92,11 @@ for (const [file, cacheName] of [['render/render-world.js', 'worldChunks'], ['re
   const run = loadCacheOwner('world/daynight.js', 'nightLightSprites');
   const allNull = run('for (const name in nightLightSprites) nightLightSprites[name] = {}; canvasCacheResets.forEach(reset => reset()); Object.values(nightLightSprites).every(sprite => sprite === null)');
   ok(allNull, 'every night light sprite is dropped on recovery so the ensure function rebuilds them');
+}
+{
+  const run = loadCacheOwner('world/daynight-static-layer.js', 'nightStaticLayer');
+  ok(run('nightStaticLayer.canvas = {}; canvasCacheResets.forEach(reset => reset()); nightStaticLayer.canvas === null'),
+    'the static night light layer is dropped on recovery so the next night frame bakes it again');
 }
 ok(readSource('render/render-minimap.js').includes('registerCanvasCacheReset(bakeCityMinimap);'), 'minimap registers its rebake');
 

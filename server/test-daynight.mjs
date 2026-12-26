@@ -63,6 +63,10 @@ const GRASS = 3, SIDEWALK = 1, ROAD = 0, BUILDING = 2;
 const NIGHT_ELAPSED = 6 * FRAMES_PER_MINUTE;
 const DAY_ELAPSED = 3 * FRAMES_PER_MINUTE;
 
+const NIGHT_STATIC_LAYER_MIN_WIDTH = 300;
+const isStaticLayerBlit = ([call, args]) => call === 'drawImage' && args.length === 3 && args[0].width > NIGHT_STATIC_LAYER_MIN_WIDTH;
+const withoutStaticLayerBlit = recording => ({ context: recording.context, calls: recording.calls.filter(call => !isStaticLayerBlit(call)) });
+
 function createNightWorld(rows, buildingList = []) {
   const mainRecording = createRecordingContext();
   const canvases = [];
@@ -101,13 +105,15 @@ function createNightWorld(rows, buildingList = []) {
     const CHINATOWN = 3, DISTRICT_PALETTE = { 0: { lamp: '#ffbe6e' }, 3: { lamp: '#ff6a3a' } }, districtOfTile = () => 0, chinaLanternPoints = () => [];
   `, world);
   vm.runInContext(HEADLAMP_DENT_HELPERS, world);
-  for (const file of ['net/net-day-clock.js', 'world/daynight.js', 'world/daynight-sources.js', 'world/daynight-headlights.js']) vm.runInContext(readSource(file), world);
+  for (const file of ['net/net-day-clock.js', 'world/daynight.js', 'world/daynight-sources.js', 'world/daynight-static-layer.js', 'world/daynight-headlights.js']) vm.runInContext(readSource(file), world);
   return {
     world,
     canvases,
     main: mainRecording,
     run: code => vm.runInContext(code, world),
-    lightmap: () => canvases[0].recording,
+    lightmap: () => withoutStaticLayerBlit(canvases[0].recording),
+    staticLayer: () => canvases.find(canvas => canvas === vm.runInContext('nightStaticLayer.canvas', world)).recording,
+    staticLayerBlit: () => canvases[0].recording.calls.filter(isStaticLayerBlit).at(-1)[1],
   };
 }
 
@@ -243,10 +249,10 @@ const beamOrigins = recording => {
   ok(street.run('buildStreetLamps() === buildStreetLamps()'), 'lamps are built once and cached');
 
   street.run(`matchElapsedFrames = ${NIGHT_ELAPSED}; drawDayNight();`);
-  ok(countCalls(street.lightmap(), 'drawImage') === 2, 'visible lamps are blitted to the lightmap');
+  ok(countCalls(street.staticLayer(), 'drawImage') === 2, 'visible lamps are blitted to the static layer');
 
   street.run('camX = 100000; camY = 100000; drawDayNight();');
-  ok(countCalls(street.lightmap(), 'drawImage') === 2, 'lamps outside the viewport are culled');
+  ok(countCalls(street.staticLayer(), 'drawImage') === 2, 'lamps outside the viewport are culled');
 }
 
 {
@@ -266,7 +272,31 @@ const beamOrigins = recording => {
   const sortedByRow = windows.every((w, i) => i === 0 || windows[i - 1].y <= w.y);
   ok(sortedByRow, 'windows are bucketed in row order');
   city.run(`matchElapsedFrames = ${NIGHT_ELAPSED}; drawDayNight();`);
-  ok(countCalls(city.lightmap(), 'drawImage') === windows.length, 'every visible window is blitted');
+  ok(countCalls(city.staticLayer(), 'drawImage') === windows.length, 'every visible window is blitted');
+}
+
+{
+  const street = createNightWorld(gridOf(['gggggggggggg', 'ssssssssssss', 'rrrrrrrrrrrr', 'ssssssssssss', 'gggggggggggg']));
+  const bakes = () => countCalls(street.staticLayer(), 'clearRect');
+  const lampCentres = () => {
+    const [, offsetX, offsetY] = street.staticLayerBlit();
+    return street.staticLayer().calls.filter(([call]) => call === 'drawImage').slice(-2)
+      .map(([, [, x, y, width, height]]) => [offsetX + x + width / 2, offsetY + y + height / 2]);
+  };
+  const expectedCentres = () => JSON.parse(street.run('JSON.stringify(buildStreetLamps().map(lamp => [(lamp.x - camX) / 2, (lamp.y - camY) / 2]))'));
+  street.run(`matchElapsedFrames = ${NIGHT_ELAPSED}; drawDayNight();`);
+  ok(bakes() === 1 && same(lampCentres(), expectedCentres()), 'static lamps land on their world position');
+  ok(compositeAtDrawImage(street.staticLayer(), 1) === 'lighter', 'static lights add up like on the lightmap');
+
+  street.run('camX = 100.5; camY = -100.5; drawDayNight();');
+  ok(bakes() === 1 && same(lampCentres(), expectedCentres()), 'a camera move inside the margin reuses the layer and shifts it');
+
+  street.run('camX = 129; drawDayNight();');
+  ok(bakes() === 2 && same(lampCentres(), expectedCentres()), 'a camera move past the margin bakes the layer again');
+  ok(same(JSON.parse(street.run('JSON.stringify([camX, camY, vw, vh])')), [129, -100.5, 800, 600]), 'baking restores camera and viewport');
+
+  street.run('vw = 900; drawDayNight();');
+  ok(bakes() === 3 && street.run('nightStaticLayer.canvas.width') === (900 + 2 * 128) / 2, 'a viewport resize bakes a layer of the new size');
 }
 
 {
