@@ -35,7 +35,7 @@ for (let id = 1; id <= 9; id++) {
   ok(!!save, `mission ${id}: a save is on the storage`);
   if (id === 9) {
     ok(sim.run("$('#storyCardAct').textContent") === sim.run("t('story.card.act', { act: 1 })"), 'the card says the act is complete');
-    ok(sim.run('storyTriggerSpots().length === 0'), 'no trigger is offered after the act');
+    ok(sim.run('storyTriggerSpots().map(spot => spot.id).join()') === '10', 'only mission 10 is offered after the act');
   }
 }
 
@@ -44,7 +44,7 @@ console.log('after the last reload');
   const sim = loadSession(save);
   ok(sim.run('cash') === 2600 && expectedCash === 2600, 'the act paid 2600 in total');
   ok(sim.run('storyProgress.done.join()') === '1,2,3,4,5,6,7,8,9', 'all nine missions are done');
-  ok(sim.run('storyTriggerSpots().length === 0'), 'no trigger is offered after the reload');
+  ok(sim.run('storyTriggerSpots().map(spot => spot.id).join()') === '10', 'only mission 10 is offered after the reload');
 }
 
 finish();

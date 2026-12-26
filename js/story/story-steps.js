@@ -34,6 +34,7 @@ function storyReachMissing(step) {
   const car = player.car;
   const vehicleMissing = storyVehicleMissing(step);
   if (vehicleMissing) return vehicleMissing;
+  if (step.anyCar && (!car || car.isBike)) return 'anyCar';
   if (step.onFoot && car) return 'foot';
   if (step.notWanted && wanted > 0) return 'calm';
   if (car && !step.rolling && Math.abs(car.speed) >= STORY_STOP_SPEED) return 'stop';
@@ -52,7 +53,7 @@ function storyReachArrived(step, mission, radius) {
 const storyReachHandler = {
   tick: (step, mission) => storyReachArrived(step, mission, storyReachRadius(step)) ? { done: true } : null,
   target: step => storyPlace(step.place),
-  line: (step, mission) => t(mission.stepState.needKey || step.line),
+  line: (step, mission) => mission.stepState.needKey ? t(mission.stepState.needKey) : storyLineWithHits(step, mission),
 };
 
 registerStoryStep('reach', storyReachHandler);
@@ -79,9 +80,10 @@ registerStoryStep('respray', {
 });
 
 registerStoryStep('board', {
-  tick(step) {
+  tick(step, mission) {
     const car = storyVehicle(step.vehicle) || spawnStoryVehicle(step.vehicle, step.place);
     if (!car || player.car !== car) return null;
+    storyResetHits(mission);
     if (step.stars) raiseStoryWanted(step.stars);
     return { done: true };
   },

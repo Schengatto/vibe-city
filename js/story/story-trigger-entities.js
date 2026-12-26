@@ -25,8 +25,7 @@ function storyBuildTriggerPerson(def, spot) {
 }
 
 function storyBuildTriggerCar(def, spot) {
-  const car = storyBuildVehicle(STORY_VEHICLES[def.trigger.vehicle].make, storyPlace(def.trigger.place));
-  car.storyVehicleKey = def.trigger.vehicle;
+  const car = storyBuildVehicle(def.trigger.vehicle, storyPlace(def.trigger.place));
   cars.push(car);
   return car;
 }
@@ -63,7 +62,7 @@ function storyForgetTriggerEntity(id) {
 function storyReleaseTriggerEntity(id) {
   const record = storyForgetTriggerEntity(id);
   if (!record) return;
-  delete record.entity.storyOwned;
+  clearStoryFlags(record.entity);
   if (record.kind === 'person' && !record.entity.dead) record.entity.role = 'civ';
 }
 
@@ -88,7 +87,7 @@ function storyRemoveTriggerEntity(id) {
   const record = storyForgetTriggerEntity(id);
   if (!record) return;
   const { entity, kind } = record;
-  delete entity.storyOwned;
+  clearStoryFlags(entity);
   if (entity.driver === 'player') return;
   const list = kind === 'person' ? peds : cars;
   const index = list.indexOf(entity);

@@ -7,7 +7,7 @@ import { fileURLToPath } from 'node:url';
 const here = path.dirname(fileURLToPath(import.meta.url));
 const jsRoot = path.resolve(here, '..', 'js');
 const context = vm.createContext({});
-for (const file of ['story-places.js', 'story-missions.js', 'story-progress.js']) {
+for (const file of ['story-places-act2.js', 'story-places.js', 'story-missions-act2.js', 'story-missions.js', 'story-progress.js']) {
   vm.runInContext(fs.readFileSync(path.join(jsRoot, 'story', file), 'utf8'), context, { filename: file });
 }
 const story = vm.runInContext(`({
@@ -54,6 +54,7 @@ function vehicleKeysOf(mission) {
 function missionTextKeys(mission) {
   const keys = [`story.${mission.key}.title`, `story.${mission.key}.offer`];
   for (const step of mission.steps) keys.push(step.line);
+  for (const step of mission.steps) if (step.hitLine) keys.push(step.hitLine);
   for (const step of mission.steps) if (step.type === 'say') keys.push(step.text);
   return keys;
 }
@@ -66,13 +67,13 @@ function speakerKeysOf(mission) {
 
 console.log('1) data shape');
 ok(story.STORY_TOTAL === 56, 'the story has 56 missions in total');
-ok(idsOf(story.STORY_MISSIONS).join() === range(1, 9).join(), 'Act 1 holds missions 1 to 9 in order');
+ok(idsOf(story.STORY_MISSIONS.filter(mission => mission.act === 1)).join() === range(1, 9).join(), 'Act 1 holds missions 1 to 9 in order');
 ok(new Set(missions.map(mission => mission.id)).size === missions.length, 'mission ids are unique');
 ok(new Set(missions.map(mission => mission.key)).size === missions.length, 'mission keys are unique');
-ok(missions.every(mission => mission.act === 1), 'every mission belongs to act 1');
+ok(missions.every(mission => mission.act === (mission.id <= 9 ? 1 : 2)), 'missions 1 to 9 belong to act 1, all others to act 2');
 ok(missions.every(mission => mission.after.every(id => missions.some(other => other.id === id))), 'every after id exists');
 ok(missions.every(mission => ['phone', 'person', 'car'].includes(mission.trigger.type)), 'trigger types are phone, person or car');
-ok(steps.every(({ step }) => STEP_TYPES.includes(step.type)), 'every step type is one of the nine');
+ok(steps.every(({ step }) => STEP_TYPES.includes(step.type)), 'every step type is a known one');
 ok(missions.every(mission => placeKeysOf(mission).every(key => key in story.STORY_PLACES)), 'every place exists');
 ok(missions.every(mission => vehicleKeysOf(mission).every(key => key in story.STORY_VEHICLES)), 'every vehicle exists');
 ok(missions.every(mission => mission.steps.every((step, index) => step.line === `story.${mission.key}.line${index + 1}`)), 'line keys follow the 1-based step position');
@@ -97,7 +98,7 @@ ok(same(available([1]), [2, 3]), '1 done gives 2 and 3');
 ok(same(available([1, 2]), [3, 4]), '1 and 2 done give 3 and 4');
 ok(same(available(range(1, 6)), [7]), '1 to 6 done give 7');
 ok(same(available(range(1, 7)), [8]), '1 to 7 done give 8');
-ok(same(available(range(1, 9)), []), '1 to 9 done give nothing');
+ok(same(available(range(1, 9)), [10]), '1 to 9 done give 10');
 ok(same(idsOf(story.availableStoryMissions(progressWith([]), [missions[1]])), []), 'a custom mission list is honoured');
 
 console.log('4) cleanStoryProgress and markStoryDone');
@@ -120,14 +121,14 @@ ok(same(standalone.cleanStoryProgress({ done: [2, 99] }), { done: [2], choices: 
 console.log('5) isStoryActComplete');
 ok(!story.isStoryActComplete(progressWith(range(1, 8)), 1), 'act 1 is not complete with 1 to 8');
 ok(story.isStoryActComplete(progressWith(range(1, 9)), 1), 'act 1 is complete with 1 to 9');
-ok(!story.isStoryActComplete(progressWith(range(1, 9)), 2), 'act 2 has no missions and is never complete');
+ok(!story.isStoryActComplete(progressWith(range(1, 9)), 2), 'act 2 is not complete with 1 to 9');
 const withOptional = [{ id: 1, act: 1 }, { id: 2, act: 1, optional: true }];
 ok(story.isStoryActComplete(progressWith([1]), 1, withOptional), 'optional missions are not required');
 
 console.log('6) texts');
 const storyKeys = language => Object.keys(strings[language]).filter(key => key.startsWith('story.')).sort();
 ok(storyKeys('en').length > 0 && same(storyKeys('en'), storyKeys('it')), 'en and it hold the same story keys');
-const runtimeKeys = ['fail.down', 'fail.vehicle', 'fail.damage', 'fail.time', 'fail.lost', 'fail.spotted', 'fail.touched', 'need.vehicle', 'need.foot', 'need.calm', 'need.stop', 'busy', 'wantedFirst', 'fail.abandoned', 'abandon.ask', 'abandon.yes', 'card.passed', 'card.failed', 'card.reward', 'card.progress', 'card.act'].map(key => 'story.' + key);
+const runtimeKeys = ['fail.down', 'fail.vehicle', 'fail.damage', 'fail.time', 'fail.lost', 'fail.spotted', 'fail.touched', 'fail.hits', 'hits', 'need.anyCar', 'need.vehicle', 'need.foot', 'need.calm', 'need.stop', 'busy', 'wantedFirst', 'fail.abandoned', 'abandon.ask', 'abandon.yes', 'card.passed', 'card.failed', 'card.reward', 'card.progress', 'card.act'].map(key => 'story.' + key);
 const required = [...new Set(missions.flatMap(mission => [...missionTextKeys(mission), ...speakerKeysOf(mission)]))];
 for (const language of ['en', 'it']) {
   ok(required.every(key => typeof strings[language][key] === 'string' && strings[language][key].length > 0), `${language}: every story text key exists`);

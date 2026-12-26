@@ -1,0 +1,19 @@
+const STORY_PLACES_ACT2 = {
+  qiu: { x: 6992, y: 9456 },
+  qiuTourOne: { x: 6384, y: 10384 },
+  qiuTourTwo: { x: 8496, y: 10256 },
+  qiuTourThree: { x: 6800, y: 11632 },
+  marketVan: { x: 6739, y: 12446, angle: 0 },
+  fireworksDrop: { x: 3984, y: 22448 },
+  qiuDragon: { x: 7408, y: 10896 },
+  qiuCarDefend: { x: 7610, y: 11027, angle: 0 }
+};
+
+const STORY_VEHICLES_ACT2 = {
+  marketVan: { make: 'market' },
+  qiuCar: { make: 'saloon', color: '#8e1f2f' }
+};
+
+if (typeof module !== 'undefined') {
+  module.exports = { STORY_PLACES_ACT2, STORY_VEHICLES_ACT2 };
+}

@@ -1,0 +1,44 @@
+import { openPhoneOffer, openPersonOffer, openCarOffer, acceptOpenOffer, playStoryToEnd } from './story-act1-driver.mjs';
+
+const CAR_OFFER_COUNTDOWN_TICKS = 300;
+
+const SEAT_PLAYER_IN_STREET_CAR = `(function () {
+  if (player.car && !player.car.isBike) return;
+  const car = makeParked(player.x + 200, player.y, 0);
+  cars.push(car);
+  seatTestPlayerIn(car);
+})()`;
+
+const STEP_DRIVERS = {};
+
+function driveAct2Step(sim) {
+  const stepDriver = STEP_DRIVERS[sim.run('storyMission.step.type')];
+  if (stepDriver) { stepDriver(sim); return true; }
+  if (sim.run('!!storyMission.step.anyCar && storyMission.stepState.pendingProps.length === 0')) sim.run(SEAT_PLAYER_IN_STREET_CAR);
+  return false;
+}
+
+function acceptOnFoot(openOffer) {
+  return (sim, missionId) => openOffer(sim, missionId) && acceptOpenOffer(sim);
+}
+
+function acceptInTheCar(sim, missionId) {
+  if (!openCarOffer(sim, missionId)) return false;
+  sim.tick(CAR_OFFER_COUNTDOWN_TICKS);
+  return sim.run('isStoryActive()');
+}
+
+const TRIGGER_ACCEPTORS = {
+  phone: acceptOnFoot(openPhoneOffer),
+  person: acceptOnFoot(openPersonOffer),
+  car: acceptInTheCar,
+};
+
+export function acceptAct2Mission(sim, { id, trigger }) {
+  return TRIGGER_ACCEPTORS[trigger.type](sim, id);
+}
+
+export function playAct2Mission(sim, mission) {
+  if (!acceptAct2Mission(sim, mission)) return null;
+  return playStoryToEnd(sim, { driveStep: driveAct2Step });
+}

@@ -1,0 +1,30 @@
+function storyVehicleIsLost(car) {
+  return !!car.exploded || !cars.includes(car);
+}
+
+function storyNamesVehicle(step, key) {
+  return step.vehicle === key || step.target === key;
+}
+
+function storyNeededVehicleLost(mission) {
+  const upcoming = mission.def.steps.slice(mission.stepIndex);
+  return Object.keys(mission.vehicles).some(key => storyVehicleIsLost(mission.vehicles[key])
+    && upcoming.some(step => storyNamesVehicle(step, key)));
+}
+
+function storyDamageExceeded(mission) {
+  const { step } = mission;
+  const car = step.maxDamage && step.vehicle ? mission.vehicles[step.vehicle] : null;
+  if (!car) return false;
+  if (mission.damageBase === null) mission.damageBase = car.health;
+  return (mission.damageBase - car.health) / CAR_STANDARD_HEALTH > step.maxDamage;
+}
+
+function storyFailureKey(mission) {
+  if (downT > 0) return 'story.fail.down';
+  if (storyNeededVehicleLost(mission)) return 'story.fail.vehicle';
+  if (storyDamageExceeded(mission)) return 'story.fail.damage';
+  if (storyHitsExceeded(mission)) return 'story.fail.hits';
+  if (mission.deadlineFrame !== null && matchElapsedFrames >= mission.deadlineFrame) return 'story.fail.time';
+  return null;
+}

@@ -79,6 +79,7 @@ function startStoryMission(def, triggerCar = null) {
   storyMission = {
     def, stepIndex: -1, step: null, stepState: null, deadlineFrame: null, vehicles: {},
     actors: { cars: [], people: [], fires: [] }, damageBase: null, savedMissionsOn: missionsOn, giftedStars: 0,
+    hitCount: 0, lastHitFrame: null,
   };
   missionsOn = false;
   if (triggerCar) storyAdoptTriggerCar(def, triggerCar);
@@ -125,36 +126,6 @@ function quitStory() {
   const wasActive = isStoryActive();
   endStoryMission('quit');
   return wasActive;
-}
-
-function storyVehicleIsLost(car) {
-  return !!car.exploded || !cars.includes(car);
-}
-
-function storyNamesVehicle(step, key) {
-  return step.vehicle === key || step.target === key;
-}
-
-function storyNeededVehicleLost(mission) {
-  const upcoming = mission.def.steps.slice(mission.stepIndex);
-  return Object.keys(mission.vehicles).some(key => storyVehicleIsLost(mission.vehicles[key])
-    && upcoming.some(step => storyNamesVehicle(step, key)));
-}
-
-function storyDamageExceeded(mission) {
-  const { step } = mission;
-  const car = step.maxDamage && step.vehicle ? mission.vehicles[step.vehicle] : null;
-  if (!car) return false;
-  if (mission.damageBase === null) mission.damageBase = car.health;
-  return (mission.damageBase - car.health) / CAR_STANDARD_HEALTH > step.maxDamage;
-}
-
-function storyFailureKey(mission) {
-  if (downT > 0) return 'story.fail.down';
-  if (storyNeededVehicleLost(mission)) return 'story.fail.vehicle';
-  if (storyDamageExceeded(mission)) return 'story.fail.damage';
-  if (mission.deadlineFrame !== null && matchElapsedFrames >= mission.deadlineFrame) return 'story.fail.time';
-  return null;
 }
 
 function tickStory() {
