@@ -40,14 +40,6 @@ function drawArmyVehicleBay(bay, slots) {
     ctx.beginPath(); ctx.moveTo(x, lot.y + T); ctx.lineTo(x, lot.y + lot.h - T); ctx.stroke();
   }
 }
-function drawArmyHelipad(helipad) {
-  const pad = fillArmyRect(helipad, '#6c6e66');
-  const padX = pad.x + pad.w / 2, padY = pad.y + pad.h / 2, padR = Math.min(pad.w, pad.h) * 0.4;
-  ctx.fillStyle = '#7f8178'; ctx.beginPath(); ctx.arc(padX, padY, padR, 0, TAU); ctx.fill();
-  ctx.strokeStyle = '#e8d24a'; ctx.lineWidth = 3; ctx.beginPath(); ctx.arc(padX, padY, padR - 4, 0, TAU); ctx.stroke();
-  ctx.fillStyle = '#f2f0e4'; ctx.font = 'bold 44px Trebuchet MS'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
-  ctx.fillText('H', padX, padY + 2);
-}
 function drawArmyBooth(booth) {
   const boothX = booth.x - camX, boothY = booth.y - camY;
   ctx.fillStyle = 'rgba(0,0,0,.28)'; ctx.fillRect(boothX - 7, boothY - 6, 18, 18);

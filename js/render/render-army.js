@@ -32,7 +32,6 @@ function drawArmyCompound(lm) {
 
   if (layout.tankBay) drawArmyVehicleBay(layout.tankBay, layout.tankSlots);
   drawArmyVehicleBay(layout.motorPool, layout.jeepSlots);
-  drawArmyHelipad(layout.helipad);
 
   for (const block of layout.barracks) {
     const s = drawArmyRoof(block, '#6c7357');
@@ -45,7 +44,7 @@ function drawArmyCompound(lm) {
   const hq = drawArmyRoof(layout.headquarters, '#8a8873');
   ctx.strokeStyle = 'rgba(0,0,0,.18)'; ctx.lineWidth = 1; ctx.strokeRect(hq.x + 10.5, hq.y + 10.5, hq.w - 21, hq.h - 21);
   ctx.fillStyle = 'rgba(232,228,200,.85)'; ctx.beginPath(); ctx.arc(hq.x + hq.w / 2, hq.y + hq.h / 2, 16, 0, TAU); ctx.fill();
-  ctx.fillStyle = '#4c5a3a'; ctx.font = 'bold 19px Trebuchet MS';
+  ctx.fillStyle = '#4c5a3a'; ctx.font = 'bold 19px Trebuchet MS'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
   ctx.fillText('★', hq.x + hq.w / 2, hq.y + hq.h / 2 + 1);
   ctx.strokeStyle = '#3a3d40'; ctx.lineWidth = 2;
   ctx.beginPath(); ctx.moveTo(hq.x + hq.w - 22, hq.y + 14); ctx.lineTo(hq.x + hq.w - 10, hq.y + 14);
