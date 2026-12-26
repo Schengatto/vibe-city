@@ -9,7 +9,14 @@ const SEAT_PLAYER_IN_STREET_CAR = `(function () {
   seatTestPlayerIn(car);
 })()`;
 
-const STEP_DRIVERS = {};
+const STAND_NEAR_THE_TARGET = `(function () {
+  const target = storyMissionTarget();
+  player.x = target.x + 30; player.y = target.y; player.health = 100;
+})()`;
+
+const STEP_DRIVERS = {
+  defend: sim => sim.run(STAND_NEAR_THE_TARGET),
+};
 
 function driveAct2Step(sim) {
   const stepDriver = STEP_DRIVERS[sim.run('storyMission.step.type')];

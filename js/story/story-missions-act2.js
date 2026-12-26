@@ -27,6 +27,14 @@ const STORY_MISSIONS_ACT2 = [
       },
       { type: 'say', who: 'qiu', text: 'story.fireworks.say2', line: 'story.fireworks.line2' }
     ]
+  },
+  {
+    id: 14, key: 'paperDragon', act: 2, after: [12], reward: 450,
+    trigger: { type: 'person', place: 'qiuDragon', who: 'qiu' },
+    steps: [
+      { type: 'defend', target: 'qiuCar', place: 'qiuCarDefend', waves: [2, 3, 4], line: 'story.paperDragon.line1' },
+      { type: 'say', who: 'qiu', text: 'story.paperDragon.say2', line: 'story.paperDragon.line2' }
+    ]
   }
 ];
 

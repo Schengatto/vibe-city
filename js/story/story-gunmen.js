@@ -1,5 +1,5 @@
 const STORY_GUNMAN_RING_RADII = [200, 240, 280];
-const STORY_GUNMAN_RING_ANGLES = 16;
+const STORY_RING_ANGLES = 16;
 const STORY_GUNMAN_LEASH = 500;
 const STORY_GUNMAN_RESUME = 450;
 const STORY_GUNMAN_STEP = 2.15;
@@ -7,9 +7,9 @@ const STORY_GUNMAN_RETURN_SPEED = 2;
 const STORY_GUNMAN_BLOCKED_STEP = 0.5;
 const STORY_GUNMAN_RULES = { fireCdMin: 45, fireCdMax: 80 };
 
-function storyGunmanRingSpots(x, y) {
-  return STORY_GUNMAN_RING_RADII.flatMap(radius => Array.from({ length: STORY_GUNMAN_RING_ANGLES }, (_, index) => {
-    const angle = index * TAU / STORY_GUNMAN_RING_ANGLES;
+function storyRingSpots(x, y, radii) {
+  return radii.flatMap(radius => Array.from({ length: STORY_RING_ANGLES }, (_, index) => {
+    const angle = index * TAU / STORY_RING_ANGLES;
     return { x: x + dcos(angle) * radius, y: y + dsin(angle) * radius };
   }));
 }
@@ -27,7 +27,7 @@ function spawnStoryGunman(spot) {
 
 function spawnStoryGunmen(count, x, y) {
   if (!storyMission) return [];
-  return storyGunmanRingSpots(x, y).filter(storyGunmanSpotFree).slice(0, count).map(spawnStoryGunman);
+  return storyRingSpots(x, y, STORY_GUNMAN_RING_RADII).filter(storyGunmanSpotFree).slice(0, count).map(spawnStoryGunman);
 }
 
 function storyGunmanMustReturn(gunman) {
