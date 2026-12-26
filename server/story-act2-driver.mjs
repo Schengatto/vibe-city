@@ -15,6 +15,7 @@ const STAND_NEAR_THE_TARGET = `(function () {
 })()`;
 
 const STEP_DRIVERS = {
+  contest: sim => sim.run(STAND_NEAR_THE_TARGET),
   defend: sim => sim.run(STAND_NEAR_THE_TARGET),
 };
 

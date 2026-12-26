@@ -18,6 +18,20 @@ const STORY_MISSIONS_ACT2 = [
     ]
   },
   {
+    id: 11, key: 'blackMarket', act: 2, after: [10], reward: 350,
+    trigger: { type: 'phone', place: 'phoneBlackMarket', who: 'qiu' },
+    steps: [
+      {
+        type: 'contest', gunmen: 2, line: 'story.blackMarket.line1',
+        crates: [
+          { place: 'crateTwo', ticks: 1420 }, { place: 'crateFour', ticks: 2500 },
+          { place: 'crateThree', ticks: 4000 }, { place: 'crateOne', ticks: 4900 }
+        ]
+      },
+      { type: 'say', who: 'qiu', text: 'story.blackMarket.say2', line: 'story.blackMarket.line2' }
+    ]
+  },
+  {
     id: 12, key: 'fireworks', act: 2, after: [10], reward: 400,
     trigger: { type: 'car', place: 'marketVan', vehicle: 'marketVan' },
     steps: [

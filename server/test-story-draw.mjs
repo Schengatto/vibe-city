@@ -1,0 +1,87 @@
+import { createRequire } from 'node:module';
+import { createChecker, REACH_MILO, SAY_IRIS } from './story-runtime-test-helpers.mjs';
+import { createUiSim } from './story-ui-test-helpers.mjs';
+
+const { STORY_MISSIONS } = createRequire(import.meta.url)('../js/story/story-missions.js');
+const stepOf = (missionId, matches) => STORY_MISSIONS.find(mission => mission.id === missionId).steps.find(matches);
+const CONTEST_STEP = stepOf(11, step => step.type === 'contest');
+const GARAGE_STEPS = [4, 8].map(missionId => [missionId, stepOf(missionId, step => step.place === 'salGarage')]);
+const { ok, finish } = createChecker();
+const sim = createUiSim();
+const { run } = sim;
+
+run(`
+  var crateBoxes = [], booths = [], markers = 0, rings = 0, pads = [], shadows = 0;
+  var roundRect = (x, y) => { crateBoxes.push(Math.round(x + 11 + camX) + ':' + Math.round(y + 10 + camY)); };
+  var drawShadow = () => { shadows++; };
+  var realBooth = drawStoryBooth, realMarker = drawStoryMarker, realRing = drawStoryPulseRing;
+  drawStoryBooth = spot => { booths.push(spot); realBooth(spot); };
+  drawStoryMarker = spot => { markers++; realMarker(spot); };
+  drawStoryPulseRing = (...args) => { rings++; realRing(...args); };
+  drawGaragePad = (x, y) => { pads.push({ x, y }); };
+  var lookAtCrates = () => { camX = 5000; camY = 8500; vw = 4500; vh = 4000; };
+  function drawWorld() {
+    crateBoxes.length = 0; booths.length = 0; pads.length = 0; markers = 0; rings = 0; shadows = 0;
+    drawStoryWorld();
+  }
+`);
+
+const drawnCrates = () => [...new Set(run('crateBoxes'))];
+const spotOf = place => run(`STORY_PLACES.${place}.x + ':' + STORY_PLACES.${place}.y`);
+const triggersDrawn = () => run('booths.length + markers');
+const nothingDrawn = () => drawnCrates().length === 0 && triggersDrawn() === 0 && run('pads.length + rings + shadows') === 0;
+const start = step => {
+  sim.reset();
+  run('lookAtCrates()');
+  sim.startMission([step]);
+};
+
+console.log('1) the crates of a contest');
+{
+  sim.reset();
+  run('lookAtCrates(); drawWorld()');
+  ok(triggersDrawn() > 0 && drawnCrates().length === 0, 'with no mission the triggers are drawn and no crate');
+  start(CONTEST_STEP);
+  run('drawWorld()');
+  ok(drawnCrates().sort().join() === ['crateOne', 'crateTwo', 'crateThree', 'crateFour'].map(spotOf).sort().join(), 'the four crates are drawn at their places');
+  ok(run('rings') === 4 && run('shadows') === 4 && triggersDrawn() === 0, 'each has a ring and a shadow, and no trigger is drawn');
+  run("putPlayerAtPlace('crateTwo'); tickStory(); drawWorld()");
+  ok(drawnCrates().length === 3 && !drawnCrates().includes(spotOf('crateTwo')), 'a crate taken is not drawn');
+  run('camX = 0; camY = 0; vw = 800; vh = 600; drawWorld()');
+  ok(nothingDrawn(), 'crates out of view are not drawn');
+  run("lookAtCrates(); endStoryMission('failed', 'story.fail.rivals'); drawWorld()");
+  ok(drawnCrates().length === 0 && triggersDrawn() > 0, 'after the mission no crate is drawn and the triggers are back');
+}
+
+console.log('2) steps without a drawing');
+for (const [label, step] of [['a say step', SAY_IRIS], ['a reach step', REACH_MILO]]) {
+  start(step);
+  run('drawWorld()');
+  ok(nothingDrawn(), `${label} draws nothing`);
+}
+
+console.log('3) the garage pad');
+for (const [missionId, step] of GARAGE_STEPS) {
+  start(step);
+  run('drawWorld()');
+  ok(run('pads.length === 1 && pads[0].x === STORY_PLACES.salGarage.x && pads[0].y === STORY_PLACES.salGarage.y'), `mission ${missionId}, ${step.type} step: the pad is drawn`);
+}
+
+console.log('4) the booth of a step');
+{
+  start({ ...REACH_MILO, booth: true });
+  run('drawWorld()');
+  ok(run('booths.length === 1 && booths[0].x === STORY_PLACES.miloHouse.x && booths[0].y === STORY_PLACES.miloHouse.y'), 'a booth is drawn at the place of the step');
+  ok(run('booths[0].color === STORY_TRIGGER_COLORS.phone'), 'in the colour of a phone');
+}
+
+console.log('5) the registry');
+{
+  run(`var drawnKeys = [];
+    ['reach', 'slack', 'vehicle'].forEach(key => registerStoryDrawing(key, (step, mission) => drawnKeys.push(key + (step === mission.step ? '' : '?'))));`);
+  start({ ...REACH_MILO, slack: 1.5 });
+  run('drawWorld()');
+  ok(run('drawnKeys.join()') === 'reach,slack', 'the key of the step type and of a field set on the step run, with step and mission');
+}
+
+finish();

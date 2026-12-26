@@ -20,6 +20,11 @@ registerStoryStep('say', {
   },
 });
 
+function storyClockText(endFrame) {
+  const seconds = Math.max(0, Math.ceil((endFrame - matchElapsedFrames) / STORY_TICKS_PER_SECOND));
+  return `${Math.floor(seconds / 60)}:${String(seconds % 60).padStart(2, '0')}`;
+}
+
 function storyReachRadius(step) {
   if (step.radius) return step.radius;
   return player.car ? STORY_VEHICLE_RADIUS : STORY_FOOT_RADIUS;

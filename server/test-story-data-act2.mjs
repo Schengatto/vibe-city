@@ -69,7 +69,19 @@ for (const language of ['en', 'it']) {
   }
 }
 
-console.log('3) the checks see names in every field');
+console.log('3) the line with the crate count and the time fits');
+const stepsWithCrates = ACT_2_MISSIONS.flatMap(stepVariants).filter(step => step.crates);
+for (const language of ['en', 'it']) {
+  for (const { line, crates } of stepsWithCrates) {
+    const longestTime = `${Math.floor(Math.max(...crates.map(crate => crate.ticks)) / 3600)}:00`;
+    const count = strings[language]['story.contest']
+      .replace('{taken}', crates.length).replace('{total}', crates.length).replace('{time}', longestTime);
+    const complete = `${strings[language][line]}. ${count}`;
+    ok(complete.length <= LINE_LIMIT, `${language}: "${complete}" is ${complete.length} characters, at most ${LINE_LIMIT}`);
+  }
+}
+
+console.log('4) the checks see names in every field');
 const NESTED_STEP = {
   place: 'a', from: 'b', target: 'v1', crates: [{ place: 'c' }], finds: [{ place: 'd', vehicle: 'v2' }], options: [{ place: 'e' }], vehicles: ['v3'],
   props: { people: [{ who: 'x', place: 'f' }], person: { who: 'y', place: 'g' }, vehicle: { vehicle: 'v4', place: 'h' }, fires: ['i'] },

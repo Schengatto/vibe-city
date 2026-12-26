@@ -6,7 +6,12 @@ const STORY_PLACES_ACT2 = {
   marketVan: { x: 6739, y: 12446, angle: 0 },
   fireworksDrop: { x: 3984, y: 22448 },
   qiuDragon: { x: 7408, y: 10896 },
-  qiuCarDefend: { x: 7610, y: 11027, angle: 0 }
+  qiuCarDefend: { x: 7610, y: 11027, angle: 0 },
+  phoneBlackMarket: { x: 7952, y: 8592 },
+  crateOne: { x: 5776, y: 9008 },
+  crateTwo: { x: 8656, y: 9296 },
+  crateThree: { x: 6000, y: 11056 },
+  crateFour: { x: 8624, y: 11984 }
 };
 
 const STORY_VEHICLES_ACT2 = {
