@@ -66,12 +66,16 @@ console.log('3) the stars held when the mission starts');
 {
   const sim = simWithSteps([BOARD_STEP, LEG_STEP, SAY_STEP]);
   setStars(sim, 2);
+  sim.run("var deliveredCar = spawnStoryVehicle('informerCar', 'informerCar'); storyMission.hitCount = 3; putPlayerAtPlace('bodyCar', 60); tickStory()");
+  ok(sim.run('storyMissionLine()') === 'Lose the police first', 'on foot with stars the line already says to lose the police');
   getInTheCar(sim);
   ok(sim.run('isStoryActive()') && stepIndex(sim) === 0, 'with stars the player sits in the car and the step waits');
+  ok(sim.run('storyMission.hitCount === 3 && deliveredCar.storyOwned'), 'while it waits the hits stay and no delivered car is released');
   ok(sim.run('storyMissionLine()') === 'Lose the police first', `the line says why: ${sim.run('storyMissionLine()')}`);
   setStars(sim, 0);
   sim.run('tickStory()');
   ok(sim.run('isStoryActive()') && stepIndex(sim) === 1, 'with no star left the leg starts');
+  ok(sim.run('storyMission.hitCount === 0 && !deliveredCar.storyOwned'), 'with the hits at 0 and the delivered car released');
   sim.run('tickStory()');
   ok(sim.run('isStoryActive()') && sim.run('storyMissionLine()').startsWith('Take it to the pier, no wanted stars'), `and the line changes: ${sim.run('storyMissionLine()')}`);
 }

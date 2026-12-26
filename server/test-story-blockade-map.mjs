@@ -78,6 +78,7 @@ console.log('3) the two hunters');
   ok(run('blockade().hunterCars.length') === 2 && run('cars.filter(car => car.storyDrive).length') === 1, 'no new hunter takes its place');
   run("endStoryMission('failed', 'story.fail.down')");
   ok(run('cars.every(car => STORY_ENTITY_FLAGS.every(flag => !car[flag]))') && run("cars.every(car => car.role !== 'getaway')"), 'after the mission nothing of the story is left on any car');
+  ok(run("hunter.role === 'traffic' && hunter.edge !== null"), 'and the hunter that had left still drives as traffic');
 }
 
 console.log('4) a whole hold on the real map');
