@@ -7,17 +7,17 @@ let pass = 0, fail = 0;
 const ok = (cond, msg) => { if (cond) { pass++; console.log('  OK ', msg); } else { fail++; console.log('  XX FAIL:', msg); } };
 
 const PINNED_WORLDS = {
-  PABC12: { digest: 1383486452, sig: 1435807789 },
-  MABC12: { digest: -1446696950, sig: -1777514409 },
-  GABC12: { digest: 2002528312, sig: -308584263 },
-  PQRS77: { digest: 529498372, sig: 1183657397 },
+  PABC12: { digest: -1087123032, sig: 995172984 },
+  MABC12: { digest: -1180190629, sig: 2035952569 },
+  GABC12: { digest: -1304226595, sig: 1911261129 },
+  PQRS77: { digest: 317427467, sig: -2012328031 },
   PSHIFT: { digest: 280793753, sig: 1366078252 },
   PXMAS: { digest: -1512243949, sig: 1124771283 },
   PHRBR2: { digest: 1454701741, sig: 1231325236 },
   MTWN42: { digest: 908725922, sig: -1904667926 },
   GRNG72: { digest: -451845799, sig: 1130135714 },
   MBRDG9: { digest: -1622296701, sig: 1803337898 },
-  ISLAND: { digest: 120068964, sig: 945951500 },
+  ISLAND: { digest: -1286963004, sig: 61723078 },
 };
 const PEACE_WORLD = { code: 'PABC12', digest: -1760913245, sig: -567724716 };
 

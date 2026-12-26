@@ -129,7 +129,7 @@ ok(run('survivalRun') === null && run('canSave()') === true, 'reset clears the r
 
 console.log('source guards');
 const gameplay = readGameplaySource();
-const army = readSource('world/army.js');
+const army = readSource('world/army.js') + readSource('world/army-soldiers.js');
 const survivalSource = readSource('runs/survival.js');
 const ui = readUiSource();
 const indexHtml = readSource('../index.html');

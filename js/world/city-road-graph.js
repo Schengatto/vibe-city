@@ -52,10 +52,10 @@ function assignRoadSignals(canSignal) {
 function buildGraph() {
   for (let j = 0; j < NY; j++) for (let i = 0; i < NX; i++) nodes.push({ x: colX[i], y: rowY[j], edges: [], signal: false, live: true });
   const island = PEACE_CITY ? null : pickArmyIsland();
-  const armyNode = island ? latticeIdOf(island.i, island.j) : -1;
-  const candidates = buildLatticeStreets().filter(s => s.a !== armyNode && s.b !== armyNode);
+  const deadNodes = island ? armyDeadNodes(island) : [];
+  const candidates = buildLatticeStreets().filter(s => !deadNodes.includes(s.a) && !deadNodes.includes(s.b));
   thinLatticeStreets(candidates, nodes.length, s => addRoadEdge(s.a, s.b));
-  if (island) reserveArmyIsland(island, armyNode);
+  if (island) reserveArmyIsland(island);
   assignRoadSignals(() => true);
 }
 

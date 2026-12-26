@@ -13,6 +13,9 @@ let pass = 0, fail = 0;
 const ok = (cond, msg) => { if (cond) { pass++; console.log('  OK ', msg); } else { fail++; console.log('  XX FAIL:', msg); } };
 const workDir = fs.mkdtempSync(path.join(os.tmpdir(), 'replay-stats-'));
 const inWork = name => path.join(workDir, name);
+const quarantinedContents = file => fs.readdirSync(path.dirname(file))
+  .filter(name => name.startsWith(`${path.basename(file)}.bad-`))
+  .map(name => fs.readFileSync(path.join(path.dirname(file), name), 'utf8'));
 const DAY_MS = 86400000;
 const NOON = Date.UTC(2026, 11, 20, 12, 0, 0);
 
@@ -134,10 +137,85 @@ console.log('3) file writing');
   ok(Object.keys(stats.snapshot().days).length === 0, 'a corrupt file starts empty without a throw');
   stats.record({ engine: 'webkit', runMode: 'daily', replayMode: 'shadow', outcome: 'replay-ok', ticks: 10, cpuMs: 1 }, NOON);
   stats.flush();
-  ok(fs.readFileSync(file + '.unreadable', 'utf8') === '{ broken' && JSON.parse(fs.readFileSync(file, 'utf8')).v === 1, 'the corrupt file is set aside, not overwritten');
+  ok(quarantinedContents(file).join() === '{ broken' && JSON.parse(fs.readFileSync(file, 'utf8')).v === 1, 'the corrupt file is set aside, not overwritten');
   fs.rmSync(file);
   stats._reset();
   ok(Object.keys(stats.snapshot().days).length === 0, 'a missing file starts empty');
+}
+
+console.log('3b) unreadable stats files are never lost');
+{
+  const previousStatsFile = process.env.REPLAY_STATS_FILE;
+  const useFile = (name, content) => {
+    const file = inWork(name);
+    process.env.REPLAY_STATS_FILE = file;
+    fs.writeFileSync(file, content);
+    stats._reset();
+    return file;
+  };
+  const recordAndFlush = () => {
+    stats.record({ engine: 'webkit', runMode: 'daily', replayMode: 'shadow', outcome: 'replay-ok', ticks: 10, cpuMs: 1 }, NOON);
+    stats.flush();
+  };
+  const savedCount = file => JSON.parse(fs.readFileSync(file, 'utf8')).days['2026-12-20'].webkit.daily.shadow.outcomes['replay-ok'];
+  const originalLog = console.log;
+  const logged = [];
+  const quietly = action => {
+    console.log = (...parts) => logged.push(parts.join(' '));
+    try { action(); } finally { console.log = originalLog; }
+  };
+
+  const twice = useFile('twice.json', '{ first');
+  quietly(recordAndFlush);
+  useFile('twice.json', '{ second');
+  quietly(recordAndFlush);
+  ok(quarantinedContents(twice).sort().join() === '{ first,{ second' && savedCount(twice) === 1, 'two unreadable files in a row are both kept');
+
+  const frozenNow = Date.now();
+  const originalNow = Date.now;
+  const sameInstant = useFile('same-instant.json', '{ first');
+  Date.now = () => frozenNow;
+  try {
+    quietly(recordAndFlush);
+    useFile('same-instant.json', '{ second');
+    quietly(recordAndFlush);
+  } finally { Date.now = originalNow; }
+  ok(quarantinedContents(sameInstant).sort().join() === '{ first,{ second', 'two unreadable files in the same millisecond are both kept');
+
+  const locked = useFile('locked.json', '{ locked');
+  const originalRename = fs.renameSync;
+  const refuseToMove = refusedFile => {
+    fs.renameSync = (source, target) => {
+      if (source === refusedFile) throw Object.assign(new Error('rename refused'), { code: 'EPERM' });
+      originalRename(source, target);
+    };
+  };
+  refuseToMove(locked);
+  logged.length = 0;
+  try { quietly(() => { recordAndFlush(); recordAndFlush(); }); } finally { fs.renameSync = originalRename; }
+  ok(fs.readFileSync(locked, 'utf8') === '{ locked' && !quarantinedContents(locked).length, 'the original is not overwritten while the rename fails');
+  ok(logged.filter(line => line.includes('not set aside')).length === 1 && logged.filter(line => line.includes('not written')).length === 1, 'a failing rename is logged once, not at every flush');
+  quietly(recordAndFlush);
+  ok(quarantinedContents(locked).join() === '{ locked' && savedCount(locked) === 3, 'when the rename works again the original is kept and no counter is lost');
+
+  const removed = useFile('removed.json', '{ removed');
+  refuseToMove(removed);
+  try { quietly(recordAndFlush); } finally { fs.renameSync = originalRename; }
+  fs.rmSync(removed);
+  quietly(recordAndFlush);
+  ok(savedCount(removed) === 2, 'an unreadable file removed by hand does not stop the writes');
+
+  for (const [index, content] of ['[1,2,3]', '{"v":1}', '{"days":[]}', '{"days":"x"}', 'null', '7'].entries()) {
+    const file = useFile(`shape-${index}.json`, content);
+    logged.length = 0;
+    quietly(recordAndFlush);
+    ok(logged.some(line => line.includes('stats file not loaded')) && quarantinedContents(file).join() === content && savedCount(file) === 1, `valid JSON of the wrong shape is logged and set aside: ${content}`);
+  }
+  const empty = useFile('empty-days.json', '{"v":1,"days":{}}');
+  quietly(recordAndFlush);
+  ok(!quarantinedContents(empty).length && savedCount(empty) === 1, 'a file with no day yet is valid');
+  process.env.REPLAY_STATS_FILE = previousStatsFile;
+  stats._reset();
 }
 
 console.log('4) ninety days');

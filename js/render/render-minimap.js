@@ -39,12 +39,12 @@ function paintMinimap(el, g) {
   const rk = sc / (160 / Math.max(MAP_W, MAP_H));
   g.clearRect(0, 0, W, H);
   g.drawImage(cityMini, 0, 0, cityMini.width, cityMini.height, ox, oy, MAP_W * sc, MAP_H * sc);
-  if (el === miniFull) drawMapPlaceIcons(g, landmarks, { offsetX: ox, offsetY: oy, tilePixels: sc, mapPixels: Math.min(W, H), pixelRatio: mapFullPixelRatio });
   const dot = (wx, wy, col, r) => { g.fillStyle = col; g.beginPath(); g.arc(ox + wx / T * sc, oy + wy / T * sc, r * rk, 0, TAU); g.fill(); };
-  for (const c of cars) if (c.role === 'police') dot(c.x, c.y, '#3a7bff', 2.2);
-  for (const p of peds) if (p.role === 'cop') dot(p.x, p.y, '#3a7bff', 1.8);
   for (const c of cars) if (c.role === 'armycar') dot(c.x, c.y, '#7da03e', 2.2);
   for (const p of peds) if (p.role === 'soldier') dot(p.x, p.y, '#7da03e', 1.8);
+  if (el === miniFull) drawMapPlaceIcons(g, landmarks, { offsetX: ox, offsetY: oy, tilePixels: sc, mapPixels: Math.min(W, H), pixelRatio: mapFullPixelRatio });
+  for (const c of cars) if (c.role === 'police') dot(c.x, c.y, '#3a7bff', 2.2);
+  for (const p of peds) if (p.role === 'cop') dot(p.x, p.y, '#3a7bff', 1.8);
   if (taxiActive()) { const t = taxiTarget(); if (t) dot(t.x, t.y, taxi.phase === 'pickup' ? '#ffd23a' : '#5ee06a', 2.6); }
   if (pizzaActive()) { const t = pizzaTarget(); if (t) dot(t.x, t.y, pizza.phase === 'pickup' ? '#ff8a3a' : '#ff5a5a', 2.6); }
   if (truckerActive()) { const t = truckerTarget(); if (t) dot(t.x, t.y, truckerGuideColor(), 2.6); }

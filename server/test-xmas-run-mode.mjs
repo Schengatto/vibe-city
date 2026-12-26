@@ -45,7 +45,7 @@ ok(names().join() === 'job:start:gifts', 'start opens the first house');
 
 console.log('8) result and best');
 const runYear = run('xmasEventYear(Date.now())') ?? new Date().getUTCFullYear();
-const versionedBestKey = year => `xmasBest:${year}:v${run('CITY_GEN_VERSION')}`;
+const versionedBestKey = year => `xmasBest:${year}:v${run('BOARD_CITY_VERSION')}`;
 const bestKey = versionedBestKey(runYear), legacyBestKey = `xmasBest:${runYear}`;
 stored[legacyBestKey] = 99999;
 sandbox.runState = { score: 1700, jobsDone: 9, jobsFailed: 2 };

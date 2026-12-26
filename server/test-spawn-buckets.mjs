@@ -4,7 +4,7 @@ const { createRoomSim } = runtime;
 let pass = 0, fail = 0;
 const ok = (cond, msg) => { if (cond) { pass++; console.log('  OK ', msg); } else { fail++; console.log('  XX FAIL:', msg); } };
 
-const PINNED_SNAPSHOTS = { GABC12: 1539442567, PABC12: 915310985, MABC12: -493080947 };
+const PINNED_SNAPSHOTS = { GABC12: -1536943685, PABC12: -707951846, MABC12: 1401981068 };
 const SNAPSHOT_TICKS = 300;
 
 function snapshotHash(sim) {
@@ -71,7 +71,7 @@ ok(islandSim.counts().cars > 10, `island spawn path populates traffic on the rea
 
 console.log('--- P/M/G spawn path untouched');
 for (const [code, expected] of Object.entries(PINNED_SNAPSHOTS)) {
-  ok(snapshotHash(tickedSim(code)) === expected, `${code} ${SNAPSHOT_TICKS}-tick snapshot hash equals the pre-island value`);
+  ok(snapshotHash(tickedSim(code)) === expected, `${code} ${SNAPSHOT_TICKS}-tick snapshot hash equals the pinned value`);
 }
 
 console.log(`\n${pass} passed, ${fail} failed`);

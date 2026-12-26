@@ -36,6 +36,10 @@ result = applyAt(wall.x, wall.y);
 ok(result.x === spawn.x && result.y === spawn.y, 'saved point inside a building keeps the spawn point');
 result = applyAt(road.x, road.y);
 ok(result.x === road.x && result.y === road.y, 'valid saved point on a road is restored');
+const muster = run(`(() => { const yard = landmarks.find(l => l.type === 'army').layout.musterYard; return { x: (yard.x0 + 1.5) * T, y: (yard.y0 + 1.5) * T }; })()`);
+ok(!run('boxHits(' + muster.x + ',' + muster.y + ', player.r, player.r)'), 'fixture: the point inside the army fence is free');
+result = applyAt(muster.x, muster.y);
+ok(result.applied && result.x === spawn.x && result.y === spawn.y, 'saved point inside the army fence keeps the spawn point');
 run('player.x = ' + spawn.x + '; player.y = ' + spawn.y + ';');
 ok(run('applySave({ v: SAVE_VERSION, code: ROOM_CODE, player: {} })') && run('player.x') === spawn.x, 'save without a position keeps the spawn point');
 

@@ -16,7 +16,7 @@ function clearArmyHostility(target) {
   armyAlertT = hottest;
 }
 function standDownArmy() {
-  for (let i = peds.length - 1; i >= 0; i--) if (peds[i].role === 'soldier') peds.splice(i, 1);
+  for (let i = peds.length - 1; i >= 0; i--) if (peds[i].role === 'soldier' && !belongsToGarrison(peds[i])) peds.splice(i, 1);
   for (const c of cars) if (c.role === 'armycar') c.role = 'parked';
 }
 function coolArmyHostility() {
@@ -28,10 +28,10 @@ function countArmyHostile() {
   eachActivePlayer(v => { if (isArmyHostile(v)) count++; });
   return count;
 }
-function nearestArmyTarget(x, y) {
+function nearestArmyTarget(x, y, isEligible = isArmyHostile) {
   let best = null, bestDistSq = Infinity;
   eachActivePlayer(v => {
-    if (!isArmyHostile(v)) return;
+    if (!isEligible(v)) return;
     const dx = v.x - x, dy = v.y - y, distSq = dx * dx + dy * dy;
     if (distSq < bestDistSq) { bestDistSq = distSq; best = v; }
   });

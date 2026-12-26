@@ -1,3 +1,4 @@
+import { readFileSync } from 'node:fs';
 import { loadCity } from './arena-test-kit.mjs';
 
 let pass = 0, fail = 0;
@@ -41,7 +42,7 @@ const facts = loadArena(base).run(`(() => {
   const cells = [];
   for (let by = 2; by < DISTRICT_ROWS - 2; by++) for (let bx = 2; bx < DISTRICT_COLS - 2; bx++) cells.push([bx, by]);
   return {
-    armyRoad: [armyNode - 1, armyNode, 1],
+    NX, deadNodes: nodes.flatMap((node, k) => (node.live ? [] : [k])),
     groupRoads, patchRoads, hollowCell,
     railCell: cells.find(([bx, by]) => cellTouchesRail(bx, by)),
     quietCell: cells.find(([bx, by]) => !cellTouchesRail(bx, by)),
@@ -62,8 +63,20 @@ const doorlessBank = ['bank', hollowX, hollowY];
 const doorless = errorsOf(arenaDef('G', 'CHK001', { roads: facts.patchRoads, blocks: hollowBlocks, landmarks: [doorlessBank] }));
 ok(hasError(doorless, 'landmark-no-door', doorlessBank), 'a bank in the middle of the hollow patch gives landmark-no-door ' + JSON.stringify(doorless));
 
-const armyEdit = errorsOf(arenaDef('G', 'CHK001', { roads: [facts.armyRoad] }));
-ok(hasError(armyEdit, 'road-on-army', facts.armyRoad), 'a road edit on the army node gives road-on-army ' + JSON.stringify(armyEdit));
+ok(facts.deadNodes.length === 2, 'the full base takes two nodes ' + JSON.stringify(facts.deadNodes));
+for (const deadNode of facts.deadNodes) {
+  const addedRoad = [deadNode - facts.NX, deadNode, 1], removedRoad = [deadNode - facts.NX, deadNode, 0];
+  const added = errorsOf(arenaDef('G', 'CHK001', { roads: [addedRoad] }));
+  ok(hasError(added, 'road-on-army', addedRoad), `a road added on dead node ${deadNode} gives road-on-army ` + JSON.stringify(added));
+  const removed = errorsOf(arenaDef('G', 'CHK001', { roads: [removedRoad] }));
+  ok(removed.length === 0, `a road removed on dead node ${deadNode} gives no error ` + JSON.stringify(removed));
+}
+
+const publishedArenas = JSON.parse(readFileSync(new URL('./fixtures/published-arenas.json', import.meta.url), 'utf8'));
+for (const [arenaId, definition] of Object.entries(publishedArenas)) {
+  const errors = errorsOf(definition);
+  ok(errors.length === 0, `published arena ${arenaId} has no city errors ` + JSON.stringify(errors));
+}
 
 const railBlock = [...facts.railCell, 'park'];
 const railErrors = errorsOf(arenaDef('G', 'CHK001', { blocks: [railBlock] }));

@@ -908,7 +908,7 @@ const STR = {
     'howto.city2': '<b>Monetine</b> Sono nascoste nei vicoli.',
     'howto.city3': '<b>Ospedale</b> Entra per curarti.',
     'howto.city4': '<b>Armeria</b> Parti a mani nude, tre pugni stendono un passante. Coi soldi compri pistola, mitra, fucile a pompa e lanciarazzi.',
-    'howto.city5': '<b>Caserma dell\'esercito</b> Area recintata con jeep militari e carro armato, che spara razzi e schiaccia le auto. I soldati sparano a vista.',
+    'howto.city5': '<b>Caserma dell\'esercito</b> Area recintata con jeep militari e carri armati, che sparano razzi e schiacciano le auto. I soldati sparano a vista.',
     'howto.city6': '<b>Polizia</b> Se investi, picchi o spari la gente ti dà la caccia. Più stelle hai, più si fa dura.',
     'howto.controlsTitle': 'Comandi',
     'howto.kbTitle': 'Tastiera e mouse',
@@ -2230,7 +2230,7 @@ const STR = {
 
     'howto.city4': '<b>Gun shop</b> You start bare-handed, three punches knock a pedestrian out. With your money you buy a pistol, SMG, shotgun and rocket launcher.',
 
-    'howto.city5': '<b>Army barracks</b> A fenced compound with military jeeps and a tank that fires rockets and crushes cars. Soldiers shoot on sight.',
+    'howto.city5': '<b>Army barracks</b> A fenced compound with military jeeps and tanks that fire rockets and crush cars. Soldiers shoot on sight.',
 
     'howto.city6': '<b>Police</b> Run people over, beat them up or shoot them and they hunt you. The more stars you have, the tougher it gets.',
 
