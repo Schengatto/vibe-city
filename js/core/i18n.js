@@ -1821,7 +1821,7 @@ const STR = {
     'story.toOrder.line7': 'Listen to Ferro',
     'story.toOrder.say7': 'Three cars, three buyers, no questions. You work well. Soon I will ask you for something heavier.',
     'story.oilLeak.title': 'Oil leak',
-    'story.oilLeak.offer': 'Ferro\'s truck leaks oil and the police follow it. Drive north and do not stop, or they arrest you.',
+    'story.oilLeak.offer': 'Ferro\'s truck leaks oil and the police follow it. Drive north and do not stop, or they will arrest you.',
     'story.oilLeak.line1': 'Take the truck to the drop, do not stop',
     'story.oilLeak.line2': 'Listen to Ferro',
     'story.oilLeak.say2': 'Half the police followed my oil to Chinatown. Now they look at Madame Qiu and not at my port. Good work.',
