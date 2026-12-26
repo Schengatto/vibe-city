@@ -19,7 +19,7 @@ const sliceFrom = (startMarker, endMarker) => {
   return inputSource.slice(start, inputSource.indexOf(endMarker, start) + endMarker.length);
 };
 vm.runInContext(sliceFrom('function toggleCar() {', '\n}\n'), context, { filename: 'ui/input.js' });
-vm.runInContext(`missionsOn = true;\n${sliceFrom('function armMissionForCar() {', '\n}\n')}`, context, { filename: 'ui/input.js' });
+vm.runInContext(`missionsOn = true;\n${sliceFrom('function armMissionForCar(', '\n}\n')}`, context, { filename: 'ui/input.js' });
 const run = expr => vm.runInContext(expr, context);
 
 run(`

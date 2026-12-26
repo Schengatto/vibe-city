@@ -7,12 +7,15 @@ let phoneRingStopper = null;
 let phoneOfferedMission = null;
 let phoneLastFrame = 0;
 let phonePanelActions = null;
+let phonePanelOwner = 'daily';
 
 const phoneNowMs = () => matchElapsedFrames * (1000 / 60);
 
 const isPhoneAvailable = () => started && !netActive() && IS_ISLAND && !ACTIVE_ARENA_ID && !survivalRun;
 
-const isPhoneSoloFreePlay = () => isPhoneAvailable() && !runConfig && !phoneFetch;
+const isPhoneStoryBusy = () => typeof isStoryBusy === 'function' && isStoryBusy();
+
+const isPhoneSoloFreePlay = () => isPhoneAvailable() && !runConfig && !phoneFetch && !isPhoneStoryBusy();
 
 function phoneOffer() {
   const now = Date.now();
@@ -24,17 +27,21 @@ function isPhonePanelOpen() {
   return !!panel && !panel.classList.contains('hidden');
 }
 
-function hidePhoneCallPanel() {
+function hidePhoneCallPanel(owner = 'daily') {
+  if (phonePanelOwner !== owner) return;
   stopPhoneTyping();
   const panel = $('#phoneCall'); if (panel) panel.classList.add('hidden');
   phonePanelActions = null;
+  phonePanelOwner = 'daily';
 }
 
-function showPhoneCallPanel(text, actions, typeMs) {
+function showPhoneCallPanel(text, actions, typeMs, owner = 'daily') {
   typePhoneText($('#phoneCallText'), text, typeMs);
-  $('#phoneCallPrimary').textContent = t(actions.primaryKey);
-  $('#phoneCallSecondary').textContent = t(actions.secondaryKey);
+  $('#phoneCallTitle').textContent = t(actions.titleKey || 'phone.caller');
+  $('#phoneCallActions').classList.toggle('hidden', !actions.primaryKey);
+  if (actions.primaryKey) { $('#phoneCallPrimary').textContent = t(actions.primaryKey); $('#phoneCallSecondary').textContent = t(actions.secondaryKey); }
   phonePanelActions = actions;
+  phonePanelOwner = owner;
   $('#phoneCall').classList.remove('hidden');
 }
 
@@ -80,7 +87,7 @@ function resetPhoneCall() {
   if (phoneRingStopper) { phoneRingStopper(); phoneRingStopper = null; }
   phoneRing = PHONE_RING_IDLE;
   phoneOfferedMission = null;
-  hidePhoneCallPanel();
+  hidePhoneCallPanel(phonePanelOwner);
   syncPhoneButton(true);
 }
 
@@ -133,6 +140,7 @@ function answerPhoneCall() {
 
 function togglePhoneCall() {
   if (!started || paused || !isPhoneAvailable()) return;
+  if (isPhoneStoryBusy()) { if (typeof toggleStoryPhone === 'function') toggleStoryPhone(); return; }
   if (isPhonePanelOpen()) { hidePhoneCallPanel(); return; }
   if (phoneRing.phase === 'ringing') answerPhoneCall();
   else if (phoneRing.phase === 'call' && phoneOfferedMission) showPhoneOffer();
@@ -148,6 +156,7 @@ function tickPhoneCall() {
     return;
   }
   if (phoneRing.phase === 'idle') stepPhoneRing('enter');
+  if (typeof syncStoryPhoneRing === 'function') syncStoryPhoneRing();
   const soloFreePlay = isPhoneSoloFreePlay();
   const offerCheckDue = phoneRing.phase === 'waiting' && phoneNowMs() >= phoneRing.dueAt
     && soloFreePlay && !wanted && (matchElapsedFrames & PHONE_OFFER_CHECK_MASK) === 0;

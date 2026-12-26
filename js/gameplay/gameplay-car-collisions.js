@@ -24,6 +24,7 @@ function reportPlayerCrash(a, b, hit, impactSpeed) {
   const other = playerCar === a ? b : a;
   const felt = vehicleImpactSeverity(playerCar, other);
   shake(Math.min(8, 2 + impactSpeed * 0.8 * felt), Math.min(9, 3 + impactSpeed * 0.7 * felt)); sfx.crash();
+  other.playerHitFrame = frame;
   if (other.role === 'parked') return;
   const damage = Math.min(16, 2 + impactSpeed * 2.2) * vehicleImpactSeverity(other, playerCar);
   damageCar(other, damage, other === b ? datan2(hit.ny, hit.nx) : datan2(-hit.ny, -hit.nx));

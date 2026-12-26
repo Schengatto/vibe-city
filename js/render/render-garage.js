@@ -12,17 +12,20 @@ function drawMechanicLandmark(lm, px, py, w, h) {
   lmLabel(cx, py + 12, t('lm.mechanic'), '#ffd9a0');
 }
 
+function drawGaragePad(worldX, worldY) {
+  const x = worldX - camX, y = worldY - camY;
+  if (x < -40 || y < -40 || x > vw + 40 || y > vh + 40) return;
+  const pulse = 18 + Math.sin(frame * 0.1) * 2;
+  ctx.fillStyle = 'rgba(30,32,40,.85)'; ctx.beginPath(); ctx.arc(x, y, pulse, 0, TAU); ctx.fill();
+  ctx.strokeStyle = GARAGE_PANEL_BORDER; ctx.lineWidth = 2; ctx.beginPath(); ctx.arc(x, y, pulse + 4, 0, TAU); ctx.stroke();
+  ctx.font = '16px Trebuchet MS'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+  ctx.fillText('🔧', x, y + 1);
+  ctx.textAlign = 'left'; ctx.textBaseline = 'alphabetic';
+}
+
 function drawMechanicPads() {
   for (const lm of landmarks) {
-    if (lm.type !== 'mechanic') continue;
-    const x = lm.door.x - camX, y = lm.door.y - camY;
-    if (x < -40 || y < -40 || x > vw + 40 || y > vh + 40) continue;
-    const pulse = 18 + Math.sin(frame * 0.1) * 2;
-    ctx.fillStyle = 'rgba(30,32,40,.85)'; ctx.beginPath(); ctx.arc(x, y, pulse, 0, TAU); ctx.fill();
-    ctx.strokeStyle = GARAGE_PANEL_BORDER; ctx.lineWidth = 2; ctx.beginPath(); ctx.arc(x, y, pulse + 4, 0, TAU); ctx.stroke();
-    ctx.font = '16px Trebuchet MS'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
-    ctx.fillText('🔧', x, y + 1);
-    ctx.textAlign = 'left'; ctx.textBaseline = 'alphabetic';
+    if (lm.type === 'mechanic') drawGaragePad(lm.door.x, lm.door.y);
   }
 }
 

@@ -42,6 +42,7 @@ function updateBullets() {
         if (c.driver === 'player') continue;
         if (Math.abs(b.x - c.x) < c.w / 2 && Math.abs(b.y - c.y) < c.h / 2 + 4) {
           damageCar(c, b.dmg || 10, datan2(b.vy, b.vx)); spawnSparks(b.x, b.y, 3); sfx.clank(hear(b.x, b.y, 700));
+          c.playerHitFrame = frame;
           if (b.flame && !c.burning && random() < 0.25) igniteCar(c);
           hit = true; break;
         }

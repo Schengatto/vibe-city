@@ -52,6 +52,7 @@ function paintMinimap(el, g) {
   if (typeof gifts !== 'undefined' && gifts.door) dot(gifts.door.x, gifts.door.y, '#ffd23a', 2.6);
   if (rescueActive()) { const t = rescueTarget(); if (t) dot(t.x, t.y, rescue.phase === 'pickup' ? '#ff6a6a' : '#6ad0ff', 2.6); }
   if (patrolActive()) for (const target of patrolTargets()) dot(target.x, target.y, '#4a8aff', 2.6);
+  if (typeof storyMapDots === 'function') for (const spot of storyMapDots()) dot(spot.x, spot.y, spot.color, 2.6);
   for (const f of fires) dot(f.x, f.y, frame % 20 < 10 ? '#ff8a2a' : '#ffd23a', 2.6);
   if (netActive()) for (const g2 of net.players.values()) if (!g2.down) dot(g2.x, g2.y, '#5ad0ff', 2.6);
   dot(player.x, player.y, '#7dff5a', 2.6);

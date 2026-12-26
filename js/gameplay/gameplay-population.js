@@ -44,13 +44,13 @@ function managePopulation() {
   const inMax = viewDiag + Math.max(simViewW, simViewH) * 0.5;
   for (let i = peds.length - 1; i >= 0; i--) {
     const p = peds[i];
-    if (p.dead || (p.role !== 'cop' && p.role !== 'fare' && p.role !== 'hungry' && p.role !== 'injured' && p.role !== 'robber' && !belongsToGarrison(p) && distToNearestPlayer(p.x, p.y) > despawnR)) peds.splice(i, 1);
+    if (p.dead || (!p.storyOwned && p.role !== 'cop' && p.role !== 'fare' && p.role !== 'hungry' && p.role !== 'injured' && p.role !== 'robber' && !belongsToGarrison(p) && distToNearestPlayer(p.x, p.y) > despawnR)) peds.splice(i, 1);
     else if (p.role === 'cop' && (wanted === 0 || distToNearestPlayer(p.x, p.y) > despawnR * 1.4)) peds.splice(i, 1);
     else if (p.role === 'soldier' && !p.guard && (armyAlertT === 0 || distToNearestPlayer(p.x, p.y) > despawnR * 1.4)) peds.splice(i, 1);
   }
   for (let i = cars.length - 1; i >= 0; i--) {
     const c = cars[i];
-    if (c.driver === 'player' || c.runVehicle || c.isFreight) continue;
+    if (c.driver === 'player' || c.runVehicle || c.isFreight || c.storyOwned) continue;
     if (c.role === 'getaway') continue;
     if (c.role === 'police' && (wanted < 2 || distToNearestPlayer(c.x, c.y) > despawnR * 1.5)) cars.splice(i, 1);
     else if (c.role === 'armycar' && armyAlertT === 0) cars.splice(i, 1);

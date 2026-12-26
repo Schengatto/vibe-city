@@ -1,0 +1,101 @@
+const STORY_FOOT_RADIUS = 40;
+const STORY_VEHICLE_RADIUS = 150;
+const STORY_STOP_SPEED = 1;
+const STORY_GARAGE_RADIUS = 60;
+const STORY_SAY_HOLD_TICKS = 120;
+const STORY_TICKS_PER_SECOND = 60;
+
+function storySpeechTicks(step) {
+  const typingMs = typeof showStorySpeech === 'function' ? showStorySpeech(step.who, t(step.text)) : 0;
+  return Math.ceil(typingMs / 1000 * STORY_TICKS_PER_SECOND) + STORY_SAY_HOLD_TICKS;
+}
+
+registerStoryStep('say', {
+  start(step, mission) {
+    mission.stepState.endFrame = matchElapsedFrames + storySpeechTicks(step);
+  },
+  tick: (step, mission) => matchElapsedFrames >= mission.stepState.endFrame ? { done: true } : null,
+  stop() {
+    if (typeof hideStoryPanel === 'function') hideStoryPanel();
+  },
+});
+
+function storyReachRadius(step) {
+  if (step.radius) return step.radius;
+  return player.car ? STORY_VEHICLE_RADIUS : STORY_FOOT_RADIUS;
+}
+
+function storyVehicleMissing(step) {
+  const car = player.car;
+  return step.vehicle && (!car || car !== storyVehicle(step.vehicle)) ? 'vehicle' : null;
+}
+
+function storyReachMissing(step) {
+  const car = player.car;
+  const vehicleMissing = storyVehicleMissing(step);
+  if (vehicleMissing) return vehicleMissing;
+  if (step.onFoot && car) return 'foot';
+  if (step.notWanted && wanted > 0) return 'calm';
+  if (car && !step.rolling && Math.abs(car.speed) >= STORY_STOP_SPEED) return 'stop';
+  return null;
+}
+
+function storyReachArrived(step, mission, radius) {
+  const place = storyPlace(step.place);
+  mission.stepState.needKey = null;
+  if (dist(player.x, player.y, place.x, place.y) >= radius) return false;
+  const missing = storyReachMissing(step);
+  if (missing) mission.stepState.needKey = 'story.need.' + missing;
+  return !missing;
+}
+
+const storyReachHandler = {
+  tick: (step, mission) => storyReachArrived(step, mission, storyReachRadius(step)) ? { done: true } : null,
+  target: step => storyPlace(step.place),
+  line: (step, mission) => t(mission.stepState.needKey || step.line),
+};
+
+registerStoryStep('reach', storyReachHandler);
+
+const hexColorChannels = hex => [1, 3, 5].map(start => parseInt(hex.slice(start, start + 2), 16));
+
+function hexColorDistance(first, second) {
+  const secondChannels = hexColorChannels(second);
+  return Math.hypot(...hexColorChannels(first).map((value, index) => value - secondChannels[index]));
+}
+
+function storyResprayColor(car) {
+  return CAR_COLORS.reduce((best, color) => hexColorDistance(color, car.color) > hexColorDistance(best, car.color) ? color : best);
+}
+
+registerStoryStep('respray', {
+  tick(step, mission) {
+    if (!storyReachArrived(step, mission, STORY_GARAGE_RADIUS) || !player.car) return null;
+    resprayCar(player.car, storyResprayColor(player.car));
+    return { done: true };
+  },
+  target: storyReachHandler.target,
+  line: storyReachHandler.line,
+});
+
+registerStoryStep('board', {
+  tick(step) {
+    const car = storyVehicle(step.vehicle) || spawnStoryVehicle(step.vehicle, step.place);
+    if (!car || player.car !== car) return null;
+    if (step.stars) raiseStoryWanted(step.stars);
+    return { done: true };
+  },
+  target: step => storyVehicle(step.vehicle) || storyPlace(step.place),
+});
+
+registerStoryStep('loseCops', {
+  start(step) {
+    if (step.stars) raiseStoryWanted(step.stars);
+  },
+  tick(step, mission) {
+    const missing = storyVehicleMissing(step);
+    mission.stepState.needKey = missing ? 'story.need.' + missing : null;
+    return !missing && wanted === 0 ? { done: true } : null;
+  },
+  line: (step, mission) => t(mission.stepState.needKey || step.line),
+});

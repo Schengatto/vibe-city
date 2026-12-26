@@ -18,7 +18,7 @@ const SHIFT_VEHICLE_JOBS = [
   ['trucker', car => car.isFreight],
 ];
 const missionJobOfVehicle = car => (SHIFT_VEHICLE_JOBS.find(([, drivesJob]) => drivesJob(car)) || [null])[0];
-const isOffJobVehicle = car => isShiftRun() && missionJobOfVehicle(car) !== runConfig.job;
+const isOffJobVehicle = car => !!car.storyOwned || (isShiftRun() && missionJobOfVehicle(car) !== runConfig.job);
 
 const shiftEndTitleKey = outcome => SHIFT_EARLY_END_TITLES[outcome] || 'shift.abandoned';
 

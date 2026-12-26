@@ -107,6 +107,7 @@ function drawPatrolGuide() {
   drawGuide(nearestPatrolTarget(), '#4a8aff', msg);
 }
 let missionLineFrameText = '';
+function queueMissionLine(text) { missionLineFrameText = text || ''; }
 function drawGuide(tgt, col, msg) {
   if (!tgt) return;
   const pxs = player.x - camX, pys = player.y - camY;
@@ -133,7 +134,7 @@ function drawGuide(tgt, col, msg) {
     ctx.beginPath(); ctx.arc(bx, by, pr, 0, TAU); ctx.fill();
     ctx.globalAlpha = 1;
   }
-  missionLineFrameText = msg || '';
+  queueMissionLine(msg);
 }
 function drawPlayerArrows() {
   if (!netActive()) return;

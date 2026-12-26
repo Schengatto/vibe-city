@@ -184,7 +184,7 @@ const foreign = island(`(() => {
   return trucker.phase;
 })()`);
 ok(foreign === 'idle', 'a lorry without isFreight never offers freight');
-ok(/c\.isFreight && !truckerActive\(\)\) trucker\.waitCd = 40/.test(readSource('ui/input.js')), 'only freight lorries arm the trucker job');
+ok(/c\.isFreight && !truckerActive\(\)\) trucker\.waitCd = callDelay/.test(readSource('ui/input.js')), 'only freight lorries arm the trucker job');
 
 console.log('7) late delivery and level 8');
 const late = island(`(() => {

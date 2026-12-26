@@ -67,7 +67,7 @@ function drawPed(p) {
   else if (p.angryT > 0) pedBubble(x, y, '💢', '#ff5a5a');
   else if (p.role === 'fare') pedBubble(x, y, 'TAXI!', '#ffd23a');
   else if (p.role === 'hungry') pedBubble(x, y, 'PIZZA!', '#ff8a3a');
-  else if (p.role === 'robber') pedBubble(x, y, t('ped.thief'), '#ff5a5a');
+  else if (p.role === 'robber' && !p.storyHome) pedBubble(x, y, t('ped.thief'), '#ff5a5a');
 }
 function sayBubble(x, y, txt, col, sayT) {
   ctx.globalAlpha = clamp(sayT / 15, 0, 1);

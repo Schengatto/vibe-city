@@ -20,6 +20,7 @@ function update() {
   if (typeof tickInMatchRun === 'function') tickInMatchRun();
   if (typeof tickPhoneFetch === 'function') tickPhoneFetch();
   if (typeof tickPhoneCall === 'function') tickPhoneCall();
+  if (typeof tickStory === 'function') tickStory();
   if (gameMinutes > 0 && !(typeof isInMatchRun === 'function' && isInMatchRun())) {
     timeLeft--;
     if (timeLeft % 20 === 0) updateTimer();

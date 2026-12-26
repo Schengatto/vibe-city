@@ -198,7 +198,7 @@ function toggleCar() {
     else if (usingTouch) toast(t(best.isBike ? 'veh.bikeTouch' : 'veh.carTouch'));
     else toast(t(best.isBike ? 'veh.bikeKb' : 'veh.carKb'));
     armMissionForCar();                            // the first job arrives right away (if missions are on)
-    if (!missionsOn && (best.isTaxi || best.isDelivery || best.wasPolice || best.livery === 'ambulance' || best.livery === 'fire' || best.isFreight))
+    if (!missionsOn && !(typeof isStoryBusy === 'function' && isStoryBusy()) && (best.isTaxi || best.isDelivery || best.wasPolice || best.livery === 'ambulance' || best.livery === 'fire' || best.isFreight))
       toast(t(usingTouch ? 'miss.offTouch' : 'miss.offKb'));
     sfx.door(); sfx.ignition();
   } else sfx.err();
@@ -234,20 +234,21 @@ function tossDriver(c) {
 let missionsOn = true;
 // If you are in a special vehicle and missions are on, arm the next call.
 // (No jobs in multiplayer: there the game is hunting each other down.)
-function armMissionForCar() {
+function armMissionForCar(callDelay = 40) {
   const c = player.car;
   if (!c || !missionsOn || netActive() || isOffJobVehicle(c)) return;
-  if (c.isTaxi && !taxiActive()) taxi.waitCd = 40;
-  else if (c.isDelivery && !pizzaActive()) pizza.waitCd = 40;
-  else if (c.livery === 'ambulance' && !rescueActive()) rescue.waitCd = 40;
-  else if (c.livery === 'fire' && !firejobActive()) firejob.waitCd = 40;
-  else if (c.wasPolice && !patrolActive()) patrol.waitCd = 40;
-  else if (c.isFreight && !truckerActive()) trucker.waitCd = 40;
+  if (c.isTaxi && !taxiActive()) taxi.waitCd = callDelay;
+  else if (c.isDelivery && !pizzaActive()) pizza.waitCd = callDelay;
+  else if (c.livery === 'ambulance' && !rescueActive()) rescue.waitCd = callDelay;
+  else if (c.livery === 'fire' && !firejobActive()) firejob.waitCd = callDelay;
+  else if (c.wasPolice && !patrolActive()) patrol.waitCd = callDelay;
+  else if (c.isFreight && !truckerActive()) trucker.waitCd = callDelay;
 }
 function toggleMissions() {
   if (!started) return;
   if (isShiftRun()) { toast(t('shift.missionsLocked')); return; }
   if (netActive()) { toast(t('mp.noMissions')); return; }
+  if (typeof isStoryBusy === 'function' && isStoryBusy()) { toast(t('story.busy')); return; }
   missionsOn = !missionsOn;
   if (!missionsOn) {
     cancelTaxi(null, 'toggle'); cancelPizza(null, 'toggle'); cancelRescue(null, 'toggle');

@@ -64,6 +64,7 @@ function endGame(reason) {
   statsTrack('run_end');
   if (reason === 'quit') autosaveFreePlay();
   started = false; paused = false;
+  if (typeof quitStory === 'function') quitStory();
   if (typeof resetPhoneCall === 'function') resetPhoneCall();
   careerPlayFlush();
   resetActionDock();
@@ -119,6 +120,7 @@ function startMatch(resume) {
     matchElapsedFrames = 0;
     if (netActive() && net.clockLeft != null && gameMinutes > 0) matchElapsedFrames = gameMinutes * 60 * 60 - net.clockLeft;
     player.score = 0;
+    if (typeof cleanStoryProgress === 'function') storyProgress = cleanStoryProgress();
   }
   if (!netActive()) snapshotWhatNextGoals();
   resetSurvivalRun();

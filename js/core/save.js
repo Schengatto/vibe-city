@@ -49,6 +49,7 @@ function captureSave() {
     // "available", but the ride/delivery/rescue totals carry over.
     missions: { rides: taxi.rides, pizza: pizza.jobs, rescue: rescue.jobs,
                 arrests: patrol.arrests, fire: firejob.jobs, trucker: trucker.deliveries },
+    ...(typeof storyProgress !== 'undefined' ? { story: storyProgress } : {}),
   };
 }
 
@@ -85,12 +86,13 @@ function applySave(s) {
   const m = s.missions || {};
   taxi.rides = m.rides | 0; pizza.jobs = m.pizza | 0; rescue.jobs = m.rescue | 0;
   patrol.arrests = m.arrests | 0; firejob.jobs = m.fire | 0; trucker.deliveries = m.trucker | 0;
+  if (typeof cleanStoryProgress === 'function') storyProgress = cleanStoryProgress(s.story);
   return true;
 }
 
 // Saves the running game (autosave.js drives it). Returns true if it was saved.
 function saveGame() {
-  if (!canSave()) return false;
+  if (!canSave() || (typeof isStoryActive === 'function' && isStoryActive())) return false;
   store.set('save', captureSave());
   return true;
 }

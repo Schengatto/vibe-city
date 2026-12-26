@@ -27,8 +27,10 @@ function repairCar(car) {
   car.burnWet = 0;
 }
 
-function resprayCar(car) {
-  car.color = pick(CAR_COLORS.filter(color => color !== car.color));
+const randomNewCarColor = car => pick(CAR_COLORS.filter(color => color !== car.color));
+
+function resprayCar(car, color = randomNewCarColor(car)) {
+  car.color = color;
   const starsBefore = wanted;
   wanted = 0; wantedHeat = 0; crimeCd = 0;
   updateStars();
