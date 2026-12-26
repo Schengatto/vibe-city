@@ -54,13 +54,19 @@ const FIRE_SANDBOX_HELPERS = `
   function startPatrolAfterMission() {
     placePatrolCrew({ x: player.x, y: player.y }, { vehicle: 'armed', onFoot: 0, armedOnFoot: 0, fireCdMin: 60, fireCdMax: 90, level: 1 });
   }
+  const RAM_RUN_UP = 110, RAM_TICKS = 24;
+  function putFleeingCarBackAtRest(car) {
+    if (!car.ramStart) car.ramStart = { edge: car.edge, t: car.t, x: car.x, y: car.y, angle: car.angle };
+    Object.assign(car, car.ramStart, { speed: 0, kvx: 0, kvy: 0, kox: 0, koy: 0, koa: 0 });
+  }
   function ramFleeingCarOnce() {
     const car = fleeingNow(), engine = engineNow();
-    const heading = car.angle;
-    player.car = engine; engine.driver = 'player'; engine.role = 'player'; player.health = 100;
-    engine.angle = heading + Math.PI; engine.x = car.x + dcos(heading) * 45; engine.y = car.y + dsin(heading) * 45;
-    engine.speed = 6; player.x = engine.x; player.y = engine.y;
-    for (let tickIndex = 0; tickIndex < 12 && !getawayDisabled(car); tickIndex++) {
+    putFleeingCarBackAtRest(car);
+    player.car = engine; engine.driver = 'player'; engine.role = 'player';
+    engine.angle = car.angle + Math.PI; engine.x = car.x + dcos(car.angle) * RAM_RUN_UP; engine.y = car.y + dsin(car.angle) * RAM_RUN_UP;
+    player.x = engine.x; player.y = engine.y;
+    const healthBefore = car.health;
+    for (let tickIndex = 0; tickIndex < RAM_TICKS && car.health === healthBefore; tickIndex++) {
       engine.speed = 6; player.health = 100;
       update();
     }
