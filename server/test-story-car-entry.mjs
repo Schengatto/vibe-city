@@ -1,22 +1,10 @@
 import { createChecker } from './story-runtime-test-helpers.mjs';
-import { createUiSim, readJsSource } from './story-ui-test-helpers.mjs';
+import { createUiSim, loadCarEntry } from './story-ui-test-helpers.mjs';
 const { ok, finish } = createChecker();
-
-function functionSource(file, startMarker) {
-  const source = readJsSource(file);
-  const start = source.indexOf(startMarker);
-  return source.slice(start, source.indexOf('\n}\n', start) + 3);
-}
 
 const sim = createUiSim();
 const { run, tick } = sim;
-run(`var usingTouch = false; var mClicked = false;
-  if (typeof net === 'undefined') globalThis.net = {};
-  ['netAssignCarId', 'netAbandonCar'].filter(name => typeof globalThis[name] === 'undefined').forEach(name => { globalThis[name] = () => {}; });`);
-run(readJsSource('ui/hud.js').match(/^const CAR_ENTER_RADIUS = .*$/m)[0]);
-run(functionSource('ui/hud.js', 'function nearestEnterableCar('));
-run(functionSource('ui/input.js', 'function toggleCar() {'));
-run(functionSource('ui/input.js', 'function armMissionForCar('));
+loadCarEntry(sim);
 
 const atStand = offsetX => run(`putPlayerAtPlace('taxiStand', ${offsetX})`);
 const taxiCount = () => run('cars.filter(car => car.storyOwned && car.isTaxi).length');

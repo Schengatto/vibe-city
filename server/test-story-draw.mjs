@@ -1,6 +1,7 @@
+import vm from 'node:vm';
 import { createRequire } from 'node:module';
 import { createChecker, REACH_MILO, SAY_IRIS } from './story-runtime-test-helpers.mjs';
-import { createUiSim } from './story-ui-test-helpers.mjs';
+import { createUiSim, readJsSource } from './story-ui-test-helpers.mjs';
 
 const { STORY_MISSIONS } = createRequire(import.meta.url)('../js/story/story-missions.js');
 const stepOf = (missionId, matches) => STORY_MISSIONS.find(mission => mission.id === missionId).steps.find(matches);
@@ -9,6 +10,7 @@ const GARAGE_STEPS = [4, 8].map(missionId => [missionId, stepOf(missionId, step 
 const { ok, finish } = createChecker();
 const sim = createUiSim();
 const { run } = sim;
+vm.runInContext(readJsSource('render/render-pickups-signals.js'), sim.context, { filename: 'render/render-pickups-signals.js' });
 
 run(`
   var crateBoxes = [], booths = [], markers = 0, rings = 0, pads = [], shadows = 0;

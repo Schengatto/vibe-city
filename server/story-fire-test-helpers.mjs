@@ -1,18 +1,5 @@
 import { createRuntimeSim } from './story-runtime-test-helpers.mjs';
-import { readJsSource } from './story-ui-test-helpers.mjs';
-
-const CAR_ENTRY_FUNCTIONS = [
-  ['ui/hud.js', 'nearestEnterableCar'], ['ui/input.js', 'armMissionForCar'], ['ui/input.js', 'tossDriver'], ['ui/input.js', 'toggleCar'],
-];
-
-function carEntrySource() {
-  const enterRadius = readJsSource('ui/hud.js').match(/^const CAR_ENTER_RADIUS = .*$/m)[0];
-  const functions = CAR_ENTRY_FUNCTIONS.map(([file, name]) => {
-    const source = readJsSource(file), start = source.indexOf(`function ${name}(`);
-    return source.slice(start, source.indexOf('\n}\n', start) + 2);
-  });
-  return [enterRadius, ...functions].join('\n');
-}
+import { loadCarEntry } from './story-ui-test-helpers.mjs';
 
 export const FIRE_STEPS = [
   {
@@ -89,7 +76,6 @@ const FIRE_SANDBOX_HELPERS = `
     for (let spent = 0; spent < 600 && storyMission; spent++) { player.health = 100; update(); }
   }
   function enemyBulletsNow() { return bullets.filter(bullet => !bullet.fromPlayer).length; }
-  var usingTouch = false, net = { mode: null };
   function shootCar(car, count, flame) {
     for (let shot = 0; shot < count; shot++) {
       bullets.length = 0;
@@ -129,7 +115,7 @@ const FIRE_SANDBOX_HELPERS = `
 export function createFireSim(options) {
   const sim = createRuntimeSim(options);
   sim.run(FIRE_SANDBOX_HELPERS);
-  sim.run(carEntrySource());
+  loadCarEntry(sim);
   return sim;
 }
 

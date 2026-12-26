@@ -26,9 +26,10 @@ function spawnStoryGunman(spot) {
   return storyTrack('people', gunman);
 }
 
-function spawnStoryGunmen(count, x, y) {
+function spawnStoryGunmen(count, x, y, posted = []) {
   if (!storyMission) return [];
-  return storyRingSpots(x, y, STORY_GUNMAN_RING_RADII).filter(storyGunmanSpotFree).slice(0, count).map(spawnStoryGunman);
+  const notTaken = spot => posted.every(({ storyHome }) => storyHome.x !== spot.x || storyHome.y !== spot.y);
+  return storyRingSpots(x, y, STORY_GUNMAN_RING_RADII).filter(notTaken).filter(storyGunmanSpotFree).slice(0, count).map(spawnStoryGunman);
 }
 
 function storyGunmanMustReturn(gunman) {

@@ -108,12 +108,19 @@ console.log('6) fewer free spots than men');
 {
   const { run, startContest } = peaceful;
   startContest();
-  run(`var realSpotFree = storyGunmanSpotFree, spotsGiven = 1;
-    storyGunmanSpotFree = spot => spotsGiven > 0 && realSpotFree(spot) && spotsGiven-- > 0;
+  run(`var realSpotFree = storyGunmanSpotFree, onlySpot = null;
+    storyGunmanSpotFree = spot => {
+      if (!realSpotFree(spot)) return false;
+      onlySpot = onlySpot || { ...spot };
+      return spot.x === onlySpot.x && spot.y === onlySpot.y;
+    };
     standAt('crateOne', 500)`);
   ok(run('guards().length') === 1, 'one free spot gives one man');
-  run("spotsGiven = 5; standAt('crateOne', 500); standAt('crateOne', 500); storyGunmanSpotFree = realSpotFree");
+  run("standAt('crateOne', 500); standAt('crateOne', 500)");
+  ok(run('guards().length') === 1, 'no second man while only the used spot is free');
+  run("storyGunmanSpotFree = realSpotFree; standAt('crateOne', 500); standAt('crateOne', 500)");
   ok(run('guards().length') === 2, 'the missing man comes later, never more than two');
+  ok(run('new Set(guards().map(man => man.storyHome.x + ":" + man.storyHome.y)).size') === 2, 'the two men have different homes');
 }
 
 console.log('7) after the mission');
