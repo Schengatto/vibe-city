@@ -81,7 +81,17 @@ for (const language of ['en', 'it']) {
   }
 }
 
-console.log('4) the checks see names in every field');
+console.log('4) the line with the cargo percentage fits');
+const stepsWithCargo = ACT_2_MISSIONS.flatMap(stepVariants).filter(step => step.cargo);
+ok(stepsWithCargo.length > 0, `${stepsWithCargo.length} steps carry cargo`);
+for (const language of ['en', 'it']) {
+  for (const { line } of stepsWithCargo) {
+    const complete = `${strings[language][line]}. ${strings[language]['story.cargo'].replace('{percent}', 100)}`;
+    ok(complete.length <= LINE_LIMIT, `${language}: "${complete}" is ${complete.length} characters, at most ${LINE_LIMIT}`);
+  }
+}
+
+console.log('5) the checks see names in every field');
 const NESTED_STEP = {
   place: 'a', from: 'b', target: 'v1', crates: [{ place: 'c' }], finds: [{ place: 'd', vehicle: 'v2' }], options: [{ place: 'e' }], vehicles: ['v3'],
   props: { people: [{ who: 'x', place: 'f' }], person: { who: 'y', place: 'g' }, vehicle: { vehicle: 'v4', place: 'h' }, fires: ['i'] },

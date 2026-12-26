@@ -1,44 +1,10 @@
-import { createRequire } from 'node:module';
 import { createChecker } from './story-runtime-test-helpers.mjs';
-import { createUiSim } from './story-ui-test-helpers.mjs';
+import { ACT_2_MISSIONS, checkAct2PlayThrough, simReadyFor } from './story-act2-play-kit.mjs';
 import { acceptAct2Mission, playAct2Mission } from './story-act2-driver.mjs';
 
-const { STORY_MISSIONS } = createRequire(import.meta.url)('../js/story/story-missions.js');
 const { ok, finish } = createChecker();
-const ACT_2_MISSIONS = STORY_MISSIONS.filter(mission => mission.act === 2);
-const SETTINGS = [true, false].flatMap(violence => [true, false].map(police => ({ violence, police })));
 
-function missionsNeededBy(mission) {
-  const needed = new Set();
-  const collect = ids => ids.forEach(id => {
-    if (needed.has(id)) return;
-    needed.add(id);
-    collect(STORY_MISSIONS.find(other => other.id === id).after);
-  });
-  collect(mission.after);
-  return [...needed].sort((first, second) => first - second);
-}
-
-function simReadyFor(mission, settings) {
-  const sim = createUiSim(settings);
-  sim.reset();
-  sim.run(`${JSON.stringify(missionsNeededBy(mission))}.forEach(id => { storyProgress = markStoryDone(storyProgress, id); }); storyEnds.length = 0`);
-  return sim;
-}
-
-for (const mission of ACT_2_MISSIONS) {
-  for (const settings of SETTINGS) {
-    console.log(`mission ${mission.id}, ${mission.key} (violence ${settings.violence ? 'on' : 'off'}, police ${settings.police ? 'on' : 'off'})`);
-    const sim = simReadyFor(mission, settings);
-    const result = playAct2Mission(sim, mission);
-    ok(result && result.outcome === 'passed' && result.reasonKey === null, `passed with no failure reason (${result && result.reasonKey})`);
-    ok(result && result.reward === mission.reward && sim.run('cash') === mission.reward, `the reward of ${mission.reward} is paid once`);
-    ok(sim.run(`storyProgress.done.includes(${mission.id})`), `the progress holds mission ${mission.id}`);
-    ok(sim.run('missionsOn === true && !isStoryBusy()'), 'jobs are back on and the story is idle');
-    ok(sim.run('liveStoryEntities().length') === 0, 'no story entity is left after the mission');
-    ok(!sim.run(`storyTriggerSpots().some(spot => spot.id === ${mission.id})`), 'the mission is not offered again');
-  }
-}
+checkAct2PlayThrough(ok, ACT_2_MISSIONS.filter(mission => mission.id <= 15), playAct2Mission);
 
 console.log('the men and the car of Ferro wait for the way back of mission 13');
 {

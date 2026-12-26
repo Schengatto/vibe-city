@@ -28,7 +28,7 @@ console.log('1) every story place sits on a free spot near a road');
       roadDistance: nearestRoadSpot(place.x, place.y).distance,
     };
   })`);
-  ok(placeRows.length === 44, 'the map has 44 story places');
+  ok(placeRows.length === 52, 'the map has 52 story places');
   for (const row of placeRows) {
     ok(!row.blocked, `${row.key}: free of solid tiles`);
     ok(row.roadDistance < MAX_PLACE_ROAD_DISTANCE, `${row.key}: road within ${MAX_PLACE_ROAD_DISTANCE} px (${Math.round(row.roadDistance)})`);
@@ -126,11 +126,16 @@ console.log('6) the goal edge of bankLot cannot be skipped');
 console.log('7) the vehicles of timed routes are parked facing the road');
 {
   const LOOK_AHEAD = 100;
-  const TIMED_VEHICLES = [['fireEngine', 'friendlyFire'], ['marketVan', 'fireworks']];
-  for (const [spotKey, missionKey] of TIMED_VEHICLES) {
+  const TIMED_VEHICLES = [
+    ['fireEngine', 'fireEngine', 'friendlyFire'], ['marketVan', 'marketVan', 'fireworks'], ['ferroTruck', 'ferroTruck', 'nightHaul'],
+    ['targetIndustrial', 'orderIndustrial', 'toOrder'], ['targetResidential', 'orderResidential', 'toOrder'],
+    ['targetChinatown', 'orderChinatown', 'toOrder'],
+  ];
+  for (const [spotKey, vehicleKey, missionKey] of TIMED_VEHICLES) {
     const { ahead, behind } = run(`(() => {
-      const spot = STORY_PLACES.${spotKey}, firstStep = STORY_MISSIONS.find(def => def.key === '${missionKey}').steps[0];
-      const goal = STORY_PLACES[firstStep.place], route = storyRouteTo(goal.x, goal.y);
+      const spot = STORY_PLACES.${spotKey}, mission = STORY_MISSIONS.find(def => def.key === '${missionKey}');
+      const timedStep = mission.steps.find(step => step.slack && step.vehicle === '${vehicleKey}');
+      const goal = STORY_PLACES[timedStep.place], route = storyRouteTo(goal.x, goal.y);
       const roadLeftFrom = shift => storyRoadDistance(route, spot.x + Math.cos(spot.angle) * shift, spot.y + Math.sin(spot.angle) * shift);
       return { ahead: roadLeftFrom(${LOOK_AHEAD}), behind: roadLeftFrom(-${LOOK_AHEAD}) };
     })()`);
@@ -141,7 +146,11 @@ console.log('7) the vehicles of timed routes are parked facing the road');
 console.log('8) the Act 2 vehicles fit at their spots');
 for (const violence of [true, false]) {
   const { run: runOnMap } = createStorySim({ violence });
-  for (const [vehicleKey, spotKey] of [['marketVan', 'marketVan'], ['qiuCar', 'qiuCarDefend']]) {
+  const ACT_2_SPOTS = [
+    ['marketVan', 'marketVan'], ['qiuCar', 'qiuCarDefend'], ['ferroTruck', 'ferroTruck'], ['orderIndustrial', 'targetIndustrial'],
+    ['orderResidential', 'targetResidential'], ['orderChinatown', 'targetChinatown'],
+  ];
+  for (const [vehicleKey, spotKey] of ACT_2_SPOTS) {
     const free = runOnMap(`(() => {
       const car = storyBuildVehicle('${vehicleKey}', STORY_PLACES.${spotKey});
       return !boxHits(car.x, car.y, car.w / 2, car.h / 2);

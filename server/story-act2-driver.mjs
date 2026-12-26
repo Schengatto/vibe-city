@@ -19,7 +19,7 @@ const STEP_DRIVERS = {
   defend: sim => sim.run(STAND_NEAR_THE_TARGET),
 };
 
-function driveAct2Step(sim) {
+export function driveAct2Step(sim) {
   const stepDriver = STEP_DRIVERS[sim.run('storyMission.step.type')];
   if (stepDriver) { stepDriver(sim); return true; }
   if (sim.run('!!storyMission.step.anyCar && storyMission.stepState.pendingProps.length === 0')) sim.run(SEAT_PLAYER_IN_STREET_CAR);

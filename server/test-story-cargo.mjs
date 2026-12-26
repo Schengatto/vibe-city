@@ -1,4 +1,5 @@
 import { createChecker, createRuntimeSim } from './story-runtime-test-helpers.mjs';
+import { loadCarEntry } from './story-ui-test-helpers.mjs';
 
 const { ok, finish } = createChecker();
 const sim = createRuntimeSim();
@@ -25,6 +26,14 @@ run(`
     for (let hit = 0; hit < count && storyMission; hit++) { storyVehicleImpact(player.car, impact); passStoryTicks(45); }
   }
   function lastFailure() { return storyEnds.length ? storyEnds.at(-1).reasonKey : null; }
+  function startNightHaul() {
+    resetStoryTest();
+    startStoryMission(STORY_MISSIONS.find(def => def.id === 16));
+    tickStory();
+    const truck = storyVehicle('ferroTruck');
+    seatTestPlayerIn(truck); tickStory();
+    return truck;
+  }
 `);
 
 const after = script => run(`(() => { ${script} })()`);
@@ -116,5 +125,40 @@ run('passStoryTicks(1)');
 ok(run('storyMissionLine()') === 'Drive Qiu to the tea house. Hits 1/2', 'then the line shows the new count');
 run('startFireworks(); storyVehicleImpact(player.car, 3)');
 ok(run('storyMissionLine()') === 'Drive the van to the drop. Hits 1/3', 'mission 12 shows the count and no complaint');
+
+console.log('9) the cargo of the truck');
+const cargoLeft = script => after(`const truck = startNightHaul(); ${script}; return storyMission.stepState.cargoPercent ?? 100;`);
+ok(cargoLeft('') === 100, 'the cargo starts at 100');
+ok(cargoLeft('storyVehicleImpact(truck, 2.4)') === 100, 'an impact of 2.4 costs nothing');
+ok(cargoLeft('storyVehicleImpact(truck, 5)') === 85, 'an impact of 5 costs 15%');
+ok(cargoLeft('for (let i = 0; i < 20; i++) storyVehicleImpact(truck, 9)') === 0, 'the cargo never goes below 0');
+ok(cargoLeft("storyVehicleImpact(placeTestCar('spawnPhone'), 9)") === 100, 'a hit on another car costs nothing');
+ok(cargoLeft("seatTestPlayerIn(placeTestCar('spawnPhone')); storyVehicleImpact(player.car, 9)") === 100, 'a hit with another car of the player costs nothing');
+ok(tourHits('storyVehicleImpact(player.car, 9)') === 1 && run('storyMission.stepState.cargoPercent') === undefined, 'a step without cargo keeps none');
+ok(after('const truck = startNightHaul(); storyVehicleImpact(truck, 5); return storyMissionLine();') === 'Take the cargo to the depot. Cargo 85%', 'the line shows the cargo');
+ok(after('startNightHaul(); storyMission.stepState.cargoPercent = 84.9; return storyMissionLine();').endsWith('Cargo 84%'), 'the percentage is rounded down');
+ok(after('const truck = startNightHaul(); storyMission.stepState.cargoPercent = 75; storyVehicleImpact(truck, 5); tickStory(); return isStoryActive() && storyMission.stepState.cargoPercent === 60;'), 'exactly 60% does not fail');
+ok(after('const truck = startNightHaul(); storyMission.stepState.cargoPercent = 74.9; storyVehicleImpact(truck, 5); tickStory(); return !isStoryActive() && lastFailure();') === 'story.fail.cargo', 'under 60% fails');
+ok(after(`startNightHaul(); storyMission.stepState.cargoPercent = 0; storyMission.deadlineFrame = 0;
+  return storyFailureKey(storyMission);`) === 'story.fail.cargo', 'the cargo is the reason before the time');
+ok(after(`startNightHaul(); storyMission.stepState.cargoPercent = 0; storyMission.step = { ...storyMission.step, hits: { impact: 2, allowed: 0 } };
+  storyMission.hitCount = 1; return storyFailureKey(storyMission);`) === 'story.fail.hits', 'the hits are the reason before the cargo');
+
+console.log('10) the trucker job stays out of the story');
+loadCarEntry(sim);
+const TRUCKER_STATE = 'JSON.stringify(trucker)';
+const truckerStarted = "(trucker.phase !== 'idle' || trucker.waitCd > 0)";
+run('startNightHaul()');
+const truckerBefore = run(TRUCKER_STATE);
+ok(run('driveIntoWall(5) && storyMission.stepState.cargoPercent < 100'), 'a real wall costs cargo');
+ok(run(TRUCKER_STATE) === truckerBefore, 'the story impact leaves the trucker state as it was');
+run('startNightHaul(); missionsOn = true; armMissionForCar(40)');
+sim.tick(200);
+ok(run(`isStoryActive() && player.car === storyVehicle('ferroTruck') && !${truckerStarted}`), 'no trucker job starts during the mission');
+run("endStoryMission('passed')");
+ok(run("missionsOn && player.car && player.car.storyVehicleKey === 'ferroTruck'"), 'after the mission the player is still in the truck with jobs on');
+sim.tick(500);
+ok(!run(truckerStarted), 'no trucker job starts after the mission');
+ok(after(`player.car.isFreight = true; armMissionForCar(40); return ${truckerStarted};`), 'the same checks see a job on a freight lorry');
 
 finish();

@@ -2,6 +2,16 @@ const STORY_QIU_TOUR_RULES = {
   slack: 1.5, anyCar: true, hits: { impact: 1.6, allowed: 2 }, hitLine: 'story.fiveOClock.lineHit'
 };
 
+function storyOrderedCarSteps(vehicle, place, firstLine) {
+  return [
+    { type: 'board', vehicle, place, line: `story.toOrder.line${firstLine}` },
+    {
+      type: 'reach', place: 'ferroYard', slack: 1.25, vehicle, hits: { impact: 2.0, allowed: 2 },
+      line: `story.toOrder.line${firstLine + 1}`
+    }
+  ];
+}
+
 const STORY_MISSIONS_ACT2 = [
   {
     id: 10, key: 'fiveOClock', act: 2, after: [9], reward: 300,
@@ -70,6 +80,28 @@ const STORY_MISSIONS_ACT2 = [
       { type: 'reach', place: 'deputyStart', rolling: true, radius: 900, line: 'story.coldDish.line1' },
       { type: 'stopCar', from: 'deputyStart', armored: true, line: 'story.coldDish.line2' },
       { type: 'say', who: 'qiu', text: 'story.coldDish.say3', line: 'story.coldDish.line3' }
+    ]
+  },
+  {
+    id: 16, key: 'nightHaul', act: 2, after: [9], reward: 350,
+    trigger: { type: 'person', place: 'ferroPort', who: 'ferro' },
+    steps: [
+      { type: 'board', vehicle: 'ferroTruck', place: 'ferroTruck', line: 'story.nightHaul.line1' },
+      {
+        type: 'reach', place: 'ferroDepot', slack: 1.25, vehicle: 'ferroTruck', cargo: 60,
+        line: 'story.nightHaul.line2'
+      },
+      { type: 'say', who: 'ferro', text: 'story.nightHaul.say3', line: 'story.nightHaul.line3' }
+    ]
+  },
+  {
+    id: 17, key: 'toOrder', act: 2, after: [16], reward: 500,
+    trigger: { type: 'phone', place: 'phoneToOrder', who: 'ferro' },
+    steps: [
+      ...storyOrderedCarSteps('orderIndustrial', 'targetIndustrial', 1),
+      ...storyOrderedCarSteps('orderResidential', 'targetResidential', 3),
+      ...storyOrderedCarSteps('orderChinatown', 'targetChinatown', 5),
+      { type: 'say', who: 'ferro', text: 'story.toOrder.say7', line: 'story.toOrder.line7' }
     ]
   }
 ];

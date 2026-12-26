@@ -41,6 +41,12 @@ function releaseStoryActorNow(kind, entity) {
   if (kind === 'cars') releaseStoryCar(entity); else releaseStoryPerson(entity);
 }
 
+function releaseStoryDeliveredCars(mission) {
+  Object.entries(mission.vehicles)
+    .filter(([key]) => !storyVehicleStillNeeded(mission, key))
+    .forEach(([, car]) => releaseStoryActorNow('cars', car));
+}
+
 function removeStoryFire(fire) {
   const index = fires.indexOf(fire);
   if (index >= 0) fires.splice(index, 1);

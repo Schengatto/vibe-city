@@ -160,7 +160,7 @@ console.log('9) mission 11 is not on the way to mission 14');
 {
   const offered = done => peaceful.run(`availableStoryMissions({ done: ${JSON.stringify(done)}, choices: {} }).map(mission => mission.id).join()`);
   const actOne = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10];
-  ok(offered(actOne) === '11,12', 'after mission 10 both 11 and 12 are offered');
+  ok(['11', '12'].every(id => offered(actOne).split(',').includes(id)), 'after mission 10 both 11 and 12 are offered');
   ok(offered([...actOne, 12]).split(',').includes('14'), '14 is offered without 11');
 }
 

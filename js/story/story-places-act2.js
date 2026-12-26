@@ -19,12 +19,24 @@ const STORY_PLACES_ACT2 = {
   shopFour: { x: 6992, y: 14576 },
   shopFiveFerro: { x: 8208, y: 16272 },
   phoneColdDish: { x: 6192, y: 12496 },
-  deputyStart: { x: 6739, y: 15602, angle: 0 }
+  deputyStart: { x: 6739, y: 15602, angle: 0 },
+  ferroPort: { x: 7280, y: 23312 },
+  ferroTruck: { x: 6919, y: 22420, angle: 3.14 },
+  ferroDepot: { x: 4240, y: 23504 },
+  phoneToOrder: { x: 8112, y: 26512 },
+  targetResidential: { x: 7779, y: 15602, angle: 3.14 },
+  targetIndustrial: { x: 3685, y: 17853, angle: 0 },
+  targetChinatown: { x: 8245, y: 12446, angle: 3.14 },
+  ferroYard: { x: 6384, y: 25808 }
 };
 
 const STORY_VEHICLES_ACT2 = {
   marketVan: { make: 'market' },
-  qiuCar: { make: 'saloon', color: '#8e1f2f' }
+  qiuCar: { make: 'saloon', color: '#8e1f2f' },
+  ferroTruck: { make: 'lorry' },
+  orderIndustrial: { make: 'saloon', color: '#2f62b5' },
+  orderResidential: { make: 'saloon', color: '#e3b81f' },
+  orderChinatown: { make: 'saloon', color: '#2f8f4e' }
 };
 
 if (typeof module !== 'undefined') {

@@ -58,7 +58,7 @@ function storyReachArrived(step, mission, radius) {
 const storyReachHandler = {
   tick: (step, mission) => storyReachArrived(step, mission, storyReachRadius(step)) ? { done: true } : null,
   target: step => storyPlace(step.place),
-  line: (step, mission) => mission.stepState.needKey ? t(mission.stepState.needKey) : storyLineWithHits(step, mission),
+  line: (step, mission) => mission.stepState.needKey ? t(mission.stepState.needKey) : storyLineWithLimits(step, mission),
 };
 
 registerStoryStep('reach', storyReachHandler);
@@ -89,6 +89,7 @@ registerStoryStep('board', {
     const car = storyVehicle(step.vehicle) || spawnStoryVehicle(step.vehicle, step.place);
     if (!car || player.car !== car) return null;
     storyResetHits(mission);
+    releaseStoryDeliveredCars(mission);
     if (step.stars) raiseStoryWanted(step.stars);
     return { done: true };
   },
