@@ -7,7 +7,7 @@ const ok = (cond, msg) => { if (cond) { pass++; console.log('  OK ', msg); } els
 const CITY = readCitySource(), RENDER = readRenderSource();
 const PRELUDE = [[CITY, 'T'], [CITY, 'ROAD'], [CITY, 'MIXED'], [RENDER, 'DISTRICT_PALETTE']]
   .map(([source, name]) => extractTopLevel(source, name)).join('\n');
-const LIGHT_FILES = ['world/daynight.js', 'world/daynight-sources.js', 'world/daynight-headlights.js'];
+const LIGHT_FILES = ['world/daynight.js', 'world/daynight-sources.js', 'world/daynight-static-layer.js', 'world/daynight-headlights.js'];
 const STREET = ['gggggggggggggggg', 'ssssssssssssssss', 'rrrrrrrrrrrrrrrr', 'ssssssssssssssss', 'gggggggggggggggg']
   .map(row => [...row].map(ch => ({ r: 0, s: 1, g: 3 })[ch]));
 
@@ -35,7 +35,7 @@ function createNightWorld({ districtOf, lanterns = [] }) {
     let matchElapsedFrames = 0, dayNightOn = true, graphicsLow = false;
     const TUNING = { forceNight: true };`, world);
   for (const file of LIGHT_FILES) vm.runInContext(readSource(file), world);
-  return { canvases, run: code => vm.runInContext(code, world), lightmap: () => canvases[0].recording };
+  return { canvases, run: code => vm.runInContext(code, world), staticLayer: () => canvases.find(canvas => canvas === vm.runInContext('nightStaticLayer.canvas', world)).recording };
 }
 const spriteStops = canvases => canvases.slice(1).map(canvas => canvas.recording.calls.filter(([name]) => name === 'addColorStop').map(([, args]) => args[1]));
 const builtSpriteFor = (canvases, rgb) => spriteStops(canvases).some(stops => stops.length > 0 && stops.every(stop => stop.startsWith(`rgba(${rgb},`)));
@@ -58,14 +58,14 @@ console.log('1) street lamp colour per district');
   night.run('drawDayNight()');
   ok(builtSpriteFor(night.canvases, '232,240,255'), 'a cold white sprite is built for Downtown lamps');
   ok(builtSpriteFor(night.canvases, '255,190,110'), 'Midtown lamps keep the 255,190,110 sprite');
-  ok(blits(night.lightmap()) === lamps.length, 'every visible lamp is blitted once');
+  ok(blits(night.staticLayer()) === lamps.length, 'every visible lamp is blitted once');
   const canvasCount = night.canvases.length;
   night.run('drawDayNight()');
   ok(night.canvases.length === canvasCount, 'lamp sprites are cached per colour');
   ok(night.run('nightLightLampGroups() === nightLightLampGroups()') && night.run('nightLightLampGroups().length') === 2, 'lamps are grouped by colour once');
   const sameColour = createNightWorld({ districtOf: () => 0 });
   sameColour.run('drawDayNight()');
-  ok(spriteStops(sameColour.canvases).filter(stops => stops.every(stop => stop.startsWith('rgba(255,190,110,'))).length === 1, 'one sprite per distinct lamp colour');
+  ok(spriteStops(sameColour.canvases).filter(stops => stops.length > 0 && stops.every(stop => stop.startsWith('rgba(255,190,110,'))).length === 1, 'one sprite per distinct lamp colour');
 }
 
 console.log('2) Chinatown lantern glow');
@@ -75,7 +75,7 @@ console.log('2) Chinatown lantern glow');
   night.run('drawDayNight()');
   const lamps = night.run('buildStreetLamps()').length;
   ok(builtSpriteFor(night.canvases, '255,106,58'), 'lantern glow uses the Chinatown palette colour');
-  ok(blits(night.lightmap()) === lamps + 2, 'visible lanterns glow, off-screen ones are culled');
+  ok(blits(night.staticLayer()) === lamps + 2, 'visible lanterns glow, off-screen ones are culled');
   ok(night.run('nightLightLanternBucket() === nightLightLanternBucket()'), 'lantern glow points are bucketed once');
   ok(lanterns.every(point => Object.keys(point).length === 2), 'bucketing leaves the furniture lantern list untouched');
 }

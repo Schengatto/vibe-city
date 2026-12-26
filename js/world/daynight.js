@@ -124,9 +124,7 @@ function nightLightBlitBucket(lightContext, bucket, sprite, margin) {
 }
 
 function drawNightLightSources(lightContext) {
-  for (const { color, bucket } of nightLightLampGroups()) nightLightBlitBucket(lightContext, bucket, nightLampSprite(color), NIGHT_LAMP_RADIUS);
-  nightLightBlitBucket(lightContext, nightLightLanternBucket(), nightLightSprites.lantern, NIGHT_LANTERN_RADIUS);
-  nightLightBlitBucket(lightContext, nightLightWindowBucket(), nightLightSprites.window, NIGHT_WINDOW_RADIUS);
+  drawNightStaticLights(lightContext);
   drawNightHeadlights(lightContext);
   const flicker = 0.9 + 0.1 * Math.sin(frame * 0.3);
   for (const fire of fires) if (nightLightOnScreen(fire.x, fire.y, NIGHT_FIRE_RADIUS)) nightLightBlit(lightContext, nightLightSprites.fire, fire.x, fire.y, flicker);
