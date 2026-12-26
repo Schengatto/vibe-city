@@ -26,7 +26,7 @@ const ERROR_STATUS = {
 };
 const API_HEADERS = {
   'content-type': 'application/json; charset=utf-8', 'cache-control': 'no-store',
-  'access-control-allow-origin': '*', 'x-content-type-options': 'nosniff',
+  'access-control-allow-origin': '*', 'access-control-expose-headers': 'retry-after', 'x-content-type-options': 'nosniff',
 };
 const PREFLIGHT_HEADERS = {
   ...API_HEADERS, 'access-control-allow-methods': 'GET, POST, DELETE, OPTIONS',

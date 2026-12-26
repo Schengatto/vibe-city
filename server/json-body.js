@@ -6,7 +6,10 @@ const OPENING_BRACE = '{'.charCodeAt(0);
 
 function hasTooManyContainers(buffer) {
   let containers = 0;
-  for (const byte of buffer) if (byte === OPENING_BRACKET || byte === OPENING_BRACE) containers++;
+  for (let index = 0; index < buffer.length; index++) {
+    const byte = buffer[index];
+    if (byte === OPENING_BRACKET || byte === OPENING_BRACE) containers++;
+  }
   return containers > MAX_JSON_CONTAINERS;
 }
 

@@ -28,6 +28,8 @@ function drawTile(t, px, py, x, y) {
     drawWaterTile(px, py, x, y);
   } else if (t === SAND) {
     drawSandTile(px, py, x, y);
+  } else if (t === PROP && raceObstacleAt(x, y)) {
+    drawRaceObstacleGround(px, py, x, y);
   } else if (t === QUAY || t === PROP) {
     drawQuayTile(px, py, x, y);
   } else if (t === COURT) {

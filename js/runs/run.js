@@ -34,6 +34,8 @@ const hasReplayMode = mode => SHIFT_SCORED_MODES.includes(mode);
 
 function startRunRecording() {
   if (typeof startInputRecording !== 'function' || !hasReplayMode(runState.mode) || matchElapsedFrames !== 0) return;
+  simViewW = vw;
+  simViewH = vh;
   startInputRecording({ view: [vw, vh], touch: usingTouch });
 }
 

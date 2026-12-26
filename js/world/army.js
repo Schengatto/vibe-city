@@ -12,7 +12,7 @@ function updateTankGun(c) {
   if (!peaceMode() && mDownL && c.gunCd === 0) {    // violence filter: the tank gun does not fire
     const a = c.turretA;
     rockets.push({ x: c.x + dcos(a) * 44, y: c.y + dsin(a) * 44,
-                   vx: dcos(a) * 6.5, vy: dsin(a) * 6.5, life: 120, src: c });
+                   vx: dcos(a) * 6.5, vy: dsin(a) * 6.5, life: 120, src: c, owner: player });
     c.gunCd = 100;                                    // slow reload: one shot at a time
     spawnMuzzle(c.x + dcos(a) * 48, c.y + dsin(a) * 48, a);
     shake(4, 5); sfx.rocket();

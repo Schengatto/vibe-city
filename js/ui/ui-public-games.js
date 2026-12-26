@@ -135,7 +135,7 @@ function publicGameArenaId(code) {
 function joinPublicGame(code) {
   if (publicGamesJoining || !PUBLIC_ROOM_CODE_PATTERN.test(code)) return;
   publicGamesJoining = true;
-  if (code !== ROOM_CODE) {
+  if (code !== ROOM_CODE || activeRaceMap()) {
     arenaRoomRejoin(code, '', publicGameArenaId(code));
     return;
   }

@@ -2,10 +2,10 @@ import fs from 'node:fs';
 import http from 'node:http';
 import path from 'node:path';
 import { createRequire } from 'node:module';
-import { loadReplayFixture, replayPrefix } from './replay-test-kit.mjs';
+import { loadReplayFixture } from './replay-test-kit.mjs';
 
 const require = createRequire(import.meta.url);
-const { replayBundleSource, REPLAY_JS_DIR } = require('./replay-runtime.js');
+const { replayBundleSource, replayRun, REPLAY_JS_DIR } = require('./replay-runtime.js');
 
 const WORKER_SETUP = `
 (function setUpReplayWorker() {
@@ -49,8 +49,8 @@ export async function startReplayCheck(fixtureName) {
     response.end(isWorker ? workerSource : '<!doctype html><title>replay</title>');
   });
   await new Promise(resolve => server.listen(0, '127.0.0.1', resolve));
-  const nodeRun = replayPrefix(fixture.header.boot, fixture.records, fixture.header.frames);
-  const expected = { hashes: nodeRun.recording.hashes, score: nodeRun.score };
+  const nodeRun = replayRun(fixture.header, fixture.records, { budgetMs: Infinity });
+  const expected = { hashes: nodeRun.hashes, score: nodeRun.score };
   return { url: `http://127.0.0.1:${server.address().port}/`, expected, close: () => server.close() };
 }
 

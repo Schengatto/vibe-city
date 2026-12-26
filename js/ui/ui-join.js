@@ -43,7 +43,7 @@ onClick('joinGo', () => {
   if (!/^[A-Z0-9]{4,12}$/.test(code)) { showJoinStatus(t('join.badCode'), true, 'joinCode'); return; }
   playerName = name; store.set('name', playerName);
   const inviteArenaId = joinInvite.code === code ? joinInvite.arenaId : null;
-  if (code !== ROOM_CODE || (inviteArenaId && inviteArenaId !== ACTIVE_ARENA_ID)) {
+  if (code !== ROOM_CODE || (inviteArenaId && inviteArenaId !== ACTIVE_ARENA_ID) || activeRaceMap()) {
     store.set('joinIntent', { code, pass });
     arenaRoomReload(code, inviteArenaId);
     return;
