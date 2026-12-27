@@ -59,12 +59,9 @@ console.log('4) singleplayer hub');
   ok(shiftCard.includes('id="spShiftTally"') && inOrder(shiftCard, ['data-medal="gold"', 'data-medal="silver"', 'data-medal="bronze"']), 'tally with three medal spans sits inside the shifts card');
   const raceCard = hubMarkup.slice(hubMarkup.indexOf('id="raceBtn"'), hubMarkup.indexOf('id="survBtn"'));
   ok(raceCard.includes('#ph-flag-checkered') && raceCard.includes('data-i18n="race.menu"') && raceCard.includes('data-i18n="spHub.raceSub"'), 'races card has the flag icon, title and subtitle');
-  ok(hubMarkup.includes('icons/mode-free.png') && hubMarkup.includes('icons/mode-clock.png'), 'free play and shifts cards use the cropped thumbnails');
-  for (const name of ['mode-free', 'mode-clock']) {
-    const file = path.join(rootDir, 'icons', name + '.png');
-    const header = fs.readFileSync(file);
-    ok(header.readUInt32BE(16) === 144 && header.readUInt32BE(20) === 112 && header.length <= 30 * 1024, name + '.png is 144x112 and at most 30 KB');
-  }
+  const cardOf = id => { const start = hubMarkup.indexOf('<button id="' + id + '"'); return hubMarkup.slice(start, hubMarkup.indexOf('</button>', start)); };
+  ok(cardOf('spResumeBtn').includes('<span class="hub-icon"><svg class="ico" aria-hidden="true"><use href="#ph-play-fill">') && cardOf('shiftBtn').includes('<span class="hub-icon"><svg class="ico" aria-hidden="true"><use href="#ph-briefcase">'), 'resume and shifts cards use icon tiles like the other cards');
+  ok(!html.includes('hub-thumb') && !html.includes('icons/mode-'), 'the photo thumbnails are gone');
   const functionBody = name => uiSource.slice(uiSource.indexOf('function ' + name + '()'), uiSource.indexOf('\n}', uiSource.indexOf('function ' + name + '()')));
   const openSpHubBody = functionBody('openSpHub');
   ok(openSpHubBody.includes("showPanel('spHubPanel')") && openSpHubBody.includes('netActive()'), 'openSpHub hides races online and shows the hub');
@@ -289,13 +286,13 @@ console.log('6) hall of fame');
   ok(fs.readFileSync(path.join(rootDir, 'js', 'ui/boards-ui.js'), 'utf8').includes("registerBoardTab({ id: 'shifts'"), 'shifts tab stays registered');
 }
 
-console.log('7) desktop hub title vs logo');
+console.log('7) hub title and logo');
 {
-  const desktopStart = html.indexOf('@media (min-width:761px) {');
-  const logoHideRule = html.slice(desktopStart, html.indexOf(':is(h1, .tag) { display:none; }', desktopStart));
-  const hubs = ['#spHubPanel', '#mpPanel', '#profileHubPanel'];
-  ok(desktopStart > 0 && hubs.every(hub => logoHideRule.includes(hub + ':not(.hidden)')), 'desktop: an open hub hides the logo, so its fixed top-right title cannot overlap it');
-  ok(/:is\(#spHubPanel, #mpPanel, #profileHubPanel\) \.scr-head h2 \{ position:static;/.test(html), 'mobile: the hub title stays static under the logo');
+  const hubSelector = ':is(#spHubPanel, #mpPanel, #profileHubPanel)';
+  const styles = html.slice(html.indexOf('<style'), html.lastIndexOf('</style>'));
+  const hubRules = [...styles.matchAll(/([^{}]+)\{([^{}]*)\}/g)].filter(match => /#spHubPanel|#mpPanel|#profileHubPanel/.test(match[1]) && /\.scr-head h2|\.hub-d/.test(match[1]));
+  ok(hubRules.length > 0 && hubRules.every(match => !match[2].includes('position:fixed')), 'hub titles and descriptions stay inside the card, so they cannot overlap the logo');
+  ok(!styles.includes(hubSelector + ' { background:none;'), 'the hubs keep the solid card background');
 }
 
 console.log(`\n${pass} passed, ${fail} failed`);
