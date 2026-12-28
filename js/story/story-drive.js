@@ -8,6 +8,7 @@ const STORY_CONTACT_PATIENCE_TICKS = 60;
 const STORY_CONTACT_SHOVE_TICKS = 90;
 const STORY_CONTACT_SHOVE_MASS = 1000;
 const STORY_CONTACT_MIN_PROGRESS = 0.2;
+const STORY_RUN_OVER_MIN_SPEED = 1.6;
 
 function storyShorterDirection(route, spot) {
   const edge = edges[spot.edgeIndex];
@@ -77,9 +78,20 @@ function storyFollowSpeedCap(car, edge) {
   return Math.min(STORY_JAM_PUSH_SPEED, getawayBendCap(car, edge));
 }
 
+function storyStepOutOfTheWay(person, car) {
+  const ca = dcos(car.angle), sa = dsin(car.angle);
+  const dx = person.x - car.x, dy = person.y - car.y;
+  const ahead = dx * ca + dy * sa, across = dy * ca - dx * sa;
+  const halfLane = car.h / 2 + person.r, halfReach = car.w / 2 + person.r;
+  const lookAhead = halfReach + Math.abs(car.speed) * Math.ceil(halfLane / SOLDIER_SIDESTEP);
+  if (Math.abs(across) >= halfLane || ahead <= -halfReach || ahead >= lookAhead) return;
+  sidestepJeep(person, car, across < 0 ? -1 : 1);
+}
+
 function storyRunOverAtTheWheel(car) {
+  if (Math.abs(car.speed) < STORY_RUN_OVER_MIN_SPEED) return;
   const spared = car.storyDrive.mode === 'hunt' ? peds.filter(ped => ped.storyHome && !ped.ko) : [];
-  spared.forEach(ped => { ped.ko = true; });
+  spared.forEach(ped => { storyStepOutOfTheWay(ped, car); ped.ko = true; });
   runOver(car, false);
   spared.forEach(ped => { ped.ko = false; });
 }

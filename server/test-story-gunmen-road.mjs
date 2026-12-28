@@ -64,7 +64,48 @@ console.log('3) only a hunting car spares the gunmen');
   ok(knockedBy('follow') === 'true,true', 'a car that follows its road runs over both');
 }
 
-console.log('4) mission 31, the car standing at the third envelope');
+const CENTRE_IN_BODY = `((car, ped) => {
+  const along = (ped.x - car.x) * dcos(car.angle) + (ped.y - car.y) * dsin(car.angle);
+  const across = (ped.y - car.y) * dcos(car.angle) - (ped.x - car.x) * dsin(car.angle);
+  return !ped.ko && Math.abs(along) < car.w / 2 && Math.abs(across) < car.h / 2;
+})`;
+
+console.log('4) a gunman steps out of the way of a hunter');
+{
+  const sim = simBesideTheRoad(null);
+  const driveAt = ({ mode = 'hunt', speed = 6, ahead = 100, across = 4, walled = false }) => sim.run(`(() => {
+    const lane = storyRingSpots(player.x, player.y, STORY_GUNMAN_RING_RADII).find(spot => !boxHits(spot.x, spot.y, 160, 60));
+    const car = makeParked(lane.x - (${ahead}), lane.y, 0), gunman = makePed(lane.x, lane.y, 'civ'), realBoxHits = boxHits;
+    car.speed = ${speed}; car.storyDrive = { mode: '${mode}' };
+    const clear = car.h / 2 + gunman.r, start = ${across} === null ? clear + 1 : ${across};
+    gunman.y += start; gunman.storyHome = { x: gunman.x, y: gunman.y }; peds.push(gunman);
+    if (${walled}) boxHits = () => true;
+    let inBody = 0, startsAhead = null;
+    for (let travelled = 0; travelled < 220; travelled += car.speed) {
+      car.x += car.speed;
+      const before = gunman.y;
+      storyRunOverAtTheWheel(car);
+      if (startsAhead === null && gunman.y !== before) startsAhead = gunman.x - car.x;
+      if (${CENTRE_IN_BODY}(car, gunman)) inBody++;
+    }
+    boxHits = realBoxHits; peds.splice(peds.indexOf(gunman), 1);
+    return { inBody, startsAhead, ko: !!gunman.ko, moved: gunman.y - lane.y - start, offset: gunman.y - lane.y, clear };
+  })()`);
+  const sides = [4, -4].map(across => driveAt({ across }));
+  ok(sides.every(run => run.inBody === 0 && !run.ko), `the car passes and his centre is never in its body (${sides.map(run => run.inBody)})`);
+  ok(sides[0].offset >= sides[0].clear && sides[1].offset <= -sides[1].clear, 'he clears the lane on the side he was nearer to');
+  const fast = driveAt({}), slower = driveAt({ speed: 2 });
+  ok(slower.inBody === 0 && fast.startsAhead > slower.startsAhead, `the faster the car, the earlier he moves (${fast.startsAhead} and ${slower.startsAhead} px)`);
+  ok(driveAt({ ahead: -40 }).moved === 0, 'a gunman behind the car does not move');
+  ok(driveAt({ across: null }).moved === 0, 'a gunman beside the lane does not move');
+  const walled = driveAt({ walled: true });
+  ok(walled.moved === 0 && walled.inBody > 0 && !walled.ko, 'against a wall he stays and is still not knocked down');
+  ok(driveAt({ speed: 1.5 }).moved === 0, 'a slow hunter moves nobody');
+  const followed = driveAt({ mode: 'follow' });
+  ok(followed.moved === 0 && followed.ko, 'a car that follows its road does not make him step aside');
+}
+
+console.log('5) mission 31, the car standing at the third envelope');
 {
   const knockedByHunters = seed => {
     const sim = simBesideTheRoad(null, seed);
@@ -76,20 +117,24 @@ console.log('4) mission 31, the car standing at the third envelope');
     sim.startMission([VOTE_ESCAPE]);
     return sim.run(`(() => {
       const gunmen = [...storyMission.stepState.gunmen], realRunOver = runOver;
-      let knocked = 0;
+      let knocked = 0, inBody = 0;
       runOver = (vehicle, byPlayer) => {
         const standing = gunmen.filter(gunman => !gunman.ko);
         realRunOver(vehicle, byPlayer);
         if (vehicle.storyDrive) knocked += standing.filter(gunman => gunman.ko).length;
       };
-      for (let tick = 0; tick < ${TEN_SECONDS}; tick++) { hold(); update(); }
+      for (let tick = 0; tick < ${TEN_SECONDS}; tick++) {
+        hold(); update();
+        inBody += storyMission.stepState.hunterCars.reduce((total, hunter) => total + gunmen.filter(gunman => ${CENTRE_IN_BODY}(hunter, gunman)).length, 0);
+      }
       runOver = realRunOver;
-      return { knocked, gunmen: gunmen.length, hunters: storyMission.stepState.hunterCars.length };
+      return { knocked, inBody, gunmen: gunmen.length, hunters: storyMission.stepState.hunterCars.length };
     })()`);
   };
   const runs = SEEDS.map(knockedByHunters);
   ok(runs.every(run => run.gunmen === 2 && run.hunters === 2), 'every run has two gunmen and two hunters');
   ok(runs.every(run => run.knocked === 0), `no gunman is knocked down by a hunter in 10 s (${runs.map(run => run.knocked)})`);
+  ok(runs.every(run => run.inBody === 0), `no hunter drives through a standing gunman in 10 s (${runs.map(run => run.inBody)})`);
 }
 
 finish();
