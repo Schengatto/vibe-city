@@ -7,7 +7,8 @@ import { fileURLToPath } from 'node:url';
 const here = path.dirname(fileURLToPath(import.meta.url));
 const jsRoot = path.resolve(here, '..', 'js');
 const context = vm.createContext({});
-for (const file of ['story-places-act2.js', 'story-places.js', 'story-missions-act2.js', 'story-missions.js', 'story-progress.js']) {
+const STORY_DATA_FILES = ['places-act3', 'places-act2', 'places', 'missions-act3', 'missions-act2', 'missions', 'progress'];
+for (const file of STORY_DATA_FILES.map(name => `story-${name}.js`)) {
   vm.runInContext(fs.readFileSync(path.join(jsRoot, 'story', file), 'utf8'), context, { filename: file });
 }
 const story = vm.runInContext(`({
@@ -40,6 +41,8 @@ function placeKeysOf(mission) {
   const keys = [mission.trigger.place];
   for (const step of mission.steps.flatMap(variantsOf)) {
     for (const key of [step.place, step.from]) if (key) keys.push(key);
+    keys.push(...(step.places || []), ...(step.guests || []).flatMap(guest => [guest.pickup, guest.stop]));
+    keys.push(...(step.props?.vehicle?.otherPlaces || []));
     keys.push(...[...(step.options || []), ...(step.props?.people || [])].map(spot => spot.place));
     if (step.props?.person) keys.push(step.props.person.place);
     if (step.props?.vehicle) keys.push(step.props.vehicle.place);
@@ -52,7 +55,7 @@ function vehicleKeysOf(mission) {
   const keys = [];
   if (mission.trigger.vehicle) keys.push(mission.trigger.vehicle);
   for (const step of mission.steps) {
-    for (const key of [step.vehicle, step.target]) if (key) keys.push(key);
+    for (const key of [step.vehicle, step.target, step.car]) if (key) keys.push(key);
     if (step.props?.vehicle) keys.push(step.props.vehicle.vehicle);
   }
   return keys;
@@ -78,7 +81,9 @@ ok(story.STORY_TOTAL === 56, 'the story has 56 missions in total');
 ok(idsOf(story.STORY_MISSIONS.filter(mission => mission.act === 1)).join() === range(1, 9).join(), 'Act 1 holds missions 1 to 9 in order');
 ok(new Set(missions.map(mission => mission.id)).size === missions.length, 'mission ids are unique');
 ok(new Set(missions.map(mission => mission.key)).size === missions.length, 'mission keys are unique');
-ok(missions.every(mission => mission.act === (mission.id <= 9 ? 1 : 2)), 'missions 1 to 9 belong to act 1, all others to act 2');
+const ACT_LAST_IDS = [9, 25, 39];
+const actOf = id => ACT_LAST_IDS.findIndex(lastId => id <= lastId) + 1;
+ok(missions.every(mission => mission.act === actOf(mission.id)), 'missions 1 to 9 are act 1, 10 to 25 act 2, 26 to 39 act 3');
 ok(missions.every(mission => mission.after.every(id => missions.some(other => other.id === id))), 'every after id exists');
 ok(missions.every(mission => ['phone', 'person', 'car'].includes(mission.trigger.type)), 'trigger types are phone, person or car');
 ok(steps.every(({ step }) => STEP_TYPES.includes(step.type)), 'every step type is a known one');

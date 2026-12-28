@@ -1,6 +1,7 @@
 import fs from 'node:fs';
 import { createRequire } from 'node:module';
 import { createChecker } from './story-runtime-test-helpers.mjs';
+import { missingFrom, placeKeysOf, stepVariants, textKeysOf, vehicleKeysOf } from './story-data-names.mjs';
 
 const require = createRequire(import.meta.url);
 const { STORY_MISSIONS } = require('../js/story/story-missions.js');
@@ -15,37 +16,6 @@ const LINE_LIMIT = 48;
 const ACT_2_MISSIONS = STORY_MISSIONS.filter(mission => mission.act === 2);
 
 const clockOf = seconds => `${Math.floor(seconds / 60)}:${String(seconds % 60).padStart(2, '0')}`;
-const listOf = value => (Array.isArray(value) ? value : []);
-const present = values => values.filter(value => value !== undefined && value !== null);
-const missingFrom = (keys, table) => [...new Set(keys)].filter(key => !(key in table));
-
-const variantsOf = step => [step, ...Object.values(step.byChoice || {})];
-const stepVariants = mission => mission.steps.flatMap(variantsOf);
-const peopleOf = ({ props = {} }) => [...present([props.person]), ...listOf(props.people)];
-
-function placeKeysOfStep(step) {
-  const { props = {} } = step;
-  const spots = [...listOf(step.crates), ...listOf(step.finds), ...listOf(step.options), ...peopleOf(step), ...present([props.vehicle])];
-  return present([step.place, step.from, ...spots.map(spot => spot.place), ...listOf(props.fires), ...listOf(step.vehicles)]);
-}
-
-function vehicleKeysOfStep(step) {
-  const { props = {} } = step;
-  return present([step.vehicle, step.target, props.vehicle?.vehicle, ...listOf(step.vehicles), ...listOf(step.finds).map(find => find.vehicle)]);
-}
-
-function textKeysOfStep(step) {
-  const speakers = present([step.who, ...peopleOf(step).map(person => person.who)]);
-  return present([step.line, step.text, step.hitLine, ...speakers.map(who => `story.who.${who}`)]);
-}
-
-const placeKeysOf = mission => [mission.trigger.place, ...stepVariants(mission).flatMap(placeKeysOfStep)];
-const vehicleKeysOf = mission => [...present([mission.trigger.vehicle]), ...stepVariants(mission).flatMap(vehicleKeysOfStep)];
-const textKeysOf = mission => [
-  `story.${mission.key}.title`, `story.${mission.key}.offer`,
-  ...present([mission.trigger.who]).map(who => `story.who.${who}`), ...stepVariants(mission).flatMap(textKeysOfStep),
-];
-
 console.log('1) every name in the data exists');
 ok(ACT_2_MISSIONS.length > 0, `act 2 has ${ACT_2_MISSIONS.length} missions`);
 for (const mission of ACT_2_MISSIONS) {
@@ -111,11 +81,11 @@ for (const language of ['en', 'it']) {
 
 console.log('6) the optional missions');
 const OPTIONAL_IDS = [23, 24];
-const requiredDone = STORY_MISSIONS.map(mission => mission.id).filter(id => !OPTIONAL_IDS.includes(id));
+const requiredDone = STORY_MISSIONS.filter(mission => mission.act <= 2 && !OPTIONAL_IDS.includes(mission.id)).map(mission => mission.id);
 const progress = { done: requiredDone, choices: {} };
 const stillOffered = availableStoryMissions(progress).map(mission => mission.id);
 ok(isStoryActComplete(progress, 2), 'act 2 is complete without missions 23 and 24');
-ok(OPTIONAL_IDS.every(id => stillOffered.includes(id)), '23 and 24 stay available after that');
+ok(stillOffered.join() === [...OPTIONAL_IDS, 26].join(), `23 and 24 stay available after that, next to 26 (${stillOffered})`);
 ok(STORY_MISSIONS.every(mission => mission.after.every(id => !OPTIONAL_IDS.includes(id))), 'no mission waits for 23 or 24');
 
 console.log('7) the lines of the search and of the wrecks fit');
@@ -147,12 +117,13 @@ for (const language of ['en', 'it']) {
 console.log('9) the checks see names in every field');
 const NESTED_STEP = {
   place: 'a', from: 'b', target: 'v1', crates: [{ place: 'c' }], finds: [{ place: 'd', vehicle: 'v2' }], options: [{ place: 'e' }], vehicles: ['v3'],
-  props: { people: [{ who: 'x', place: 'f' }], person: { who: 'y', place: 'g' }, vehicle: { vehicle: 'v4', place: 'h' }, fires: ['i'] },
+  guests: [{ pickup: 'l', stop: 'm' }], places: ['n'], car: 'v5',
+  props: { people: [{ who: 'x', place: 'f' }], person: { who: 'y', place: 'g' }, vehicle: { vehicle: 'v4', place: 'h', otherPlaces: ['o'] }, fires: ['i'] },
   byChoice: { one: { place: 'j', text: 'story.one', who: 'z' } },
 };
 const nested = { key: 'nested', trigger: { place: 'k' }, steps: [NESTED_STEP] };
-ok(placeKeysOf(nested).sort().join() === 'a,b,c,d,e,f,g,h,i,j,k,v3', 'the places of every field are read');
-ok(vehicleKeysOf(nested).sort().join() === 'v1,v2,v3,v4', 'the vehicles of every field are read');
+ok(placeKeysOf(nested).sort().join() === 'a,b,c,d,e,f,g,h,i,j,k,l,m,n,o,v3', 'the places of every field are read');
+ok(vehicleKeysOf(nested).sort().join() === 'v1,v2,v3,v4,v5', 'the vehicles of every field are read');
 ok(['story.who.x', 'story.who.y', 'story.who.z', 'story.one'].every(key => textKeysOf(nested).includes(key)), 'the texts of people and choices are read');
 
 finish();

@@ -42,7 +42,7 @@ function storyRelaxNode(distances, heap, node, distance) {
   storyHeapPush(heap, node, distance);
 }
 
-function storyNodeDistances(goal) {
+function storyNodeDistances(goal, closedEdges = new Set()) {
   const distances = new Float64Array(nodes.length).fill(Infinity), heap = [];
   const goalEdge = edges[goal.edgeIndex];
   storyRelaxNode(distances, heap, goalEdge.a, goal.t * goalEdge.len);
@@ -51,6 +51,7 @@ function storyNodeDistances(goal) {
     const { node, distance } = storyHeapPop(heap);
     if (distance > distances[node]) continue;
     for (const edgeIndex of nodes[node].edges) {
+      if (closedEdges.has(edgeIndex)) continue;
       const edge = edges[edgeIndex];
       storyRelaxNode(distances, heap, edge.a === node ? edge.b : edge.a, distance + edge.len);
     }
@@ -58,14 +59,15 @@ function storyNodeDistances(goal) {
   return distances;
 }
 
-function storyRouteTo(x, y) {
+function storyRouteTo(x, y, closedEdges = typeof storyClosedEdges === 'function' ? storyClosedEdges() : new Set()) {
   const goal = nearestRoadSpot(x, y);
-  return { goal, nodeDistance: storyNodeDistances(goal) };
+  return { goal, nodeDistance: storyNodeDistances(goal, closedEdges), closedEdges };
 }
 
 function storyExitCost(route, nodeIndex, edgeIndex) {
   const edge = edges[edgeIndex], leavesFromA = edge.a === nodeIndex;
   if (edgeIndex === route.goal.edgeIndex) return (leavesFromA ? route.goal.t : 1 - route.goal.t) * edge.len;
+  if (route.closedEdges?.has(edgeIndex)) return Infinity;
   return edge.len + route.nodeDistance[leavesFromA ? edge.b : edge.a];
 }
 

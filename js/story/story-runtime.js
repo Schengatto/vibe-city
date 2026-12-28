@@ -25,6 +25,8 @@ function storyStepHandler(mission) {
 
 function storyMissionLine() {
   if (!storyMission) return '';
+  const modifierLine = storyModifierLine(storyMission);
+  if (modifierLine) return modifierLine;
   const handler = storyStepHandler(storyMission);
   return handler.line ? handler.line(storyMission.step, storyMission) : t(storyMission.step.line);
 }
@@ -64,6 +66,7 @@ function storyEnterStep(mission, index, keptPeople = []) {
   const stepCar = step.vehicle ? mission.vehicles[step.vehicle] : null;
   mission.damageBase = stepCar ? stepCar.health : null;
   if (handler.start) handler.start(step, mission);
+  if (storyMission === mission) storyStartModifiers(mission);
 }
 
 function storyStopStep(mission) {
@@ -81,6 +84,7 @@ function storyAdvance(mission) {
   const next = mission.stepIndex + 1;
   if (next >= mission.def.steps.length) { endStoryMission('passed'); return; }
   storyStopStep(mission);
+  storyLeaveModifiers(mission, storyStepFor(mission, next));
   storyEnterStep(mission, next, storyHandOnPeople(mission));
 }
 
@@ -147,7 +151,7 @@ function tickStory() {
   storyRecoverLostSpots();
   if (!mission) { tickStoryTriggers(); return; }
   storyForgetLostGift(mission);
-  const failKey = storyFailureKey(mission);
+  const failKey = storyFailureKey(mission) || storyTickModifiers(mission);
   if (failKey) { endStoryMission('failed', failKey); return; }
   if (mission.stepState.pendingProps.length > 0) spawnStoryProps(mission);
   const result = storyStepHandler(mission).tick(mission.step, mission);

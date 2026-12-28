@@ -23,6 +23,7 @@ function storyVehicleOfMake(make, place) {
   if (make === 'taxi') return makeTaxi(makeParked(place.x, place.y, place.angle));
   if (make === 'lorry') return makeLorry(makeParked(place.x, place.y, place.angle));
   if (make === 'saloon') return makeParked(place.x, place.y, place.angle);
+  if (make === 'spider') return makeSpider(makeParked(place.x, place.y, place.angle));
   return makeServiceCar(make, place);
 }
 

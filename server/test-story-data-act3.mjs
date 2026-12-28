@@ -1,0 +1,76 @@
+import fs from 'node:fs';
+import { createRequire } from 'node:module';
+import { createChecker } from './story-runtime-test-helpers.mjs';
+import { createStorySim } from './story-test-kit.mjs';
+import { missingFrom, placeKeysOf, stepVariants, textKeysOf, vehicleKeysOf } from './story-data-names.mjs';
+
+const require = createRequire(import.meta.url);
+const { STORY_MISSIONS } = require('../js/story/story-missions.js');
+const { STORY_PLACES, STORY_VEHICLES } = require('../js/story/story-places.js');
+const strings = new Function('localStorage', 'navigator', 'document',
+  fs.readFileSync(new URL('../js/core/i18n.js', import.meta.url), 'utf8') + '\n;return STR;')(
+  { getItem: () => null, setItem() {} }, { language: 'en' }, undefined);
+
+const { ok, finish } = createChecker();
+const { run } = createStorySim();
+const PLANNED = { 26: { after: [25], reward: 300 } };
+const FIRST_ID = 26;
+const NEVER_REQUIRED_ID = 38;
+const CLOCK_SUFFIX = ' \u00b7 0:00';
+const ACT_3_MISSIONS = STORY_MISSIONS.filter(mission => mission.act === 3);
+const roadblockKeysOf = mission => stepVariants(mission).flatMap(step => step.roadblocks || []);
+
+console.log('1) ids, order and rewards');
+ok(ACT_3_MISSIONS.length > 0, `act 3 has ${ACT_3_MISSIONS.length} missions`);
+ok(ACT_3_MISSIONS.every((mission, index) => mission.id === FIRST_ID + index), 'the ids run from 26 without holes');
+for (const { id, after, reward } of ACT_3_MISSIONS) {
+  ok(after.join() === PLANNED[id]?.after.join(), `mission ${id}: it waits for ${after}`);
+  ok(reward === PLANNED[id]?.reward, `mission ${id}: the reward is ${reward}`);
+}
+ok(STORY_MISSIONS.every(mission => !mission.after.includes(NEVER_REQUIRED_ID)), 'no mission waits for 38');
+
+console.log('2) every name in the data exists');
+for (const mission of ACT_3_MISSIONS) {
+  const missingPlaces = missingFrom(placeKeysOf(mission), STORY_PLACES);
+  const missingVehicles = missingFrom(vehicleKeysOf(mission), STORY_VEHICLES);
+  ok(!missingPlaces.length, `mission ${mission.id}: every place exists ${missingPlaces}`);
+  ok(!missingVehicles.length, `mission ${mission.id}: every vehicle exists ${missingVehicles}`);
+  ok(stepVariants(mission).every(step => !('slack' in step) || step.slack >= 1.25), `mission ${mission.id}: slack is at least 1.25`);
+  for (const language of ['en', 'it']) {
+    const missingTexts = missingFrom(textKeysOf(mission), strings[language]);
+    ok(!missingTexts.length, `mission ${mission.id}: every ${language} text exists ${missingTexts}`);
+  }
+}
+
+console.log('3) roadblocks');
+const usedRoadblocks = [...new Set(ACT_3_MISSIONS.flatMap(roadblockKeysOf))];
+ok(usedRoadblocks.every(key => run(`'${key}' in STORY_ROADBLOCKS`)), `every roadblock of a step exists (${usedRoadblocks.length} used)`);
+for (const key of run('Object.keys(STORY_ROADBLOCKS).join()').split(',')) {
+  const crosses = run(`(() => {
+    const { edgeIndex, spots } = STORY_ROADBLOCKS['${key}'], edge = edges[edgeIndex];
+    const ends = [nodes[edge.a], nodes[edge.b]];
+    return spots.every(spot => spot.x > Math.min(...ends.map(end => end.x)) && spot.x < Math.max(...ends.map(end => end.x))
+      && ends.every(end => Math.abs(end.y - spot.y) < 150));
+  })()`);
+  ok(crosses, `${key}: its edge crosses the line of its cars`);
+}
+
+console.log('4) the texts fit');
+const fits = (text, limit) => ok(text.length <= limit, `"${text}" is ${text.length} characters, at most ${limit}`);
+const lineAsShown = (texts, { line, hits, slack, seconds }) => {
+  const count = hits?.allowed ? `. ${texts['story.hits'].replace('{count}', hits.allowed).replace('{allowed}', hits.allowed)}` : '';
+  return `${texts[line]}${count}${slack || seconds ? CLOCK_SUFFIX : ''}`;
+};
+for (const language of ['en', 'it']) {
+  const texts = strings[language];
+  for (const mission of ACT_3_MISSIONS) {
+    fits(texts[`story.${mission.key}.title`], 48);
+    fits(texts[`story.${mission.key}.offer`], mission.trigger.type === 'car' ? 105 : 160);
+    for (const step of stepVariants(mission)) {
+      if (step.line) fits(lineAsShown(texts, step), 48);
+      if (step.text) fits(texts[step.text], 160);
+    }
+  }
+}
+
+finish();

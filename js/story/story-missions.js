@@ -97,7 +97,8 @@ const STORY_MISSIONS = [
       { type: 'say', who: 'iris', text: 'story.salsBill.say2', line: 'story.salsBill.line2' }
     ]
   },
-  ...(typeof STORY_MISSIONS_ACT2 !== 'undefined' ? STORY_MISSIONS_ACT2 : require('./story-missions-act2.js').STORY_MISSIONS_ACT2)
+  ...(typeof STORY_MISSIONS_ACT2 !== 'undefined' ? STORY_MISSIONS_ACT2 : require('./story-missions-act2.js').STORY_MISSIONS_ACT2),
+  ...(typeof STORY_MISSIONS_ACT3 !== 'undefined' ? STORY_MISSIONS_ACT3 : require('./story-missions-act3.js').STORY_MISSIONS_ACT3)
 ];
 
 if (typeof module !== 'undefined') {

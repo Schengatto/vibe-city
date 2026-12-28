@@ -125,6 +125,10 @@ run('passStoryTicks(1)');
 ok(run('storyMissionLine()') === 'Drive Qiu to the tea house. Hits 1/2', 'then the line shows the new count');
 run('startFireworks(); storyVehicleImpact(player.car, 3)');
 ok(run('storyMissionLine()') === 'Drive the van to the drop. Hits 1/3', 'mission 12 shows the count and no complaint');
+const lineWithAllowed = allowed => after(`startTour(); storyMission.step = { ...storyMission.step, hits: { impact: 2, allowed: ${allowed} } };
+  return storyMissionLine();`);
+ok(lineWithAllowed(0) === 'Drive Qiu to the tea house', 'with no hit allowed the line shows no count');
+ok(lineWithAllowed(2) === 'Drive Qiu to the tea house. Hits 0/2', 'with two hits allowed the line shows the count');
 
 console.log('9) the cargo of the truck');
 const cargoLeft = script => after(`const truck = startNightHaul(); ${script}; return storyMission.stepState.cargoPercent ?? 100;`);

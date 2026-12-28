@@ -52,7 +52,7 @@ function storyCargoSpoiled(mission) {
 
 function storyLineWithLimits(step, mission) {
   if (step.cargo) return `${t(step.line)}. ${t('story.cargo', { percent: Math.floor(storyCargoPercent(mission)) })}`;
-  if (!step.hits) return t(step.line);
+  if (!step.hits?.allowed) return t(step.line);
   if (step.hitLine && storyTicksSinceHit(mission) < STORY_HIT_LINE_TICKS) return t(step.hitLine);
   return `${t(step.line)}. ${t('story.hits', { count: mission.hitCount, allowed: step.hits.allowed })}`;
 }
