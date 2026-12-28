@@ -43,6 +43,11 @@ sim.startMission([step({ probeA: 'a' })]);
 ok(!run('isStoryActive()') && calls() === 'step', `no modifier starts (${calls()})`);
 start([{ type: 'unknownStep', probeA: 'a', line: 'story.firstRing.line1' }]);
 ok(!run('isStoryActive()') && calls() === '', 'no modifier starts for a step without a handler');
+start([step({ probeA: null, finish: true }), step({ label: 'second' })]);
+run('tickStory()');
+ok(calls() === 'step,stepTick,step', `a field set to null gets no call (${calls()})`);
+start([step({ probeA: 0 })]);
+ok(calls() === 'step,start:0', `a field set to zero is on (${calls()})`);
 
 console.log('3) a fail key');
 start([step({ probeA: 'a' })]);

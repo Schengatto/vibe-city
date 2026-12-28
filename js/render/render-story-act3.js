@@ -1,8 +1,9 @@
 const STORY_GUEST_RING_RADIUS = 19;
 const STORY_GUEST_BADGE_RADIUS = 11;
-const STORY_GUEST_BADGE_RISE = 30;
+const STORY_GUEST_BADGE_RISE = 46;
 const STORY_GUEST_BADGE_COLOR = '#241608';
 const STORY_GUEST_NUMBER_COLOR = '#fff';
+const STORY_SIREN_PHASE_PER_FRAME = 0.2;
 
 function drawStoryGuestBadge(x, y, number, color) {
   ctx.fillStyle = STORY_GUEST_BADGE_COLOR; ctx.strokeStyle = color; ctx.lineWidth = 3;
@@ -29,4 +30,19 @@ function drawStoryGuests(step, { stepState }) {
   });
 }
 
-registerStoryDrawing('passengers', drawStoryGuests);
+function drawStoryRoadblockLight(car) {
+  if (!car || storyVehicleIsLost(car)) return;
+  const x = car.x - camX, y = car.y - camY;
+  if (!isStoryScreenSpotVisible(x, y)) return;
+  ctx.save();
+  ctx.translate(x, y); ctx.rotate(car.angle);
+  drawCarSiren({ role: 'police', lightPhase: frame * STORY_SIREN_PHASE_PER_FRAME }, car.h / 2);
+  ctx.restore();
+}
+
+function drawStoryRoadblockLights(step, { roadblocks }) {
+  step.roadblocks.forEach(key => roadblocks[key].forEach(drawStoryRoadblockLight));
+}
+
+registerStoryOverlay('passengers', drawStoryGuests);
+registerStoryOverlay('roadblocks', drawStoryRoadblockLights);

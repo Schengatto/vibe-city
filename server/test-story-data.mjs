@@ -3,6 +3,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { createRequire } from 'node:module';
 import { fileURLToPath } from 'node:url';
+import { placeKeysOf, vehicleKeysOf } from './story-data-names.mjs';
 
 const here = path.dirname(fileURLToPath(import.meta.url));
 const jsRoot = path.resolve(here, '..', 'js');
@@ -30,36 +31,11 @@ const missions = plain(story.STORY_MISSIONS);
 const steps = missions.flatMap(mission => mission.steps.map(step => ({ mission, step })));
 
 const STEP_TYPES = ['say', 'reach', 'board', 'loseCops', 'tail', 'extinguish', 'stopCar', 'respray', 'escape', 'defend', 'contest', 'blockade', 'search', 'wreckCars', 'choose', 'passengers'];
-const variantsOf = step => [step, ...Object.values(step.byChoice || {})];
 const capitalized = word => word.charAt(0).toUpperCase() + word.slice(1);
 const sayVariantsOf = step => (step.byChoice
   ? Object.entries(step.byChoice).map(([option, fields]) => ({ ...step, ...fields, suffix: capitalized(option) }))
   : [{ ...step, suffix: '' }]);
 const sayVariantsIn = mission => mission.steps.filter(step => step.type === 'say').flatMap(sayVariantsOf);
-
-function placeKeysOf(mission) {
-  const keys = [mission.trigger.place];
-  for (const step of mission.steps.flatMap(variantsOf)) {
-    for (const key of [step.place, step.from]) if (key) keys.push(key);
-    keys.push(...(step.places || []), ...(step.guests || []).flatMap(guest => [guest.pickup, guest.stop]));
-    keys.push(...(step.props?.vehicle?.otherPlaces || []));
-    keys.push(...[...(step.options || []), ...(step.props?.people || [])].map(spot => spot.place));
-    if (step.props?.person) keys.push(step.props.person.place);
-    if (step.props?.vehicle) keys.push(step.props.vehicle.place);
-    if (step.props?.fires) keys.push(...step.props.fires);
-  }
-  return keys;
-}
-
-function vehicleKeysOf(mission) {
-  const keys = [];
-  if (mission.trigger.vehicle) keys.push(mission.trigger.vehicle);
-  for (const step of mission.steps) {
-    for (const key of [step.vehicle, step.target, step.car]) if (key) keys.push(key);
-    if (step.props?.vehicle) keys.push(step.props.vehicle.vehicle);
-  }
-  return keys;
-}
 
 function missionTextKeys(mission) {
   const keys = [`story.${mission.key}.title`, `story.${mission.key}.offer`];

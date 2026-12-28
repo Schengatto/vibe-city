@@ -6,7 +6,7 @@ function registerStoryModifier(field, modifier) {
 
 function storyModifiersOf(step) {
   return Object.keys(STORY_MODIFIERS)
-    .filter(field => step[field] !== undefined)
+    .filter(field => step[field] != null)
     .map(field => ({ value: step[field], modifier: STORY_MODIFIERS[field] }));
 }
 

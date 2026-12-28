@@ -48,4 +48,19 @@ for (const [name, ending] of Object.entries(ENDINGS)) {
   ok(run('golfCars.every(car => car && !cars.includes(car))'), `${name}: the four cars are gone`);
 }
 
+console.log('5) a blown up car leaves its spot empty');
+for (const [name, ending] of Object.entries(ENDINGS)) {
+  sim.startRoadblocks(roadblockStep(['golfEast']));
+  run("var golfCars = carsAtSpots('golfEast'), survivors = [0, 2, 3]");
+  standNear();
+  run('damageCar(golfCars[1], 1000, 0)');
+  sim.tick(300);
+  ok(run('golfCars[1].exploded && !cars.includes(golfCars[1])'), `${name}: the car is blown up`);
+  ok(run('isStoryActive() && blockers().length === 3'), `${name}: no new car takes its place`);
+  ok(run('survivors.every(index => cars.includes(golfCars[index]) && isAtSpot(golfCars[index], STORY_ROADBLOCKS.golfEast.spots[index]))'), `${name}: the other three stay on their spots`);
+  run(ending);
+  ok(!run('isStoryActive()') && isLoose(), `${name}: the end releases everything`);
+  ok(run("survivors.every(index => cars.includes(golfCars[index]) && golfCars[index].role === 'parked' && golfCars[index].driver === null)"), `${name}: the three are parked there`);
+}
+
 finish();
