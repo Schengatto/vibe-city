@@ -77,6 +77,13 @@ function storyFollowSpeedCap(car, edge) {
   return Math.min(STORY_JAM_PUSH_SPEED, getawayBendCap(car, edge));
 }
 
+function storyRunOverAtTheWheel(car) {
+  const spared = car.storyDrive.mode === 'hunt' ? peds.filter(ped => ped.storyHome && !ped.ko) : [];
+  spared.forEach(ped => { ped.ko = true; });
+  runOver(car, false);
+  spared.forEach(ped => { ped.ko = false; });
+}
+
 function driveStoryCar(car) {
   if (getawayDisabled(car)) { holdDisabledGetaway(car); return; }
   const { mode, route } = car.storyDrive;
@@ -85,6 +92,6 @@ function driveStoryCar(car) {
   advanceAlongRoad(car, (nodeIndex, arrival) => storyRouteExit(route, nodeIndex, arrival));
   applyRailKnockback(car);
   runOverPlayer(car, false);
-  runOver(car, false);
+  storyRunOverAtTheWheel(car);
   if (mode === 'follow' && storyCarAtGoal(car, route)) storyParkDrivenCar(car);
 }

@@ -6,8 +6,9 @@ function storyBombAheadBox({ x, y, angle, w, h }) {
 }
 
 function isStoryBombBlocked(vehicle) {
-  const box = storyBombAheadBox(vehicle);
-  return cars.some(other => other !== vehicle && carHit(box, other));
+  const box = storyBombAheadBox(vehicle), reach = CAR_REACH + STORY_BOMB_AHEAD;
+  const isNear = ({ x, y }) => (x - vehicle.x) * (x - vehicle.x) + (y - vehicle.y) * (y - vehicle.y) <= reach * reach;
+  return cars.some(other => other !== vehicle && isNear(other) && carHit(box, other));
 }
 
 function armStoryBomb({ arm, armAfter }, bomb, vehicle) {

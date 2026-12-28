@@ -90,10 +90,11 @@ function storyRoadSpotDistance(route, spot) {
 }
 
 function storyNearestPlaceFromPlayer(placeKeys) {
+  if (!placeKeys.length) return null;
   const route = storyRouteTo(player.x, player.y);
   const places = placeKeys.map(storyPlace);
   const roads = places.map(place => storyRoadDistance(route, place.x, place.y));
-  return places[roads.indexOf(Math.min(...roads))] || null;
+  return places[roads.indexOf(Math.min(...roads))];
 }
 
 function storyRoadDistance(route, x, y) {

@@ -82,7 +82,7 @@ function storyTickHunters(step, state) {
 
 registerStoryStep('escape', {
   start(step, mission) {
-    mission.stepState.gunmen = spawnStoryGunmen(step.gunmen || 0, player.x, player.y);
+    mission.stepState.gunmen = spawnStoryGunmen(step.gunmen || 0, player.x, player.y, [], storyOffRoadSpotsFirst);
     mission.stepState.hunterCars = [];
     mission.stepState.hunterNextTry = matchElapsedFrames;
   },

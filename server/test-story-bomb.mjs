@@ -66,6 +66,11 @@ ok(countBeside(126) === 0, 'a car 59 px off the nose stops the count');
 ok(countBeside(128) === 10, 'a car 61 px off the nose does not');
 ok(countBeside(-97) === 10, 'a car behind does not');
 ok(countBeside(0, 50) === 10, 'a car at the side does not');
+startArmed();
+run(`carBesideTheBus(900); var hitTests = 0, realCarHit = carHit;
+  carHit = (first, second) => { hitTests++; return realCarHit(first, second); };
+  isStoryBombBlocked(player.car); carHit = realCarHit`);
+ok(run('hitTests') === 0, 'a car out of reach gets no hit test');
 
 console.log('6) the lines');
 sim.startRally();

@@ -97,6 +97,8 @@ for (const place of [TWO, FOUR, ONE]) {
   left.splice(left.indexOf(place), 1);
   ok(run('routeCalls') === 1 && targetIsNearest(left), `after ${place}: one route, to the nearest one left (${run('targetKey()')})`);
 }
+run(`routeCalls = 0; visit('${THREE}'); tickStory()`);
+ok(run('routeCalls') === 0, `no route after the last garage (${run('routeCalls')})`);
 
 console.log('6) the line');
 start();

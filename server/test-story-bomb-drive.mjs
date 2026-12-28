@@ -60,13 +60,15 @@ console.log('3) a police car head-on at speed 5');
     applyVehicleProfile(police, 'police');
     police.role = 'police'; police.lightPhase = 0; police.maxSpeed = 5; police.speed = 5;
     cars.push(police); path = routePoints(bus, STORY_PLACES.busRouteEnd); pathIndex = 0`);
-  let contacts = 0, slowTicksUnderTheFloor = 0;
+  let contacts = 0, slowTicksUnderTheFloor = 0, mostSlowTicks = 0;
   for (let tick = 0; tick < POLICE_TICKS && onTheRoad(); tick++) {
     run('followPath(); peds.length = 0; player.health = 100');
     sim.tick(1);
     if (run('!!carHit(bus, police)')) contacts++;
     if (run(`Math.abs(bus.speed) < ${BOMB.floor}`)) slowTicksUnderTheFloor++;
+    mostSlowTicks = Math.max(mostSlowTicks, sim.bomb().slowTicks);
   }
+  ok(mostSlowTicks === 0, `the count never starts (most ${mostSlowTicks})`);
   ok(contacts > 0, `the police car hits the bus (${contacts} ticks of contact)`);
   ok(slowTicksUnderTheFloor > BOMB.grace, `and holds it under the floor for ${slowTicksUnderTheFloor} ticks`);
   ok(sim.isActive() && run('cars.includes(bus) && !bus.exploded'), 'no explosion');
