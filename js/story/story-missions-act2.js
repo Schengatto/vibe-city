@@ -147,6 +147,42 @@ const STORY_MISSIONS_ACT2 = [
       },
       { type: 'say', who: 'ferro', text: 'story.heavyLuggage.say3', line: 'story.heavyLuggage.line3' }
     ]
+  },
+  {
+    id: 22, key: 'milosDog', act: 2, after: [9], reward: 250,
+    trigger: { type: 'phone', place: 'phoneDog', who: 'iris' },
+    steps: [
+      {
+        type: 'search', place: 'searchCentre', radius: 900, line: 'story.milosDog.line1',
+        finds: [
+          { key: 'car', place: 'hideCar', vehicle: 'miloCar' }, { key: 'dog', place: 'hideDog' },
+          { key: 'key', place: 'hideKey' }
+        ]
+      },
+      { type: 'say', who: 'iris', text: 'story.milosDog.say2', line: 'story.milosDog.line2' }
+    ]
+  },
+  {
+    id: 23, key: 'noisyNeighbours', act: 2, after: [22], reward: 350, optional: true,
+    trigger: { type: 'person', place: 'neighbour', who: 'neighbour' },
+    steps: [
+      {
+        type: 'wreckCars', vehicles: ['gangCarOne', 'gangCarTwo', 'gangCarThree', 'gangCarFour'], seconds: 96,
+        line: 'story.noisyNeighbours.line1'
+      },
+      { type: 'say', who: 'neighbour', text: 'story.noisyNeighbours.say2', line: 'story.noisyNeighbours.line2' }
+    ]
+  },
+  {
+    id: 24, key: 'drivingSchool', act: 2, after: [22], reward: 350, optional: true,
+    trigger: { type: 'car', place: 'smallCar', vehicle: 'smallCar' },
+    steps: [
+      { type: 'reach', place: 'bankStop', slack: 1.5, vehicle: 'smallCar', line: 'story.drivingSchool.line1' },
+      { type: 'say', who: 'lady', text: 'story.drivingSchool.say2', line: 'story.drivingSchool.line2' },
+      { type: 'loseCops', stars: 2, vehicle: 'smallCar', line: 'story.drivingSchool.line3' },
+      { type: 'reach', place: 'smallCarHome', slack: 1.5, vehicle: 'smallCar', line: 'story.drivingSchool.line4' },
+      { type: 'say', who: 'lady', text: 'story.drivingSchool.say5', line: 'story.drivingSchool.line5' }
+    ]
   }
 ];
 

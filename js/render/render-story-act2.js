@@ -9,6 +9,12 @@ const STORY_BLOCKADE_HELD_COLOR = '#4ade80';
 const STORY_BLOCKADE_SHADE_COLOR = 'rgba(0,0,0,.6)';
 const STORY_BLOCKADE_FILL_ALPHA = 0.18;
 const STORY_BLOCKADE_DASH = [14, 8];
+const STORY_FIND_RING_RADIUS = 19;
+const STORY_FIND_SHADOW_COLOR = 'rgba(0,0,0,.35)';
+const STORY_FIND_OUTLINE_COLOR = '#241608';
+const STORY_DOG_COAT_COLOR = '#e8ad62';
+const STORY_DOG_EAR_COLOR = '#8a5226';
+const STORY_KEY_GOLD_COLOR = '#ffd84d';
 
 function drawStoryCrate(crate) {
   const place = storyPlace(crate.place);
@@ -75,3 +81,61 @@ function drawStoryBlockadeZone(step, mission) {
 }
 
 registerStoryDrawing('blockade', drawStoryBlockadeZone);
+
+function drawStoryFindOval(x, y, radiusX, radiusY, color) {
+  ctx.fillStyle = color;
+  ctx.beginPath(); ctx.ellipse(x, y, radiusX, radiusY, 0, 0, TAU); ctx.fill(); ctx.stroke();
+}
+
+function drawStoryFindShadow(x, y, radiusX) {
+  ctx.fillStyle = STORY_FIND_SHADOW_COLOR;
+  ctx.beginPath(); ctx.ellipse(x + 2, y + 4, radiusX, 6, 0, 0, TAU); ctx.fill();
+}
+
+function traceStoryFindPath(x, y, points, color, width) {
+  ctx.strokeStyle = color; ctx.lineWidth = width;
+  ctx.beginPath();
+  points.forEach(([dx, dy], index) => ctx[index ? 'lineTo' : 'moveTo'](x + dx, y + dy));
+  ctx.stroke();
+}
+
+function drawStoryDog(x, y) {
+  const wag = Math.sin(frame * 0.3) * 2;
+  drawStoryFindShadow(x, y, 13);
+  traceStoryFindPath(x, y, [[-7, 0], [-12, wag]], STORY_DOG_EAR_COLOR, 3);
+  ctx.strokeStyle = STORY_FIND_OUTLINE_COLOR; ctx.lineWidth = 1.5;
+  drawStoryFindOval(x - 1, y, 8, 5, STORY_DOG_COAT_COLOR);
+  drawStoryFindOval(x + 7, y, 4.5, 4.5, STORY_DOG_COAT_COLOR);
+  drawStoryFindOval(x + 11, y, 2, 2, STORY_DOG_EAR_COLOR);
+  drawStoryFindOval(x + 6, y - 4.5, 3, 2, STORY_DOG_EAR_COLOR);
+  drawStoryFindOval(x + 6, y + 4.5, 3, 2, STORY_DOG_EAR_COLOR);
+}
+
+function traceStoryKey(x, y, color, width) {
+  traceStoryFindPath(x, y, [[-2, 0], [9, 0]], color, width);
+  traceStoryFindPath(x, y, [[5, 0], [5, 4]], color, width);
+  traceStoryFindPath(x, y, [[8, 0], [8, 5]], color, width);
+  ctx.beginPath(); ctx.arc(x - 5, y, 4, 0, TAU); ctx.stroke();
+}
+
+function drawStoryGoldenKey(x, y) {
+  drawStoryFindShadow(x, y, 10);
+  traceStoryKey(x, y, STORY_FIND_OUTLINE_COLOR, 5);
+  traceStoryKey(x, y, STORY_KEY_GOLD_COLOR, 2.5);
+}
+
+const STORY_FIND_SKETCHES = { dog: drawStoryDog, key: drawStoryGoldenKey };
+
+function drawStoryFind(find) {
+  const place = storyPlace(find.place);
+  const x = place.x - camX, y = place.y - camY;
+  if (!isStoryScreenSpotVisible(x, y) || storyDistanceToPlace(find.place) >= STORY_SEARCH_HOT_DISTANCE) return;
+  drawStoryPulseRing(x, y, STORY_GUIDE_COLOR, STORY_FIND_RING_RADIUS);
+  if (STORY_FIND_SKETCHES[find.key]) STORY_FIND_SKETCHES[find.key](x, y);
+}
+
+function drawStorySearchFinds(step, mission) {
+  (mission.stepState.findsLeft || []).forEach(drawStoryFind);
+}
+
+registerStoryDrawing('search', drawStorySearchFinds);

@@ -37,7 +37,20 @@ const STORY_PLACES_ACT2 = {
   informerPhone: { x: 7600, y: 19152 },
   ferroLuggage: { x: 8304, y: 24496 },
   bodyCar: { x: 6235, y: 24016, angle: 1.57 },
-  bodyDump: { x: 9392, y: 26576 }
+  bodyDump: { x: 9392, y: 26576 },
+  phoneDog: { x: 7088, y: 17168 },
+  searchCentre: { x: 7600, y: 17904 },
+  hideCar: { x: 7441, y: 18650, angle: 0 },
+  hideDog: { x: 8112, y: 17488 },
+  hideKey: { x: 7280, y: 17296 },
+  neighbour: { x: 6192, y: 15792 },
+  gangCarOne: { x: 7977, y: 13938, angle: 1.57 },
+  gangCarTwo: { x: 6235, y: 14220, angle: 1.57 },
+  gangCarThree: { x: 8528, y: 17045, angle: 0 },
+  gangCarFour: { x: 6107, y: 18650, angle: 0 },
+  smallCar: { x: 6235, y: 19045, angle: 1.57 },
+  bankStop: { x: 6960, y: 24656 },
+  smallCarHome: { x: 8304, y: 19152 }
 };
 
 const STORY_VEHICLES_ACT2 = {
@@ -49,7 +62,13 @@ const STORY_VEHICLES_ACT2 = {
   orderResidential: { make: 'saloon', color: '#e3b81f' },
   orderChinatown: { make: 'saloon', color: '#2f8f4e' },
   informerCar: { make: 'saloon', color: '#e8e4da' },
-  bodyCar: { make: 'saloon', color: '#1c1c22' }
+  bodyCar: { make: 'saloon', color: '#1c1c22' },
+  miloCar: { make: 'saloon', color: '#3c7d7a' },
+  gangCarOne: { make: 'saloon', color: '#6a2fa0', health: 40 },
+  gangCarTwo: { make: 'saloon', color: '#6a2fa0', health: 40 },
+  gangCarThree: { make: 'saloon', color: '#6a2fa0', health: 40 },
+  gangCarFour: { make: 'saloon', color: '#6a2fa0', health: 40 },
+  smallCar: { make: 'saloon', color: '#c9a7d8' }
 };
 
 if (typeof module !== 'undefined') {

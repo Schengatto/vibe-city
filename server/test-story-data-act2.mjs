@@ -5,6 +5,7 @@ import { createChecker } from './story-runtime-test-helpers.mjs';
 const require = createRequire(import.meta.url);
 const { STORY_MISSIONS } = require('../js/story/story-missions.js');
 const { STORY_PLACES, STORY_VEHICLES } = require('../js/story/story-places.js');
+const { availableStoryMissions, isStoryActComplete } = require('../js/story/story-progress.js');
 const strings = new Function('localStorage', 'navigator', 'document',
   fs.readFileSync(new URL('../js/core/i18n.js', import.meta.url), 'utf8') + '\n;return STR;')(
   { getItem: () => null, setItem() {} }, { language: 'en' }, undefined);
@@ -107,7 +108,35 @@ for (const language of ['en', 'it']) {
   }
 }
 
-console.log('6) the checks see names in every field');
+console.log('6) the optional missions');
+const OPTIONAL_IDS = [23, 24];
+const requiredDone = STORY_MISSIONS.map(mission => mission.id).filter(id => !OPTIONAL_IDS.includes(id));
+const progress = { done: requiredDone, choices: {} };
+const stillOffered = availableStoryMissions(progress).map(mission => mission.id);
+ok(isStoryActComplete(progress, 2), 'act 2 is complete without missions 23 and 24');
+ok(OPTIONAL_IDS.every(id => stillOffered.includes(id)), '23 and 24 stay available after that');
+ok(STORY_MISSIONS.every(mission => mission.after.every(id => !OPTIONAL_IDS.includes(id))), 'no mission waits for 23 or 24');
+
+console.log('7) the lines of the search and of the wrecks fit');
+const filled = (text, values) => Object.entries(values).reduce((result, [name, value]) => result.replace(`{${name}}`, value), text);
+const searchSteps = ACT_2_MISSIONS.flatMap(stepVariants).filter(step => step.type === 'search');
+const wreckSteps = ACT_2_MISSIONS.flatMap(stepVariants).filter(step => step.type === 'wreckCars');
+ok(searchSteps.length > 0 && wreckSteps.length > 0, 'there are steps of both types');
+for (const language of ['en', 'it']) {
+  const texts = strings[language];
+  const searchLines = searchSteps.flatMap(({ line, finds }) => {
+    const count = filled(texts['story.search.count'], { count: finds.length, total: finds.length });
+    return [`${texts[line]}. ${count}`, ...['cold', 'warm', 'hot'].map(hint => `${count}. ${texts[`story.search.${hint}`]}`)];
+  });
+  const wreckLines = wreckSteps.map(({ line, vehicles, seconds }) => {
+    const clock = `${Math.floor(seconds / 60)}:${String(seconds % 60).padStart(2, '0')}`;
+    return `${texts[line]}. ${filled(texts['story.wreck'], { count: vehicles.length, total: vehicles.length })} · ${clock}`;
+  });
+  [...searchLines, ...wreckLines].forEach(text => ok(text.length <= LINE_LIMIT, `${language}: "${text}" is ${text.length} characters, at most ${LINE_LIMIT}`));
+  ok(texts['story.drivingSchool.offer'].length <= 105, `${language}: the offer of mission 24 is at most 105 characters`);
+}
+
+console.log('8) the checks see names in every field');
 const NESTED_STEP = {
   place: 'a', from: 'b', target: 'v1', crates: [{ place: 'c' }], finds: [{ place: 'd', vehicle: 'v2' }], options: [{ place: 'e' }], vehicles: ['v3'],
   props: { people: [{ who: 'x', place: 'f' }], person: { who: 'y', place: 'g' }, vehicle: { vehicle: 'v4', place: 'h' }, fires: ['i'] },

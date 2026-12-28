@@ -36,6 +36,7 @@ function storyMissionTarget() {
 }
 
 function storyDeadlineFor(step) {
+  if (step.seconds) return matchElapsedFrames + step.seconds * STORY_TICKS_PER_SECOND;
   if (!step.slack || !step.place) return null;
   const goal = storyPlace(step.place);
   const roadPixels = storyRoadDistance(storyRouteTo(goal.x, goal.y), player.x, player.y);

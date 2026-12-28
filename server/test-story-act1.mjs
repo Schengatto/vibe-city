@@ -73,7 +73,7 @@ for (const settings of SETTINGS) {
     ok(sim.run('storyProgress.done.join()') === done, `the progress holds ${done}`);
     ok(sim.run('missionsOn === true && !isStoryBusy()'), 'jobs are back on and the story is idle');
     ok(sim.run('liveStoryEntities().length === 0') && sim.run('Object.keys(storyTriggerEntities).length === 0'), 'no story entity is left after the mission');
-    if (!other) { ok(sim.run('storyTriggerSpots().map(spot => spot.id).join()') === '10,16', 'only missions 10 and 16 are offered after the last one'); continue; }
+    if (!other) { ok(sim.run('storyTriggerSpots().map(spot => spot.id).join()') === '10,16,22', 'only missions 10, 16 and 22 are offered after the last one'); continue; }
     ok(sim.run(`storyTriggerSpots().some(spot => spot.id === ${other}) && !storyTriggerSpots().some(spot => spot.id === ${id})`), `mission ${other} is still offered and mission ${id} is gone`);
   }
 }
