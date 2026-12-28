@@ -132,4 +132,37 @@ for (const [index, label, roadPixels, ticks, closed] of [[0, 'from the phone', 5
   ok(withinOnePercent(limit.ticks, ticks), `${label}: ${limit.ticks} ticks against ${ticks}`);
 }
 
+console.log('8) the limits of mission 31');
+const envelopeLimits = run(`(() => {
+  const mission = STORY_MISSIONS.find(def => def.key === 'voteTrading');
+  let from = STORY_PLACES[mission.trigger.place];
+  return mission.steps.filter(step => step.slack).map(step => {
+    const goal = STORY_PLACES[step.place];
+    const roadPixels = storyRoadDistance(storyRouteTo(goal.x, goal.y), from.x, from.y);
+    from = goal;
+    return { roadPixels, ticks: storyTimeLimitTicks(roadPixels, step.slack) };
+  });
+})()`);
+ok(envelopeLimits.length === 3, 'three timed legs');
+for (const [index, roadPixels, ticks] of [[0, 6147, 2920], [1, 8473, 2648], [2, 8541, 2669]]) {
+  const limit = envelopeLimits[index];
+  ok(withinOnePercent(limit.roadPixels, roadPixels), `envelope ${index + 1}: ${Math.round(limit.roadPixels)} px against ${roadPixels}`);
+  ok(withinOnePercent(limit.ticks, ticks), `envelope ${index + 1}: ${limit.ticks} ticks against ${ticks}`);
+}
+
+console.log('9) the bus of mission 30');
+const bus = run(`(() => {
+  const spot = STORY_PLACES.rallyBus, goal = STORY_PLACES.busRouteEnd, route = storyRouteTo(goal.x, goal.y);
+  const roadLeftFrom = shift => storyRoadDistance(route, spot.x + Math.cos(spot.angle) * shift, spot.y + Math.sin(spot.angle) * shift);
+  return { ahead: roadLeftFrom(100), behind: roadLeftFrom(-100) };
+})()`);
+ok(bus.ahead < bus.behind, `rallyBus: driving forward shortens the road (${Math.round(bus.ahead)} px against ${Math.round(bus.behind)} px)`);
+for (const violence of [true, false]) {
+  const free = createStorySim({ violence }).run(`(() => {
+    const car = storyBuildVehicle('rallyBus', STORY_PLACES.rallyBus);
+    return car.livery === 'bus' && car.w === 88 && !boxHits(car.x, car.y, car.w / 2, car.h / 2);
+  })()`);
+  ok(free, `the bus is free of walls at its spot with violence ${violence ? 'on' : 'off'}`);
+}
+
 finish();

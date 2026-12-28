@@ -30,7 +30,7 @@ const progressWith = done => ({ done, choices: {} });
 const missions = plain(story.STORY_MISSIONS);
 const steps = missions.flatMap(mission => mission.steps.map(step => ({ mission, step })));
 
-const STEP_TYPES = ['say', 'reach', 'board', 'loseCops', 'tail', 'extinguish', 'stopCar', 'respray', 'escape', 'defend', 'contest', 'blockade', 'search', 'wreckCars', 'choose', 'passengers'];
+const STEP_TYPES = ['say', 'reach', 'board', 'loseCops', 'tail', 'extinguish', 'stopCar', 'respray', 'escape', 'defend', 'contest', 'blockade', 'search', 'wreckCars', 'choose', 'passengers', 'rob'];
 const capitalized = word => word.charAt(0).toUpperCase() + word.slice(1);
 const sayVariantsOf = step => (step.byChoice
   ? Object.entries(step.byChoice).map(([option, fields]) => ({ ...step, ...fields, suffix: capitalized(option) }))
@@ -118,7 +118,7 @@ ok(story.isStoryActComplete(progressWith([1]), 1, withOptional), 'optional missi
 console.log('6) texts');
 const storyKeys = language => Object.keys(strings[language]).filter(key => key.startsWith('story.')).sort();
 ok(storyKeys('en').length > 0 && same(storyKeys('en'), storyKeys('it')), 'en and it hold the same story keys');
-const runtimeKeys = ['fail.down', 'fail.vehicle', 'fail.damage', 'fail.time', 'fail.lost', 'fail.spotted', 'fail.touched', 'fail.hits', 'fail.defend', 'fail.rivals', 'fail.cargo', 'fail.wanted', 'fail.met', 'line.passengers', 'line.apart', 'blockade.cars', 'blockade.gap', 'blockade.hold', 'blockade.back', 'cargo', 'hits', 'defend', 'contest', 'search.count', 'search.cold', 'search.warm', 'search.hot', 'wreck', 'need.anyCar', 'need.vehicle', 'need.foot', 'need.calm', 'need.stop', 'need.clearSpot', 'busy', 'wantedFirst', 'fail.abandoned', 'abandon.ask', 'abandon.yes', 'card.passed', 'card.failed', 'card.reward', 'card.progress', 'card.act'].map(key => 'story.' + key);
+const runtimeKeys = ['fail.down', 'fail.vehicle', 'fail.damage', 'fail.time', 'fail.lost', 'fail.spotted', 'fail.touched', 'fail.hits', 'fail.defend', 'fail.rivals', 'fail.cargo', 'fail.wanted', 'fail.met', 'fail.alarm', 'fail.bomb', 'line.passengers', 'line.apart', 'line.rob', 'line.bombSlow', 'line.bombArmed', 'blockade.cars', 'blockade.gap', 'blockade.hold', 'blockade.back', 'cargo', 'hits', 'defend', 'contest', 'search.count', 'search.cold', 'search.warm', 'search.hot', 'wreck', 'need.anyCar', 'need.vehicle', 'need.foot', 'need.calm', 'need.stop', 'need.clearSpot', 'busy', 'wantedFirst', 'fail.abandoned', 'abandon.ask', 'abandon.yes', 'card.passed', 'card.failed', 'card.reward', 'card.progress', 'card.act'].map(key => 'story.' + key);
 const required = [...new Set(missions.flatMap(mission => [...missionTextKeys(mission), ...speakerKeysOf(mission)]))];
 for (const language of ['en', 'it']) {
   ok(required.every(key => typeof strings[language][key] === 'string' && strings[language][key].length > 0), `${language}: every story text key exists`);

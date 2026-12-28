@@ -17,7 +17,11 @@ const PLANNED = {
   26: { after: [25], reward: 300 },
   27: { after: [26], reward: 350 },
   28: { after: [27], reward: 400 },
+  29: { after: [27], reward: 450 },
+  30: { after: [28], reward: 450 },
+  31: { after: [29, 30], reward: 500 },
 };
+const HOLD_STARS_TYPES = ['reach', 'escape'];
 const PICKUP_CLEARANCE = 150;
 const FIRST_ID = 26;
 const NEVER_REQUIRED_ID = 38;
@@ -82,7 +86,24 @@ for (const language of ['en', 'it']) {
   }
 }
 
-console.log('5) a pickup is never ambiguous');
+const filled = (text, values) => Object.entries(values).reduce((result, [name, value]) => result.replace(`{${name}}`, value), text);
+for (const language of ['en', 'it']) {
+  const texts = strings[language];
+  for (const { places, clock } of ACT_3_MISSIONS.flatMap(stepVariants).filter(step => step.type === 'rob')) {
+    fits(filled(texts['story.line.rob'], { done: places.length, total: places.length, seconds: clock }), 48);
+  }
+  for (const { speedBomb } of ACT_3_MISSIONS.flatMap(stepVariants).filter(step => step.speedBomb)) {
+    fits(filled(texts['story.line.bombSlow'], { seconds: Math.ceil(speedBomb.grace / 60) }), 48);
+    fits(texts['story.line.bombArmed'], 48);
+  }
+}
+
+console.log('5) held stars');
+const holding = STORY_MISSIONS.flatMap(stepVariants).filter(step => step.holdStars);
+ok(holding.length >= 2 && holding.every(step => HOLD_STARS_TYPES.includes(step.type)), `only on reach and escape (${holding.map(step => step.type)})`);
+ok(holding.every(step => !step.notWanted && !step.failWanted), 'never next to a step that wants no stars');
+
+console.log('6) a pickup is never ambiguous');
 const distanceBetween = (first, second) => Math.hypot(STORY_PLACES[first].x - STORY_PLACES[second].x, STORY_PLACES[first].y - STORY_PLACES[second].y);
 for (const mission of ACT_3_MISSIONS) {
   for (const { guests } of stepVariants(mission).filter(step => step.guests)) {

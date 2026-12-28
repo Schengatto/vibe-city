@@ -1,4 +1,5 @@
 import vm from 'node:vm';
+import { createRequire } from 'node:module';
 import { createChecker, REACH_MILO, SAY_IRIS } from './story-runtime-test-helpers.mjs';
 import { createUiSim, readJsSource } from './story-ui-test-helpers.mjs';
 import { GUEST_STEP, ONE, TWO, THREE } from './story-passengers-test-helpers.mjs';
@@ -14,10 +15,10 @@ vm.runInContext(readJsSource('render/render-cars.js'), sim.context, { filename: 
 run(`
   var badges = [], rings = [], lights = [], layers = [], pivot = null, turn = null;
   var spotName = (x, y) => Math.round(x + camX) + ':' + Math.round(y + camY);
-  var realRing = drawStoryPulseRing, realBadge = drawStoryGuestBadge, realSiren = drawCarSiren, wrappedGuide = drawGuide;
+  var realRing = drawStoryPulseRing, realBadge = drawStoryNumberBadge, realSiren = drawCarSiren, wrappedGuide = drawGuide;
   drawStoryPulseRing = (x, y, color, radius) => { rings.push(spotName(x, y) + '/' + color); realRing(x, y, color, radius); };
-  drawStoryGuestBadge = (x, y, number, color) => {
-    badges.push(number + '@' + spotName(x, y + STORY_GUEST_BADGE_RISE) + '/' + color); layers.push('badge'); realBadge(x, y, number, color);
+  drawStoryNumberBadge = (x, y, number, color) => {
+    badges.push(number + '@' + spotName(x, y + STORY_NUMBER_BADGE_RISE) + '/' + color); layers.push('badge'); realBadge(x, y, number, color);
   };
   drawCarSiren = (car, halfHeight) => {
     lights.push({ at: pivot, turn, role: car.role, halfHeight, on: Math.floor(car.lightPhase) % 2 === 0 }); layers.push('light'); realSiren(car, halfHeight);
@@ -56,7 +57,7 @@ console.log('1) the markers in each state');
   ok(run('badges.join()') === marks([1, ONE.stop, RIDING], [2, TWO.pickup, WAITING], [3, THREE.stop, RIDING]), 'a riding guest is marked at his stop, in the guide colour');
   draw('delivered', 'riding', 'delivered');
   ok(run('badges.join()') === marks([2, TWO.stop, RIDING]) && run('rings.join()') === `${spotOf(TWO.stop)}/${RIDING}`, 'nothing for a delivered guest');
-  ok(run('STORY_GUEST_BADGE_RISE - STORY_GUEST_BADGE_RADIUS') > GUIDE_RING_MAX_RADIUS, 'the badge stays clear of the guide ring');
+  ok(run('STORY_NUMBER_BADGE_RISE - STORY_NUMBER_BADGE_RADIUS') > GUIDE_RING_MAX_RADIUS, 'the badge stays clear of the guide ring');
 }
 
 console.log('2) the pass of the guide');
@@ -102,6 +103,23 @@ console.log('4) the light bars of a roadblock');
   ok(run('lights.length === 3 && !lights.some(light => light.at === second.x + ":" + second.y)'), 'no light for a blown up car');
   run('quitStory(); drawNow()');
   ok(nothingDrawn(), 'without a mission no light is drawn');
+}
+
+console.log('5) the garages of a rob');
+{
+  const { STORY_MISSIONS } = createRequire(import.meta.url)('../js/story/story-missions.js');
+  const robStep = STORY_MISSIONS.find(mission => mission.id === 29).steps[0];
+  const garages = (...numbers) => marks(...numbers.map(number => [number, robStep.places[number - 1], RIDING]));
+  start(robStep);
+  run('lookAt(11000, 15000, 3000, 3000); drawNow()');
+  ok(run('badges.join()') === garages(1, 2, 3, 4), 'the four garages are numbered, in the guide colour');
+  ok(run('rings.join()') === robStep.places.map(place => `${spotOf(place)}/${RIDING}`).join(), 'each with a ring on the spot');
+  run(`putPlayerAtPlace('${robStep.places[1]}'); tickStory(); drawNow()`);
+  ok(run('badges.join()') === garages(1, 3, 4), 'nothing at the emptied garage');
+  run('forget(); drawStoryWorld()');
+  ok(nothingDrawn(), 'the world pass draws no garage');
+  run("endStoryMission('failed', 'story.fail.down'); drawNow()");
+  ok(run('badges.length') === 0, 'without a mission no garage is drawn');
 }
 
 finish();

@@ -19,7 +19,7 @@ const STORY_FILES_IN_LOAD_ORDER = [
   'story/story-places-act3.js', 'story/story-places-act2.js', 'story/story-places.js',
   'story/story-missions-act3.js', 'story/story-missions-act2.js', 'story/story-missions.js', 'story/story-progress.js', 'story/story-route.js',
   'story/story-spots.js', 'story/story-modifiers.js', 'story/story-actors.js', 'story/story-release.js', 'story/story-roadblocks.js', 'story/story-gunmen.js',
-  'story/story-failure.js', 'story/story-runtime.js', 'story/story-steps.js', 'story/story-steps-passengers.js', 'story/story-cargo.js', 'story/story-trail.js', 'story/story-drive.js',
+  'story/story-failure.js', 'story/story-runtime.js', 'story/story-steps.js', 'story/story-steps-passengers.js', 'story/story-steps-rob.js', 'story/story-bomb.js', 'story/story-cargo.js', 'story/story-trail.js', 'story/story-drive.js',
   'story/story-steps-tail.js', 'story/story-steps-fire.js', 'story/story-steps-escape.js', 'story/story-steps-defend.js', 'story/story-steps-contest.js', 'story/story-steps-blockade.js',
   'story/story-steps-search.js', 'story/story-steps-wreck.js', 'story/story-steps-choice.js',
   'story/story-triggers.js', 'story/story-trigger-entities.js',

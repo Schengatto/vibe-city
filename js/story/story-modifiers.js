@@ -33,3 +33,11 @@ function storyModifierLine(mission) {
   }
   return null;
 }
+
+registerStoryModifier('holdStars', {
+  start: stars => raiseStoryWanted(stars),
+  tick: stars => storyHoldStars(stars),
+  leave(stars, mission, nextStep) {
+    if (nextStep.holdStars == null) storyClearGiftedWanted(mission);
+  },
+});

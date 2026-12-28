@@ -20,17 +20,12 @@ function storySpotsOfGuest(step, state, guest) {
 const storyPassengerSpots = (step, state) => step.guests.flatMap(guest => storySpotsOfGuest(step, state, guest));
 
 function storyPassengerSpotInRange(step, state, radius) {
-  return storyPassengerSpots(step, state).find(spot => {
-    const place = storyPlace(spot.place);
-    return dist(player.x, player.y, place.x, place.y) < radius;
-  });
+  return storyPassengerSpots(step, state).find(spot => isStoryPlayerNear(spot.place, radius));
 }
 
 function aimStoryPassengers(step, state) {
-  const route = storyRouteTo(player.x, player.y);
-  const legalPlaces = storyPassengerSpots(step, state).filter(spot => spot.nextStatus).map(spot => storyPlace(spot.place));
-  const roads = legalPlaces.map(place => storyRoadDistance(route, place.x, place.y));
-  state.targetPlace = legalPlaces[roads.indexOf(Math.min(...roads))] || null;
+  const legalSpots = storyPassengerSpots(step, state).filter(spot => spot.nextStatus);
+  state.targetPlace = storyNearestPlaceFromPlayer(legalSpots.map(spot => spot.place));
 }
 
 function placeStoryGuests(step, state) {

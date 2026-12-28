@@ -5,7 +5,7 @@ import { acceptAct3Mission, playAct3Mission } from './story-act3-driver.mjs';
 const { ok, finish } = createChecker();
 
 const playedIds = ACT_3_MISSIONS.map(({ id }) => id).join();
-ok(playedIds === '26,27,28', `the played ids are ${playedIds}`);
+ok(playedIds === '26,27,28,29,30,31', `the played ids are ${playedIds}`);
 checkStoryPlayThrough(ok, ACT_3_MISSIONS, playAct3Mission);
 
 const BUSINESS_CARD = ACT_3_MISSIONS.find(({ id }) => id === 26);
@@ -62,6 +62,52 @@ console.log('the golf bridge in mission 28');
   ok(sim.run('storyMission.stepIndex') === 2 && closedNow() === '', 'the third step closes nothing');
   sim.run('matchElapsedFrames += 10000; tickStory()');
   ok(!sim.run('isStoryActive()') && roadblockCars() === 0, 'no roadblock car is left after the mission');
+}
+
+console.log('mission 31 waits for 29 and 30');
+const VOTE_TRADING = ACT_3_MISSIONS.find(({ id }) => id === 31);
+{
+  const sim = simReadyFor(VOTE_TRADING, {});
+  const isOffered = () => sim.run('availableStoryMissions(storyProgress).some(mission => mission.id === 31)');
+  ok(isOffered(), 'offered with 29 and 30 done');
+  for (const missing of [29, 30]) {
+    sim.run(`var allDone = storyProgress; storyProgress = cleanStoryProgress({ done: allDone.done.filter(id => id !== ${missing}) })`);
+    ok(!isOffered(), `not offered without ${missing}`);
+    sim.run('storyProgress = allDone');
+  }
+}
+
+console.log('the trap of mission 31');
+const ESCAPE_INDEX = VOTE_TRADING.steps.findIndex(step => step.type === 'escape');
+const goOn = sim => {
+  sim.run(`(() => {
+    const target = storyMissionTarget();
+    player.health = 100;
+    if (target) { player.x = target.x; player.y = target.y; }
+  })()`);
+  sim.tick(1);
+};
+for (const police of [true, false]) {
+  const sim = simReadyFor(VOTE_TRADING, { police });
+  const stars = police ? 2 : 0;
+  ok(acceptAct3Mission(sim, VOTE_TRADING), `mission 31 starts, police ${police ? 'on' : 'off'}`);
+  for (let tick = 0; tick < 3000 && sim.run('storyMission.stepIndex') < ESCAPE_INDEX; tick++) goOn(sim);
+  const seenStars = new Set([sim.run('wanted')]);
+  for (let tick = 0; tick < 120; tick++) {
+    sim.run('player.health = 100');
+    sim.tick(1);
+    seenStars.add(sim.run('wanted'));
+  }
+  ok([...seenStars].join() === String(stars), `the escape holds ${stars} stars (${[...seenStars]})`);
+  sim.run('var trapHunters = [...storyMission.stepState.hunterCars], trapGunmen = [...storyMission.stepState.gunmen]');
+  ok(sim.run('trapHunters.length === 2 && trapGunmen.length === 2'), 'two hunters and two gunmen');
+  ok(sim.run('storyMissionTarget() === STORY_PLACES.lambertiCampaign'), 'the escape ends at the campaign office');
+  goOn(sim);
+  ok(sim.run('storyMission.stepIndex') === ESCAPE_INDEX + 1 && sim.run('wanted') === 0, 'no star once there');
+  ok(sim.run('[...trapHunters, ...trapGunmen].every(entity => !entity.storyOwned && !entity.storyDrive)'), 'hunters and gunmen are released');
+  ok(sim.run('storyMission.actors.people.length === 0 && storyMission.actors.cars.length === 0'), 'the mission holds none of them');
+  for (let tick = 0; tick < 3000 && sim.run('isStoryActive()'); tick++) goOn(sim);
+  ok(sim.run('storyEnds.at(-1).outcome === "passed" && wanted === 0'), 'no star after the mission');
 }
 
 finish();
