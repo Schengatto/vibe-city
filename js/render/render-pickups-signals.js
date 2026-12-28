@@ -34,15 +34,18 @@ function drawCoins() {
   }
 }
 const CRATE_ICONS = { [VEST_CRATE]: '🦺', [OIL_CRATE]: '🛢️', [CARGUN_CRATE]: '🎯' };
+function drawCrateBox(x, y) {
+  drawShadow(x, y + 9, 11, 3);
+  ctx.fillStyle = '#8a5a2e'; roundRect(x - 11, y - 10, 22, 20, 3); ctx.fill();
+  ctx.strokeStyle = '#4e3119'; ctx.lineWidth = 2; roundRect(x - 11, y - 10, 22, 20, 3); ctx.stroke();
+}
 function drawCrates() {
   for (const crate of crates) {
     const x = crate.x - camX, y = crate.y - camY;
     if (x < -20 || y < -20 || x > vw + 20 || y > vh + 20) continue;
     const icon = CRATE_ICONS[crate.k] || (WEAPONS[crate.k] && WEAPONS[crate.k].icon);
     if (!icon) continue;
-    drawShadow(x, y + 9, 11, 3);
-    ctx.fillStyle = '#8a5a2e'; roundRect(x - 11, y - 10, 22, 20, 3); ctx.fill();
-    ctx.strokeStyle = '#4e3119'; ctx.lineWidth = 2; roundRect(x - 11, y - 10, 22, 20, 3); ctx.stroke();
+    drawCrateBox(x, y);
     ctx.font = '13px Trebuchet MS'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
     ctx.fillText(icon, x, y + 1);
     ctx.textAlign = 'left'; ctx.textBaseline = 'alphabetic';

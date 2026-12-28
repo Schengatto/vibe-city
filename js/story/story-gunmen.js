@@ -1,21 +1,22 @@
 const STORY_GUNMAN_RING_RADII = [200, 240, 280];
-const STORY_GUNMAN_RING_ANGLES = 16;
+const STORY_RING_ANGLES = 16;
 const STORY_GUNMAN_LEASH = 500;
 const STORY_GUNMAN_RESUME = 450;
 const STORY_GUNMAN_STEP = 2.15;
 const STORY_GUNMAN_RETURN_SPEED = 2;
 const STORY_GUNMAN_BLOCKED_STEP = 0.5;
+const STORY_GUNMAN_BODY_RADIUS = 7;
 const STORY_GUNMAN_RULES = { fireCdMin: 45, fireCdMax: 80 };
 
-function storyGunmanRingSpots(x, y) {
-  return STORY_GUNMAN_RING_RADII.flatMap(radius => Array.from({ length: STORY_GUNMAN_RING_ANGLES }, (_, index) => {
-    const angle = index * TAU / STORY_GUNMAN_RING_ANGLES;
+function storyRingSpots(x, y, radii) {
+  return radii.flatMap(radius => Array.from({ length: STORY_RING_ANGLES }, (_, index) => {
+    const angle = index * TAU / STORY_RING_ANGLES;
     return { x: x + dcos(angle) * radius, y: y + dsin(angle) * radius };
   }));
 }
 
 function storyGunmanSpotFree(spot) {
-  return !boxHits(spot.x, spot.y, 7, 7) && storySpotFree(spot.x, spot.y, STORY_PERSON_SPOT_REACH);
+  return !boxHits(spot.x, spot.y, STORY_GUNMAN_BODY_RADIUS, STORY_GUNMAN_BODY_RADIUS) && storySpotFree(spot.x, spot.y, STORY_PERSON_SPOT_REACH);
 }
 
 function spawnStoryGunman(spot) {
@@ -25,9 +26,15 @@ function spawnStoryGunman(spot) {
   return storyTrack('people', gunman);
 }
 
-function spawnStoryGunmen(count, x, y) {
+function spawnStoryGunmen(count, x, y, posted = []) {
   if (!storyMission) return [];
-  return storyGunmanRingSpots(x, y).filter(storyGunmanSpotFree).slice(0, count).map(spawnStoryGunman);
+  const notTaken = spot => posted.every(({ storyHome }) => storyHome.x !== spot.x || storyHome.y !== spot.y);
+  return storyRingSpots(x, y, STORY_GUNMAN_RING_RADII).filter(notTaken).filter(storyGunmanSpotFree).slice(0, count).map(spawnStoryGunman);
+}
+
+function postMissingStoryGunmen(gunmen, count, { x, y }) {
+  const missing = count - gunmen.length;
+  if (missing > 0) gunmen.push(...spawnStoryGunmen(missing, x, y, gunmen));
 }
 
 function storyGunmanMustReturn(gunman) {

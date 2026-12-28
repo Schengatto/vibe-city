@@ -56,10 +56,10 @@ const DRIVE_STEP = `(function () {
   player.health = 100;
 })()`;
 
-export function playStoryToEnd(sim, maxTicks = 3000) {
+export function playStoryToEnd(sim, { maxTicks = 3000, driveStep = () => false } = {}) {
   sim.run(FIRE_DRIVERS);
   for (let spent = 0; spent < maxTicks && sim.run('isStoryActive()'); spent++) {
-    sim.run(DRIVE_STEP);
+    if (!driveStep(sim)) sim.run(DRIVE_STEP);
     sim.tick(1);
   }
   if (sim.run('isStoryActive()') || sim.run('storyEnds.length') === 0) return null;

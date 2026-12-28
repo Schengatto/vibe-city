@@ -1,4 +1,6 @@
 const STORY_TILE_SIZE = 32;
+const STORY_ACT2_PLACE_DATA = typeof STORY_PLACES_ACT2 !== 'undefined'
+  ? { STORY_PLACES_ACT2, STORY_VEHICLES_ACT2 } : require('./story-places-act2.js');
 
 function storyTileCenter(tileX, tileY) {
   return { x: (tileX + 0.5) * STORY_TILE_SIZE, y: (tileY + 0.5) * STORY_TILE_SIZE };
@@ -27,7 +29,8 @@ const STORY_PLACES = {
   chinatown: storyTileCenter(199, 268),
   fireOne: { x: 6384, y: 4688 },
   fireTwo: { x: 6416, y: 4752 },
-  fireThree: { x: 6384, y: 4816 }
+  fireThree: { x: 6384, y: 4816 },
+  ...STORY_ACT2_PLACE_DATA.STORY_PLACES_ACT2
 };
 
 const STORY_VEHICLES = {
@@ -36,7 +39,8 @@ const STORY_VEHICLES = {
   ambulance: { make: 'hospital' },
   fireEngine: { make: 'fire' },
   armoredVan: { make: 'bank' },
-  accountantCar: { make: 'saloon' }
+  accountantCar: { make: 'saloon' },
+  ...STORY_ACT2_PLACE_DATA.STORY_VEHICLES_ACT2
 };
 
 function storyPlace(key) {

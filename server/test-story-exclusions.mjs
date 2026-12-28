@@ -51,7 +51,7 @@ function tracesAtEveryTrigger(sim) {
 console.log('0) control: free play shows the story');
 {
   const rows = tracesAtEveryTrigger(createExclusionSim());
-  ok(rows.length === 9 && rows.every(({ traces }) => traces.dots > 0 && traces.drawn > 0), 'every trigger of Act 1 has its dot and its marker');
+  ok(rows.length > 0 && rows.every(({ traces }) => traces.dots > 0 && traces.drawn > 0), `each of the ${rows.length} triggers has its dot and its marker`);
   ok(rows.some(({ traces }) => traces.actors > 0) && rows.some(({ traces }) => traces.offer), 'people, cars and offers appear');
 }
 

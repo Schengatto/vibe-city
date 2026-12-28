@@ -16,10 +16,13 @@ const PHONE_FETCH_FILES = [
 const PHONE_CALL_FILES = ['core/save.js', 'ui/phone-ring-schedule.js', 'ui/phone-call.js'];
 
 const STORY_FILES_IN_LOAD_ORDER = [
-  'story/story-places.js', 'story/story-missions.js', 'story/story-progress.js', 'story/story-route.js',
-  'story/story-spots.js', 'story/story-actors.js', 'story/story-gunmen.js', 'story/story-runtime.js', 'story/story-steps.js', 'story/story-drive.js',
-  'story/story-steps-tail.js', 'story/story-steps-fire.js', 'story/story-steps-escape.js', 'story/story-triggers.js', 'story/story-trigger-entities.js',
-  'render/render-garage.js', 'render/render-story.js',
+  'story/story-places-act2.js', 'story/story-places.js', 'story/story-missions-act2.js', 'story/story-missions.js', 'story/story-progress.js', 'story/story-route.js',
+  'story/story-spots.js', 'story/story-actors.js', 'story/story-release.js', 'story/story-gunmen.js',
+  'story/story-failure.js', 'story/story-runtime.js', 'story/story-steps.js', 'story/story-cargo.js', 'story/story-trail.js', 'story/story-drive.js',
+  'story/story-steps-tail.js', 'story/story-steps-fire.js', 'story/story-steps-escape.js', 'story/story-steps-defend.js', 'story/story-steps-contest.js', 'story/story-steps-blockade.js',
+  'story/story-steps-search.js', 'story/story-steps-wreck.js', 'story/story-steps-choice.js',
+  'story/story-triggers.js', 'story/story-trigger-entities.js',
+  'render/render-garage.js', 'render/render-story.js', 'render/render-story-act2.js',
 ];
 
 const SANDBOX_STUBS = `

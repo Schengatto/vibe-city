@@ -1,3 +1,5 @@
+const STORY_CHOICES = { ally: ['qiu', 'ferro'] };
+
 function emptyStoryProgress() {
   return { done: [], choices: {} };
 }
@@ -21,11 +23,20 @@ function storyCleanDone(done) {
   return [...new Set(done.filter(storyIsValidMissionId))].sort((a, b) => a - b);
 }
 
+function storyIsAllowedChoice([key, id]) {
+  return !Object.prototype.hasOwnProperty.call(STORY_CHOICES, key) || STORY_CHOICES[key].includes(id);
+}
+
+function storyCleanChoices(choices) {
+  if (!storyIsPlainObject(choices)) return {};
+  return Object.fromEntries(Object.entries(choices).filter(storyIsAllowedChoice));
+}
+
 function cleanStoryProgress(raw) {
   if (!storyIsPlainObject(raw)) return emptyStoryProgress();
   return {
     done: storyCleanDone(raw.done),
-    choices: storyIsPlainObject(raw.choices) ? { ...raw.choices } : {}
+    choices: storyCleanChoices(raw.choices)
   };
 }
 
@@ -34,8 +45,9 @@ function availableStoryMissions(progress, missions = storyCatalogue().missions) 
     && mission.after.every(id => progress.done.includes(id)));
 }
 
-function markStoryDone(progress, id) {
-  return { done: storyCleanDone([...progress.done, id]), choices: { ...progress.choices } };
+function markStoryDone(progress, id, choice) {
+  const picked = choice ? { [choice.key]: choice.id } : {};
+  return { done: storyCleanDone([...progress.done, id]), choices: { ...progress.choices, ...picked } };
 }
 
 function isStoryActComplete(progress, act, missions = storyCatalogue().missions) {

@@ -1,8 +1,10 @@
 const STORY_GUIDE_COLOR = '#ffd23a';
 const STORY_TRIGGER_COLORS = { phone: '#ffd23a', person: '#4fe0c0', car: '#ff9a3a' };
 const STORY_MARKER_CULL = 40;
+const STORY_MARKER_RADIUS = 15;
 const STORY_BOOTH_BODY_COLOR = '#b3302a';
 const STORY_BOOTH_ROOF_COLOR = '#6e1c18';
+const STORY_DRAWINGS = {};
 
 let storySpotsProgress = null;
 let storySpotsCache = [];
@@ -42,16 +44,20 @@ function drawStoryBooth(spot) {
   ctx.fillStyle = spot.color; ctx.fillRect(x - 1 + shake, y - 6, 2, 6);
 }
 
-function drawStoryMarker(spot) {
-  const x = spot.x - camX, y = spot.y - camY;
-  if (!isStoryScreenSpotVisible(x, y)) return;
-  const pulse = 15 + Math.sin(frame * 0.12) * 3;
-  ctx.strokeStyle = spot.color; ctx.fillStyle = spot.color; ctx.lineWidth = 3;
+function drawStoryPulseRing(x, y, color, radius) {
+  const pulse = radius + Math.sin(frame * 0.12) * 3;
+  ctx.strokeStyle = color; ctx.fillStyle = color; ctx.lineWidth = 3;
   ctx.globalAlpha = 0.85;
   ctx.beginPath(); ctx.arc(x, y, pulse, 0, TAU); ctx.stroke();
   ctx.globalAlpha = 0.2;
   ctx.beginPath(); ctx.arc(x, y, pulse, 0, TAU); ctx.fill();
   ctx.globalAlpha = 1;
+}
+
+function drawStoryMarker(spot) {
+  const x = spot.x - camX, y = spot.y - camY;
+  if (!isStoryScreenSpotVisible(x, y)) return;
+  drawStoryPulseRing(x, y, spot.color, STORY_MARKER_RADIUS);
   if (spot.type === 'person') {
     ctx.font = 'bold 16px Trebuchet MS'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
     ctx.fillText('!', x, y + 1);
@@ -63,15 +69,34 @@ function drawStoryMarker(spot) {
   ctx.restore();
 }
 
-function drawStoryGaragePad() {
-  if (storyMission.step.place !== 'salGarage' || typeof drawGaragePad !== 'function') return;
+function registerStoryDrawing(key, draw) {
+  STORY_DRAWINGS[key] = draw;
+}
+
+function drawStoryGaragePad(step) {
+  if (step.place !== 'salGarage' || typeof drawGaragePad !== 'function') return;
   const garage = storyPlace('salGarage');
   drawGaragePad(garage.x, garage.y);
 }
 
+function drawStoryStepBooth(step) {
+  const { x, y } = storyPlace(step.place);
+  drawStoryBooth({ x, y, color: STORY_TRIGGER_COLORS.phone });
+}
+
+registerStoryDrawing('place', drawStoryGaragePad);
+registerStoryDrawing('booth', drawStoryStepBooth);
+
+function drawStoryMissionWorld() {
+  const { step } = storyMission;
+  Object.keys(STORY_DRAWINGS)
+    .filter(key => step.type === key || step[key])
+    .forEach(key => STORY_DRAWINGS[key](step, storyMission));
+}
+
 function drawStoryWorld() {
   if (!isStoryAvailable()) return;
-  if (isStoryActive()) { drawStoryGaragePad(); return; }
+  if (isStoryActive()) { drawStoryMissionWorld(); return; }
   for (const spot of storyOpenSpots()) {
     if (spot.type === 'phone') drawStoryBooth(spot); else drawStoryMarker(spot);
   }
@@ -93,8 +118,7 @@ function nearestStoryTrigger() {
 }
 
 function storyTimeLeftText() {
-  const seconds = Math.max(0, Math.ceil((storyMission.deadlineFrame - matchElapsedFrames) / STORY_TICKS_PER_SECOND));
-  return ` · ${Math.floor(seconds / 60)}:${String(seconds % 60).padStart(2, '0')}`;
+  return ` · ${storyClockText(storyMission.deadlineFrame)}`;
 }
 
 function drawStoryMissionGuide() {

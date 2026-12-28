@@ -41,6 +41,7 @@ function updateDrive(c) {
     crashCar(c);
     crashBikeRider(c, Math.abs(c.speed));
     truckerCargoImpact(c, Math.abs(c.speed));
+    if (typeof storyVehicleImpact === 'function') storyVehicleImpact(c, Math.abs(c.speed));
     if (player.car !== c) return;
     c.speed *= 0.28;
   }

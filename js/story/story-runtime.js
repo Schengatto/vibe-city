@@ -36,17 +36,26 @@ function storyMissionTarget() {
 }
 
 function storyDeadlineFor(step) {
+  if (step.seconds) return matchElapsedFrames + step.seconds * STORY_TICKS_PER_SECOND;
   if (!step.slack || !step.place) return null;
   const goal = storyPlace(step.place);
   const roadPixels = storyRoadDistance(storyRouteTo(goal.x, goal.y), player.x, player.y);
   return matchElapsedFrames + storyTimeLimitTicks(roadPixels, step.slack);
 }
 
-function storyEnterStep(mission, index) {
+function storyStepFor(mission, index) {
   const step = mission.def.steps[index];
+  if (!step.byChoice) return step;
+  const names = Object.keys(step.byChoice);
+  const chosen = [mission.choice?.id, storyChoice('ally')].find(id => names.includes(id)) || names[0];
+  return { ...step, ...step.byChoice[chosen] };
+}
+
+function storyEnterStep(mission, index, keptPeople = []) {
+  const step = storyStepFor(mission, index);
   mission.stepIndex = index;
   mission.step = step;
-  mission.stepState = { pendingProps: storyPropSpawners(step), propPeople: [] };
+  mission.stepState = { pendingProps: storyPropSpawners(step), propPeople: [...keptPeople] };
   mission.deadlineFrame = null;
   const handler = STORY_STEPS[step.type];
   if (!handler) { endStoryMission('abandoned'); return; }
@@ -62,12 +71,17 @@ function storyStopStep(mission) {
   if (handler && handler.stop) handler.stop(mission.step, mission);
 }
 
+function storyHandOnPeople(mission) {
+  if (mission.step.keepProps) return mission.stepState.propPeople;
+  removeStoryPropPeople(mission);
+  return [];
+}
+
 function storyAdvance(mission) {
   const next = mission.stepIndex + 1;
   if (next >= mission.def.steps.length) { endStoryMission('passed'); return; }
   storyStopStep(mission);
-  removeStoryPropPeople(mission);
-  storyEnterStep(mission, next);
+  storyEnterStep(mission, next, storyHandOnPeople(mission));
 }
 
 function startStoryMission(def, triggerCar = null) {
@@ -79,6 +93,7 @@ function startStoryMission(def, triggerCar = null) {
   storyMission = {
     def, stepIndex: -1, step: null, stepState: null, deadlineFrame: null, vehicles: {},
     actors: { cars: [], people: [], fires: [] }, damageBase: null, savedMissionsOn: missionsOn, giftedStars: 0,
+    hitCount: 0, lastHitFrame: null, choice: null,
   };
   missionsOn = false;
   if (triggerCar) storyAdoptTriggerCar(def, triggerCar);
@@ -110,11 +125,11 @@ function endStoryMission(outcome, reasonKey = null) {
   const passed = outcome === 'passed';
   const firstTime = passed && !storyProgress.done.includes(mission.def.id);
   const reward = firstTime ? storyPayReward(mission.def) : 0;
-  if (passed) storyProgress = markStoryDone(storyProgress, mission.def.id);
+  if (passed) storyProgress = markStoryDone(storyProgress, mission.def.id, mission.choice);
   if (outcome === 'quit') return;
   storyArmPlayerJob(STORY_END_JOB_DELAY);
   if (downT <= 0) saveGame();
-  const actComplete = firstTime && isStoryActComplete(storyProgress, mission.def.act);
+  const actComplete = firstTime && !mission.def.optional && isStoryActComplete(storyProgress, mission.def.act);
   gameEvents.emit('story:end', { def: mission.def, outcome, reasonKey, reward, done: storyProgress.done.length, actComplete });
 }
 
@@ -125,36 +140,6 @@ function quitStory() {
   const wasActive = isStoryActive();
   endStoryMission('quit');
   return wasActive;
-}
-
-function storyVehicleIsLost(car) {
-  return !!car.exploded || !cars.includes(car);
-}
-
-function storyNamesVehicle(step, key) {
-  return step.vehicle === key || step.target === key;
-}
-
-function storyNeededVehicleLost(mission) {
-  const upcoming = mission.def.steps.slice(mission.stepIndex);
-  return Object.keys(mission.vehicles).some(key => storyVehicleIsLost(mission.vehicles[key])
-    && upcoming.some(step => storyNamesVehicle(step, key)));
-}
-
-function storyDamageExceeded(mission) {
-  const { step } = mission;
-  const car = step.maxDamage && step.vehicle ? mission.vehicles[step.vehicle] : null;
-  if (!car) return false;
-  if (mission.damageBase === null) mission.damageBase = car.health;
-  return (mission.damageBase - car.health) / CAR_STANDARD_HEALTH > step.maxDamage;
-}
-
-function storyFailureKey(mission) {
-  if (downT > 0) return 'story.fail.down';
-  if (storyNeededVehicleLost(mission)) return 'story.fail.vehicle';
-  if (storyDamageExceeded(mission)) return 'story.fail.damage';
-  if (mission.deadlineFrame !== null && matchElapsedFrames >= mission.deadlineFrame) return 'story.fail.time';
-  return null;
 }
 
 function tickStory() {

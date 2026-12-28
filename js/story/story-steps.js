@@ -10,15 +10,27 @@ function storySpeechTicks(step) {
   return Math.ceil(typingMs / 1000 * STORY_TICKS_PER_SECOND) + STORY_SAY_HOLD_TICKS;
 }
 
+const storyNeedLine = (step, mission) => t(mission.stepState.needKey || step.line);
+
 registerStoryStep('say', {
   start(step, mission) {
     mission.stepState.endFrame = matchElapsedFrames + storySpeechTicks(step);
   },
-  tick: (step, mission) => matchElapsedFrames >= mission.stepState.endFrame ? { done: true } : null,
+  tick(step, mission) {
+    if (matchElapsedFrames < mission.stepState.endFrame) return null;
+    mission.stepState.needKey = mission.stepState.pendingProps.length > 0 ? 'story.need.clearSpot' : null;
+    return { done: true };
+  },
   stop() {
     if (typeof hideStoryPanel === 'function') hideStoryPanel();
   },
+  line: storyNeedLine,
 });
+
+function storyClockText(endFrame) {
+  const seconds = Math.max(0, Math.ceil((endFrame - matchElapsedFrames) / STORY_TICKS_PER_SECOND));
+  return `${Math.floor(seconds / 60)}:${String(seconds % 60).padStart(2, '0')}`;
+}
 
 function storyReachRadius(step) {
   if (step.radius) return step.radius;
@@ -34,6 +46,7 @@ function storyReachMissing(step) {
   const car = player.car;
   const vehicleMissing = storyVehicleMissing(step);
   if (vehicleMissing) return vehicleMissing;
+  if (step.anyCar && (!car || car.isBike)) return 'anyCar';
   if (step.onFoot && car) return 'foot';
   if (step.notWanted && wanted > 0) return 'calm';
   if (car && !step.rolling && Math.abs(car.speed) >= STORY_STOP_SPEED) return 'stop';
@@ -49,10 +62,24 @@ function storyReachArrived(step, mission, radius) {
   return !missing;
 }
 
+function storyReachUpkeep(step) {
+  if (step.holdStars) storyHoldStars(step.holdStars);
+  if (step.trail) storyTrailTick(storyVehicle(step.vehicle));
+}
+
 const storyReachHandler = {
-  tick: (step, mission) => storyReachArrived(step, mission, storyReachRadius(step)) ? { done: true } : null,
+  start(step) {
+    if (step.holdStars) raiseStoryWanted(step.holdStars);
+  },
+  tick(step, mission) {
+    storyReachUpkeep(step);
+    return storyReachArrived(step, mission, storyReachRadius(step)) ? { done: true } : null;
+  },
+  stop(step, mission) {
+    if (step.holdStars) storyClearGiftedWanted(mission);
+  },
   target: step => storyPlace(step.place),
-  line: (step, mission) => t(mission.stepState.needKey || step.line),
+  line: (step, mission) => mission.stepState.needKey ? t(mission.stepState.needKey) : storyLineWithLimits(step, mission),
 };
 
 registerStoryStep('reach', storyReachHandler);
@@ -79,13 +106,18 @@ registerStoryStep('respray', {
 });
 
 registerStoryStep('board', {
-  tick(step) {
+  tick(step, mission) {
     const car = storyVehicle(step.vehicle) || spawnStoryVehicle(step.vehicle, step.place);
-    if (!car || player.car !== car) return null;
+    const waitsForCalm = !!step.notWanted && wanted > 0;
+    mission.stepState.needKey = waitsForCalm ? 'story.need.calm' : null;
+    if (!car || player.car !== car || waitsForCalm) return null;
+    storyResetHits(mission);
+    releaseStoryDeliveredCars(mission);
     if (step.stars) raiseStoryWanted(step.stars);
     return { done: true };
   },
   target: step => storyVehicle(step.vehicle) || storyPlace(step.place),
+  line: storyNeedLine,
 });
 
 registerStoryStep('loseCops', {
@@ -97,5 +129,5 @@ registerStoryStep('loseCops', {
     mission.stepState.needKey = missing ? 'story.need.' + missing : null;
     return !missing && wanted === 0 ? { done: true } : null;
   },
-  line: (step, mission) => t(mission.stepState.needKey || step.line),
+  line: storyNeedLine,
 });

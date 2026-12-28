@@ -19,10 +19,20 @@ function spawnStoryPerson(who, placeKey) {
   return storyTrack('people', person);
 }
 
-function storyBuildVehicle(make, place) {
+function storyVehicleOfMake(make, place) {
   if (make === 'taxi') return makeTaxi(makeParked(place.x, place.y, place.angle));
+  if (make === 'lorry') return makeLorry(makeParked(place.x, place.y, place.angle));
   if (make === 'saloon') return makeParked(place.x, place.y, place.angle);
   return makeServiceCar(make, place);
+}
+
+function storyBuildVehicle(vehicleKey, place) {
+  const { make, color, health } = STORY_VEHICLES[vehicleKey];
+  const car = storyVehicleOfMake(make, place);
+  if (color) car.color = color;
+  if (health) car.health = health;
+  car.storyVehicleKey = vehicleKey;
+  return car;
 }
 
 function spawnStoryVehicle(vehicleKey, placeKey) {
@@ -30,8 +40,7 @@ function spawnStoryVehicle(vehicleKey, placeKey) {
   if (!storyMission) return null;
   removeStoryLeftoverVehicle(vehicleKey, place);
   if (!storyClaimSpot(place.x, place.y, STORY_VEHICLE_SPOT_REACH)) return null;
-  const car = storyBuildVehicle(STORY_VEHICLES[vehicleKey].make, place);
-  car.storyVehicleKey = vehicleKey;
+  const car = storyBuildVehicle(vehicleKey, place);
   cars.push(car);
   storyMission.vehicles[vehicleKey] = car;
   return storyTrack('cars', car);
@@ -54,8 +63,7 @@ function spawnStoryPropPerson(prop) {
   return person;
 }
 
-function removeStoryPropPeople(mission) {
-  const leaving = mission.stepState.propPeople;
+function removeStoryPropPeople(mission, leaving = mission.stepState.propPeople) {
   mission.actors.people = mission.actors.people.filter(person => !leaving.includes(person));
   for (let i = peds.length - 1; i >= 0; i--) {
     if (leaving.includes(peds[i])) peds.splice(i, 1);
@@ -66,6 +74,7 @@ function storyPropSpawners(step) {
   const props = step.props || {};
   const spawners = (props.fires || []).map(placeKey => () => spawnStoryFire(placeKey));
   if (props.person) spawners.push(() => spawnStoryPropPerson(props.person));
+  spawners.push(...(props.people || []).map(person => () => spawnStoryPropPerson(person)));
   if (props.vehicle) spawners.push(() => spawnStoryVehicle(props.vehicle.vehicle, props.vehicle.place));
   return spawners;
 }
@@ -85,6 +94,12 @@ function raiseStoryWanted(stars) {
   gameEvents.emit('wanted:change', { from: before, to: stars });
 }
 
+function storyHoldStars(stars) {
+  if (!policeOn) return;
+  raiseStoryWanted(stars);
+  if (wanted <= stars) crimeCd = STORY_WANTED_CRIME_COOLDOWN;
+}
+
 function storyForgetLostGift(mission) {
   if (wanted === 0) mission.giftedStars = 0;
 }
@@ -97,53 +112,4 @@ function storyClearGiftedWanted(mission) {
   wanted = 0; wantedHeat = 0; crimeCd = 0;
   updateStars();
   gameEvents.emit('wanted:change', { from: before, to: 0 });
-}
-
-function storyIsFarFromPlayer(entity) {
-  return dist(entity.x, entity.y, player.x, player.y) > STORY_HANDOVER_RADIUS;
-}
-
-function releaseStoryCar(car) {
-  const drive = car.storyDrive;
-  delete car.storyOwned; delete car.storyDrive;
-  if (drive) Object.assign(car, drive.ownDrive);
-  const index = cars.indexOf(car);
-  if (index < 0 || car.driver === 'player') return;
-  if (storyIsFarFromPlayer(car)) { cars.splice(index, 1); return; }
-  if (car.role === 'getaway') { releaseGetawayCar(car); return; }
-  car.role = 'parked'; car.speed = 0; car.edge = null;
-}
-
-function releaseStoryPerson(person) {
-  delete person.storyOwned;
-  const index = peds.indexOf(person);
-  if (index < 0) return;
-  if (person.storyHome || storyIsFarFromPlayer(person)) peds.splice(index, 1); else person.role = 'civ';
-}
-
-function releaseStoryActorNow(kind, entity) {
-  if (!storyMission) return;
-  const actors = storyMission.actors[kind];
-  if (actors.includes(entity)) actors.splice(actors.indexOf(entity), 1);
-  Object.keys(storyMission.vehicles).filter(key => storyMission.vehicles[key] === entity)
-    .forEach(key => delete storyMission.vehicles[key]);
-  if (kind === 'cars') releaseStoryCar(entity); else releaseStoryPerson(entity);
-}
-
-function removeStoryFire(fire) {
-  const index = fires.indexOf(fire);
-  if (index >= 0) fires.splice(index, 1);
-}
-
-function storyArmPlayerJob(callDelay) {
-  if (downT <= 0 && typeof armMissionForCar === 'function') armMissionForCar(callDelay);
-}
-
-function releaseStoryActors(mission) {
-  mission.actors.cars.forEach(releaseStoryCar);
-  mission.actors.people.forEach(releaseStoryPerson);
-  mission.actors.fires.forEach(removeStoryFire);
-  mission.actors = { cars: [], people: [], fires: [] };
-  mission.vehicles = {};
-  storyClearGiftedWanted(mission);
 }

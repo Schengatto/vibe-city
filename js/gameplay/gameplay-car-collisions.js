@@ -25,7 +25,7 @@ function reportPlayerCrash(a, b, hit, impactSpeed) {
   const felt = vehicleImpactSeverity(playerCar, other);
   shake(Math.min(8, 2 + impactSpeed * 0.8 * felt), Math.min(9, 3 + impactSpeed * 0.7 * felt)); sfx.crash();
   other.playerHitFrame = frame;
-  if (other.role === 'parked') return;
+  if (other.role === 'parked' && !other.storyWreckable) return;
   const damage = Math.min(16, 2 + impactSpeed * 2.2) * vehicleImpactSeverity(other, playerCar);
   damageCar(other, damage, other === b ? datan2(hit.ny, hit.nx) : datan2(-hit.ny, -hit.nx));
 }
@@ -50,6 +50,7 @@ function resolveCarPair(a, b) {
     spawnSparks(hit.px, hit.py, Math.min(10, Math.round(2 + imp * 1.4)));
     if (a.driver === 'player' || b.driver === 'player') reportPlayerCrash(a, b, hit, imp);
     if (player.car === a || player.car === b) truckerCargoImpact(player.car, imp);
+    if ((player.car === a || player.car === b) && typeof storyVehicleImpact === 'function') storyVehicleImpact(player.car, imp);
   }
   crashBikeRider(a, imp); crashBikeRider(b, imp);
 }

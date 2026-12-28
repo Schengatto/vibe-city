@@ -7,7 +7,7 @@ import { fileURLToPath } from 'node:url';
 const here = path.dirname(fileURLToPath(import.meta.url));
 const jsRoot = path.resolve(here, '..', 'js');
 const context = vm.createContext({});
-for (const file of ['story-places.js', 'story-missions.js', 'story-progress.js']) {
+for (const file of ['story-places-act2.js', 'story-places.js', 'story-missions-act2.js', 'story-missions.js', 'story-progress.js']) {
   vm.runInContext(fs.readFileSync(path.join(jsRoot, 'story', file), 'utf8'), context, { filename: file });
 }
 const story = vm.runInContext(`({
@@ -28,12 +28,19 @@ const progressWith = done => ({ done, choices: {} });
 const missions = plain(story.STORY_MISSIONS);
 const steps = missions.flatMap(mission => mission.steps.map(step => ({ mission, step })));
 
-const STEP_TYPES = ['say', 'reach', 'board', 'loseCops', 'tail', 'extinguish', 'stopCar', 'respray', 'escape'];
+const STEP_TYPES = ['say', 'reach', 'board', 'loseCops', 'tail', 'extinguish', 'stopCar', 'respray', 'escape', 'defend', 'contest', 'blockade', 'search', 'wreckCars', 'choose'];
+const variantsOf = step => [step, ...Object.values(step.byChoice || {})];
+const capitalized = word => word.charAt(0).toUpperCase() + word.slice(1);
+const sayVariantsOf = step => (step.byChoice
+  ? Object.entries(step.byChoice).map(([option, fields]) => ({ ...step, ...fields, suffix: capitalized(option) }))
+  : [{ ...step, suffix: '' }]);
+const sayVariantsIn = mission => mission.steps.filter(step => step.type === 'say').flatMap(sayVariantsOf);
 
 function placeKeysOf(mission) {
   const keys = [mission.trigger.place];
-  for (const step of mission.steps) {
+  for (const step of mission.steps.flatMap(variantsOf)) {
     for (const key of [step.place, step.from]) if (key) keys.push(key);
+    keys.push(...[...(step.options || []), ...(step.props?.people || [])].map(spot => spot.place));
     if (step.props?.person) keys.push(step.props.person.place);
     if (step.props?.vehicle) keys.push(step.props.vehicle.place);
     if (step.props?.fires) keys.push(...step.props.fires);
@@ -54,30 +61,33 @@ function vehicleKeysOf(mission) {
 function missionTextKeys(mission) {
   const keys = [`story.${mission.key}.title`, `story.${mission.key}.offer`];
   for (const step of mission.steps) keys.push(step.line);
-  for (const step of mission.steps) if (step.type === 'say') keys.push(step.text);
+  for (const step of mission.steps) if (step.hitLine) keys.push(step.hitLine);
+  keys.push(...sayVariantsIn(mission).map(say => say.text));
   return keys;
 }
 
 function speakerKeysOf(mission) {
-  const speakers = mission.steps.filter(step => step.type === 'say').map(step => step.who);
+  const speakers = sayVariantsIn(mission).map(say => say.who);
+  speakers.push(...mission.steps.flatMap(step => step.props?.people || []).map(person => person.who));
   if (mission.trigger.who) speakers.push(mission.trigger.who);
   return speakers.map(who => `story.who.${who}`);
 }
 
 console.log('1) data shape');
 ok(story.STORY_TOTAL === 56, 'the story has 56 missions in total');
-ok(idsOf(story.STORY_MISSIONS).join() === range(1, 9).join(), 'Act 1 holds missions 1 to 9 in order');
+ok(idsOf(story.STORY_MISSIONS.filter(mission => mission.act === 1)).join() === range(1, 9).join(), 'Act 1 holds missions 1 to 9 in order');
 ok(new Set(missions.map(mission => mission.id)).size === missions.length, 'mission ids are unique');
 ok(new Set(missions.map(mission => mission.key)).size === missions.length, 'mission keys are unique');
-ok(missions.every(mission => mission.act === 1), 'every mission belongs to act 1');
+ok(missions.every(mission => mission.act === (mission.id <= 9 ? 1 : 2)), 'missions 1 to 9 belong to act 1, all others to act 2');
 ok(missions.every(mission => mission.after.every(id => missions.some(other => other.id === id))), 'every after id exists');
 ok(missions.every(mission => ['phone', 'person', 'car'].includes(mission.trigger.type)), 'trigger types are phone, person or car');
-ok(steps.every(({ step }) => STEP_TYPES.includes(step.type)), 'every step type is one of the nine');
+ok(steps.every(({ step }) => STEP_TYPES.includes(step.type)), 'every step type is a known one');
 ok(missions.every(mission => placeKeysOf(mission).every(key => key in story.STORY_PLACES)), 'every place exists');
 ok(missions.every(mission => vehicleKeysOf(mission).every(key => key in story.STORY_VEHICLES)), 'every vehicle exists');
 ok(missions.every(mission => mission.steps.every((step, index) => step.line === `story.${mission.key}.line${index + 1}`)), 'line keys follow the 1-based step position');
-ok(missions.every(mission => mission.steps.every((step, index) => step.type !== 'say' || step.text === `story.${mission.key}.say${index + 1}`)), 'say keys follow the 1-based step position');
-ok(steps.filter(({ step }) => step.type === 'say').every(({ step }) => typeof step.who === 'string' && typeof step.text === 'string'), 'every say has who and text');
+ok(missions.every(mission => mission.steps.every((step, index) => step.type !== 'say'
+  || sayVariantsOf(step).every(say => say.text === `story.${mission.key}.say${index + 1}${say.suffix}`))), 'say keys follow the 1-based step position');
+ok(missions.flatMap(sayVariantsIn).every(step => typeof step.who === 'string' && typeof step.text === 'string'), 'every say has who and text');
 ok(steps.filter(({ step }) => 'slack' in step).every(({ step }) => step.slack >= 1.25), 'slack is at least 1.25 everywhere');
 ok(missions[0].steps.filter(step => 'slack' in step).every(step => step.slack >= 1.5), 'slack is at least 1.5 in mission 1');
 
@@ -97,7 +107,7 @@ ok(same(available([1]), [2, 3]), '1 done gives 2 and 3');
 ok(same(available([1, 2]), [3, 4]), '1 and 2 done give 3 and 4');
 ok(same(available(range(1, 6)), [7]), '1 to 6 done give 7');
 ok(same(available(range(1, 7)), [8]), '1 to 7 done give 8');
-ok(same(available(range(1, 9)), []), '1 to 9 done give nothing');
+ok(same(available(range(1, 9)), [10, 16, 22]), '1 to 9 done give 10, 16 and 22');
 ok(same(idsOf(story.availableStoryMissions(progressWith([]), [missions[1]])), []), 'a custom mission list is honoured');
 
 console.log('4) cleanStoryProgress and markStoryDone');
@@ -120,14 +130,14 @@ ok(same(standalone.cleanStoryProgress({ done: [2, 99] }), { done: [2], choices: 
 console.log('5) isStoryActComplete');
 ok(!story.isStoryActComplete(progressWith(range(1, 8)), 1), 'act 1 is not complete with 1 to 8');
 ok(story.isStoryActComplete(progressWith(range(1, 9)), 1), 'act 1 is complete with 1 to 9');
-ok(!story.isStoryActComplete(progressWith(range(1, 9)), 2), 'act 2 has no missions and is never complete');
+ok(!story.isStoryActComplete(progressWith(range(1, 9)), 2), 'act 2 is not complete with 1 to 9');
 const withOptional = [{ id: 1, act: 1 }, { id: 2, act: 1, optional: true }];
 ok(story.isStoryActComplete(progressWith([1]), 1, withOptional), 'optional missions are not required');
 
 console.log('6) texts');
 const storyKeys = language => Object.keys(strings[language]).filter(key => key.startsWith('story.')).sort();
 ok(storyKeys('en').length > 0 && same(storyKeys('en'), storyKeys('it')), 'en and it hold the same story keys');
-const runtimeKeys = ['fail.down', 'fail.vehicle', 'fail.damage', 'fail.time', 'fail.lost', 'fail.spotted', 'fail.touched', 'need.vehicle', 'need.foot', 'need.calm', 'need.stop', 'busy', 'wantedFirst', 'fail.abandoned', 'abandon.ask', 'abandon.yes', 'card.passed', 'card.failed', 'card.reward', 'card.progress', 'card.act'].map(key => 'story.' + key);
+const runtimeKeys = ['fail.down', 'fail.vehicle', 'fail.damage', 'fail.time', 'fail.lost', 'fail.spotted', 'fail.touched', 'fail.hits', 'fail.defend', 'fail.rivals', 'fail.cargo', 'fail.wanted', 'blockade.cars', 'blockade.gap', 'blockade.hold', 'blockade.back', 'cargo', 'hits', 'defend', 'contest', 'search.count', 'search.cold', 'search.warm', 'search.hot', 'wreck', 'need.anyCar', 'need.vehicle', 'need.foot', 'need.calm', 'need.stop', 'need.clearSpot', 'busy', 'wantedFirst', 'fail.abandoned', 'abandon.ask', 'abandon.yes', 'card.passed', 'card.failed', 'card.reward', 'card.progress', 'card.act'].map(key => 'story.' + key);
 const required = [...new Set(missions.flatMap(mission => [...missionTextKeys(mission), ...speakerKeysOf(mission)]))];
 for (const language of ['en', 'it']) {
   ok(required.every(key => typeof strings[language][key] === 'string' && strings[language][key].length > 0), `${language}: every story text key exists`);
