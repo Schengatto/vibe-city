@@ -17,8 +17,14 @@ function storyDistanceToCarSpot(key) {
   return dist(player.x, player.y, spot.x, spot.y);
 }
 
+function isStoryCarDriven(key) {
+  return !!player.car && storyVehicle(key) === player.car;
+}
+
 function nearestStoryCarLeft(step, mission) {
-  return storyCarsLeft(step, mission).reduce((nearest, key) =>
+  const left = storyCarsLeft(step, mission);
+  const notDriven = left.filter(key => !isStoryCarDriven(key));
+  return (notDriven.length ? notDriven : left).reduce((nearest, key) =>
     !nearest || storyDistanceToCarSpot(key) < storyDistanceToCarSpot(nearest) ? key : nearest, null);
 }
 

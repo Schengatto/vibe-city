@@ -60,11 +60,13 @@ console.log('2) the finds in any order, on foot and driving');
 console.log('3) the target and the line');
 {
   startSearch();
-  run("standAt('searchCentre', 900)");
-  ok(run('storyMissionTarget() === STORY_PLACES.searchCentre'), 'from 900 px the guide leads to the centre');
+  run("standAt('searchCentre', 1000)");
+  ok(run('storyMissionTarget() === STORY_PLACES.searchCentre'), 'from 1000 px the guide leads to the centre');
   ok(run('storyMissionLine()') === 'Go back to the search area. Found 0/3', 'and the line sends back');
-  run("standAt('searchCentre', 899)");
+  run("standAt('searchCentre', 999)");
   ok(run('storyMissionTarget()') === null, 'inside the area there is no target');
+  run("standAt('phoneDog', -STORY_PHONE_TRIGGER_RADIUS)");
+  ok(run('storyMissionTarget()') === null && run('storyMissionLine()') === 'Found 0/3. Warm, you are getting near', 'the phone of the mission is inside the area');
   run("standAt('searchCentre')");
   ok(run('storyMissionLine()') === 'Found 0/3. Cold, keep looking', 'at the centre everything is cold');
   run("standAt('hideKey', 100)");

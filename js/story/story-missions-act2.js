@@ -153,7 +153,7 @@ const STORY_MISSIONS_ACT2 = [
     trigger: { type: 'phone', place: 'phoneDog', who: 'iris' },
     steps: [
       {
-        type: 'search', place: 'searchCentre', radius: 900, line: 'story.milosDog.line1',
+        type: 'search', place: 'searchCentre', radius: 1000, line: 'story.milosDog.line1',
         finds: [
           { key: 'car', place: 'hideCar', vehicle: 'miloCar' }, { key: 'dog', place: 'hideDog' },
           { key: 'key', place: 'hideKey' }

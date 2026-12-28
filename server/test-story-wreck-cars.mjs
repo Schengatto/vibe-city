@@ -102,9 +102,14 @@ console.log('5) the target is the nearest car left');
   run("standAt('gangCarThree', 200)");
   ok(run('storyMissionTarget() === gang.gangCarThree'), 'the car at hand');
   run("setGangHealth('gangCarThree', 25)");
-  ok(run('storyMissionTarget() !== gang.gangCarThree'), 'not once it is a wreck');
-  run("standAt('gangCarFour', 200)");
-  ok(run('storyMissionTarget() === gang.gangCarFour'), 'then the next one');
+  ok(run('storyMissionTarget() === gang.gangCarFour'), 'once it is a wreck, the nearest of the others');
+  run("standAt('gangCarOne', 200)");
+  ok(run('storyMissionTarget() === gang.gangCarOne'), 'and it changes with the place of the player');
+  startWreck();
+  run('seatTestPlayerIn(gang.gangCarThree); tickStory()');
+  ok(run('storyMissionTarget() === gang.gangCarFour'), 'the gang car the player drives is not the target');
+  run("['gangCarOne', 'gangCarTwo', 'gangCarFour'].forEach(key => setGangHealth(key, 25))");
+  ok(run('player.car === gang.gangCarThree && storyMissionTarget() === gang.gangCarThree'), 'until it is the last one left');
 }
 
 console.log('6) a blocked spot');
