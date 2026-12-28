@@ -19,7 +19,13 @@ const RAM_THE_TARGET = `(function () {
   ramCar(target);
 })()`;
 
-const END_STEP_DRIVERS = { search: WALK_TO_THE_NEXT_FIND, wreckCars: RAM_THE_TARGET };
+const STAND_BY_THE_ALLY = `(function () {
+  const option = storyMission.step.options.find(candidate => candidate.id === testAlly);
+  const place = storyPlace(option.place);
+  player.x = place.x + 20; player.y = place.y; player.health = 100;
+})()`;
+
+const END_STEP_DRIVERS = { search: WALK_TO_THE_NEXT_FIND, wreckCars: RAM_THE_TARGET, choose: STAND_BY_THE_ALLY };
 
 function driveEndStep(sim) {
   const script = END_STEP_DRIVERS[sim.run('storyMission.step.type')];
@@ -28,8 +34,9 @@ function driveEndStep(sim) {
   return true;
 }
 
-export function playEndMission(sim, mission) {
+export function playEndMission(sim, mission, ally = 'qiu') {
   if (!acceptAct2Mission(sim, mission)) return null;
   sim.run(RAM_DRIVER);
+  sim.run(`var testAlly = '${ally}'`);
   return playStoryToEnd(sim, { driveStep: driveEndStep, maxTicks: END_MAX_TICKS });
 }

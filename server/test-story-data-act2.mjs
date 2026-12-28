@@ -14,6 +14,7 @@ const { ok, finish } = createChecker();
 const LINE_LIMIT = 48;
 const ACT_2_MISSIONS = STORY_MISSIONS.filter(mission => mission.act === 2);
 
+const clockOf = seconds => `${Math.floor(seconds / 60)}:${String(seconds % 60).padStart(2, '0')}`;
 const listOf = value => (Array.isArray(value) ? value : []);
 const present = values => values.filter(value => value !== undefined && value !== null);
 const missingFrom = (keys, table) => [...new Set(keys)].filter(key => !(key in table));
@@ -129,14 +130,21 @@ for (const language of ['en', 'it']) {
     return [`${texts[line]}. ${count}`, ...['cold', 'warm', 'hot'].map(hint => `${count}. ${texts[`story.search.${hint}`]}`)];
   });
   const wreckLines = wreckSteps.map(({ line, vehicles, seconds }) => {
-    const clock = `${Math.floor(seconds / 60)}:${String(seconds % 60).padStart(2, '0')}`;
-    return `${texts[line]}. ${filled(texts['story.wreck'], { count: vehicles.length, total: vehicles.length })} · ${clock}`;
+    return `${texts[line]}. ${filled(texts['story.wreck'], { count: vehicles.length, total: vehicles.length })} · ${clockOf(seconds)}`;
   });
   [...searchLines, ...wreckLines].forEach(text => ok(text.length <= LINE_LIMIT, `${language}: "${text}" is ${text.length} characters, at most ${LINE_LIMIT}`));
   ok(texts['story.drivingSchool.offer'].length <= 105, `${language}: the offer of mission 24 is at most 105 characters`);
 }
 
-console.log('8) the checks see names in every field');
+console.log('8) the line of the choice fits with the clock');
+const chooseSteps = ACT_2_MISSIONS.flatMap(stepVariants).filter(step => step.type === 'choose');
+ok(chooseSteps.length > 0, 'a step asks for a choice');
+for (const language of ['en', 'it']) {
+  const lines = chooseSteps.flatMap(({ line, seconds }) => [line, 'story.need.foot'].map(key => `${strings[language][key]} · ${clockOf(seconds)}`));
+  lines.forEach(text => ok(text.length <= LINE_LIMIT, `${language}: "${text}" is ${text.length} characters, at most ${LINE_LIMIT}`));
+}
+
+console.log('9) the checks see names in every field');
 const NESTED_STEP = {
   place: 'a', from: 'b', target: 'v1', crates: [{ place: 'c' }], finds: [{ place: 'd', vehicle: 'v2' }], options: [{ place: 'e' }], vehicles: ['v3'],
   props: { people: [{ who: 'x', place: 'f' }], person: { who: 'y', place: 'g' }, vehicle: { vehicle: 'v4', place: 'h' }, fires: ['i'] },

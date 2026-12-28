@@ -15,6 +15,9 @@ const STORY_FIND_OUTLINE_COLOR = '#241608';
 const STORY_DOG_COAT_COLOR = '#e8ad62';
 const STORY_DOG_EAR_COLOR = '#8a5226';
 const STORY_KEY_GOLD_COLOR = '#ffd84d';
+const STORY_CHOICE_ARC_COLOR = '#fff';
+const STORY_CHOICE_ARC_WIDTH = 5;
+const STORY_CHOICE_NAME_RISE = 50;
 
 function drawStoryCrate(crate) {
   const place = storyPlace(crate.place);
@@ -139,3 +142,27 @@ function drawStorySearchFinds(step, mission) {
 }
 
 registerStoryDrawing('search', drawStorySearchFinds);
+
+function drawStoryChoiceName(x, y, who) {
+  const name = t('story.who.' + who);
+  ctx.font = 'bold 11px Trebuchet MS'; ctx.textAlign = 'center';
+  ctx.fillStyle = 'rgba(0,0,0,.6)'; ctx.fillText(name, x + 1, y + 1);
+  ctx.fillStyle = '#fff'; ctx.fillText(name, x, y);
+  ctx.textAlign = 'left';
+}
+
+function drawStoryChoiceArc(x, y, share) {
+  ctx.strokeStyle = STORY_CHOICE_ARC_COLOR; ctx.lineWidth = STORY_CHOICE_ARC_WIDTH;
+  ctx.beginPath(); ctx.arc(x, y, STORY_FOOT_RADIUS, -TAU / 4, -TAU / 4 + TAU * share); ctx.stroke();
+}
+
+function drawStoryChoiceOption(option, state) {
+  const place = storyPlace(option.place);
+  const x = place.x - camX, y = place.y - camY;
+  if (!isStoryScreenSpotVisible(x, y)) return;
+  drawStoryPulseRing(x, y, STORY_GUIDE_COLOR, STORY_FOOT_RADIUS);
+  drawStoryChoiceName(x, y - STORY_CHOICE_NAME_RISE, option.id);
+  if (option === state.standing) drawStoryChoiceArc(x, y, state.ticks / storyChoiceTicksNeeded(state));
+}
+
+registerStoryDrawing('choose', (step, mission) => step.options.forEach(option => drawStoryChoiceOption(option, mission.stepState)));

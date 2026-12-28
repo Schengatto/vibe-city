@@ -63,8 +63,7 @@ function spawnStoryPropPerson(prop) {
   return person;
 }
 
-function removeStoryPropPeople(mission) {
-  const leaving = mission.stepState.propPeople;
+function removeStoryPropPeople(mission, leaving = mission.stepState.propPeople) {
   mission.actors.people = mission.actors.people.filter(person => !leaving.includes(person));
   for (let i = peds.length - 1; i >= 0; i--) {
     if (leaving.includes(peds[i])) peds.splice(i, 1);
@@ -75,6 +74,7 @@ function storyPropSpawners(step) {
   const props = step.props || {};
   const spawners = (props.fires || []).map(placeKey => () => spawnStoryFire(placeKey));
   if (props.person) spawners.push(() => spawnStoryPropPerson(props.person));
+  spawners.push(...(props.people || []).map(person => () => spawnStoryPropPerson(person)));
   if (props.vehicle) spawners.push(() => spawnStoryVehicle(props.vehicle.vehicle, props.vehicle.place));
   return spawners;
 }

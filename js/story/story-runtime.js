@@ -43,11 +43,18 @@ function storyDeadlineFor(step) {
   return matchElapsedFrames + storyTimeLimitTicks(roadPixels, step.slack);
 }
 
-function storyEnterStep(mission, index) {
+function storyStepFor(mission, index) {
   const step = mission.def.steps[index];
+  if (!step.byChoice) return step;
+  const chosen = mission.choice?.id || storyChoice('ally') || Object.keys(step.byChoice)[0];
+  return { ...step, ...step.byChoice[chosen] };
+}
+
+function storyEnterStep(mission, index, keptPeople = []) {
+  const step = storyStepFor(mission, index);
   mission.stepIndex = index;
   mission.step = step;
-  mission.stepState = { pendingProps: storyPropSpawners(step), propPeople: [] };
+  mission.stepState = { pendingProps: storyPropSpawners(step), propPeople: [...keptPeople] };
   mission.deadlineFrame = null;
   const handler = STORY_STEPS[step.type];
   if (!handler) { endStoryMission('abandoned'); return; }
@@ -63,12 +70,17 @@ function storyStopStep(mission) {
   if (handler && handler.stop) handler.stop(mission.step, mission);
 }
 
+function storyHandOnPeople(mission) {
+  if (mission.step.keepProps) return mission.stepState.propPeople;
+  removeStoryPropPeople(mission);
+  return [];
+}
+
 function storyAdvance(mission) {
   const next = mission.stepIndex + 1;
   if (next >= mission.def.steps.length) { endStoryMission('passed'); return; }
   storyStopStep(mission);
-  removeStoryPropPeople(mission);
-  storyEnterStep(mission, next);
+  storyEnterStep(mission, next, storyHandOnPeople(mission));
 }
 
 function startStoryMission(def, triggerCar = null) {
@@ -80,7 +92,7 @@ function startStoryMission(def, triggerCar = null) {
   storyMission = {
     def, stepIndex: -1, step: null, stepState: null, deadlineFrame: null, vehicles: {},
     actors: { cars: [], people: [], fires: [] }, damageBase: null, savedMissionsOn: missionsOn, giftedStars: 0,
-    hitCount: 0, lastHitFrame: null,
+    hitCount: 0, lastHitFrame: null, choice: null,
   };
   missionsOn = false;
   if (triggerCar) storyAdoptTriggerCar(def, triggerCar);
@@ -112,11 +124,11 @@ function endStoryMission(outcome, reasonKey = null) {
   const passed = outcome === 'passed';
   const firstTime = passed && !storyProgress.done.includes(mission.def.id);
   const reward = firstTime ? storyPayReward(mission.def) : 0;
-  if (passed) storyProgress = markStoryDone(storyProgress, mission.def.id);
+  if (passed) storyProgress = markStoryDone(storyProgress, mission.def.id, mission.choice);
   if (outcome === 'quit') return;
   storyArmPlayerJob(STORY_END_JOB_DELAY);
   if (downT <= 0) saveGame();
-  const actComplete = firstTime && isStoryActComplete(storyProgress, mission.def.act);
+  const actComplete = firstTime && !mission.def.optional && isStoryActComplete(storyProgress, mission.def.act);
   gameEvents.emit('story:end', { def: mission.def, outcome, reasonKey, reward, done: storyProgress.done.length, actComplete });
 }
 

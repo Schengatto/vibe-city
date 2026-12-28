@@ -28,12 +28,19 @@ const progressWith = done => ({ done, choices: {} });
 const missions = plain(story.STORY_MISSIONS);
 const steps = missions.flatMap(mission => mission.steps.map(step => ({ mission, step })));
 
-const STEP_TYPES = ['say', 'reach', 'board', 'loseCops', 'tail', 'extinguish', 'stopCar', 'respray', 'escape', 'defend', 'contest', 'blockade', 'search', 'wreckCars'];
+const STEP_TYPES = ['say', 'reach', 'board', 'loseCops', 'tail', 'extinguish', 'stopCar', 'respray', 'escape', 'defend', 'contest', 'blockade', 'search', 'wreckCars', 'choose'];
+const variantsOf = step => [step, ...Object.values(step.byChoice || {})];
+const capitalized = word => word.charAt(0).toUpperCase() + word.slice(1);
+const sayVariantsOf = step => (step.byChoice
+  ? Object.entries(step.byChoice).map(([option, fields]) => ({ ...step, ...fields, suffix: capitalized(option) }))
+  : [{ ...step, suffix: '' }]);
+const sayVariantsIn = mission => mission.steps.filter(step => step.type === 'say').flatMap(sayVariantsOf);
 
 function placeKeysOf(mission) {
   const keys = [mission.trigger.place];
-  for (const step of mission.steps) {
+  for (const step of mission.steps.flatMap(variantsOf)) {
     for (const key of [step.place, step.from]) if (key) keys.push(key);
+    keys.push(...[...(step.options || []), ...(step.props?.people || [])].map(spot => spot.place));
     if (step.props?.person) keys.push(step.props.person.place);
     if (step.props?.vehicle) keys.push(step.props.vehicle.place);
     if (step.props?.fires) keys.push(...step.props.fires);
@@ -55,12 +62,13 @@ function missionTextKeys(mission) {
   const keys = [`story.${mission.key}.title`, `story.${mission.key}.offer`];
   for (const step of mission.steps) keys.push(step.line);
   for (const step of mission.steps) if (step.hitLine) keys.push(step.hitLine);
-  for (const step of mission.steps) if (step.type === 'say') keys.push(step.text);
+  keys.push(...sayVariantsIn(mission).map(say => say.text));
   return keys;
 }
 
 function speakerKeysOf(mission) {
-  const speakers = mission.steps.filter(step => step.type === 'say').map(step => step.who);
+  const speakers = sayVariantsIn(mission).map(say => say.who);
+  speakers.push(...mission.steps.flatMap(step => step.props?.people || []).map(person => person.who));
   if (mission.trigger.who) speakers.push(mission.trigger.who);
   return speakers.map(who => `story.who.${who}`);
 }
@@ -77,8 +85,9 @@ ok(steps.every(({ step }) => STEP_TYPES.includes(step.type)), 'every step type i
 ok(missions.every(mission => placeKeysOf(mission).every(key => key in story.STORY_PLACES)), 'every place exists');
 ok(missions.every(mission => vehicleKeysOf(mission).every(key => key in story.STORY_VEHICLES)), 'every vehicle exists');
 ok(missions.every(mission => mission.steps.every((step, index) => step.line === `story.${mission.key}.line${index + 1}`)), 'line keys follow the 1-based step position');
-ok(missions.every(mission => mission.steps.every((step, index) => step.type !== 'say' || step.text === `story.${mission.key}.say${index + 1}`)), 'say keys follow the 1-based step position');
-ok(steps.filter(({ step }) => step.type === 'say').every(({ step }) => typeof step.who === 'string' && typeof step.text === 'string'), 'every say has who and text');
+ok(missions.every(mission => mission.steps.every((step, index) => step.type !== 'say'
+  || sayVariantsOf(step).every(say => say.text === `story.${mission.key}.say${index + 1}${say.suffix}`))), 'say keys follow the 1-based step position');
+ok(missions.flatMap(sayVariantsIn).every(step => typeof step.who === 'string' && typeof step.text === 'string'), 'every say has who and text');
 ok(steps.filter(({ step }) => 'slack' in step).every(({ step }) => step.slack >= 1.25), 'slack is at least 1.25 everywhere');
 ok(missions[0].steps.filter(step => 'slack' in step).every(step => step.slack >= 1.5), 'slack is at least 1.5 in mission 1');
 

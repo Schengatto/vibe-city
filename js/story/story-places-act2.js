@@ -50,7 +50,12 @@ const STORY_PLACES_ACT2 = {
   gangCarFour: { x: 6107, y: 18650, angle: 0 },
   smallCar: { x: 6235, y: 19045, angle: 1.57 },
   bankStop: { x: 6960, y: 24656 },
-  smallCarHome: { x: 8304, y: 19152 }
+  smallCarHome: { x: 8304, y: 19152 },
+  restaurantTable: { x: 7600, y: 12304 },
+  restaurantQiu: { x: 7520, y: 12304 },
+  restaurantFerro: { x: 7680, y: 12304 },
+  escapeQiu: { x: 5776, y: 10000 },
+  escapeFerro: { x: 7472, y: 16080 }
 };
 
 const STORY_VEHICLES_ACT2 = {

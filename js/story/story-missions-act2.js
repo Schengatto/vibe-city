@@ -183,6 +183,32 @@ const STORY_MISSIONS_ACT2 = [
       { type: 'reach', place: 'smallCarHome', slack: 1.5, vehicle: 'smallCar', line: 'story.drivingSchool.line4' },
       { type: 'say', who: 'lady', text: 'story.drivingSchool.say5', line: 'story.drivingSchool.line5' }
     ]
+  },
+  {
+    id: 25, key: 'tableForThree', act: 2, after: [15, 21, 22], reward: 700,
+    trigger: { type: 'person', place: 'restaurantQiu', who: 'qiu' },
+    steps: [
+      {
+        type: 'say', who: 'ferro', text: 'story.tableForThree.say1', line: 'story.tableForThree.line1',
+        props: { people: [{ who: 'qiu', place: 'restaurantQiu' }, { who: 'ferro', place: 'restaurantFerro' }] },
+        keepProps: true
+      },
+      {
+        type: 'choose', key: 'ally', place: 'restaurantTable', seconds: 40, line: 'story.tableForThree.line2',
+        options: [{ id: 'qiu', place: 'restaurantQiu' }, { id: 'ferro', place: 'restaurantFerro' }]
+      },
+      {
+        type: 'escape', hunters: 2, line: 'story.tableForThree.line3',
+        byChoice: { qiu: { place: 'escapeQiu' }, ferro: { place: 'escapeFerro' } }
+      },
+      {
+        type: 'say', line: 'story.tableForThree.line4',
+        byChoice: {
+          qiu: { who: 'qiu', text: 'story.tableForThree.say4Qiu' },
+          ferro: { who: 'ferro', text: 'story.tableForThree.say4Ferro' }
+        }
+      }
+    ]
   }
 ];
 

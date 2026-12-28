@@ -10,17 +10,22 @@ function storySpeechTicks(step) {
   return Math.ceil(typingMs / 1000 * STORY_TICKS_PER_SECOND) + STORY_SAY_HOLD_TICKS;
 }
 
+const storyNeedLine = (step, mission) => t(mission.stepState.needKey || step.line);
+
 registerStoryStep('say', {
   start(step, mission) {
     mission.stepState.endFrame = matchElapsedFrames + storySpeechTicks(step);
   },
-  tick: (step, mission) => matchElapsedFrames >= mission.stepState.endFrame ? { done: true } : null,
+  tick(step, mission) {
+    if (matchElapsedFrames < mission.stepState.endFrame) return null;
+    mission.stepState.needKey = mission.stepState.pendingProps.length > 0 ? 'story.need.clearSpot' : null;
+    return { done: true };
+  },
   stop() {
     if (typeof hideStoryPanel === 'function') hideStoryPanel();
   },
+  line: storyNeedLine,
 });
-
-const storyNeedLine = (step, mission) => t(mission.stepState.needKey || step.line);
 
 function storyClockText(endFrame) {
   const seconds = Math.max(0, Math.ceil((endFrame - matchElapsedFrames) / STORY_TICKS_PER_SECOND));
