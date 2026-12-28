@@ -114,4 +114,22 @@ ok(run(`(() => {
   return isFinite(storyExitCost(byHand, edges[718].a, 718));
 })()`), 'every edge can be taken');
 
+console.log('7) the limits of mission 28');
+const limits = run(`(() => {
+  const [toBriefcase, toExit] = STORY_MISSIONS.find(def => def.key === 'nineteenthHole').steps;
+  const limitOf = (step, from) => {
+    const goal = STORY_PLACES[step.place], closed = (step.roadblocks || []).map(key => STORY_ROADBLOCKS[key].edgeIndex);
+    const roadPixels = storyRoadDistance(storyRouteTo(goal.x, goal.y, new Set(closed)), from.x, from.y);
+    return { roadPixels, ticks: storyTimeLimitTicks(roadPixels, step.slack), closed: closed.join() };
+  };
+  return [limitOf(toBriefcase, STORY_PLACES.phoneNineteenth), limitOf(toExit, STORY_PLACES.golfBriefcase)];
+})()`);
+const withinOnePercent = (value, expected) => Math.abs(value - expected) <= expected * 0.01;
+for (const [index, label, roadPixels, ticks, closed] of [[0, 'from the phone', 5117, 2431, ''], [1, 'from the briefcase', 5868, 1834, '718']]) {
+  const limit = limits[index];
+  ok(limit.closed === closed, `${label}: closed edges "${limit.closed}"`);
+  ok(withinOnePercent(limit.roadPixels, roadPixels), `${label}: ${Math.round(limit.roadPixels)} px against ${roadPixels}`);
+  ok(withinOnePercent(limit.ticks, ticks), `${label}: ${limit.ticks} ticks against ${ticks}`);
+}
+
 finish();

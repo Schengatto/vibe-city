@@ -13,7 +13,12 @@ const strings = new Function('localStorage', 'navigator', 'document',
 
 const { ok, finish } = createChecker();
 const { run } = createStorySim();
-const PLANNED = { 26: { after: [25], reward: 300 } };
+const PLANNED = {
+  26: { after: [25], reward: 300 },
+  27: { after: [26], reward: 350 },
+  28: { after: [27], reward: 400 },
+};
+const PICKUP_CLEARANCE = 150;
 const FIRST_ID = 26;
 const NEVER_REQUIRED_ID = 38;
 const CLOCK_SUFFIX = ' \u00b7 0:00';
@@ -57,9 +62,13 @@ for (const key of run('Object.keys(STORY_ROADBLOCKS).join()').split(',')) {
 
 console.log('4) the texts fit');
 const fits = (text, limit) => ok(text.length <= limit, `"${text}" is ${text.length} characters, at most ${limit}`);
-const lineAsShown = (texts, { line, hits, slack, seconds }) => {
+const delivered = (texts, { guests }) => (guests
+  ? `. ${texts['story.line.passengers'].replace('{done}', guests.length).replace('{total}', guests.length)}`
+  : '');
+const lineAsShown = (texts, step) => {
+  const { line, hits, slack, seconds } = step;
   const count = hits?.allowed ? `. ${texts['story.hits'].replace('{count}', hits.allowed).replace('{allowed}', hits.allowed)}` : '';
-  return `${texts[line]}${count}${slack || seconds ? CLOCK_SUFFIX : ''}`;
+  return `${texts[line]}${delivered(texts, step)}${count}${slack || seconds ? CLOCK_SUFFIX : ''}`;
 };
 for (const language of ['en', 'it']) {
   const texts = strings[language];
@@ -70,6 +79,16 @@ for (const language of ['en', 'it']) {
       if (step.line) fits(lineAsShown(texts, step), 48);
       if (step.text) fits(texts[step.text], 160);
     }
+  }
+}
+
+console.log('5) a pickup is never ambiguous');
+const distanceBetween = (first, second) => Math.hypot(STORY_PLACES[first].x - STORY_PLACES[second].x, STORY_PLACES[first].y - STORY_PLACES[second].y);
+for (const mission of ACT_3_MISSIONS) {
+  for (const { guests } of stepVariants(mission).filter(step => step.guests)) {
+    const others = [...guests.map(guest => guest.stop), mission.trigger.place];
+    const nearest = Math.min(...guests.flatMap(guest => others.map(other => distanceBetween(guest.pickup, other))));
+    ok(nearest >= PICKUP_CLEARANCE, `mission ${mission.id}: no pickup near a stop or the lobby (${Math.round(nearest)} px)`);
   }
 }
 
