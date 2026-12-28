@@ -3,12 +3,12 @@
 const { performance } = require('node:perf_hooks');
 const leaderboard = require('./leaderboard');
 const {
-  HOST_LINK_MESSAGES_PER_SECOND, HOST_LINK_MESSAGE_BURST, HOST_RTT_SMOOTHING, SNAPSHOT_FRAME_BYTE,
-  FRAME_SEPARATOR_BYTE, MAX_PAYLOAD,
+  HOST_LINK_MESSAGES_PER_SECOND, HOST_LINK_MESSAGE_BURST, HOST_RTT_SMOOTHING, HOST_SILENCE_LOGGED_MS,
+  SNAPSHOT_FRAME_BYTE, FRAME_SEPARATOR_BYTE, MAX_PAYLOAD,
 } = require('./server-config');
-const { now, log, broadcast, sendRaw } = require('./server-util');
+const { now, log, quotedForLog, broadcast, sendRaw } = require('./server-util');
 const { rooms } = require('./room-state');
-const { hostModeActive, migrateHostIfPossible, awaitFirstHostFrame } = require('./host-election');
+const { hostModeActive, excludeHost, migrateHostIfPossible, awaitFirstHostFrame } = require('./host-election');
 const { relaySnapshot, relayBinarySnapshot, relayHostPong } = require('./host-relay');
 
 function handleHostLink(ws, m) {
@@ -75,34 +75,42 @@ function roomHostRows(room, rows) {
   return rows.filter(row => row && typeof row.id === 'string' && room.players.has(row.id))
     .map(row => plausibleHostRow(row, elapsedMs));
 }
+function noteHostFrame(room) {
+  const at = now();
+  const silentMs = room.hostLastFrameAt ? at - room.hostLastFrameAt : 0;
+  if (silentMs > HOST_SILENCE_LOGGED_MS) log('host back', room.code, room.hostId, `silentMs=${silentMs}`);
+  room.hostLastFrameAt = at;
+}
 function onHostLinkMessage(ws, data, isBinary) {
   const room = ws._hostRoom;
   if (room.hostLink !== ws) return;
   if (isBinary) {
-    room.hostLastFrameAt = now();
+    noteHostFrame(room);
     relayBinarySnapshot(room, data);
     return;
   }
   const isSnapshot = data[0] === SNAPSHOT_FRAME_BYTE && data[1] === FRAME_SEPARATOR_BYTE;
   if (!isSnapshot && data.length > MAX_PAYLOAD) return;
-  if (isSnapshot) { room.hostLastFrameAt = now(); relaySnapshot(room, data); return; }
+  if (isSnapshot) { noteHostFrame(room); relaySnapshot(room, data); return; }
   let m = null;
   try { m = JSON.parse(data); } catch {}
   if (m && m.t === 'hpo') { onHostPingEcho(room, m); return; }
   if (m && m.t === 'hpong') { relayHostPong(room, m); return; }
-  room.hostLastFrameAt = now();
+  if (m && m.t === 'hfail') { excludeHost(room, 'sim-error', `error=${quotedForLog(m.e)}`); return; }
+  noteHostFrame(room);
   if (!m || m.t !== 'hst') return;
   room.hostState = {
     players: roomHostRows(room, m.players),
     scores: roomHostRows(room, m.scores).map(({ id, k, d, s }) => ({ id, k, d, s })),
   };
 }
-function onHostLinkClose(ws) {
+function onHostLinkClose(ws, closeCode) {
   const room = ws._hostRoom;
   if (!room || room.hostLink !== ws) return;
   room.hostLink = null;
+  log('hostlink closed', room.code, room.hostId, `code=${closeCode}`);
+  migrateHostIfPossible(room, 'link-close', `code=${closeCode}`);
   awaitFirstHostFrame(room);
-  migrateHostIfPossible(room);
 }
 
 module.exports = {

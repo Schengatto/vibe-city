@@ -104,12 +104,12 @@ ok(/renderNextRoundButton\(reason\);\n\s*const go = \$\('#gameOver'\)/.test(uiSo
 ok(/renderPublicArenaButton\(publicGamesList, [^\n]*publicGamesElapsedSec\(\)\);/.test(uiSource), 'the arena button gets the seconds since the fetch so its round time ticks');
 const arenaButtonMarkup = indexHtml.slice(indexHtml.indexOf('id="mpArenaBtn"'), indexHtml.indexOf('</button>', indexHtml.indexOf('id="mpArenaBtn"')));
 ok(arenaButtonMarkup.includes('id="mpArenaCount" class="hub-count"') && arenaButtonMarkup.includes('id="mpArenaTime" class="hub-round hidden"'), 'the arena button holds the player count and the round time');
-ok(/#mpPanel \.arena-card \.hub-count \{[^}]*border-radius:999px;[^}]*background:var\(--vc-ink\);[^}]*font:700 20px/.test(indexHtml), 'the player count is a high-contrast pill close to the button text size');
+ok(/#mpPanel \.arena-card \.hub-count \{[^}]*border-radius:999px;[^}]*background:var\(--menu-ink-950\);[^}]*font:700 16px[^}]*color:#fff3fb/.test(indexHtml), 'the player count is a high-contrast pill close to the button text size');
 const firstMobileBlock = indexHtml.indexOf('@media (max-width:760px)');
-ok(indexHtml.indexOf('#mpPanel .arena-card .hub-count { font-size:17px; }') > indexHtml.indexOf('}', firstMobileBlock) && indexHtml.includes('#mpPanel .arena-card { flex-wrap:wrap; }'), 'mobile keeps the pill readable and lets it wrap below the label, outside the first shared 760px block');
+ok(indexHtml.indexOf('#mpPanel .hub-badges { grid-column:2; grid-row:2;') > indexHtml.indexOf('}', firstMobileBlock), 'mobile moves the pill below the label, outside the first shared 760px block');
 for (const key of ['pub.arenaPlayers', 'pub.arenaWaiting', 'pub.endsIn']) ok(i18nSource.split(`'${key}':`).length === 3, `${key} exists in both languages`);
 ok(!/'pub\.arenaPlayers': '[^']*👥/.test(i18nSource) && /#mpPanel \.arena-card \.hub-count::before \{[^}]*background:var\(--vc-pink\);[^}]*mask:var\(--users-icon\)/.test(indexHtml), 'the player pill draws a pink people icon instead of the dark 👥 emoji');
-ok(/:is\(#spHubPanel, #mpPanel, #profileHubPanel, #settingsPanel\) \.back-arrow \{[^}]*background:var\(--vc-ink\);[^}]*border:2px solid var\(--vc-pink\)/.test(indexHtml), 'hub back arrows sit on a solid ink tile with a pink border, readable over the skyline');
+ok(/#start > \.menu-screen \.back-arrow \{[^}]*background:var\(--vc-ink\);[^}]*border:2px solid var\(--vc-pink\)/.test(indexHtml), 'menu back arrows sit on a solid ink tile with a pink border, readable over the skyline');
 for (const key of ['mp.arena', 'mp.arenaSub', 'go.nextRound']) ok(i18nSource.split(`'${key}':`).length === 3, `${key} exists in both languages`);
 ok(!/turn[oi]/i.test(i18nSource.match(/'go\.nextRound': '([^']*)'/)[1]), 'Italian next-round label avoids turno/turni');
 

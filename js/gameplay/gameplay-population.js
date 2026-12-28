@@ -1,18 +1,50 @@
+const PARKED_CAP = 14;
+const TAXI_CAP = 3;
+const DELIVERY_CAP = 2;
+
 function spawnCentre(focus = spawnFocus()) {
   return cameraActive ? { x: camBaseX + simViewW / 2, y: camBaseY + simViewH / 2 } : focus;
 }
-function spawnAmbientPopulation({ nP, nCiv, nTraf, nPark, nTaxi, nDeliv, inMin, inMax }) {
-  if (nCiv < TUNING.civilianCap * nP && frame % TUNING.civilianSpawnEvery === 0) { const centre = spawnCentre(); const p = randomWalkNear(centre.x, centre.y, inMin, inMax); if (p) peds.push(makePed(p.x, p.y, 'civ')); }
-  if (nTraf < TUNING.trafficCap * nP && frame % TUNING.trafficSpawnEvery === 0) { const centre = spawnCentre(); const c = spawnTrafficNear(centre.x, centre.y, inMin, inMax); if (c) cars.push(c); }
-  if (nPark < 14 * nP && frame % 16 === 0) { const centre = spawnCentre(); const p = randomParkingNear(centre.x, centre.y, inMin, inMax); if (p) cars.push(makeParked(p.x, p.y, p.angle)); }
-  if (frame % 40 === 0 && nTaxi < 3 * nP) {
+const isAmbientCivilian = ped => ped.role === 'civ';
+const isAmbientTraffic = car => car.role === 'traffic';
+const isAmbientParked = car => car.parkedDecor && car.role === 'parked' && !belongsToGarrison(car);
+const isAmbientTaxi = car => car.isTaxi;
+const isAmbientDelivery = car => car.isDelivery;
+
+function areaHasRoom(centre, radius, population, belongs, capPerPlayer) {
+  if (!MP || MP.length < 2) return true;
+  let nearby = 0;
+  for (const entity of population) if (belongs(entity) && dist(entity.x, entity.y, centre.x, centre.y) <= radius) nearby++;
+  return nearby < capPerPlayer;
+}
+function spawnAmbientPopulation({ nP, nCiv, nTraf, nPark, nTaxi, nDeliv, inMin, inMax, despawnR }) {
+  const centreWithRoom = (population, belongs, capPerPlayer) => {
     const centre = spawnCentre();
-    const c = spawnTrafficNear(centre.x, centre.y, inMin, inMax);
+    return areaHasRoom(centre, despawnR, population, belongs, capPerPlayer) ? centre : null;
+  };
+  if (nCiv < TUNING.civilianCap * nP && frame % TUNING.civilianSpawnEvery === 0) {
+    const centre = centreWithRoom(peds, isAmbientCivilian, TUNING.civilianCap);
+    const p = centre && randomWalkNear(centre.x, centre.y, inMin, inMax);
+    if (p) peds.push(makePed(p.x, p.y, 'civ'));
+  }
+  if (nTraf < TUNING.trafficCap * nP && frame % TUNING.trafficSpawnEvery === 0) {
+    const centre = centreWithRoom(cars, isAmbientTraffic, TUNING.trafficCap);
+    const c = centre && spawnTrafficNear(centre.x, centre.y, inMin, inMax);
+    if (c) cars.push(c);
+  }
+  if (nPark < PARKED_CAP * nP && frame % 16 === 0) {
+    const centre = centreWithRoom(cars, isAmbientParked, PARKED_CAP);
+    const p = centre && randomParkingNear(centre.x, centre.y, inMin, inMax);
+    if (p) cars.push(makeParked(p.x, p.y, p.angle));
+  }
+  if (nTaxi < TAXI_CAP * nP && frame % 40 === 0) {
+    const centre = centreWithRoom(cars, isAmbientTaxi, TAXI_CAP);
+    const c = centre && spawnTrafficNear(centre.x, centre.y, inMin, inMax);
     if (c) { if (!c.livery && !c.isBike && !c.isTaxi) makeTaxi(c); cars.push(c); }
   }
-  if (frame % 40 === 20 && nDeliv < 2 * nP) {
-    const centre = spawnCentre();
-    const c = spawnTrafficNear(centre.x, centre.y, inMin, inMax);
+  if (nDeliv < DELIVERY_CAP * nP && frame % 40 === 20) {
+    const centre = centreWithRoom(cars, isAmbientDelivery, DELIVERY_CAP);
+    const c = centre && spawnTrafficNear(centre.x, centre.y, inMin, inMax);
     if (c) { if (!c.livery && !c.isBike && !c.isTaxi) makeDeliveryMoto(c); cars.push(c); }
   }
   if (frame % FREIGHT_RESTOCK_EVERY_FRAMES === 0) restockFreightLorries();
@@ -59,16 +91,16 @@ function managePopulation() {
   for (let i = coins.length - 1; i >= 0; i--) if (distToNearestPlayer(coins[i].x, coins[i].y) > despawnR) coins.splice(i, 1);
   const nSoldier = chasingSoldiers();
   let nCiv = 0, nCop = 0;
-  for (const p of peds) { if (p.role === 'civ') nCiv++; else if (p.role === 'cop') nCop++; }
+  for (const p of peds) { if (isAmbientCivilian(p)) nCiv++; else if (p.role === 'cop') nCop++; }
   let nTraf = 0, nPark = 0, nTaxi = 0, nDeliv = 0, nArmy = 0, nPolice = 0;
   for (const c of cars) {
-    if (c.role === 'traffic') nTraf++; else if (c.role === 'armycar') nArmy++; else if (c.role === 'police') nPolice++;
-    if (c.parkedDecor && c.role === 'parked' && !belongsToGarrison(c)) nPark++;
+    if (isAmbientTraffic(c)) nTraf++; else if (c.role === 'armycar') nArmy++; else if (c.role === 'police') nPolice++;
+    if (isAmbientParked(c)) nPark++;
     if (c.isTaxi) nTaxi++;
     if (c.isDelivery) nDeliv++;
   }
   if (!activeRaceMap()) {
-    spawnAmbientPopulation({ nP, nCiv, nTraf, nPark, nTaxi, nDeliv, inMin, inMax });
+    spawnAmbientPopulation({ nP, nCiv, nTraf, nPark, nTaxi, nDeliv, inMin, inMax, despawnR });
     restockLandmarkVehicles(despawnR);
   }
   const wantCoins = 2 * nP;
