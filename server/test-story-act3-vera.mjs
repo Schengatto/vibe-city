@@ -51,6 +51,13 @@ console.log('3) the phone of mission 32 does not answer to a driver');
   sim.tick(5);
   ok(sim.run('storyOffer !== null'), 'the call comes on foot');
 }
+{
+  const sim = start(32);
+  sim.run("putPlayerAtPlace('chainPhoneOne'); var ride = placeTestCar('chainPhoneOne'); seatTestPlayerIn(ride); tickStory()");
+  ok(sim.run("storyMission.stepIndex === 0 && storyMission.stepState.needKey === 'story.need.foot'"), 'a chain phone refuses a driver');
+  sim.run("player.car = null; ride.driver = null; ride.role = 'parked'; tickStory()");
+  ok(sim.run('storyMission.stepIndex') === 1, 'and takes the call on foot');
+}
 
 const startTail = settings => {
   const sim = start(33, settings);
@@ -111,7 +118,10 @@ console.log('5) the van of mission 34');
 }
 {
   const sim = start(34);
-  for (let leg = 0; leg < 6; leg++) goToTarget(sim);
+  for (let leg = 0; leg < 5; leg++) goToTarget(sim);
+  sim.run('storyMission.chase.hunterNextTry = matchElapsedFrames; update()');
+  ok(sim.run('storyMission.chase.hunterCars.length') === 2, 'two hunters follow the last delivery');
+  goToTarget(sim);
   ok(sim.run('storyMission.step.type') === 'say', 'six stops lead to Vera');
   const hunters = sim.run(`(() => {
     let most = 0;

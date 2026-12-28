@@ -38,7 +38,7 @@ function reinforceStoryChase(size, chase) {
 
 registerStoryModifier('chased', {
   start(chased, mission) {
-    if (!mission.chase) mission.chase = { hunterCars: [], hunterNextTry: matchElapsedFrames };
+    if (!mission.chase) mission.chase = { hunterCars: [], hunterNextTry: matchElapsedFrames, prefersHiddenSpot: true };
     if (mission.chase.hunterCars.length > 0) storyRenewHunterRoute(mission.chase);
   },
   tick({ cars: size, whenPoliceOff }, mission) {

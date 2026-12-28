@@ -11,8 +11,10 @@ const STORY_HUNTER_OFFSETS = STORY_HUNTER_RING_RADII.flatMap(radius => Array.fro
   return { x: Math.cos(angle) * radius, y: Math.sin(angle) * radius };
 }));
 
-function isStoryHunterSpotBeyondRoad(point, state, maxRoad) {
-  return maxRoad !== Infinity && storyRoadDistance(storyHunterRoute(state), point.x, point.y) > maxRoad;
+function isStoryHunterSpotBeyondRoad(spot, state, maxRoad) {
+  if (maxRoad === Infinity) return false;
+  const route = storyHunterRoute(state);
+  return route.goal.distance + storyRoadSpotDistance(route, spot) > maxRoad;
 }
 
 function storyHunterRoadSpot(offset, state, maxRoad, closedEdges) {
@@ -22,16 +24,24 @@ function storyHunterRoadSpot(offset, state, maxRoad, closedEdges) {
   const distance = dist(point.x, point.y, player.x, player.y);
   const inRange = distance >= STORY_HUNTER_MIN_DISTANCE && distance <= STORY_HUNTER_MAX_DISTANCE;
   if (!inRange || !storySpotFree(point.x, point.y, STORY_HUNTER_SPOT_REACH)) return null;
-  return isStoryHunterSpotBeyondRoad(point, state, maxRoad) ? null : spot;
+  return isStoryHunterSpotBeyondRoad(spot, state, maxRoad) ? null : spot;
+}
+
+function isStoryRoadSpotInView(spot) {
+  const point = edgePos(edges[spot.edgeIndex], spot.t);
+  return storySpotInView(point.x, point.y);
 }
 
 function findStoryHunterSpot(state, maxRoad) {
   const closedEdges = storyClosedEdges();
+  let spotInView = null;
   for (const offset of STORY_HUNTER_OFFSETS) {
     const spot = storyHunterRoadSpot(offset, state, maxRoad, closedEdges);
-    if (spot) return spot;
+    if (!spot) continue;
+    if (!state.prefersHiddenSpot || !isStoryRoadSpotInView(spot)) return spot;
+    spotInView = spotInView || spot;
   }
-  return null;
+  return spotInView;
 }
 
 function storyHunterRoute(state) {

@@ -43,10 +43,12 @@ console.log('3) a destroyed hunter is replaced after 600 ticks');
   run('var wreck = chaseList()[0]; wreck.exploded = true');
   sim.hold(1);
   ok(run('chaseList().length === 1 && !chaseList().includes(wreck) && isUnflagged(wreck)'), 'the destroyed one is let go');
+  run('var survivor = chaseList()[0]');
   sim.hold(599);
   ok(run('chaseList().length') === 1, 'still one 599 ticks later');
   sim.hold(1);
   ok(run('chaseList().length') === 2, 'two again at 600');
+  ok(run('chaseList().some(car => car !== survivor && car !== wreck)'), 'the second one is a new car');
 }
 
 console.log('4) the other ways to be lost');
@@ -114,6 +116,36 @@ console.log('8) only while the police is off');
   sim.hold(1);
   ok(run('chaseList().length === 0 && stoodDown.every(isUnflagged)'), 'turning the police on releases them');
   ok(run('isStoryActive()'), 'and the mission goes on');
+}
+
+console.log('9) a hunter appears out of view when it can');
+{
+  const BOTH_VIEWS = 10000;
+  startOne();
+  run(`var allOffsets = [...STORY_HUNTER_OFFSETS], fullView = { width: simViewW, height: simViewH, followsCamera: cameraActive };
+    var pointOf = spot => edgePos(edges[spot.edgeIndex], spot.t);
+    var boxReach = offset => {
+      const spot = storyHunterRoadSpot(offset, {}, 2400, storyClosedEdges());
+      return spot ? Math.max(Math.abs(pointOf(spot).x - player.x), Math.abs(pointOf(spot).y - player.y)) : null;
+    };
+    var usable = allOffsets.filter(offset => boxReach(offset) !== null).sort((a, b) => boxReach(a) - boxReach(b));
+    var near = usable[0], far = usable[usable.length - 1];
+    var offeredSpot = offset => pointOf(storyHunterRoadSpot(offset, {}, 2400, storyClosedEdges()));
+    var onlyOffsets = list => STORY_HUNTER_OFFSETS.splice(0, STORY_HUNTER_OFFSETS.length, ...list);
+    var halfwayView = boxReach(near) + boxReach(far) - 2 * STORY_VIEW_MARGIN;`);
+  const halfway = run('halfwayView');
+  const spotTakenAt = (view, steps, spawn) => {
+    sim.startChase(steps);
+    run(`cameraActive = false; simViewW = ${view}; simViewH = ${view}; onlyOffsets([near, far]); var expected = { near: offeredSpot(near), far: offeredSpot(far) }`);
+    run(spawn);
+    return run(`Object.keys(expected).find(key => huntersNow().some(car => dist(car.x, car.y, expected[key].x, expected[key].y) < 40)) || null`);
+  };
+  const chasing = [chasedStep(FAR_GOAL, { cars: 1 }), SAY_IRIS];
+  ok(run('boxReach(far) - boxReach(near)') > 100, 'one spot nearer and one farther to tell apart');
+  ok(spotTakenAt(halfway, chasing, 'tickStory()') === 'far', 'the hidden spot wins over the visible one that comes first');
+  ok(spotTakenAt(BOTH_VIEWS, chasing, 'tickStory()') === 'near', 'with only visible spots a hunter still comes, on the first one');
+  ok(spotTakenAt(halfway, [SAY_IRIS], 'spawnStoryHunters(1, Infinity, {})') === 'near', 'an escape keeps the first valid spot, in view or not');
+  run('onlyOffsets(allOffsets); simViewW = fullView.width; simViewH = fullView.height; cameraActive = fullView.followsCamera');
 }
 
 finish();
