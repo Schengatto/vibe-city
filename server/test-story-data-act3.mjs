@@ -20,6 +20,10 @@ const PLANNED = {
   29: { after: [27], reward: 450 },
   30: { after: [28], reward: 450 },
   31: { after: [29, 30], reward: 500 },
+  32: { after: [26], reward: 350 },
+  33: { after: [32], reward: 400 },
+  34: { after: [33], reward: 500 },
+  35: { after: [34], reward: 450 },
 };
 const HOLD_STARS_TYPES = ['reach', 'escape'];
 const PICKUP_CLEARANCE = 150;
@@ -103,7 +107,12 @@ const holding = STORY_MISSIONS.flatMap(stepVariants).filter(step => step.holdSta
 ok(holding.length >= 2 && holding.every(step => HOLD_STARS_TYPES.includes(step.type)), `only on reach and escape (${holding.map(step => step.type)})`);
 ok(holding.every(step => !step.notWanted && !step.failWanted), 'never next to a step that wants no stars');
 
-console.log('6) a pickup is never ambiguous');
+console.log('6) a chase');
+const chased = STORY_MISSIONS.flatMap(stepVariants).filter(step => step.chased);
+ok(chased.length > 0 && chased.every(step => [1, 2].includes(step.chased.cars)), `one or two cars (${chased.map(step => step.chased.cars)})`);
+ok(chased.every(step => step.type === 'reach'), 'only on reach');
+
+console.log('7) a pickup is never ambiguous');
 const distanceBetween = (first, second) => Math.hypot(STORY_PLACES[first].x - STORY_PLACES[second].x, STORY_PLACES[first].y - STORY_PLACES[second].y);
 for (const mission of ACT_3_MISSIONS) {
   for (const { guests } of stepVariants(mission).filter(step => step.guests)) {

@@ -71,4 +71,20 @@ run('tickStory()');
 ok(run("carsAtSpots('golfEast').every((car, index) => car === rammedCars[index])"), 'after 600 ticks the same cars are at their spots');
 ok(run('rammedCars.every(car => car.speed === 0 && car.kvx === 0 && car.kvy === 0 && car.kox === 0 && car.koy === 0 && car.yaw === 0)'), 'and they are still');
 
+console.log('7) a junction with no way to the goal');
+const exits = run(`(() => {
+  const index = nodes.findIndex(node => node.edges.length > 2);
+  const [first, ...others] = nodes[index].edges;
+  const route = {
+    goal: { edgeIndex: edges.findIndex((edge, at) => !nodes[index].edges.includes(at)), t: 0.5 },
+    nodeDistance: nodes.map(() => Infinity), closedEdges: new Set([first]),
+  };
+  const chosen = () => storyRouteExit(route, index, { edgeIndex: others[0], direction: 1 }).edgeIndex;
+  const whileOneIsClosed = chosen();
+  route.closedEdges = new Set(nodes[index].edges);
+  return { first, whileOneIsClosed, whileAllAreClosed: chosen(), all: nodes[index].edges };
+})()`);
+ok(exits.whileOneIsClosed !== exits.first, `an open exit is taken (edge ${exits.whileOneIsClosed}, closed ${exits.first})`);
+ok(exits.all.includes(exits.whileAllAreClosed), 'with every exit closed one is still given');
+
 finish();

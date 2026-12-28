@@ -71,9 +71,15 @@ function storyExitCost(route, nodeIndex, edgeIndex) {
   return edge.len + route.nodeDistance[leavesFromA ? edge.b : edge.a];
 }
 
+function storyExitsToTry(route, nodeIndex) {
+  const exits = nodes[nodeIndex].edges;
+  const open = exits.filter(edgeIndex => edgeIndex === route.goal.edgeIndex || !route.closedEdges?.has(edgeIndex));
+  return open.length > 0 ? open : exits;
+}
+
 function storyRouteExit(route, nodeIndex, arrival) {
   let best = null;
-  for (const edgeIndex of nodes[nodeIndex].edges) {
+  for (const edgeIndex of storyExitsToTry(route, nodeIndex)) {
     const cost = storyExitCost(route, nodeIndex, edgeIndex);
     const winsTie = !!best && cost === best.cost && best.edgeIndex === arrival.edgeIndex;
     if (!best || cost < best.cost || winsTie) best = { edgeIndex, cost, direction: edges[edgeIndex].a === nodeIndex ? 1 : -1 };

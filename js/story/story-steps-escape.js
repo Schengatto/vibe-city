@@ -11,18 +11,24 @@ const STORY_HUNTER_OFFSETS = STORY_HUNTER_RING_RADII.flatMap(radius => Array.fro
   return { x: Math.cos(angle) * radius, y: Math.sin(angle) * radius };
 }));
 
-function storyHunterRoadSpot(offset) {
+function isStoryHunterSpotBeyondRoad(point, state, maxRoad) {
+  return maxRoad !== Infinity && storyRoadDistance(storyHunterRoute(state), point.x, point.y) > maxRoad;
+}
+
+function storyHunterRoadSpot(offset, state, maxRoad, closedEdges) {
   const spot = nearestRoadSpot(player.x + offset.x, player.y + offset.y);
-  if (!spot) return null;
+  if (!spot || closedEdges.has(spot.edgeIndex)) return null;
   const point = edgePos(edges[spot.edgeIndex], spot.t);
   const distance = dist(point.x, point.y, player.x, player.y);
   const inRange = distance >= STORY_HUNTER_MIN_DISTANCE && distance <= STORY_HUNTER_MAX_DISTANCE;
-  return inRange && storySpotFree(point.x, point.y, STORY_HUNTER_SPOT_REACH) ? spot : null;
+  if (!inRange || !storySpotFree(point.x, point.y, STORY_HUNTER_SPOT_REACH)) return null;
+  return isStoryHunterSpotBeyondRoad(point, state, maxRoad) ? null : spot;
 }
 
-function findStoryHunterSpot() {
+function findStoryHunterSpot(state, maxRoad) {
+  const closedEdges = storyClosedEdges();
   for (const offset of STORY_HUNTER_OFFSETS) {
-    const spot = storyHunterRoadSpot(offset);
+    const spot = storyHunterRoadSpot(offset, state, maxRoad, closedEdges);
     if (spot) return spot;
   }
   return null;
@@ -36,8 +42,8 @@ function storyHunterRoute(state) {
   return state.hunterRoute;
 }
 
-function spawnStoryHunter(state) {
-  const spot = findStoryHunterSpot();
+function spawnStoryHunter(state, maxRoad) {
+  const spot = findStoryHunterSpot(state, maxRoad);
   if (!spot) return null;
   const car = makeTrafficCar(spot.edgeIndex, 1, spot.t);
   cars.push(car);
@@ -47,18 +53,23 @@ function spawnStoryHunter(state) {
   return storyTrack('cars', car);
 }
 
-function spawnStoryHunters(count) {
+function spawnStoryHunters(count, maxRoad = Infinity, state = storyMission?.stepState) {
   if (!storyMission) return [];
-  const state = storyMission.stepState;
   state.hunterCars = state.hunterCars || [];
   const room = Math.min(count, STORY_HUNTERS_MAX - state.hunterCars.filter(car => !getawayWrecked(car)).length);
   const created = [];
   for (let index = 0; index < room; index++) {
-    const car = spawnStoryHunter(state);
+    const car = spawnStoryHunter(state, maxRoad);
     if (!car) break;
     created.push(car);
   }
   return created;
+}
+
+function storyRenewHunterRoute(state) {
+  state.hunterRoute = null;
+  const fresh = storyHunterRoute(state);
+  state.hunterCars.filter(car => car.storyDrive).forEach(car => { car.storyDrive.route = fresh; });
 }
 
 function storyRefreshHunterRoute(state) {
@@ -66,9 +77,7 @@ function storyRefreshHunterRoute(state) {
   if (!route || state.hunterCars.length === 0) return;
   if (matchElapsedFrames - route.madeAt < STORY_HUNTER_ROUTE_TICKS) return;
   if (nearestRoadSpot(player.x, player.y).edgeIndex === route.goal.edgeIndex) return;
-  state.hunterRoute = null;
-  const fresh = storyHunterRoute(state);
-  state.hunterCars.filter(car => car.storyDrive).forEach(car => { car.storyDrive.route = fresh; });
+  storyRenewHunterRoute(state);
 }
 
 function storyTickHunters(step, state) {

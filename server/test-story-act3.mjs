@@ -4,9 +4,10 @@ import { acceptAct3Mission, playAct3Mission } from './story-act3-driver.mjs';
 
 const { ok, finish } = createChecker();
 
-const playedIds = ACT_3_MISSIONS.map(({ id }) => id).join();
+const GANG_MISSIONS = ACT_3_MISSIONS.filter(({ id }) => id <= 31);
+const playedIds = GANG_MISSIONS.map(({ id }) => id).join();
 ok(playedIds === '26,27,28,29,30,31', `the played ids are ${playedIds}`);
-checkStoryPlayThrough(ok, ACT_3_MISSIONS, playAct3Mission);
+checkStoryPlayThrough(ok, GANG_MISSIONS, playAct3Mission);
 
 const BUSINESS_CARD = ACT_3_MISSIONS.find(({ id }) => id === 26);
 

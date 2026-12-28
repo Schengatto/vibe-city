@@ -64,6 +64,58 @@ const STORY_MISSIONS_ACT3 = [
       { type: 'escape', place: 'lambertiCampaign', gunmen: 2, hunters: 2, holdStars: 2, line: 'story.voteTrading.line5' },
       { type: 'say', who: 'lamberti', text: 'story.voteTrading.say6', line: 'story.voteTrading.line6' }
     ]
+  },
+  {
+    id: 32, key: 'anonymousSource', act: 3, after: [26], reward: 350,
+    trigger: { type: 'phone', place: 'phoneAnonymous', who: 'source' },
+    steps: [
+      { type: 'reach', place: 'chainPhoneOne', slack: 1.9, onFoot: true, booth: true, line: 'story.anonymousSource.line1' },
+      { type: 'reach', place: 'chainPhoneTwo', slack: 1.25, onFoot: true, booth: true, line: 'story.anonymousSource.line2' },
+      { type: 'reach', place: 'chainPhoneThree', slack: 1.25, onFoot: true, booth: true, line: 'story.anonymousSource.line3' },
+      { type: 'reach', place: 'chainPhoneFour', slack: 1.25, onFoot: true, booth: true, line: 'story.anonymousSource.line4' },
+      { type: 'say', who: 'source', text: 'story.anonymousSource.say5', line: 'story.anonymousSource.line5' }
+    ]
+  },
+  {
+    id: 33, key: 'frontPage', act: 3, after: [32], reward: 400,
+    trigger: { type: 'person', place: 'veraNewsroom', who: 'vera' },
+    steps: [
+      {
+        type: 'reach', place: 'lambertiCar', rolling: true, radius: 400, line: 'story.frontPage.line1',
+        props: { vehicle: { vehicle: 'lambertiCar', place: 'lambertiCar' } }
+      },
+      {
+        type: 'tail', target: 'lambertiCar', place: 'harlanKraneMeeting', keepProps: true, line: 'story.frontPage.line2',
+        props: { people: [{ who: 'harlan', place: 'meetingHarlan' }, { who: 'krane', place: 'meetingKrane' }] }
+      },
+      { type: 'say', who: 'harlan', text: 'story.frontPage.say3', keepProps: true, line: 'story.frontPage.line3' },
+      { type: 'say', who: 'krane', text: 'story.frontPage.say4', line: 'story.frontPage.line4' }
+    ]
+  },
+  {
+    id: 34, key: 'specialEdition', act: 3, after: [33], reward: 500,
+    trigger: { type: 'car', place: 'newsVan', vehicle: 'newsVan' },
+    steps: [
+      { type: 'reach', place: 'newspaperOne', slack: 1.5, vehicle: 'newsVan', chased: { cars: 2 }, line: 'story.specialEdition.line1' },
+      { type: 'reach', place: 'newspaperTwo', slack: 1.5, vehicle: 'newsVan', chased: { cars: 2 }, line: 'story.specialEdition.line2' },
+      { type: 'reach', place: 'newspaperThree', slack: 1.5, vehicle: 'newsVan', chased: { cars: 2 }, line: 'story.specialEdition.line3' },
+      { type: 'reach', place: 'newspaperFour', slack: 1.5, vehicle: 'newsVan', chased: { cars: 2 }, line: 'story.specialEdition.line4' },
+      { type: 'reach', place: 'newspaperFive', slack: 1.5, vehicle: 'newsVan', chased: { cars: 2 }, line: 'story.specialEdition.line5' },
+      { type: 'reach', place: 'newspaperSix', slack: 1.5, vehicle: 'newsVan', chased: { cars: 2 }, line: 'story.specialEdition.line6' },
+      { type: 'say', who: 'vera', text: 'story.specialEdition.say7', line: 'story.specialEdition.line7' }
+    ]
+  },
+  {
+    id: 35, key: 'protectedSource', act: 3, after: [34], reward: 450,
+    trigger: { type: 'person', place: 'veraHideout', who: 'vera' },
+    steps: [
+      {
+        type: 'reach', place: 'veraHideout', anyCar: true, line: 'story.protectedSource.line1',
+        props: { person: { who: 'vera', place: 'veraHideout' } }
+      },
+      { type: 'reach', place: 'veraNewsroom', slack: 1.5, anyCar: true, chased: { cars: 2 }, line: 'story.protectedSource.line2' },
+      { type: 'say', who: 'vera', text: 'story.protectedSource.say3', line: 'story.protectedSource.line3' }
+    ]
   }
 ];
 

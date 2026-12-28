@@ -96,4 +96,37 @@ console.log('5) a handler that ends the mission and returns done');
   run("delete STORY_STEPS.endsItself; delete STORY_STEPS.probe");
 }
 
+console.log('6) people kept over three steps');
+{
+  const leg = (place, extra = {}) => ({ type: 'reach', place, line: 'story.firstRing.line1', ...extra });
+  const STEPS = [
+    leg('miloHouse', { keepProps: true, props: { people: [{ who: 'harlan', place: 'meetingHarlan' }, { who: 'krane', place: 'meetingKrane' }] } }),
+    leg('sal', { keepProps: true }),
+    leg('miloHouse'),
+    leg('sal'),
+  ];
+  const goTo = place => { run(`putPlayerAtPlace('${place}')`); tick(1); };
+  const sameTwo = () => run('storyMission.stepState.propPeople.length === 2 && storyMission.stepState.propPeople.every((ped, index) => ped === meeting[index] && peds.includes(ped))');
+  const start = () => {
+    sim.reset();
+    sim.startMission(STEPS);
+    run('var meeting = [...storyMission.stepState.propPeople]');
+  };
+  start();
+  ok(run('meeting.length') === 2, 'two people in the first step');
+  goTo('miloHouse');
+  ok(run('storyMission.stepIndex') === 1 && sameTwo(), 'the same two in the second');
+  goTo('sal');
+  ok(run('storyMission.stepIndex') === 2 && sameTwo(), 'and in the third');
+  goTo('miloHouse');
+  ok(run('storyMission.stepIndex === 3 && meeting.every(ped => !peds.includes(ped) || !ped.storyOwned)'), 'gone at the first step without them');
+  ok(run('storyMission.actors.people.length') === 0, 'the mission holds none of them');
+  for (const [label, end] of [['failed', "endStoryMission('failed', 'story.fail.time')"], ['quit', 'quitStory()']]) {
+    start();
+    goTo('miloHouse');
+    run(end);
+    ok(run('meeting.every(ped => !ped.storyOwned) && liveStoryEntities().length === 0'), `released when ${label}`);
+  }
+}
+
 finish();
