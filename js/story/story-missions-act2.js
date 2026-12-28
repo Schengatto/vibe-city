@@ -56,7 +56,7 @@ const STORY_MISSIONS_ACT2 = [
     id: 13, key: 'collector', act: 2, after: [11], reward: 400,
     trigger: { type: 'phone', place: 'phoneCollector', who: 'qiu' },
     steps: [
-      { type: 'reach', place: 'shopOne', slack: 1.5, line: 'story.collector.line1' },
+      { type: 'reach', place: 'shopOne', slack: 1.9, line: 'story.collector.line1' },
       { type: 'reach', place: 'shopTwo', slack: 1.25, line: 'story.collector.line2' },
       { type: 'reach', place: 'shopThree', slack: 1.25, line: 'story.collector.line3' },
       { type: 'reach', place: 'shopFour', slack: 1.25, line: 'story.collector.line4' },
