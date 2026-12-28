@@ -32,6 +32,11 @@ function spawnStoryGunmen(count, x, y, posted = []) {
   return storyRingSpots(x, y, STORY_GUNMAN_RING_RADII).filter(notTaken).filter(storyGunmanSpotFree).slice(0, count).map(spawnStoryGunman);
 }
 
+function postMissingStoryGunmen(gunmen, count, { x, y }) {
+  const missing = count - gunmen.length;
+  if (missing > 0) gunmen.push(...spawnStoryGunmen(missing, x, y, gunmen));
+}
+
 function storyGunmanMustReturn(gunman) {
   const distance = dist(gunman.x, gunman.y, gunman.storyHome.x, gunman.storyHome.y);
   return distance > STORY_GUNMAN_LEASH - STORY_GUNMAN_STEP || (!!gunman.storyReturning && distance > STORY_GUNMAN_RESUME);

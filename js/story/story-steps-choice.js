@@ -32,10 +32,7 @@ function countStoryChoice(step, state) {
 }
 
 function postStoryChoiceGunmen(step, { gunmen }) {
-  const missing = STORY_CHOICE_GUNMEN - gunmen.length;
-  if (missing === 0) return;
-  const table = storyPlace(step.place);
-  gunmen.push(...spawnStoryGunmen(missing, table.x, table.y, gunmen));
+  postMissingStoryGunmen(gunmen, STORY_CHOICE_GUNMEN, storyPlace(step.place));
 }
 
 function dismissStoryPerson(person) {

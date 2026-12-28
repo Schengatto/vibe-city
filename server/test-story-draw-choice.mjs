@@ -44,7 +44,7 @@ console.log('2) the progress arc grows on the ring of the option');
   run("putPlayerAtPlace('restaurantFerro', 20); for (let n = 0; n < 30; n++) tickStory(); drawWorld()");
   ok(run('arcs.join()') === `${spotOf('restaurantFerro')}|0.5`, 'half way after 30 ticks');
   start(CHOICE_STEP);
-  run("putPlayerAtPlace('restaurantQiu', 20); storyMission = null");
+  run("endStoryMission('abandoned'); putPlayerAtPlace('restaurantQiu', 20)");
   sim.startMission([CHOICE_STEP]);
   run('for (let n = 0; n < 30; n++) tickStory(); drawWorld()');
   ok(run('arcs.join()') === `${spotOf('restaurantQiu')}|0.1`, 'a tenth after 30 ticks when near from the start');

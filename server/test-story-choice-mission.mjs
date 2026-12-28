@@ -10,7 +10,9 @@ const clean = raw => run(`JSON.stringify(cleanStoryProgress(${JSON.stringify(raw
 console.log('1) a choice is saved only when the mission is passed');
 for (const [label, ending] of [['failed', "endStoryMission('failed', 'story.fail.down')"], ['quit', 'quitStory()']]) {
   atChoice();
-  run(`saveGame(); chooseAlly('restaurantQiu'); ${ending}`);
+  run("chooseAlly('restaurantQiu')");
+  ok(run('storyMission.choice.id') === 'qiu', `${label}: Qiu is chosen before the end`);
+  run(`${ending}; saveGame()`);
   ok(run('JSON.stringify(storyProgress.choices)') === '{}', `${label}: no choice in the progress`);
   ok(!sim.storage.get(SAVE_KEY).includes('ally'), `${label}: no choice in the save`);
   run('startDinner()');
@@ -68,7 +70,7 @@ console.log('6) Qiu and Ferro stay through the say and leave with the mission');
   ok(run("dinner.every(person => peds.includes(person) && storyMission.stepState.propPeople.includes(person))"), 'the same two people are at the choice');
   ok(run("peds.filter(person => person.who === 'qiu' || person.who === 'ferro').length") === 2, 'nobody is doubled');
   run("endStoryMission('failed', 'story.fail.down')");
-  ok(run('dinner.every(person => !peds.includes(person) || !person.storyOwned)') && run('liveStoryEntities().length') === 0, 'gone after the mission');
+  ok(run("dinner.every(person => person.role === 'civ' && !person.storyOwned)") && run('liveStoryEntities().length') === 0, 'both are passers-by after the mission');
 }
 
 console.log('7) kept people are handed on with the new ones over several steps');

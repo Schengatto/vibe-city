@@ -1,6 +1,6 @@
 import { createRuntimeSim } from './story-runtime-test-helpers.mjs';
 
-const BEFORE_DINNER = [...Array.from({ length: 13 }, (_, index) => index + 1), 14, 15, 16, 17, 18, 19, 20, 21, 22];
+const BEFORE_DINNER = Array.from({ length: 22 }, (_, index) => index + 1);
 
 const CHOICE_HELPERS = `
   function holdStory(count) {
@@ -12,7 +12,7 @@ const CHOICE_HELPERS = `
     }
   }
   function readyForDinner() {
-    storyProgress = cleanStoryProgress({ done: ${JSON.stringify([...new Set(BEFORE_DINNER)])} });
+    storyProgress = cleanStoryProgress({ done: ${JSON.stringify(BEFORE_DINNER)} });
     storyEnds.length = 0;
     putPlayerAtPlace('restaurantQiu', -20);
   }

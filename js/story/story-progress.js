@@ -24,7 +24,7 @@ function storyCleanDone(done) {
 }
 
 function storyIsAllowedChoice([key, id]) {
-  return !Object.hasOwn(STORY_CHOICES, key) || STORY_CHOICES[key].includes(id);
+  return !Object.prototype.hasOwnProperty.call(STORY_CHOICES, key) || STORY_CHOICES[key].includes(id);
 }
 
 function storyCleanChoices(choices) {

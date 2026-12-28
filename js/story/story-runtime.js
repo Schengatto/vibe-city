@@ -46,7 +46,8 @@ function storyDeadlineFor(step) {
 function storyStepFor(mission, index) {
   const step = mission.def.steps[index];
   if (!step.byChoice) return step;
-  const chosen = mission.choice?.id || storyChoice('ally') || Object.keys(step.byChoice)[0];
+  const names = Object.keys(step.byChoice);
+  const chosen = [mission.choice?.id, storyChoice('ally')].find(id => names.includes(id)) || names[0];
   return { ...step, ...step.byChoice[chosen] };
 }
 

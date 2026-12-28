@@ -25,11 +25,9 @@ function takeStoryCrate(mission) {
 }
 
 function postStoryContestGunmen(step, state) {
-  const missing = (step.gunmen || 0) - state.gunmen.length;
-  if (missing === 0) return;
   const guarded = storyPlace(step.crates.at(-1).place);
   if (dist(player.x, player.y, guarded.x, guarded.y) > STORY_CONTEST_GUNMEN_DISTANCE) return;
-  state.gunmen.push(...spawnStoryGunmen(missing, guarded.x, guarded.y, state.gunmen));
+  postMissingStoryGunmen(state.gunmen, step.gunmen || 0, guarded);
 }
 
 function standDownStoryGunman(gunman) {
