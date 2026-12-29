@@ -121,6 +121,10 @@ console.log('5) stars the player already had');
   tick(1);
   run('raiseStoryWanted(5)');
   ok(run('wanted') === 5 && levelAfterPassed() === 0, 'after all are lost the old star does not come back');
+  giveFromOwn(3, 5);
+  run('wanted = 2; wantedHeat = 2.2; crimeCd = 7; wantedChanges.length = 0');
+  ok(levelAfterPassed() === 2, 'the end of a mission never raises the stars');
+  ok(run('wantedHeat') === 2.2 && run('crimeCd') === 7 && run('wantedChanges.length') === 0, 'a level that does not move is left alone');
 }
 
 console.log('6) shared file hooks');

@@ -123,9 +123,9 @@ function storyForgetLostGift(mission) {
 function storyClearGiftedWanted(mission) {
   const { giftedStars: gifted, ownStars: own } = mission;
   storyForgetStarRecord(mission);
-  if (gifted === 0 || wanted === 0 || wanted > gifted) return;
-  const before = wanted;
-  wanted = own; wantedHeat = own > 0 ? own + STORY_WANTED_HEAT_OFFSET : 0; crimeCd = 0;
+  const before = wanted, level = Math.min(own, before);
+  if (gifted === 0 || before > gifted || level === before) return;
+  wanted = level; wantedHeat = level > 0 ? level + STORY_WANTED_HEAT_OFFSET : 0; crimeCd = 0;
   updateStars();
-  gameEvents.emit('wanted:change', { from: before, to: own });
+  gameEvents.emit('wanted:change', { from: before, to: level });
 }
