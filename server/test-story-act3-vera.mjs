@@ -3,8 +3,8 @@ import { ACT_3_MISSIONS, checkStoryPlayThrough, simReadyFor } from './story-act3
 import { acceptAct3Mission, playAct3Mission } from './story-act3-driver.mjs';
 
 const { ok, finish } = createChecker();
-const FIRST_VERA_ID = 32;
-const VERA_MISSIONS = ACT_3_MISSIONS.filter(({ id }) => id >= FIRST_VERA_ID);
+const FIRST_VERA_ID = 32, LAST_VERA_ID = 35;
+const VERA_MISSIONS = ACT_3_MISSIONS.filter(({ id }) => id >= FIRST_VERA_ID && id <= LAST_VERA_ID);
 const missionOf = id => VERA_MISSIONS.find(mission => mission.id === id);
 
 function start(id, settings = {}) {

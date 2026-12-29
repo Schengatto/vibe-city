@@ -40,6 +40,7 @@ function storyVehicleImpact(car, impact) {
   if (!storyImpactConcernsStep(car)) return;
   storyCountHit(storyMission, impact);
   storyLoseCargo(storyMission, impact);
+  storyCheckCoverImpact(storyMission, impact);
 }
 
 function storyHitsExceeded({ step, hitCount }) {

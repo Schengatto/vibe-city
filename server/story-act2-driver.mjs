@@ -14,7 +14,14 @@ const STAND_NEAR_THE_TARGET = `(function () {
   player.x = target.x + 30; player.y = target.y; player.health = 100;
 })()`;
 
+const WALK_AWAY_FROM_THE_BURNING_CAR = `(function () {
+  const car = storyVehicle(storyMission.step.car);
+  if (player.car) { player.car.driver = null; player.car.role = 'parked'; player.car = null; }
+  player.x = car.x + storyMission.step.distance; player.y = car.y; player.health = 100;
+})()`;
+
 const STEP_DRIVERS = {
+  burnCar: sim => sim.run(WALK_AWAY_FROM_THE_BURNING_CAR),
   contest: sim => sim.run(STAND_NEAR_THE_TARGET),
   defend: sim => sim.run(STAND_NEAR_THE_TARGET),
 };

@@ -11,7 +11,7 @@ export const FIRE_STEPS = [
   { type: 'say', who: 'iris', text: 'story.friendlyFire.say4', line: 'story.friendlyFire.line4' },
 ];
 
-const FIRE_SANDBOX_HELPERS = `
+export const FIRE_SANDBOX_HELPERS = `
   var aimPoint = { x: 0, y: 0 };
   function mouseWX() { return aimPoint.x; }
   function mouseWY() { return aimPoint.y; }
@@ -60,8 +60,8 @@ const FIRE_SANDBOX_HELPERS = `
     if (!car.ramStart) car.ramStart = { edge: car.edge, t: car.t, x: car.x, y: car.y, angle: car.angle };
     Object.assign(car, car.ramStart, { speed: 0, kvx: 0, kvy: 0, kox: 0, koy: 0, koa: 0 });
   }
-  function ramFleeingCarOnce() {
-    const car = fleeingNow(), engine = engineNow();
+  function ramFleeingCarOnce(engine = engineNow()) {
+    const car = fleeingNow();
     putFleeingCarBackAtRest(car);
     player.car = engine; engine.driver = 'player'; engine.role = 'player';
     engine.angle = car.angle + Math.PI; engine.x = car.x + dcos(car.angle) * RAM_RUN_UP; engine.y = car.y + dsin(car.angle) * RAM_RUN_UP;

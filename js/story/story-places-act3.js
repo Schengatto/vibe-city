@@ -39,14 +39,26 @@ const STORY_PLACES_ACT3 = {
   newspaperFour: { x: 17776, y: 18992 },
   newspaperFive: { x: 17296, y: 23504 },
   newspaperSix: { x: 16464, y: 24912 },
-  veraHideout: { x: 17456, y: 13008 }
+  veraHideout: { x: 17456, y: 13008 },
+  harlanBadge: { x: 17744, y: 21136 },
+  fleeingCarOne: { x: 17643, y: 19293, angle: 0 },
+  fleeingCarTwo: { x: 19277, y: 20874, angle: 0 },
+  fleeingCarThree: { x: 18215, y: 23100, angle: 0 },
+  phoneEvidence: { x: 19248, y: 22288 },
+  evidenceVan: { x: 17643, y: 21518, angle: 0 },
+  burnLot: { x: 19408, y: 18192 },
+  patrolDouble: { x: 18641, y: 5802, angle: -1.57 },
+  prisonerCell: { x: 18992, y: 4976 },
+  prisonerSafeHouse: { x: 17584, y: 11056 }
 };
 
 const STORY_VEHICLES_ACT3 = {
   spider: { make: 'spider' },
   rallyBus: { make: 'bus' },
   lambertiCar: { make: 'saloon', color: '#20242c' },
-  newsVan: { make: 'market' }
+  newsVan: { make: 'market' },
+  evidenceVan: { make: 'bank' },
+  patrolDouble: { make: 'police' }
 };
 
 if (typeof module !== 'undefined') {

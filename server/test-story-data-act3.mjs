@@ -24,6 +24,9 @@ const PLANNED = {
   33: { after: [32], reward: 400 },
   34: { after: [33], reward: 500 },
   35: { after: [34], reward: 450 },
+  36: { after: [31], reward: 500 },
+  37: { after: [36], reward: 500 },
+  38: { after: [36], reward: 400 },
 };
 const HOLD_STARS_TYPES = ['reach', 'escape'];
 const PICKUP_CLEARANCE = 150;
@@ -43,6 +46,8 @@ for (const { id, after, reward } of ACT_3_MISSIONS) {
 ok(STORY_MISSIONS.every(mission => !mission.after.includes(NEVER_REQUIRED_ID)), 'no mission waits for 38');
 
 console.log('2) every name in the data exists');
+const misspelledBurn = { trigger: {}, steps: [{ type: 'burnCar', car: 'evidenceVam' }] };
+ok(missingFrom(vehicleKeysOf(misspelledBurn), STORY_VEHICLES).join() === 'evidenceVam', 'a wrong vehicle name in the field car is found');
 for (const mission of ACT_3_MISSIONS) {
   const missingPlaces = missingFrom(placeKeysOf(mission), STORY_PLACES);
   const missingVehicles = missingFrom(vehicleKeysOf(mission), STORY_VEHICLES);

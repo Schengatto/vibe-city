@@ -116,6 +116,49 @@ const STORY_MISSIONS_ACT3 = [
       { type: 'reach', place: 'veraNewsroom', slack: 1.5, anyCar: true, chased: { cars: 2 }, line: 'story.protectedSource.line2' },
       { type: 'say', who: 'vera', text: 'story.protectedSource.say3', line: 'story.protectedSource.line3' }
     ]
+  },
+  {
+    id: 36, key: 'theBadge', act: 3, after: [31], reward: 500,
+    trigger: { type: 'person', place: 'harlanBadge', who: 'harlan' },
+    steps: [
+      { type: 'reach', place: 'fleeingCarOne', rolling: true, radius: 900, line: 'story.theBadge.line1' },
+      { type: 'stopCar', from: 'fleeingCarOne', line: 'story.theBadge.line2' },
+      { type: 'reach', place: 'fleeingCarTwo', rolling: true, radius: 900, line: 'story.theBadge.line3' },
+      { type: 'stopCar', from: 'fleeingCarTwo', line: 'story.theBadge.line4' },
+      { type: 'reach', place: 'fleeingCarThree', rolling: true, radius: 900, line: 'story.theBadge.line5' },
+      { type: 'stopCar', from: 'fleeingCarThree', line: 'story.theBadge.line6' },
+      { type: 'say', who: 'harlan', text: 'story.theBadge.say7', line: 'story.theBadge.line7' }
+    ]
+  },
+  {
+    id: 37, key: 'lostEvidence', act: 3, after: [36], reward: 500,
+    trigger: { type: 'phone', place: 'phoneEvidence', who: 'harlan' },
+    steps: [
+      { type: 'board', place: 'evidenceVan', vehicle: 'evidenceVan', stars: 2, line: 'story.lostEvidence.line1' },
+      { type: 'reach', place: 'burnLot', slack: 1.5, vehicle: 'evidenceVan', line: 'story.lostEvidence.line2' },
+      { type: 'burnCar', car: 'evidenceVan', place: 'burnLot', distance: 100, line: 'story.lostEvidence.line3' },
+      {
+        type: 'reach', place: 'veraHideout', keepProps: true, line: 'story.lostEvidence.line4',
+        props: { person: { who: 'vera', place: 'veraHideout' } }
+      },
+      { type: 'say', who: 'vera', text: 'story.lostEvidence.say5', line: 'story.lostEvidence.line5' }
+    ]
+  },
+  {
+    id: 38, key: 'doubleShift', act: 3, after: [36], reward: 400, optional: true,
+    trigger: { type: 'car', place: 'patrolDouble', vehicle: 'patrolDouble' },
+    steps: [
+      {
+        type: 'reach', place: 'prisonerCell', vehicle: 'patrolDouble', notWanted: true,
+        disguise: { impact: 2.5, stars: 3 }, line: 'story.doubleShift.line1',
+        props: { person: { who: 'prisoner', place: 'prisonerCell' } }
+      },
+      {
+        type: 'reach', place: 'prisonerSafeHouse', slack: 1.25, vehicle: 'patrolDouble',
+        disguise: { impact: 2.5, stars: 3 }, line: 'story.doubleShift.line2'
+      },
+      { type: 'say', who: 'prisoner', text: 'story.doubleShift.say3', line: 'story.doubleShift.line3' }
+    ]
   }
 ];
 
