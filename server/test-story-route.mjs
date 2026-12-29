@@ -28,7 +28,7 @@ console.log('1) every story place sits on a free spot near a road');
       roadDistance: nearestRoadSpot(place.x, place.y).distance,
     };
   })`);
-  ok(placeRows.length === 131, 'the map has 131 story places');
+  ok(placeRows.length === 136, 'the map has 136 story places');
   for (const row of placeRows) {
     ok(!row.blocked, `${row.key}: free of solid tiles`);
     ok(row.roadDistance < MAX_PLACE_ROAD_DISTANCE, `${row.key}: road within ${MAX_PLACE_ROAD_DISTANCE} px (${Math.round(row.roadDistance)})`);

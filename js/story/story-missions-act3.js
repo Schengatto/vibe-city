@@ -159,6 +159,21 @@ const STORY_MISSIONS_ACT3 = [
       },
       { type: 'say', who: 'prisoner', text: 'story.doubleShift.say3', line: 'story.doubleShift.line3' }
     ]
+  },
+  {
+    id: 39, key: 'electionNight', act: 3, after: [35, 37], reward: 700,
+    trigger: { type: 'person', place: 'veraElection', who: 'vera' },
+    steps: [
+      {
+        type: 'reach', place: 'southBridge', rolling: true, roadblocks: ['golfEast', 'coralEast', 'pelican'],
+        holdStars: 5, chased: { cars: 2, whenPoliceOff: true }, line: 'story.electionNight.line1',
+        props: { vehicle: { vehicle: 'electionCar', place: 'electionCar', otherPlaces: ['electionCarSpare'] } }
+      },
+      {
+        type: 'reach', place: 'electionGoal', rolling: true, roadblocks: ['golfEast', 'coralEast', 'pelican'],
+        holdStars: 5, chased: { cars: 2, whenPoliceOff: true }, line: 'story.electionNight.line2'
+      }
+    ]
   }
 ];
 

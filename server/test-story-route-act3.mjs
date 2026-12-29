@@ -6,9 +6,8 @@ const sim = createStorySim();
 const { run } = sim;
 
 const ALL_BRIDGES = [718, 729, 739];
-const VERA_ELECTION = { x: 19600, y: 9712 };
-const SOUTH_BRIDGE = { x: 15920, y: 24573 };
-const ELECTION_GOAL = { x: 8400, y: 22928 };
+const [VERA_ELECTION, SOUTH_BRIDGE, ELECTION_GOAL] = ['veraElection', 'southBridge', 'electionGoal']
+  .map(key => run(`({ x: STORY_PLACES.${key}.x, y: STORY_PLACES.${key}.y })`));
 
 run(`
   var referenceDistances = (goal, closed) => {

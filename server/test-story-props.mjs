@@ -129,4 +129,32 @@ console.log('6) people kept over three steps');
   }
 }
 
+console.log('7) a prop vehicle with another place');
+{
+  const ELECTION_STEP = {
+    type: 'reach', place: 'southBridge', line: 'story.electionNight.line1',
+    props: { vehicle: { vehicle: 'electionCar', place: 'electionCar', otherPlaces: ['electionCarSpare'] } },
+  };
+  const isOnSpot = spot => run(`!!storyVehicle('electionCar') && dist(storyVehicle('electionCar').x, storyVehicle('electionCar').y, STORY_PLACES.${spot}.x, STORY_PLACES.${spot}.y) < 1`);
+  const builtCars = () => run("cars.filter(car => car.storyVehicleKey === 'electionCar').length");
+  const startWithTaken = spots => {
+    sim.reset();
+    run(`var blocking = ${JSON.stringify(spots)}.map(spot => Object.assign(placeTestCar(spot), { runVehicle: true }))`);
+    sim.startMission([ELECTION_STEP, SAY_IRIS]);
+    tick(3);
+  };
+  startWithTaken([]);
+  ok(run("storyVehicle('electionCar') !== null") && isOnSpot('electionCar') && builtCars() === 1, 'both free: one car, at the first spot');
+  startWithTaken(['electionCar']);
+  ok(isOnSpot('electionCarSpare') && builtCars() === 1, 'first taken: the car comes at the spare spot');
+  startWithTaken(['electionCar', 'electionCarSpare']);
+  ok(run("storyVehicle('electionCar')") === null && run('storyMission.stepState.pendingProps.length') === 1, 'both taken: no car, the prop waits');
+  run('cars.splice(cars.indexOf(blocking[1]), 1)');
+  tick(1);
+  ok(isOnSpot('electionCarSpare') && builtCars() === 1, 'one spot free again: the car comes there');
+  run('cars.splice(cars.indexOf(blocking[0]), 1)');
+  tick(5);
+  ok(builtCars() === 1 && run('storyMission.stepState.pendingProps.length') === 0, 'never a second car for one prop');
+}
+
 finish();

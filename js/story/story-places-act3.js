@@ -49,7 +49,12 @@ const STORY_PLACES_ACT3 = {
   burnLot: { x: 19408, y: 18192 },
   patrolDouble: { x: 18641, y: 5802, angle: -1.57 },
   prisonerCell: { x: 18992, y: 4976 },
-  prisonerSafeHouse: { x: 17584, y: 11056 }
+  prisonerSafeHouse: { x: 17584, y: 11056 },
+  veraElection: { x: 19600, y: 9712 },
+  electionCar: { x: 19575, y: 9603, angle: 1.57 },
+  electionCarSpare: { x: 19465, y: 9722, angle: 1.57 },
+  southBridge: { x: 15920, y: 24573 },
+  electionGoal: { x: 8400, y: 22928 }
 };
 
 const STORY_VEHICLES_ACT3 = {
@@ -58,7 +63,8 @@ const STORY_VEHICLES_ACT3 = {
   lambertiCar: { make: 'saloon', color: '#20242c' },
   newsVan: { make: 'market' },
   evidenceVan: { make: 'bank' },
-  patrolDouble: { make: 'police' }
+  patrolDouble: { make: 'police' },
+  electionCar: { make: 'spider' }
 };
 
 if (typeof module !== 'undefined') {

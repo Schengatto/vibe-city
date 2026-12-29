@@ -7,6 +7,7 @@ import { missingFrom, placeKeysOf, stepVariants, textKeysOf, vehicleKeysOf } fro
 const require = createRequire(import.meta.url);
 const { STORY_MISSIONS } = require('../js/story/story-missions.js');
 const { STORY_PLACES, STORY_VEHICLES } = require('../js/story/story-places.js');
+const { availableStoryMissions } = require('../js/story/story-progress.js');
 const strings = new Function('localStorage', 'navigator', 'document',
   fs.readFileSync(new URL('../js/core/i18n.js', import.meta.url), 'utf8') + '\n;return STR;')(
   { getItem: () => null, setItem() {} }, { language: 'en' }, undefined);
@@ -27,6 +28,7 @@ const PLANNED = {
   36: { after: [31], reward: 500 },
   37: { after: [36], reward: 500 },
   38: { after: [36], reward: 400 },
+  39: { after: [35, 37], reward: 700 },
 };
 const HOLD_STARS_TYPES = ['reach', 'escape'];
 const PICKUP_CLEARANCE = 150;
@@ -44,10 +46,15 @@ for (const { id, after, reward } of ACT_3_MISSIONS) {
   ok(reward === PLANNED[id]?.reward, `mission ${id}: the reward is ${reward}`);
 }
 ok(STORY_MISSIONS.every(mission => !mission.after.includes(NEVER_REQUIRED_ID)), 'no mission waits for 38');
+const isOfferedWith = (id, done) => availableStoryMissions({ done, choices: {} }, STORY_MISSIONS).some(mission => mission.id === id);
+ok(isOfferedWith(39, [35, 37]), 'mission 39 opens with 35 and 37');
+ok(!isOfferedWith(39, [35]) && !isOfferedWith(39, [37]), 'and not with only one of them');
 
 console.log('2) every name in the data exists');
 const misspelledBurn = { trigger: {}, steps: [{ type: 'burnCar', car: 'evidenceVam' }] };
 ok(missingFrom(vehicleKeysOf(misspelledBurn), STORY_VEHICLES).join() === 'evidenceVam', 'a wrong vehicle name in the field car is found');
+const misspelledSpare = { trigger: { place: 'veraElection' }, steps: [{ type: 'reach', props: { vehicle: { place: 'electionCar', otherPlaces: ['electionCarSpar'] } } }] };
+ok(missingFrom(placeKeysOf(misspelledSpare), STORY_PLACES).join() === 'electionCarSpar', 'a wrong place name in otherPlaces is found');
 for (const mission of ACT_3_MISSIONS) {
   const missingPlaces = missingFrom(placeKeysOf(mission), STORY_PLACES);
   const missingVehicles = missingFrom(vehicleKeysOf(mission), STORY_VEHICLES);
