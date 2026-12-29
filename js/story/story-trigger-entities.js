@@ -20,6 +20,7 @@ function storyHasTriggerEntity(id) {
 function storyBuildTriggerPerson(def, spot) {
   const person = makePed(spot.x, spot.y, 'story');
   person.who = def.trigger.who;
+  removeReleasedStoryPeople(person.who, spot);
   peds.push(person);
   return person;
 }

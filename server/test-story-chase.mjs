@@ -154,4 +154,21 @@ console.log('8) violence off');
   ok(quiet.run('bullets.length') === 0 && quiet.run('cars.every(car => !car.getawayArmed)'), 'no shots with violence off');
 }
 
+console.log('9) a road limit and a given state');
+{
+  const roadOfNew = maxRoad => Math.round(run(`(() => {
+    const [car] = spawnStoryHunters(1, ${maxRoad}, {});
+    return storyRoadDistance(storyRouteTo(player.x, player.y), car.x, car.y);
+  })()`));
+  sim.startEscape(0, 0, 17844, 6492);
+  ok(run('var ownState = {}; spawnStoryHunters(2, Infinity, ownState).length === 2 && ownState.hunterCars.length === 2'), 'the given state holds the new hunters');
+  ok(run('storyMission.stepState.hunterCars.length') === 0, 'the state of the step is untouched');
+  sim.startEscape(0, 0, 17844, 6492);
+  ok(roadOfNew('Infinity') > 2400, 'without a limit the first spot is far by road');
+  sim.startEscape(0, 0, 17844, 6492);
+  const limited = roadOfNew(2400);
+  ok(limited <= 2400, `with a limit of 2400 px the hunter is ${limited} px by road`);
+  ok(run('spawnStoryHunters(1, 100, {}).length') === 0, 'no spot within 100 px by road, no hunter');
+}
+
 finish();

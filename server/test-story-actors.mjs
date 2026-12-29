@@ -93,7 +93,41 @@ console.log('4) gifted wanted level');
   ok(quiet.run('wanted') === 0 && quiet.run('wantedChanges.length') === 0, 'with the police off nothing is raised');
 }
 
-console.log('5) shared file hooks');
+console.log('5) stars the player already had');
+{
+  const giveFromOwn = (own, ...given) => {
+    sim.reset();
+    run(`wanted = ${own}; wantedHeat = ${own ? own + 0.5 : 0}; crimeCd = 0`);
+    sim.startMission([REACH_MILO]);
+    given.forEach(stars => run(`raiseStoryWanted(${stars})`));
+  };
+  const levelAfterPassed = () => {
+    run("endStoryMission('passed')");
+    return run('wanted');
+  };
+
+  giveFromOwn(0, 5);
+  ok(run('wanted') === 5 && levelAfterPassed() === 0, 'with no star of one\'s own none is left');
+  giveFromOwn(1, 5);
+  ok(run('wanted') === 5 && levelAfterPassed() === 1, 'one star of one\'s own is left after 5 given');
+  ok(run('wantedHeat') === 1.5 && run('crimeCd') === 0 && run('wantedChanges.at(-1).from === 5 && wantedChanges.at(-1).to === 1'), 'with its heat, no cooldown and the change told');
+  giveFromOwn(1, 2, 5);
+  ok(levelAfterPassed() === 1, 'a second gift does not turn the first one into the player\'s own');
+  giveFromOwn(1, 2);
+  run('wanted = 4; wantedHeat = 4.2');
+  ok(levelAfterPassed() === 4, 'more stars than given stay');
+  giveFromOwn(1, 5);
+  run('wanted = 0; wantedHeat = 0; crimeCd = 0');
+  tick(1);
+  run('raiseStoryWanted(5)');
+  ok(run('wanted') === 5 && levelAfterPassed() === 0, 'after all are lost the old star does not come back');
+  giveFromOwn(3, 5);
+  run('wanted = 2; wantedHeat = 2.2; crimeCd = 7; wantedChanges.length = 0');
+  ok(levelAfterPassed() === 2, 'the end of a mission never raises the stars');
+  ok(run('wantedHeat') === 2.2 && run('crimeCd') === 7 && run('wantedChanges.length') === 0, 'a level that does not move is left alone');
+}
+
+console.log('6) shared file hooks');
 {
   ok(run("isOffJobVehicle({ storyOwned: true })") === true, 'a story car is off job');
   ok(read('../js/gameplay/gameplay-loop.js').includes("if (typeof tickStory === 'function') tickStory();"), 'the loop ticks the story');

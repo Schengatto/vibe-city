@@ -42,7 +42,7 @@ function storyRelaxNode(distances, heap, node, distance) {
   storyHeapPush(heap, node, distance);
 }
 
-function storyNodeDistances(goal) {
+function storyNodeDistances(goal, closedEdges = new Set()) {
   const distances = new Float64Array(nodes.length).fill(Infinity), heap = [];
   const goalEdge = edges[goal.edgeIndex];
   storyRelaxNode(distances, heap, goalEdge.a, goal.t * goalEdge.len);
@@ -51,6 +51,7 @@ function storyNodeDistances(goal) {
     const { node, distance } = storyHeapPop(heap);
     if (distance > distances[node]) continue;
     for (const edgeIndex of nodes[node].edges) {
+      if (closedEdges.has(edgeIndex)) continue;
       const edge = edges[edgeIndex];
       storyRelaxNode(distances, heap, edge.a === node ? edge.b : edge.a, distance + edge.len);
     }
@@ -58,20 +59,27 @@ function storyNodeDistances(goal) {
   return distances;
 }
 
-function storyRouteTo(x, y) {
+function storyRouteTo(x, y, closedEdges = typeof storyClosedEdges === 'function' ? storyClosedEdges() : new Set()) {
   const goal = nearestRoadSpot(x, y);
-  return { goal, nodeDistance: storyNodeDistances(goal) };
+  return { goal, nodeDistance: storyNodeDistances(goal, closedEdges), closedEdges };
 }
 
 function storyExitCost(route, nodeIndex, edgeIndex) {
   const edge = edges[edgeIndex], leavesFromA = edge.a === nodeIndex;
   if (edgeIndex === route.goal.edgeIndex) return (leavesFromA ? route.goal.t : 1 - route.goal.t) * edge.len;
+  if (route.closedEdges?.has(edgeIndex)) return Infinity;
   return edge.len + route.nodeDistance[leavesFromA ? edge.b : edge.a];
+}
+
+function storyExitsToTry(route, nodeIndex) {
+  const exits = nodes[nodeIndex].edges;
+  const open = exits.filter(edgeIndex => edgeIndex === route.goal.edgeIndex || !route.closedEdges?.has(edgeIndex));
+  return open.length > 0 ? open : exits;
 }
 
 function storyRouteExit(route, nodeIndex, arrival) {
   let best = null;
-  for (const edgeIndex of nodes[nodeIndex].edges) {
+  for (const edgeIndex of storyExitsToTry(route, nodeIndex)) {
     const cost = storyExitCost(route, nodeIndex, edgeIndex);
     const winsTie = !!best && cost === best.cost && best.edgeIndex === arrival.edgeIndex;
     if (!best || cost < best.cost || winsTie) best = { edgeIndex, cost, direction: edges[edgeIndex].a === nodeIndex ? 1 : -1 };
@@ -85,6 +93,14 @@ function storyRoadSpotDistance(route, spot) {
   const viaEnd = (1 - spot.t) * edge.len + route.nodeDistance[edge.b];
   const alongGoalEdge = spot.edgeIndex === route.goal.edgeIndex ? Math.abs(spot.t - route.goal.t) * edge.len : Infinity;
   return Math.min(viaStart, viaEnd, alongGoalEdge);
+}
+
+function storyNearestPlaceFromPlayer(placeKeys) {
+  if (!placeKeys.length) return null;
+  const route = storyRouteTo(player.x, player.y);
+  const places = placeKeys.map(storyPlace);
+  const roads = places.map(place => storyRoadDistance(route, place.x, place.y));
+  return places[roads.indexOf(Math.min(...roads))];
 }
 
 function storyRoadDistance(route, x, y) {

@@ -23,6 +23,8 @@ function storyVehicleOfMake(make, place) {
   if (make === 'taxi') return makeTaxi(makeParked(place.x, place.y, place.angle));
   if (make === 'lorry') return makeLorry(makeParked(place.x, place.y, place.angle));
   if (make === 'saloon') return makeParked(place.x, place.y, place.angle);
+  if (make === 'spider') return makeSpider(makeParked(place.x, place.y, place.angle));
+  if (make === 'bus') return makeBus(makeParked(place.x, place.y, place.angle));
   return makeServiceCar(make, place);
 }
 
@@ -70,12 +72,20 @@ function removeStoryPropPeople(mission, leaving = mission.stepState.propPeople) 
   }
 }
 
+function spawnStoryPropVehicle({ vehicle, place, otherPlaces = [] }) {
+  for (const placeKey of [place, ...otherPlaces]) {
+    const car = spawnStoryVehicle(vehicle, placeKey);
+    if (car) return car;
+  }
+  return null;
+}
+
 function storyPropSpawners(step) {
   const props = step.props || {};
   const spawners = (props.fires || []).map(placeKey => () => spawnStoryFire(placeKey));
   if (props.person) spawners.push(() => spawnStoryPropPerson(props.person));
   spawners.push(...(props.people || []).map(person => () => spawnStoryPropPerson(person)));
-  if (props.vehicle) spawners.push(() => spawnStoryVehicle(props.vehicle.vehicle, props.vehicle.place));
+  if (props.vehicle) spawners.push(() => spawnStoryPropVehicle(props.vehicle));
   return spawners;
 }
 
@@ -86,7 +96,8 @@ function spawnStoryProps(mission) {
 function raiseStoryWanted(stars) {
   if (!policeOn || !storyMission || wanted >= stars) return;
   const before = wanted;
-  if (before === 0) storyMission.giftedStars = Math.max(storyMission.giftedStars, stars);
+  if (before > storyMission.giftedStars) storyMission.ownStars = before;
+  storyMission.giftedStars = Math.max(storyMission.giftedStars, stars);
   wantedHeat = stars + STORY_WANTED_HEAT_OFFSET;
   crimeCd = STORY_WANTED_CRIME_COOLDOWN;
   wanted = stars;
@@ -100,16 +111,21 @@ function storyHoldStars(stars) {
   if (wanted <= stars) crimeCd = STORY_WANTED_CRIME_COOLDOWN;
 }
 
+function storyForgetStarRecord(mission) {
+  mission.giftedStars = 0;
+  mission.ownStars = 0;
+}
+
 function storyForgetLostGift(mission) {
-  if (wanted === 0) mission.giftedStars = 0;
+  if (wanted === 0) storyForgetStarRecord(mission);
 }
 
 function storyClearGiftedWanted(mission) {
-  const gifted = mission.giftedStars;
-  mission.giftedStars = 0;
-  if (gifted === 0 || wanted === 0 || wanted > gifted) return;
-  const before = wanted;
-  wanted = 0; wantedHeat = 0; crimeCd = 0;
+  const { giftedStars: gifted, ownStars: own } = mission;
+  storyForgetStarRecord(mission);
+  const before = wanted, level = Math.min(own, before);
+  if (gifted === 0 || before > gifted || level === before) return;
+  wanted = level; wantedHeat = level > 0 ? level + STORY_WANTED_HEAT_OFFSET : 0; crimeCd = 0;
   updateStars();
-  gameEvents.emit('wanted:change', { from: before, to: 0 });
+  gameEvents.emit('wanted:change', { from: before, to: level });
 }

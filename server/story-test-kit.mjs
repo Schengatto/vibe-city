@@ -16,13 +16,14 @@ const PHONE_FETCH_FILES = [
 const PHONE_CALL_FILES = ['core/save.js', 'ui/phone-ring-schedule.js', 'ui/phone-call.js'];
 
 const STORY_FILES_IN_LOAD_ORDER = [
-  'story/story-places-act2.js', 'story/story-places.js', 'story/story-missions-act2.js', 'story/story-missions.js', 'story/story-progress.js', 'story/story-route.js',
-  'story/story-spots.js', 'story/story-actors.js', 'story/story-release.js', 'story/story-gunmen.js',
-  'story/story-failure.js', 'story/story-runtime.js', 'story/story-steps.js', 'story/story-cargo.js', 'story/story-trail.js', 'story/story-drive.js',
-  'story/story-steps-tail.js', 'story/story-steps-fire.js', 'story/story-steps-escape.js', 'story/story-steps-defend.js', 'story/story-steps-contest.js', 'story/story-steps-blockade.js',
+  'story/story-places-act3.js', 'story/story-places-act2.js', 'story/story-places.js',
+  'story/story-missions-act3.js', 'story/story-missions-act2.js', 'story/story-missions.js', 'story/story-progress.js', 'story/story-route.js',
+  'story/story-spots.js', 'story/story-modifiers.js', 'story/story-actors.js', 'story/story-release.js', 'story/story-roadblocks.js', 'story/story-gunmen.js',
+  'story/story-failure.js', 'story/story-runtime.js', 'story/story-steps.js', 'story/story-steps-passengers.js', 'story/story-steps-rob.js', 'story/story-bomb.js', 'story/story-cargo.js', 'story/story-disguise.js', 'story/story-trail.js', 'story/story-drive.js',
+  'story/story-steps-tail.js', 'story/story-steps-fire.js', 'story/story-steps-burn.js', 'story/story-steps-escape.js', 'story/story-chased.js', 'story/story-steps-defend.js', 'story/story-steps-contest.js', 'story/story-steps-blockade.js',
   'story/story-steps-search.js', 'story/story-steps-wreck.js', 'story/story-steps-choice.js',
   'story/story-triggers.js', 'story/story-trigger-entities.js',
-  'render/render-garage.js', 'render/render-story.js', 'render/render-story-act2.js',
+  'render/render-garage.js', 'render/render-story.js', 'render/render-story-act2.js', 'render/render-story-act3.js',
 ];
 
 const SANDBOX_STUBS = `
@@ -62,6 +63,10 @@ function loadScript(context, file) {
   vm.runInContext(fs.readFileSync(path.join(JS_DIR, file), 'utf8'), context, { filename: file });
 }
 
+export function loadStoryScripts(context, files = STORY_FILES_IN_LOAD_ORDER) {
+  files.forEach(file => loadScript(context, file));
+}
+
 export function createStorySim({ violence = true, police = true, loadStory = true, roomCode = 'ISLAND' } = {}) {
   const storage = new Map();
   const context = vm.createContext(stubs.makeSimStubs(roomCode, 900, { setTimeout, clearTimeout, setInterval, clearInterval }));
@@ -78,7 +83,7 @@ export function createStorySim({ violence = true, police = true, loadStory = tru
   vm.runInContext(endGameSource(), context, { filename: 'ui/ui-match.js' });
   run(SANDBOX_STUBS);
   PHONE_CALL_FILES.forEach(file => loadScript(context, file));
-  STORY_FILES_IN_LOAD_ORDER.filter(file => loadStory && fs.existsSync(path.join(JS_DIR, file))).forEach(file => loadScript(context, file));
+  if (loadStory) loadStoryScripts(context);
   run(`MP = null; started = true; paused = false; violenceOn = ${violence}; policeOn = ${police};`);
   return {
     run,

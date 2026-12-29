@@ -27,8 +27,12 @@ registerStoryStep('say', {
   line: storyNeedLine,
 });
 
+function storyWholeSeconds(ticks) {
+  return Math.max(0, Math.ceil(ticks / STORY_TICKS_PER_SECOND));
+}
+
 function storyClockText(endFrame) {
-  const seconds = Math.max(0, Math.ceil((endFrame - matchElapsedFrames) / STORY_TICKS_PER_SECOND));
+  const seconds = storyWholeSeconds(endFrame - matchElapsedFrames);
   return `${Math.floor(seconds / 60)}:${String(seconds % 60).padStart(2, '0')}`;
 }
 
@@ -53,30 +57,23 @@ function storyReachMissing(step) {
   return null;
 }
 
+function isStoryPlayerNear(placeKey, radius) {
+  const place = storyPlace(placeKey);
+  return dist(player.x, player.y, place.x, place.y) < radius;
+}
+
 function storyReachArrived(step, mission, radius) {
-  const place = storyPlace(step.place);
   mission.stepState.needKey = null;
-  if (dist(player.x, player.y, place.x, place.y) >= radius) return false;
+  if (!isStoryPlayerNear(step.place, radius)) return false;
   const missing = storyReachMissing(step);
   if (missing) mission.stepState.needKey = 'story.need.' + missing;
   return !missing;
 }
 
-function storyReachUpkeep(step) {
-  if (step.holdStars) storyHoldStars(step.holdStars);
-  if (step.trail) storyTrailTick(storyVehicle(step.vehicle));
-}
-
 const storyReachHandler = {
-  start(step) {
-    if (step.holdStars) raiseStoryWanted(step.holdStars);
-  },
   tick(step, mission) {
-    storyReachUpkeep(step);
+    if (step.trail) storyTrailTick(storyVehicle(step.vehicle));
     return storyReachArrived(step, mission, storyReachRadius(step)) ? { done: true } : null;
-  },
-  stop(step, mission) {
-    if (step.holdStars) storyClearGiftedWanted(mission);
   },
   target: step => storyPlace(step.place),
   line: (step, mission) => mission.stepState.needKey ? t(mission.stepState.needKey) : storyLineWithLimits(step, mission),

@@ -26,10 +26,19 @@ function spawnStoryGunman(spot) {
   return storyTrack('people', gunman);
 }
 
-function spawnStoryGunmen(count, x, y, posted = []) {
+function storyGunmanSpotOnRoad({ x, y }) {
+  return tileAt(Math.floor(x / T), Math.floor(y / T)) === ROAD;
+}
+
+function storyOffRoadSpotsFirst(spots) {
+  return [...spots.filter(spot => !storyGunmanSpotOnRoad(spot)), ...spots.filter(storyGunmanSpotOnRoad)];
+}
+
+function spawnStoryGunmen(count, x, y, posted = [], orderSpots = spots => spots) {
   if (!storyMission) return [];
   const notTaken = spot => posted.every(({ storyHome }) => storyHome.x !== spot.x || storyHome.y !== spot.y);
-  return storyRingSpots(x, y, STORY_GUNMAN_RING_RADII).filter(notTaken).filter(storyGunmanSpotFree).slice(0, count).map(spawnStoryGunman);
+  const free = storyRingSpots(x, y, STORY_GUNMAN_RING_RADII).filter(notTaken).filter(storyGunmanSpotFree);
+  return orderSpots(free).slice(0, count).map(spawnStoryGunman);
 }
 
 function postMissingStoryGunmen(gunmen, count, { x, y }) {

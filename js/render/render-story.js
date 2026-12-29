@@ -5,6 +5,7 @@ const STORY_MARKER_RADIUS = 15;
 const STORY_BOOTH_BODY_COLOR = '#b3302a';
 const STORY_BOOTH_ROOF_COLOR = '#6e1c18';
 const STORY_DRAWINGS = {};
+const STORY_OVERLAYS = {};
 
 let storySpotsProgress = null;
 let storySpotsCache = [];
@@ -73,6 +74,10 @@ function registerStoryDrawing(key, draw) {
   STORY_DRAWINGS[key] = draw;
 }
 
+function registerStoryOverlay(key, draw) {
+  STORY_OVERLAYS[key] = draw;
+}
+
 function drawStoryGaragePad(step) {
   if (step.place !== 'salGarage' || typeof drawGaragePad !== 'function') return;
   const garage = storyPlace('salGarage');
@@ -87,16 +92,16 @@ function drawStoryStepBooth(step) {
 registerStoryDrawing('place', drawStoryGaragePad);
 registerStoryDrawing('booth', drawStoryStepBooth);
 
-function drawStoryMissionWorld() {
+function drawStoryStepRegistry(registry) {
   const { step } = storyMission;
-  Object.keys(STORY_DRAWINGS)
+  Object.keys(registry)
     .filter(key => step.type === key || step[key])
-    .forEach(key => STORY_DRAWINGS[key](step, storyMission));
+    .forEach(key => registry[key](step, storyMission));
 }
 
 function drawStoryWorld() {
   if (!isStoryAvailable()) return;
-  if (isStoryActive()) { drawStoryMissionWorld(); return; }
+  if (isStoryActive()) { drawStoryStepRegistry(STORY_DRAWINGS); return; }
   for (const spot of storyOpenSpots()) {
     if (spot.type === 'phone') drawStoryBooth(spot); else drawStoryMarker(spot);
   }
@@ -132,7 +137,7 @@ function drawStoryMissionGuide() {
 
 function drawStoryGuide() {
   if (!isStoryAvailable()) return;
-  if (isStoryActive()) { drawStoryMissionGuide(); return; }
+  if (isStoryActive()) { drawStoryMissionGuide(); drawStoryStepRegistry(STORY_OVERLAYS); return; }
   if (isStoryBusy() || storyJobsBusy() || missionLineFrameText) return;
   const trigger = nearestStoryTrigger();
   if (trigger) drawGuide(trigger, STORY_GUIDE_COLOR, '');

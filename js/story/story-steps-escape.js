@@ -11,21 +11,37 @@ const STORY_HUNTER_OFFSETS = STORY_HUNTER_RING_RADII.flatMap(radius => Array.fro
   return { x: Math.cos(angle) * radius, y: Math.sin(angle) * radius };
 }));
 
-function storyHunterRoadSpot(offset) {
+function isStoryHunterSpotBeyondRoad(spot, state, maxRoad) {
+  if (maxRoad === Infinity) return false;
+  const route = storyHunterRoute(state);
+  return route.goal.distance + storyRoadSpotDistance(route, spot) > maxRoad;
+}
+
+function storyHunterRoadSpot(offset, state, maxRoad, closedEdges) {
   const spot = nearestRoadSpot(player.x + offset.x, player.y + offset.y);
-  if (!spot) return null;
+  if (!spot || closedEdges.has(spot.edgeIndex)) return null;
   const point = edgePos(edges[spot.edgeIndex], spot.t);
   const distance = dist(point.x, point.y, player.x, player.y);
   const inRange = distance >= STORY_HUNTER_MIN_DISTANCE && distance <= STORY_HUNTER_MAX_DISTANCE;
-  return inRange && storySpotFree(point.x, point.y, STORY_HUNTER_SPOT_REACH) ? spot : null;
+  if (!inRange || !storySpotFree(point.x, point.y, STORY_HUNTER_SPOT_REACH)) return null;
+  return isStoryHunterSpotBeyondRoad(spot, state, maxRoad) ? null : spot;
 }
 
-function findStoryHunterSpot() {
+function isStoryRoadSpotInView(spot) {
+  const point = edgePos(edges[spot.edgeIndex], spot.t);
+  return storySpotInView(point.x, point.y);
+}
+
+function findStoryHunterSpot(state, maxRoad) {
+  const closedEdges = storyClosedEdges();
+  let spotInView = null;
   for (const offset of STORY_HUNTER_OFFSETS) {
-    const spot = storyHunterRoadSpot(offset);
-    if (spot) return spot;
+    const spot = storyHunterRoadSpot(offset, state, maxRoad, closedEdges);
+    if (!spot) continue;
+    if (!state.prefersHiddenSpot || !isStoryRoadSpotInView(spot)) return spot;
+    spotInView = spotInView || spot;
   }
-  return null;
+  return spotInView;
 }
 
 function storyHunterRoute(state) {
@@ -36,8 +52,8 @@ function storyHunterRoute(state) {
   return state.hunterRoute;
 }
 
-function spawnStoryHunter(state) {
-  const spot = findStoryHunterSpot();
+function spawnStoryHunter(state, maxRoad) {
+  const spot = findStoryHunterSpot(state, maxRoad);
   if (!spot) return null;
   const car = makeTrafficCar(spot.edgeIndex, 1, spot.t);
   cars.push(car);
@@ -47,18 +63,23 @@ function spawnStoryHunter(state) {
   return storyTrack('cars', car);
 }
 
-function spawnStoryHunters(count) {
+function spawnStoryHunters(count, maxRoad = Infinity, state = storyMission?.stepState) {
   if (!storyMission) return [];
-  const state = storyMission.stepState;
   state.hunterCars = state.hunterCars || [];
   const room = Math.min(count, STORY_HUNTERS_MAX - state.hunterCars.filter(car => !getawayWrecked(car)).length);
   const created = [];
   for (let index = 0; index < room; index++) {
-    const car = spawnStoryHunter(state);
+    const car = spawnStoryHunter(state, maxRoad);
     if (!car) break;
     created.push(car);
   }
   return created;
+}
+
+function storyRenewHunterRoute(state) {
+  state.hunterRoute = null;
+  const fresh = storyHunterRoute(state);
+  state.hunterCars.filter(car => car.storyDrive).forEach(car => { car.storyDrive.route = fresh; });
 }
 
 function storyRefreshHunterRoute(state) {
@@ -66,9 +87,7 @@ function storyRefreshHunterRoute(state) {
   if (!route || state.hunterCars.length === 0) return;
   if (matchElapsedFrames - route.madeAt < STORY_HUNTER_ROUTE_TICKS) return;
   if (nearestRoadSpot(player.x, player.y).edgeIndex === route.goal.edgeIndex) return;
-  state.hunterRoute = null;
-  const fresh = storyHunterRoute(state);
-  state.hunterCars.filter(car => car.storyDrive).forEach(car => { car.storyDrive.route = fresh; });
+  storyRenewHunterRoute(state);
 }
 
 function storyTickHunters(step, state) {
@@ -82,7 +101,7 @@ function storyTickHunters(step, state) {
 
 registerStoryStep('escape', {
   start(step, mission) {
-    mission.stepState.gunmen = spawnStoryGunmen(step.gunmen || 0, player.x, player.y);
+    mission.stepState.gunmen = spawnStoryGunmen(step.gunmen || 0, player.x, player.y, [], storyOffRoadSpotsFirst);
     mission.stepState.hunterCars = [];
     mission.stepState.hunterNextTry = matchElapsedFrames;
   },
