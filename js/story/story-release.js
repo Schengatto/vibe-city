@@ -30,6 +30,15 @@ function releaseStoryPerson(person) {
   if (index < 0) return;
   if (guardedHome || storyIsFarFromPlayer(person)) { peds.splice(index, 1); return; }
   person.role = 'civ'; person.armed = false;
+  person.releasedAt = { x: person.x, y: person.y };
+}
+
+function removeReleasedStoryPeople(who, place) {
+  for (let index = peds.length - 1; index >= 0; index--) {
+    const { releasedAt } = peds[index];
+    if (!releasedAt || peds[index].who !== who) continue;
+    if (dist(releasedAt.x, releasedAt.y, place.x, place.y) < STORY_PERSON_SPOT_REACH) peds.splice(index, 1);
+  }
 }
 
 function releaseStoryActorNow(kind, entity) {

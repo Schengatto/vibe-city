@@ -63,4 +63,48 @@ for (const [name, ending] of Object.entries(ENDINGS)) {
   ok(run("survivors.every(index => cars.includes(golfCars[index]) && golfCars[index].role === 'parked' && golfCars[index].driver === null)"), `${name}: the three are parked there`);
 }
 
+const RETRY_HELPERS = `
+  var goTo = placeKey => { const place = storyPlace(placeKey); player.x = place.x; player.y = place.y; };
+  var reachBlockadeOf28 = () => { startStoryMission(storyDefById(28)); goTo('golfBriefcase'); storyAdvance(storyMission); update(); };
+  var carsOnSpots = () => cars.filter(car => STORY_ROADBLOCKS.golfEast.spots
+    .some(spot => storyDistanceToCarBox(car, spot.x, spot.y) < STORY_ROADBLOCK_SPOT_REACH));
+  var looksOfCarsOnSpots = () => carsOnSpots().map(car => [Math.round(car.x), Math.round(car.y), car.angle, car.color, car.w, car.h, car.wasPolice].join()).sort().join(';');
+  var waitAtPhone = ticks => {
+    goTo('phoneNineteenth');
+    for (let tick = 0; tick < ticks; tick++) { player.health = 100; wanted = 0; if (storyOffer) declineStoryOffer(); update(); }
+  };
+`;
+run(RETRY_HELPERS);
+const failNearTheBlock = width => {
+  sim.reset();
+  run(`vw = ${width}; vh = ${Math.round(width * 9 / 16)}; storyProgress = cleanStoryProgress({ done: Array.from({ length: 27 }, (_, index) => index + 1) })`);
+  run(`reachBlockadeOf28(); player.x = ${FIRST_SPOT}.x - 300; player.y = ${FIRST_SPOT}.y; endStoryMission('failed', 'story.fail.time')`);
+};
+const isPinnedWithNoPlainCar = () => run('blockers().length === 4 && carsAtSpots("golfEast").every(Boolean) && carsOnSpots().every(car => car.storyBlocker)');
+
+console.log('6) a retry while the released cars are still there');
+for (const width of [1920, 1280]) {
+  failNearTheBlock(width);
+  run('waitAtPhone(600)');
+  run('var looksBefore = looksOfCarsOnSpots(), countBefore = carsOnSpots().length; reachBlockadeOf28()');
+  ok(isPinnedWithNoPlainCar(), `view ${width}: four pinned cars, no plain one on the spots`);
+  ok(run('countBefore !== 4 || looksOfCarsOnSpots() === looksBefore'), `view ${width}: same place, angle and look`);
+  if (width === 1920) ok(run('countBefore') === 4, 'the released cars were still on the spots');
+}
+
+console.log('7) a retry after the player drove one of them away');
+failNearTheBlock(1920);
+run('var taken = carsOnSpots()[0]; seatTestPlayerIn(taken); taken.x -= 300; player.x = taken.x; player.car = null; taken.driver = null; taken.role = "parked"');
+run('waitAtPhone(600); var leftAt = [taken.x, taken.y].join(); reachBlockadeOf28()');
+ok(run('cars.includes(taken) && [taken.x, taken.y].join() === leftAt && !taken.storyOwned'), 'it is left where it was');
+ok(isPinnedWithNoPlainCar(), 'four cars are pinned');
+
+console.log('8) the player sits in one of them');
+sim.startRoadblocks(roadblockStep(['golfEast']));
+standNear();
+run("endStoryMission('failed', 'story.fail.time'); var ridden = carsOnSpots()[0]; seatTestPlayerIn(ridden)");
+sim.startMission([roadblockStep(['golfEast'])]);
+ok(run("player.car === ridden && cars.includes(ridden) && ridden.driver === 'player'"), 'it is not removed');
+ok(run('blockers().length === 3'), 'the other three spots are pinned');
+
 finish();

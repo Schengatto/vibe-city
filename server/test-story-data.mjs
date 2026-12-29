@@ -4,6 +4,7 @@ import path from 'node:path';
 import { createRequire } from 'node:module';
 import { fileURLToPath } from 'node:url';
 import { placeKeysOf, vehicleKeysOf } from './story-data-names.mjs';
+import { loadStoryScripts } from './story-test-kit.mjs';
 
 const here = path.dirname(fileURLToPath(import.meta.url));
 const jsRoot = path.resolve(here, '..', 'js');
@@ -129,6 +130,12 @@ for (const language of ['en', 'it']) {
   ok(!tooLong.length, `${language}: offer and say at most 160, line at most 48${tooLong.length ? ' (' + tooLong.join(', ') + ')' : ''}`);
 }
 ok(storyKeys('it').every(key => !/turno|turni/i.test(strings.it[key])), 'no turno or turni in the Italian story texts');
+
+console.log('7) the test kit');
+const loadError = (() => {
+  try { loadStoryScripts(vm.createContext({}), ['story/story-not-written.js']); return ''; } catch (error) { return error.message; }
+})();
+ok(loadError.includes('story-not-written.js'), 'a listed story file that is not on disk stops the tests, by name');
 
 console.log(`\n${pass} passed, ${fail} failed`);
 process.exit(fail ? 1 : 0);

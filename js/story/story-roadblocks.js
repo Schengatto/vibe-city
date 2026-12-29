@@ -19,7 +19,7 @@ function storyClosedEdges() {
 
 function spawnStoryRoadblockCar(spot) {
   const car = storyVehicleOfMake('police', spot);
-  Object.assign(car, { w: spot.carLength, driver: 'crook', storyBlocker: true });
+  Object.assign(car, { w: spot.carLength, driver: 'crook', storyBlocker: true, roadblockSpot: spot });
   cars.push(car);
   return storyTrack('cars', car);
 }
@@ -28,13 +28,20 @@ function pinStoryRoadblockCar(car, { x, y, angle }) {
   Object.assign(car, { x, y, angle, speed: 0, kvx: 0, kvy: 0, kox: 0, koy: 0, koa: 0, yaw: 0 });
 }
 
+function removeLooseStoryRoadblockCar(spot) {
+  const index = cars.findIndex(car => car.roadblockSpot === spot && isStoryRemovableBlocker(car)
+    && storyDistanceToCarBox(car, spot.x, spot.y) < STORY_ROADBLOCK_SPOT_REACH);
+  if (index >= 0) cars.splice(index, 1);
+}
+
 function holdStoryRoadblock(mission, key) {
   if (!mission.roadblocks) mission.roadblocks = {};
   const { spots } = STORY_ROADBLOCKS[key];
   const slots = mission.roadblocks[key] || (mission.roadblocks[key] = spots.map(() => null));
   spots.forEach((spot, index) => {
-    if (slots[index]) pinStoryRoadblockCar(slots[index], spot);
-    else if (storySpotFree(spot.x, spot.y, STORY_ROADBLOCK_SPOT_REACH)) slots[index] = spawnStoryRoadblockCar(spot);
+    if (slots[index]) { pinStoryRoadblockCar(slots[index], spot); return; }
+    removeLooseStoryRoadblockCar(spot);
+    if (storySpotFree(spot.x, spot.y, STORY_ROADBLOCK_SPOT_REACH)) slots[index] = spawnStoryRoadblockCar(spot);
   });
 }
 

@@ -63,6 +63,10 @@ function loadScript(context, file) {
   vm.runInContext(fs.readFileSync(path.join(JS_DIR, file), 'utf8'), context, { filename: file });
 }
 
+export function loadStoryScripts(context, files = STORY_FILES_IN_LOAD_ORDER) {
+  files.forEach(file => loadScript(context, file));
+}
+
 export function createStorySim({ violence = true, police = true, loadStory = true, roomCode = 'ISLAND' } = {}) {
   const storage = new Map();
   const context = vm.createContext(stubs.makeSimStubs(roomCode, 900, { setTimeout, clearTimeout, setInterval, clearInterval }));
@@ -79,7 +83,7 @@ export function createStorySim({ violence = true, police = true, loadStory = tru
   vm.runInContext(endGameSource(), context, { filename: 'ui/ui-match.js' });
   run(SANDBOX_STUBS);
   PHONE_CALL_FILES.forEach(file => loadScript(context, file));
-  STORY_FILES_IN_LOAD_ORDER.filter(file => loadStory && fs.existsSync(path.join(JS_DIR, file))).forEach(file => loadScript(context, file));
+  if (loadStory) loadStoryScripts(context);
   run(`MP = null; started = true; paused = false; violenceOn = ${violence}; policeOn = ${police};`);
   return {
     run,
