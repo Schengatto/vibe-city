@@ -22,7 +22,7 @@ function lightStoryCar(state, car) {
 
 function storyBurnLineKey(step, car) {
   if (!car.burning && !isStoryCarNearPlace(car, step.place)) return 'story.line.bringVan';
-  if (isStoryPlayerCloseToCar(car, step.distance)) return 'story.line.leaveVan';
+  if ((!car.burning && player.car) || isStoryPlayerCloseToCar(car, step.distance)) return 'story.line.leaveVan';
   return car.burning ? 'story.line.burning' : step.line;
 }
 

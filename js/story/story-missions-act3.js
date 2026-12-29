@@ -121,11 +121,11 @@ const STORY_MISSIONS_ACT3 = [
     id: 36, key: 'theBadge', act: 3, after: [31], reward: 500,
     trigger: { type: 'person', place: 'harlanBadge', who: 'harlan' },
     steps: [
-      { type: 'reach', place: 'fleeingCarOne', rolling: true, radius: 900, line: 'story.theBadge.line1' },
+      { type: 'reach', place: 'fleeingCarOne', rolling: true, radius: 1100, line: 'story.theBadge.line1' },
       { type: 'stopCar', from: 'fleeingCarOne', line: 'story.theBadge.line2' },
-      { type: 'reach', place: 'fleeingCarTwo', rolling: true, radius: 900, line: 'story.theBadge.line3' },
+      { type: 'reach', place: 'fleeingCarTwo', rolling: true, radius: 1100, line: 'story.theBadge.line3' },
       { type: 'stopCar', from: 'fleeingCarTwo', line: 'story.theBadge.line4' },
-      { type: 'reach', place: 'fleeingCarThree', rolling: true, radius: 900, line: 'story.theBadge.line5' },
+      { type: 'reach', place: 'fleeingCarThree', rolling: true, radius: 1100, line: 'story.theBadge.line5' },
       { type: 'stopCar', from: 'fleeingCarThree', line: 'story.theBadge.line6' },
       { type: 'say', who: 'harlan', text: 'story.theBadge.say7', line: 'story.theBadge.line7' }
     ]

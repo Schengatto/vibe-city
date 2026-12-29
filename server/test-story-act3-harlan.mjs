@@ -87,10 +87,10 @@ for (const violence of [true, false]) {
   const sim = start(36, { violence });
   FLEEING_PLACES.forEach((placeKey, index) => {
     const before = sim.run('fleeingCarCount()');
-    sim.run(`standAt('${placeKey}', 901)`);
-    ok(sim.run(`storyMission.stepIndex === ${index * 2} && !storyFleeingCar()`) && sim.run('fleeingCarCount()') === before, `car ${index + 1} does not start at 901 px`);
-    sim.run(`standAt('${placeKey}', 899); tickStory()`);
-    ok(sim.run(`storyMission.stepIndex === ${index * 2 + 1} && !!storyFleeingCar()`), `car ${index + 1} starts within 900 px`);
+    sim.run(`standAt('${placeKey}', 1101)`);
+    ok(sim.run(`storyMission.stepIndex === ${index * 2} && !storyFleeingCar()`) && sim.run('fleeingCarCount()') === before, `car ${index + 1} does not start at 1101 px`);
+    sim.run(`standAt('${placeKey}', 1099); tickStory()`);
+    ok(sim.run(`storyMission.stepIndex === ${index * 2 + 1} && !!storyFleeingCar()`), `car ${index + 1} starts within 1100 px`);
     STOPPERS[violence](sim);
     ok(sim.run('getawayDisabled(fleeingNow()) && storyMission.step.type === "stopCar"'), `car ${index + 1} is disabled ${violence ? 'by damage' : 'by ramming'}`);
     sim.run('holdFleeingCarStill(); standBesideFleeingCar(); dragOutGetawayDriver(); tickStory()');
@@ -133,7 +133,7 @@ const ENDS = {
   quit: sim => sim.run('quitStory()'),
 };
 const MIDDLES = {
-  36: "standAt('fleeingCarOne', 899); tickStory()",
+  36: "standAt('fleeingCarOne', 1099); tickStory()",
   37: 'takeTheVan(); burnTheVan()',
   38: "standAt('prisonerCell'); storyVehicleImpact(player.car, 3)",
 };

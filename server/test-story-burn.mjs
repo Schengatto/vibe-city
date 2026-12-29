@@ -78,6 +78,8 @@ function checkExplosion(run) {
   ok(run('van.burning'), 'put out, it burns again');
   run('lightVan(); seatTestPlayerIn(van); parkVan(251); leaveTheVan(10); burnTicks(300); tickStory()');
   ok(run('!cars.includes(van) && isOnStep(3)'), 'driven away while burning and left there it still ends the step');
+  run('startEvidence(); reachLot(); cars.splice(cars.indexOf(van), 1); tickStory()');
+  ok(run('!van.exploded && isOnStep(3)'), 'a van gone without an explosion ends the step too');
 }
 
 function checkEnds(run) {
@@ -127,6 +129,16 @@ function checkTargetAndLine(run) {
   shows('Wait for the van to blow up', 'isTargetTheVan()', 'burning away from the lot');
 }
 
+function checkOtherCar(run) {
+  console.log('6) the player in another car at the lot');
+  run("startEvidence(); reachLot(); stepOut(160); var ride = placeTestCar('burnLot'); ride.x = van.x + 160; seatTestPlayerIn(ride); tickStory()");
+  ok(run('storyMissionLine()') === 'Leave the van and step back', `160 px from the van: "${run('storyMissionLine()')}"`);
+  run('for (let spent = 0; spent < 60; spent++) tickStory()');
+  ok(run('!van.burning'), 'nothing burns in 60 ticks');
+  run("player.car = null; ride.driver = null; ride.role = 'parked'; tickStory()");
+  ok(run('van.burning && dist(player.x, player.y, van.x, van.y) >= 100'), 'out of the car it burns');
+}
+
 for (const violence of [true, false]) {
   console.log(`violence ${violence ? 'on' : 'off'}`);
   const sim = createRuntimeSim({ violence, police: false });
@@ -136,6 +148,7 @@ for (const violence of [true, false]) {
   checkEnds(sim.run);
   checkPlayerInside(sim.run);
   checkTargetAndLine(sim.run);
+  checkOtherCar(sim.run);
 }
 
 finish();

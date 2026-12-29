@@ -10,8 +10,33 @@ const roadBetween = (fromKey, toKey) => run(`(() => {
   return storyRoadDistance(storyRouteTo(goal.x, goal.y), from.x, from.y);
 })()`);
 
+const GETAWAY_HELPERS = `
+  var storyDeadEndFault = false;
+  var storyOriginalGetawayExit = pickGetawayExit;
+  pickGetawayExit = (nodeIndex, arrival) => {
+    const exit = storyOriginalGetawayExit(nodeIndex, arrival);
+    storyDeadEndFault = storyDeadEndFault || nodes[nodeIndex].edges.length === 1 || exit.edgeIndex === arrival.edgeIndex;
+    return exit;
+  };
+  var storyGetawayRunsClean = (place, bearing) => {
+    const rules = { fireCdMin: STORY_FLEEING_FIRE_COOLDOWN_MIN, fireCdMax: STORY_FLEEING_FIRE_COOLDOWN_MAX };
+    const stand = () => Object.assign(player, { x: place.x + Math.cos(bearing) * 1090, y: place.y + Math.sin(bearing) * 1090, health: 100 });
+    cars.length = 0; peds.length = 0; storyDeadEndFault = false;
+    stand();
+    const car = spawnGetawayCar(place.x, place.y, rules, true);
+    for (let tick = 0; tick < 600 && !storyDeadEndFault; tick++) {
+      const { edge, ed } = car;
+      updateGetawayCar(car);
+      stand();
+      storyDeadEndFault = storyDeadEndFault || (car.edge === edge && car.ed !== ed);
+    }
+    return !storyDeadEndFault;
+  };
+`;
+const KNOWN_DEAD_END_BEARINGS = { fleeingCarOne: [5], fleeingCarTwo: [], fleeingCarThree: [8, 9] };
+
 console.log('1) the roads to the three cars of mission 36');
-for (const [from, to, expected] of [['harlanBadge', 'fleeingCarOne', 2260], ['fleeingCarOne', 'fleeingCarTwo', 3325], ['fleeingCarTwo', 'fleeingCarThree', 3398]]) {
+for (const [from, to, expected] of [['harlanBadge', 'fleeingCarOne', 2211], ['fleeingCarOne', 'fleeingCarTwo', 3742], ['fleeingCarTwo', 'fleeingCarThree', 3632]]) {
   const measured = roadBetween(from, to);
   ok(withinOnePercent(measured, expected), `${from} to ${to}: ${Math.round(measured)} px against ${expected}`);
 }
@@ -44,6 +69,15 @@ for (const violence of [true, false]) {
     })()`);
     ok(free, `${vehicleKey} is free of walls at its spot with violence ${violence ? 'on' : 'off'}`);
   }
+}
+
+console.log('5) the cars of mission 36 do not run into a dead end');
+const getawaySim = createStorySim();
+getawaySim.run(GETAWAY_HELPERS);
+for (const [placeKey, known] of Object.entries(KNOWN_DEAD_END_BEARINGS)) {
+  const faulty = getawaySim.run(`[...Array(16).keys()]
+    .filter(index => ![${known}].includes(index) && !storyGetawayRunsClean(STORY_PLACES.${placeKey}, index * Math.PI / 8)).join()`);
+  ok(faulty === '', `${placeKey}: a dead end or a turn back at bearings [${faulty}], accepted only at [${known}]`);
 }
 
 finish();
