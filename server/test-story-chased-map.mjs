@@ -76,6 +76,7 @@ console.log('4) never on a closed edge');
   const straight = [], byRoad = [];
   for (const { key, x, y } of BRIDGES) {
     for (const offsetX of [-500, -150, 150, 500]) {
+      const onTheClosedRoad = Math.abs(offsetX) < 500;
       sim.startChase([chasedStep(FAR_GOAL, { cars: 2 }, { roadblocks: ROADBLOCK_KEYS }), SAY_IRIS]);
       run(`player.x = ${x + offsetX}; player.y = ${y}; spawnRoads.length = 0`);
       const seen = run(`(() => {
@@ -97,7 +98,7 @@ console.log('4) never on a closed edge');
       })()`);
       straight.push(...seen.straight);
       byRoad.push(...run('spawnRoads.map(Math.round)'));
-      ok(seen.count >= 2 && seen.spawnedOn === 0 && seen.longest <= 1 && seen.left === 0,
+      ok((onTheClosedRoad ? seen.count === 0 : seen.count >= 2) && seen.spawnedOn === 0 && seen.longest <= 1 && seen.left === 0,
         `${key} ${offsetX}: ${seen.count} hunters, ${seen.spawnedOn} appear on a closed edge, ${seen.longest} ticks on one at most`);
     }
   }

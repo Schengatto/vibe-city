@@ -22,18 +22,17 @@ const TAKE_THE_ELECTION_CAR = `(function () {
   return JSON.stringify({ why, waited, at: [Math.round(player.x), Math.round(player.y)], playerHealth: Math.round(player.health) });
 })()`;
 
-export function playElectionRun(settings, seed, prepare = () => {}) {
+export function playElectionRun(settings, seed) {
   const sim = simReadyFor(ELECTION, settings);
   sim.run('updateCoins = () => {}');
   installRoadDriver(sim);
-  prepare(sim);
   sim.run(WARM_UP_THE_STREETS(seed));
   if (!acceptAct3Mission(sim, ELECTION)) return { ...settings, seed, why: 'notOffered', tick: 0, passed: false };
   const { why, waited, ...standing } = JSON.parse(sim.run(TAKE_THE_ELECTION_CAR));
   if (why) return { ...settings, seed, ...standing, why, tick: waited, passed: false };
   const run = driveReachSteps(sim);
   const passed = run.why === 'arrived' && sim.run("storyMission === null && storyEnds.at(-1).outcome === 'passed'");
-  return { ...settings, seed, ...run, tick: waited + run.tick, waited, passed };
+  return { ...settings, seed, ...run, tick: waited + run.tick, passed };
 }
 
 export function describeElectionRun(run) {

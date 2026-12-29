@@ -25,7 +25,7 @@ export const ROAD_STEERING_SOURCE = `
     const turn = angDiff(car.angle, angle);
     return Math.abs(turn) > ROAD_SHARPEST_FORWARD_TURN ? car.angle + Math.sign(turn) * ROAD_SHARPEST_FORWARD_TURN : angle;
   };
-  var roadDistanceToPoint = (car, [x, y]) => Math.hypot(x - car.x, y - car.y);
+  var roadDistanceToPoint = (car, { x, y }) => Math.hypot(x - car.x, y - car.y);
   var roadNearestPathIndex = ({ car, path, index }) => {
     let nearest = index;
     const last = Math.min(path.length - 1, index + ROAD_PATH_WINDOW);
@@ -41,8 +41,8 @@ export const ROAD_STEERING_SOURCE = `
     const reach = ROAD_LOOK_AHEAD_PX + Math.abs(car.speed) * ROAD_LOOK_AHEAD_TICKS;
     let ahead = drive.index;
     while (ahead < drive.path.length - 1 && roadDistanceToPoint(car, drive.path[ahead]) < reach) ahead++;
-    const [x, y] = drive.path[ahead];
-    const [farX, farY] = drive.path[Math.min(drive.path.length - 1, ahead + ROAD_BEND_SAMPLES)];
+    const { x, y } = drive.path[ahead];
+    const { x: farX, y: farY } = drive.path[Math.min(drive.path.length - 1, ahead + ROAD_BEND_SAMPLES)];
     const aim = Math.atan2(y - car.y, x - car.x);
     const bend = farX === x && farY === y ? 0 : Math.abs(angDiff(aim, Math.atan2(farY - y, farX - x)));
     return { aim, bend, ahead };
@@ -55,7 +55,6 @@ export const ROAD_STEERING_SOURCE = `
     if (drive.stillTicks <= ROAD_STUCK_TICKS || drive.reverseTicks > 0) return;
     drive.reverseTicks = ROAD_REVERSE_TICKS;
     drive.stillTicks = 0;
-    drive.reversals++;
   };
   var roadReverse = (drive, aim) => {
     const turn = angDiff(drive.car.angle, aim);

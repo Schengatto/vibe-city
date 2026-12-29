@@ -4,14 +4,30 @@ import { ELECTION_SETTINGS, describeElectionRun, playElectionRun } from './story
 const { ok, finish } = createChecker();
 const runCount = Number(process.argv[2]) || ELECTION_SETTINGS.length;
 
-console.log(`mission 39 from its first step, ${runCount} driven runs`);
-let passed = 0;
-for (let index = 0; index < runCount; index++) {
-  const seed = Math.floor(index / ELECTION_SETTINGS.length);
-  const run = playElectionRun(ELECTION_SETTINGS[index % ELECTION_SETTINGS.length], seed);
+const runs = [];
+
+function play(settings, seed) {
+  const run = playElectionRun(settings, seed);
   console.log('  ', describeElectionRun(run));
-  if (run.passed) passed++;
+  runs.push(run);
 }
-ok(passed > 0, `the scripted driver wins mission 39: ${passed} of ${runCount} runs passed`);
+
+const runsWithPolice = police => runs.filter(run => run.police === police);
+const hasPassWithPolice = police => runsWithPolice(police).some(run => run.passed);
+
+console.log(`mission 39 from its first step, ${runCount} driven runs`);
+for (let index = 0; index < runCount; index++) {
+  play(ELECTION_SETTINGS[index % ELECTION_SETTINGS.length], Math.floor(index / ELECTION_SETTINGS.length));
+}
+if (!hasPassWithPolice(true)) {
+  const nextSeed = Math.ceil(runCount / ELECTION_SETTINGS.length);
+  ELECTION_SETTINGS.filter(({ police }) => police).forEach(settings => play(settings, nextSeed));
+}
+for (const police of [true, false]) {
+  const played = runsWithPolice(police);
+  if (played.length === 0) continue;
+  const passed = played.filter(run => run.passed).length;
+  ok(hasPassWithPolice(police), `the scripted driver wins mission 39 with police ${police ? 'on' : 'off'}: ${passed} of ${played.length} runs passed`);
+}
 
 finish();

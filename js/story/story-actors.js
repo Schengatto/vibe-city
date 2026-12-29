@@ -96,7 +96,8 @@ function spawnStoryProps(mission) {
 function raiseStoryWanted(stars) {
   if (!policeOn || !storyMission || wanted >= stars) return;
   const before = wanted;
-  if (before === 0) storyMission.giftedStars = Math.max(storyMission.giftedStars, stars);
+  if (before > storyMission.giftedStars) storyMission.ownStars = before;
+  storyMission.giftedStars = Math.max(storyMission.giftedStars, stars);
   wantedHeat = stars + STORY_WANTED_HEAT_OFFSET;
   crimeCd = STORY_WANTED_CRIME_COOLDOWN;
   wanted = stars;
@@ -110,16 +111,21 @@ function storyHoldStars(stars) {
   if (wanted <= stars) crimeCd = STORY_WANTED_CRIME_COOLDOWN;
 }
 
+function storyForgetStarRecord(mission) {
+  mission.giftedStars = 0;
+  mission.ownStars = 0;
+}
+
 function storyForgetLostGift(mission) {
-  if (wanted === 0) mission.giftedStars = 0;
+  if (wanted === 0) storyForgetStarRecord(mission);
 }
 
 function storyClearGiftedWanted(mission) {
-  const gifted = mission.giftedStars;
-  mission.giftedStars = 0;
+  const { giftedStars: gifted, ownStars: own } = mission;
+  storyForgetStarRecord(mission);
   if (gifted === 0 || wanted === 0 || wanted > gifted) return;
   const before = wanted;
-  wanted = 0; wantedHeat = 0; crimeCd = 0;
+  wanted = own; wantedHeat = own > 0 ? own + STORY_WANTED_HEAT_OFFSET : 0; crimeCd = 0;
   updateStars();
-  gameEvents.emit('wanted:change', { from: before, to: 0 });
+  gameEvents.emit('wanted:change', { from: before, to: own });
 }

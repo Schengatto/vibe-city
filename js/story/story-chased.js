@@ -28,11 +28,16 @@ function releaseLostStoryHunters(chase) {
   chase.hunterNextTry = matchElapsedFrames + STORY_CHASE_REPLACE_TICKS;
 }
 
+function isStoryPlayerOnClosedRoad() {
+  return storyClosedEdges().has(nearestRoadSpot(player.x, player.y).edgeIndex);
+}
+
 function reinforceStoryChase(size, chase) {
   const missing = size - chase.hunterCars.length;
   if (missing <= 0 || matchElapsedFrames < chase.hunterNextTry) return;
   if (chase.hunterCars.length === 0) chase.hunterRoute = null;
   chase.hunterNextTry = matchElapsedFrames + STORY_HUNTER_RETRY_TICKS;
+  if (isStoryPlayerOnClosedRoad()) return;
   spawnStoryHunters(missing, STORY_CHASE_SPAWN_ROAD_MAX, chase);
 }
 

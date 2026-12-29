@@ -1,6 +1,7 @@
 import { createChecker } from './story-runtime-test-helpers.mjs';
 import { ACT_3_MISSIONS, checkStoryPlayThrough, simReadyFor } from './story-act3-play-kit.mjs';
 import { acceptAct3Mission } from './story-act3-driver.mjs';
+import { acceptOpenOffer, openPersonOffer } from './story-act1-driver.mjs';
 
 const { ok, finish } = createChecker();
 const ELECTION = ACT_3_MISSIONS.find(({ id }) => id === 39);
@@ -111,6 +112,18 @@ for (const missing of [35, 37]) {
   ok(isShown(), 'shown with both done');
   sim.run(`storyProgress = cleanStoryProgress({ done: storyProgress.done.filter(id => id !== ${missing}) }); storyResetTriggers()`);
   ok(!isShown() && !acceptAct3Mission(sim, ELECTION), `locked without ${missing}`);
+}
+
+console.log('5) a star of one\'s own comes back');
+{
+  const sim = simReadyFor(ELECTION, {});
+  sim.run(ELECTION_HELPERS);
+  sim.run('updateCoins = () => {}');
+  ok(openPersonOffer(sim, ELECTION.id), 'the offer is open with no star');
+  sim.run('wanted = 1; wantedHeat = 1.5; updateStars()');
+  ok(acceptOpenOffer(sim) && sim.run('wanted') === 5, 'accepted with one star of one\'s own: 5 during the mission');
+  sim.run("seatTestPlayerIn(storyVehicle('electionCar')); driveThroughGoal(); driveThroughGoal()");
+  ok(sim.run("storyMission === null && storyEnds.at(-1).outcome === 'passed' && wanted === 1"), `${sim.run('wanted')} star after it passed`);
 }
 
 finish();

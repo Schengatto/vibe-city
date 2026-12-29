@@ -90,7 +90,7 @@ ok(stars() === 0, 'stars given from 0 are gone');
 run('startShift(); wanted = 1; wantedHeat = 1; hit(3)');
 ok(stars() === 3, 'the cover adds to a crime');
 run("endStoryMission('abandoned', 'story.fail.abandoned')");
-ok(stars() === 3, 'and stars on top of a crime stay');
+ok(stars() === 1, 'and only the star of the crime stays');
 
 console.log('7) police off');
 {

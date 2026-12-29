@@ -96,7 +96,7 @@ function startStoryMission(def, triggerCar = null) {
   cancelFreePlayJobs();
   storyMission = {
     def, stepIndex: -1, step: null, stepState: null, deadlineFrame: null, vehicles: {},
-    actors: { cars: [], people: [], fires: [] }, damageBase: null, savedMissionsOn: missionsOn, giftedStars: 0,
+    actors: { cars: [], people: [], fires: [] }, damageBase: null, savedMissionsOn: missionsOn, giftedStars: 0, ownStars: 0,
     hitCount: 0, lastHitFrame: null, choice: null, coverBlown: false,
   };
   missionsOn = false;

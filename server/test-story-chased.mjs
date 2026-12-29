@@ -153,4 +153,21 @@ console.log('9) a hunter appears out of view when it can');
   run('onlyOffsets(allOffsets); simViewW = fullView.width; simViewH = fullView.height; cameraActive = fullView.followsCamera');
 }
 
+console.log('10) no hunter is sent to a player on a closed road');
+{
+  sim.startChase([chasedStep(FAR_GOAL, { cars: 2 }, { roadblocks: ['golfEast'] }), SAY_IRIS]);
+  sim.hold(1);
+  run(`var openSpot = { x: player.x, y: player.y }, closedIndex = STORY_ROADBLOCKS.golfEast.edgeIndex;
+    var sent = new Set();
+    var holdAndCount = ticks => { for (let tick = 0; tick < ticks; tick++) { holdPlayerAndTick(1, null); chaseList().forEach(car => sent.add(car)); } };
+    var onClosedRoad = edgePos(edges[closedIndex], 0.5);
+    putPlayerOnRoad(onClosedRoad.x, onClosedRoad.y)`);
+  ok(run('nearestRoadSpot(player.x, player.y).edgeIndex === closedIndex && storyClosedEdges().has(closedIndex)'), 'the player stands on the closed road');
+  run('holdAndCount(3000)');
+  ok(run('sent.size <= 2 && chaseList().length === 0'), `${run('sent.size')} hunter cars made in 3000 ticks, ${run('chaseList().length')} chasing`);
+  run('putPlayerOnRoad(openSpot.x, openSpot.y)');
+  sim.hold(600);
+  ok(run('chaseList().length') === 2, 'two hunters come again on an open road');
+}
+
 finish();

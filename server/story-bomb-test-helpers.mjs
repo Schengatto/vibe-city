@@ -1,5 +1,6 @@
 import { createRequire } from 'node:module';
 import { createRuntimeSim } from './story-runtime-test-helpers.mjs';
+import { ROAD_PATH_SOURCE } from './story-road-path.mjs';
 
 const { STORY_MISSIONS } = createRequire(import.meta.url)('../js/story/story-missions.js');
 export const RALLY = STORY_MISSIONS.find(mission => mission.id === 30);
@@ -39,23 +40,8 @@ const BOMB_HELPERS = `
 const ROUTE_DRIVER = `
   var SAMPLES_PER_EDGE = 40, LOOK_AHEAD = 90, CRUISE_SPEED = 3.5, STEER_DEAD_ZONE = 0.03;
   var routePoints = (from, goalPlace) => {
-    const route = storyRouteTo(goalPlace.x, goalPlace.y), spot = nearestRoadSpot(from.x, from.y);
-    const points = [];
-    const walk = (edgeIndex, start, end) => {
-      for (let sample = 0; sample <= SAMPLES_PER_EDGE; sample++) {
-        const point = edgePos(edges[edgeIndex], start + (end - start) * sample / SAMPLES_PER_EDGE);
-        points.push({ x: point.x, y: point.y });
-      }
-    };
-    let edgeIndex = spot.edgeIndex, direction = storyShorterDirection(route, spot), start = spot.t;
-    while (edgeIndex !== route.goal.edgeIndex) {
-      walk(edgeIndex, start, direction > 0 ? 1 : 0);
-      const node = direction > 0 ? edges[edgeIndex].b : edges[edgeIndex].a;
-      ({ edgeIndex, direction } = storyRouteExit(route, node, { edgeIndex, direction }));
-      start = direction > 0 ? 0 : 1;
-    }
-    walk(edgeIndex, start, route.goal.t);
-    return points;
+    const roadMiddle = { laneOffset: 0, samplesOf: () => SAMPLES_PER_EDGE, firstSample: 0 };
+    return roadRouteLegs(from.x, from.y, goalPlace).flatMap(leg => roadLegPoints(leg, roadMiddle));
   };
   var path = [], pathIndex = 0;
   var followPath = () => {
@@ -70,7 +56,7 @@ const ROUTE_DRIVER = `
 export function createBombSim(options) {
   const sim = createRuntimeSim(options);
   sim.run(BOMB_HELPERS);
-  sim.run(ROUTE_DRIVER);
+  sim.run(ROAD_PATH_SOURCE + ROUTE_DRIVER);
   sim.startRally = () => {
     sim.reset();
     sim.run('__curInput.ax = 0; __curInput.ay = 0; startRally(); emptyStreet()');

@@ -15,15 +15,8 @@ const ROAD_DRIVER_SOURCE = `
   var roadSnapshot = car => ({
     stars: wanted, speed: Math.round(car.speed * 10) / 10, copsNear: roadCopsNear(car), ahead: roadWhatIsAhead(car),
   });
-  var roadCloseLeg = drive => {
-    if (drive.stepIndex < 0) return;
-    drive.legs.push({ stepIndex: drive.stepIndex, ticks: drive.tick - drive.legStart });
-    drive.stepIndex = -1;
-  };
-  var roadStartLeg = drive => {
-    roadCloseLeg(drive);
+  var roadStartStep = drive => {
     drive.stepIndex = storyMission.stepIndex;
-    drive.legStart = drive.tick;
     roadTakePath(drive);
   };
   var roadEndCause = (drive, maxTicks) => {
@@ -35,12 +28,10 @@ const ROAD_DRIVER_SOURCE = `
   };
   var roadReport = (drive, why) => {
     const { car } = drive;
-    if (why === 'arrived') roadCloseLeg(drive);
     return {
-      why, tick: drive.tick, legs: drive.legs, stepIndex: drive.stepIndex, at: [Math.round(car.x), Math.round(car.y)],
+      why, tick: drive.tick, stepIndex: drive.stepIndex, at: [Math.round(car.x), Math.round(car.y)],
       playerHealth: Math.round(player.health), carHealth: Math.round(car.health), ...drive.seen,
-      failKey: storyMission ? storyFailureKey(storyMission) : storyEnds.at(-1).reasonKey, stillTicks: drive.stillTotal, reversals: drive.reversals,
-      stillAtEnd: drive.stillTicks, trail: drive.trail,
+      failKey: storyMission ? storyFailureKey(storyMission) : storyEnds.at(-1).reasonKey, stillAtEnd: drive.stillTicks,
     };
   };
   var roadWatchMovement = drive => {
@@ -48,16 +39,14 @@ const ROAD_DRIVER_SOURCE = `
     const still = dist(car.x, car.y, drive.lastX, drive.lastY) < ROAD_STILL_PX;
     drive.lastX = car.x; drive.lastY = car.y;
     drive.stillTicks = still ? drive.stillTicks + 1 : 0;
-    if (still) drive.stillTotal++;
-    if (drive.tick % 60 === 0) drive.trail = [...drive.trail.slice(-5), [Math.round(car.x), Math.round(car.y)]];
   };
   var roadDriveReachSteps = maxTicks => {
     const car = player.car;
-    const drive = { car, tick: 0, legs: [], stepIndex: -1, legStart: 0, path: [], index: 0, reverseTicks: 0,
-      stillTicks: 0, stillTotal: 0, reversals: 0, lastX: car.x, lastY: car.y, trail: [], seen: roadSnapshot(car) };
+    const drive = { car, tick: 0, stepIndex: -1, path: [], index: 0, reverseTicks: 0,
+      stillTicks: 0, lastX: car.x, lastY: car.y, seen: roadSnapshot(car) };
     let why = roadEndCause(drive, maxTicks);
     while (!why) {
-      if (storyMission.stepIndex !== drive.stepIndex) roadStartLeg(drive);
+      if (storyMission.stepIndex !== drive.stepIndex) roadStartStep(drive);
       roadSteer(drive);
       drive.seen = roadSnapshot(car);
       update();
